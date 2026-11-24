@@ -1,0 +1,739 @@
+# Design system
+
+Design system for the Illness & Diet Tracker (working title). It is written for two readers: Claude
+Design, to produce screens and exportable assets, and Claude Code, to implement the theme and
+components in Compose Multiplatform.
+
+- Source: `theme-prototypes.html` (palette and tokens, Today, Check-in, Illness detail, light and
+  dark).
+- Status: revision 2, 2026-11-23. The original colours and tokens are kept. Values marked "added"
+  fill gaps the prototype does not cover; nothing original was replaced.
+- 161 colour pairs were checked by script and all pass: text at 4.5:1 or better, large text
+  and meaningful graphics at 3:1 or better.
+- Companion files: `SPEC.md` (features), `ARCHITECTURE_REFERENCES.md` (code architecture).
+- [Section 14](#14-deviations-from-the-prototype) lists every place this document departs from the
+  prototype.
+
+## 1. Principles
+
+1. **Number, shape, colour, then words.** A screen is readable from its numbers and shapes alone.
+   Labels are 1 to 3 words; insights are one line.
+2. **Calm paper, quiet chrome.** Warm neutral surfaces, flat tonal layers, no drop shadows on
+   content. Only floating navigation is elevated.
+3. **Severity is a shape first.** Spikier means worse. Colour reinforces the shape and is never the
+   only signal.
+4. **Each key colour has one job.** Teal is action and completion. Clay is caution. Violet is the
+   Coach. The warm ramp is severity.
+5. **Gaps are neutral.** Missing data is drawn as absence, never as failure.
+6. **One primary action per screen**, reachable with a thumb.
+7. **Arabic is a first-class language.** Every screen is designed for right-to-left as well as
+   left-to-right.
+
+## 2. Platform and Material version
+
+- Material 3 Expressive, through Compose Multiplatform's `material3` artifact
+  (`MaterialExpressiveTheme`, `MotionScheme`, `MaterialShapes`, floating toolbars).
+- Many Expressive APIs are still marked `@ExperimentalMaterial3ExpressiveApi`. Confirm what the
+  chosen Compose Multiplatform version ships before relying on a component, and isolate each
+  Expressive component behind a project composable in `core:designsystem`.
+- Targets: Android and iOS phones first, then tablets and foldables, then desktop (Windows, macOS,
+  Linux). One design system serves all of them; section 10 defines how layouts adapt.
+- Dynamic colour (Material You) is off. Severity, accents and the Coach role depend on fixed hues.
+
+## 3. Colour
+
+### 3.1 Material roles
+
+| Role | Light | Dark | Source |
+|---|---|---|---|
+| `primary` | `#2C6B66` | `#7ED3C9` | original |
+| `onPrimary` | `#FFFFFF` | `#003733` | light added, dark original |
+| `primaryContainer` | `#BDEBE5` | `#1C4D49` | original |
+| `onPrimaryContainer` | `#00201E` | `#BDEBE5` | original |
+| `secondary` | `#8C5A45` | `#E5B8A3` | original |
+| `onSecondary` | `#FFFFFF` | `#492818` | added |
+| `secondaryContainer` | `#F2DDD2` | `#4A2F22` | original |
+| `onSecondaryContainer` | `#3A1F12` | `#F2DDD2` | original |
+| `tertiary` | `#655A9E` | `#CCBEFF` | original |
+| `onTertiary` | `#FFFFFF` | `#322666` | added |
+| `tertiaryContainer` | `#E6DEFF` | `#3E3375` | original |
+| `onTertiaryContainer` | `#1F1745` | `#E6DEFF` | original |
+| `error` | `#BA1A1A` | `#FFB4AB` | added |
+| `onError` | `#FFFFFF` | `#690005` | added |
+| `errorContainer` | `#FFDAD6` | `#93000A` | added |
+| `onErrorContainer` | `#410002` | `#FFDAD6` | added |
+| `background` | `#F8F5EE` | `#14130F` | original |
+| `onBackground` | `#1D1B16` | `#E9E3D7` | original |
+| `surface` | `#F8F5EE` | `#14130F` | original |
+| `onSurface` | `#1D1B16` | `#E9E3D7` | original |
+| `surfaceVariant` | `#E9E2D2` | `#4A473B` | added |
+| `onSurfaceVariant` | `#5E5A4E` | `#C9C3B4` | original |
+| `surfaceDim` | `#DCD7CE` | `#14130F` | light added, dark original |
+| `surfaceBright` | `#F8F5EE` | `#3B3933` | light original, dark added |
+| `surfaceContainerLowest` | `#FFFFFF` | `#0F0E09` | added |
+| `surfaceContainerLow` | `#F6F0E7` | `#1A1814` | light added, dark original |
+| `surfaceContainer` | `#EFEAE0` | `#201E19` | original |
+| `surfaceContainerHigh` | `#EAE5DC` | `#2A2823` | light added, dark original |
+| `surfaceContainerHighest` | `#E4DFD6` | `#34322C` | added |
+| `outline` | `#7B7769` | `#969082` | added |
+| `outlineVariant` | `#D6CFBF` | `#3A3730` | original |
+| `inverseSurface` | `#32302A` | `#E9E3D7` | light added, dark original |
+| `inverseOnSurface` | `#F6F0E7` | `#32302A` | added |
+| `inversePrimary` | `#7ED3C9` | `#2C6B66` | added |
+| `scrim` | `#000000` | `#000000` | added |
+| `surfaceTint` | `#2C6B66` | `#7ED3C9` | added |
+
+The prototype's "Outline" swatch (`#D6CFBF` / `#3A3730`) is kept and
+drawn wherever the prototype drew it: ring tracks, dividers, the sheet handle. In Compose that
+slot is named `outlineVariant`. Compose's `outline` slot is used by components the prototype does
+not show (text-field borders, unchecked boxes), which need 3:1, so it gets an added, stronger
+value.
+
+Fixed roles (same in both themes, added):
+
+| Role | Value |
+|---|---|
+| `primaryFixed` | `#A8F0E8` |
+| `primaryFixedDim` | `#8CD3CC` |
+| `onPrimaryFixed` | `#00201E` |
+| `onPrimaryFixedVariant` | `#00504B` |
+| `secondaryFixed` | `#FFDBCC` |
+| `secondaryFixedDim` | `#F1BBA3` |
+| `onSecondaryFixed` | `#301306` |
+| `onSecondaryFixedVariant` | `#633D2C` |
+| `tertiaryFixed` | `#E6DEFF` |
+| `tertiaryFixedDim` | `#CABEFF` |
+| `onTertiaryFixed` | `#1C0D50` |
+| `onTertiaryFixedVariant` | `#483D7E` |
+
+### 3.2 Which surface goes where
+
+| Element | Role |
+|---|---|
+| Screen background | `surface` |
+| Card (bento tile) | `surfaceContainer` |
+| Chip or control sitting on a card | `surface` |
+| Unselected control sitting on the screen | `surfaceContainer` |
+| Bottom sheet, dialog, side pane | `surfaceContainerLow` |
+| Unselected control inside a sheet | `surfaceContainerHigh` |
+| Floating navigation bar and rail | `surfaceContainerHighest` |
+| Selected control, active navigation item | `primaryContainer` with `onPrimaryContainer` |
+| Divider, ring track, sheet handle | `outlineVariant` |
+| Input border, unchecked box | `outline` |
+| Scrim behind sheets | `scrim` at 35% in light, 55% in dark |
+
+### 3.3 What each key colour means
+
+| Colour | Use it for | Never for |
+|---|---|---|
+| Primary (teal) | The main action, completion (rings, done dots), selection, sleep quality | Severity |
+| Secondary (clay) | Caution: suspects, "worse than usual", experiments in progress | Errors, destructive actions |
+| Tertiary (violet) | Coach and anything written by the model | Any non-AI feature |
+| Error (red, added) | Destructive confirmation, failed actions, the static "seek care" card | Severity values |
+
+### 3.4 Severity, 0 to 10
+
+Each value has its own colour. The six original ramp colours anchor values 0, 1, 3, 5, 7 and 9;
+each even value sits halfway to the next anchor, so 2 is a little deeper than 1, 4 a little deeper
+than 3, and so on. In light theme the ramp darkens as severity rises; in dark theme it brightens.
+
+Shape comes from the band: the five original shapes cover two values each, and colour separates
+the two values inside a band.
+
+| Value | Band | Shape | Light fill | Light text | Dark fill | Dark text | Source |
+|---|---|---|---|---|---|---|---|
+| 0 | 0 | Circle with stroke | `#E4DDCC` | `#1D1B16` | `#2B2822` | `#E9E3D7` | original |
+| 1 | 1 | Circle | `#F3D9A6` | `#1D1B16` | `#5A4A2A` | `#E9E3D7` | original |
+| 2 | 1 | Circle | `#F0C685` | `#1D1B16` | `#735A2E` | `#E9E3D7` | added |
+| 3 | 2 | Star, ratio 0.87 | `#EDB267` | `#1D1B16` | `#8F6A33` | `#E9E3D7` | original |
+| 4 | 2 | Star, ratio 0.87 | `#E59855` | `#1D1B16` | `#AB7A3C` | `#14130F` | added |
+| 5 | 3 | Star, ratio 0.73 | `#DB7F4B` | `#1D1B16` | `#C98A47` | `#14130F` | original |
+| 6 | 3 | Star, ratio 0.73 | `#CB683C` | `#1D1B16` | `#DB9454` | `#14130F` | added |
+| 7 | 4 | Star, ratio 0.60 | `#B9512F` | `#FFFFFF` | `#EE9E63` | `#14130F` | original |
+| 8 | 4 | Star, ratio 0.60 | `#9B3D25` | `#FFFFFF` | `#F7AA77` | `#14130F` | added |
+| 9 | 5 | Star, ratio 0.47 | `#7E2A1B` | `#FFFFFF` | `#FFB68A` | `#14130F` | original |
+| 10 | 5 | Star, ratio 0.47 | `#5C1E15` | `#FFFFFF` | `#FFD4BB` | `#14130F` | added |
+
+- Band from value: 0 is band 0; otherwise `(value + 1) / 2` in integer arithmetic.
+- Shape geometry: one 8-point rounded star family. The inner-to-outer radius ratio is 1.00 for the
+  circle, then 0.87, 0.73, 0.60 and 0.47, with corner rounding of about 13% of the outer radius.
+  Build it with `RoundedPolygon.star` and animate the ratio when the band changes; with reduced
+  motion, switch without animating.
+- `RoundedPolygon` is in common code, but its path conversion helpers are Android-only in
+  `graphics-shapes`. Check what the chosen `material3` version offers for other targets before
+  writing a converter.
+- Stroke: any severity shape or heatmap cell whose fill has less than 3:1 contrast with its parent
+  gets a 1.5dp stroke in `severity.stroke` (light `#90682C`, dark
+  `#C98A47`). That is values 0 to 5 in light and 0 to 2 in dark, on a card.
+- Text on a fill uses that value's text colour and must be large (24sp or more, or 18.66sp bold).
+  All eleven values then pass 3:1. Small text never sits on a severity fill.
+- The value is always shown as a number with the shape.
+- No data is not value 0. A gap is an empty cell with a dashed `outlineVariant` border, or a break
+  in a line chart.
+
+### 3.5 Sleep quality, 1 to 5
+
+Sleep quality is higher-is-better, so it has its own scale and never uses the star shapes or the
+warm ramp. The glyph is a moon that fills as quality rises; the colour is the primary hue,
+ending on the original primary.
+
+| Quality | Word | Glyph | Light | Dark | Source |
+|---|---|---|---|---|---|
+| 1 | Very poor | Thin crescent | `#C5DCD8` | `#3A4F4D` | added |
+| 2 | Poor | Crescent | `#98BDB9` | `#4C6F6B` | added |
+| 3 | Fair | Half | `#6E9F9A` | `#5C8F8A` | added |
+| 4 | Good | Gibbous | `#4A837E` | `#6CB2AB` | added |
+| 5 | Great | Full | `#2C6B66` | `#7ED3C9` | original primary |
+
+- The unlit part of the moon is `surface`, with a 1.5dp outline in `primary`, so the glyph reads
+  on a card at every step.
+- The word and the number accompany the glyph; the glyph is never the only signal.
+- Moons do not mirror in right-to-left layouts.
+
+### 3.6 Illness accents
+
+The seven original accents, unchanged. The container pairs are added, for labelled chips.
+
+| Name | Light | Light container | On light container | Dark | Dark container | On dark container |
+|---|---|---|---|---|---|---|
+| Terracotta | `#B4583E` | `#FFDBD1` | `#44180C` | `#F0A08A` | `#653527` | `#FFDBD1` |
+| Olive | `#6B7D2A` | `#E0E6BF` | `#202900` | `#C9D56F` | `#3C4618` | `#E0E6BF` |
+| Violet | `#7A5BB0` | `#EBDDFB` | `#2D1D47` | `#C2A6F2` | `#4A3B63` | `#EBDDFB` |
+| Blue | `#3F6FB5` | `#D7E3FC` | `#09264A` | `#8FB5F0` | `#2D4365` | `#D7E3FC` |
+| Rose | `#B8527A` | `#FFD9E3` | `#421728` | `#F0A3C0` | `#623444` | `#FFD9E3` |
+| Mustard | `#A07612` | `#F8DFB6` | `#332300` | `#E3C25C` | `#553E0A` | `#F8DFB6` |
+| Sea green | `#3E8068` | `#CBE9DA` | `#002C1F` | `#8ED3B5` | `#154B39` | `#CBE9DA` |
+
+- Accents are for graphics: shapes, sparklines, headers. They pass 3:1 on every surface. Do not
+  set body text in an accent; use the container pair.
+- Terracotta and Mustard sit close to the severity ramp, Violet to the Coach colour and Sea green
+  to primary. An accent therefore never appears without the illness name beside it, and never
+  signals a state on its own.
+
+### 3.7 Contrast summary
+
+| Check | Result |
+|---|---|
+| `onSurface` on every surface tier | 12.9:1 or better in light, 10.0:1 or better in dark |
+| `onSurfaceVariant` on every surface tier | 5.1:1 or better in light, 7.2:1 or better in dark |
+| Key colours as text on `surface` | 5.2:1 or better in light, 10.3:1 or better in dark |
+| On-colours on their key colour and container | 5.7:1 or better in light, 7.2:1 or better in dark |
+| Added `outline` on every surface tier | 3.3:1 or better in light, 4.0:1 or better in dark |
+| Large number on its severity fill, all 11 values | 4.5:1 or better in light, 3.8:1 or better in dark |
+| Severity and sleep strokes on cards and sheets | 4.1:1 or better |
+| Accents on surface, cards and sheets | 3.4:1 or better in light, 7.9:1 or better in dark |
+| Accent container text | 11.7:1 or better in light, 7.7:1 or better in dark |
+
+## 4. Typography
+
+### 4.1 Latin
+
+Bricolage Grotesque (weight 700) for numbers and titles, Inter (400, 500, 600) for everything
+else, as in the prototype. Both are under the SIL Open Font License. Bundle the fonts; do not load
+them from the network.
+
+| Role | Family | Weight | Size / line (sp) | Used for |
+|---|---|---|---|---|
+| `displayLarge` | Bricolage Grotesque | 700 | 56 / 60 | Current status number on Illness detail |
+| `displayMedium` | Bricolage Grotesque | 700 | 44 / 48 | Value on an illness pulse card |
+| `displaySmall` | Bricolage Grotesque | 700 | 40 / 44 | Value inside the check-in shape |
+| `headlineLarge` | Bricolage Grotesque | 700 | 32 / 36 | Large section titles |
+| `headlineMedium` | Bricolage Grotesque | 700 | 28 / 32 | Ring value |
+| `headlineSmall` | Bricolage Grotesque | 700 | 24 / 28 | Screen title, sleep duration |
+| `titleLarge` | Bricolage Grotesque | 700 | 22 / 28 | Card value (Suspect, stat tiles) |
+| `titleMedium` | Inter | 600 | 16 / 24 | Metric name, row title |
+| `titleSmall` | Inter | 600 | 14 / 20 | Small titles |
+| `bodyLarge` | Inter | 400 | 16 / 24 | Long text (Coach, notes) |
+| `bodyMedium` | Inter | 400 | 14 / 20 | Default body |
+| `bodySmall` | Inter | 400 | 12 / 16 | Captions, card labels |
+| `labelLarge` | Inter | 600 | 14 / 20 | Buttons, active navigation label |
+| `labelMedium` | Inter | 500 | 12 / 16 | Chips, tabs, rail labels |
+| `labelSmall` | Inter | 500 | 11 / 16 | Dense annotations only |
+
+- Use tabular figures for any number that updates or sits in a column.
+- All sizes are in sp and must hold at 200% font scale: text wraps or the layout reflows; nothing
+  is clipped.
+
+### 4.2 Arabic
+
+Neither Latin family contains Arabic glyphs, so the Arabic locale swaps both families. Proposed
+pairing, both under the SIL Open Font License and both containing Latin glyphs for mixed text:
+
+| Replaces | Arabic family | Weights | Why |
+|---|---|---|---|
+| Bricolage Grotesque | Alexandria | 700 | Variable from Thin to Black, sturdy at display sizes, includes Arabic-Indic digits |
+| Inter | IBM Plex Sans Arabic | 400, 500, 600 | Neutral text face with matching weights; static files from 100 to 700 |
+
+This pairing is a proposal to judge by eye in Claude Design with real Arabic strings; Readex Pro
+and Noto Sans Arabic are the alternatives.
+
+Rules for Arabic text:
+
+- Same type roles and sizes, with line height increased by about 20% and no letter spacing.
+- Minimum size 12sp; `labelSmall` is not used in Arabic.
+- Never use all caps, italics or letter-spaced labels as the only emphasis; use weight.
+- Numbers, dates and durations come from the locale-aware formatter, never from string
+  concatenation. Whether Arabic shows Arabic-Indic or Western digits is open decision 4.
+- Mixed-direction strings (a Latin medicine name inside Arabic text, times, units) are wrapped in
+  bidirectional isolates so punctuation and numbers stay in place.
+
+## 5. Shape
+
+### 5.1 Corners
+
+| Token | Radius (dp) | Used for |
+|---|---|---|
+| `small` | 8 | Heatmap cells |
+| `medium` | 12 | Menus, tooltips |
+| `large` | 16 | Swatches, small tiles |
+| `largeIncreased` | 20 | Quick-log FAB |
+| `extraLarge` | 28 | Cards |
+| `extraLargeIncreased` | 32 | Bottom sheet top corners, dialogs |
+| `full` | 50% | Buttons, chips, navigation pill, avatars |
+
+Token names follow the Material 3 Expressive shape scale; confirm them against the `material3`
+version in use.
+
+### 5.2 Severity shapes
+
+Defined in section 3.4. On an illness pulse card the current severity shape is filled with the
+illness accent, as in the prototype. In the check-in and in heatmaps it is filled with the
+severity colour.
+
+### 5.3 Identity shapes
+
+The spec gives every illness and person "a shape". The prototype does not show one. Whether to
+add fixed identity shapes, separate from the severity family, is open decision 2.
+
+## 6. Spacing, size and elevation
+
+The prototype's palette and tokens are kept; pixel spacing and sizes are normalised to the
+project's 4dp grid and 48dp target rule. Section 14 lists each change.
+
+- Grid: 4dp. Spacing tokens: 4, 8, 12, 16, 20, 24, 32, 48.
+- Screen margin: 16 (compact), 24 (medium), 32 (expanded and larger).
+- Gap between cards: 8 (compact), 12 (medium), 16 (expanded and larger). Card padding: 16.
+- Minimum touch target: 48 x 48dp, including for chips and icon buttons that look smaller.
+
+| Component | Visual size (dp) |
+|---|---|
+| Button | 48 high; 56 high for the sheet's primary and secondary actions |
+| Chip | 32 high |
+| Icon button, avatar | 48 |
+| Severity button | 56 |
+| Quick-log FAB | 64 |
+| Floating navigation pill | 64 high |
+| Bottom-sheet drag handle | 36 x 4 |
+
+- Elevation is tonal. Content has no shadows. Only the floating navigation, the FAB and menus cast
+  a shadow (Material level 3), so they separate from content scrolling beneath.
+
+## 7. Motion and haptics
+
+- Use the Expressive motion scheme (spring-based) for spatial movement and the standard scheme for
+  colour and opacity.
+- Signature moments: the severity shape morphs when the band changes and its colour steps on
+  every value; the FAB morphs into the check-in sheet; saving plays one confirm morph.
+- Reduced motion: no morphs, no spatial springs; cross-fade only. Flare mode also reduces motion.
+- Haptics (phones only): a light tick on each severity value, a confirm on save.
+
+## 8. Icons and drawables
+
+Icons are project assets, not a built-in icon set. No icon font, no `material-icons` dependency.
+Every icon in a design must be extractable as its own SVG, which is converted to an Android
+vector drawable (XML) and placed in `composeResources/drawable/` for all platforms.
+
+### 8.1 Style
+
+As in the prototype: outline icons on a 24 x 24 grid, 2px stroke, round caps and joins, no fill.
+The active navigation item may use a filled variant named `ic_<name>_filled`.
+
+### 8.2 Rules every SVG must meet
+
+| Rule | Requirement |
+|---|---|
+| File | One icon per file, `ic_<name>.svg`, lowercase snake case, no spaces |
+| Canvas | `viewBox="0 0 24 24"`, width and height 24, artwork inside the central 20 x 20 |
+| Colour | One colour, `#000000`; icons are tinted in code. No `currentColor` |
+| Styling | Presentation attributes only (`fill`, `stroke`, `stroke-width`, `stroke-linecap`, `stroke-linejoin`). No `<style>` blocks, classes or inline `style=` |
+| Elements | `path` preferred; basic shapes are acceptable. Transforms flattened before export |
+| Text | None. Convert any lettering to outlines |
+| Not allowed | Raster images, gradients, patterns, masks, clip paths, filters, blur, shadows, dashed strokes, blend modes, group opacity, `<use>` and symbols, scripts, animation |
+| Numbers | Plain px units, at most two decimals, no percentages |
+| Fill rule | Non-zero by default; set even-odd explicitly on the path that needs it |
+
+Those limits come from the vector drawable format: it has no dashed strokes, blur, shadows,
+patterns, masks, group opacity or embedded bitmaps.
+
+### 8.3 Illustrations and multi-colour drawables
+
+Empty states and any multi-colour art follow the same rules, with flat fills taken from the token
+tables. Because they cannot be tinted, ship a light and a dark version using the resource
+qualifiers `drawable-light` and `drawable-dark`.
+
+### 8.4 Conversion and use
+
+- Convert each SVG with Android Studio's Vector Asset Studio (or an equivalent converter) and fix
+  any warning it reports; do not hand-edit path data.
+- The XML must contain literal values only: no references to Android colour or dimension
+  resources, which multiplatform resources cannot resolve.
+- Load with `painterResource` or `vectorResource` and tint with the content colour.
+- Severity shapes are generated in code so they can morph. Sleep moons ship as five drawables of
+  the lit part only (`ic_sleep_quality_1` to `ic_sleep_quality_5`), drawn over a circle in code.
+- Directional icons are listed below. Mirror them in code from the layout direction; do not rely
+  on the drawable's own auto-mirror flag on every platform until it has been verified.
+
+### 8.5 What Claude Design must deliver
+
+- Every icon is a named component whose name is its file name, used by reference on every screen.
+- No icon is drawn inline, pasted as an image, or taken from an icon font or emoji.
+- An `icons/` export with one SVG per component, meeting section 8.2.
+- Screens show icons in `onSurfaceVariant`, `onSurface` or an on-container colour only.
+
+### 8.6 Starter inventory
+
+| Name | Used for | Mirrors in RTL |
+|---|---|---|
+| `ic_today` | Today destination | no |
+| `ic_illnesses` | Illnesses destination | no |
+| `ic_insights` | Insights destination | no |
+| `ic_coach` | Coach destination | yes |
+| `ic_add` | Quick log, add meal | no |
+| `ic_settings` | Settings | no |
+| `ic_check` | Mark taken, done | no |
+| `ic_close` | Dismiss | no |
+| `ic_back` | Back | yes |
+| `ic_forward` | Next, disclosure | yes |
+| `ic_more` | Overflow menu | no |
+| `ic_edit` | Edit entry | no |
+| `ic_delete` | Delete | no |
+| `ic_calendar` | Go to date | no |
+| `ic_date_range` | Custom range | no |
+| `ic_person` | Person | no |
+| `ic_people` | Switcher, household | no |
+| `ic_meal` | Meals | no |
+| `ic_drink` | Drinks | no |
+| `ic_sleep` | Sleep | no |
+| `ic_medication` | Treatments | no |
+| `ic_flare` | Flare mode | no |
+| `ic_stress` | Stress tracker | no |
+| `ic_exercise` | Exercise tracker | yes |
+| `ic_caffeine` | Caffeine tracker | no |
+| `ic_alcohol` | Alcohol tracker | no |
+| `ic_water` | Water tracker | no |
+| `ic_note` | Note | no |
+| `ic_reminder` | Reminders | no |
+| `ic_lock` | App lock | no |
+| `ic_export` | Export, share | no |
+| `ic_archive` | Archive illness | no |
+| `ic_camera` | Photo | no |
+| `ic_filter` | Overlays, filters | no |
+| `ic_info` | Information | no |
+| `ic_warning` | Seek-care card | no |
+
+## 9. Navigation shell
+
+Destinations: Today, Illnesses, Insights, Coach. Quick log is an action, not a destination.
+Settings and the person switcher live in the Today top bar.
+
+### 9.1 Phone (compact width)
+
+A floating pill with a separate FAB beside it, anchored bottom-centre.
+
+| Part | Spec |
+|---|---|
+| Pill | 64dp high, `full` corners, `surfaceContainerHighest`, level 3 shadow, 8dp inner padding, 4dp between items |
+| Inactive item | 48 x 48dp, icon only, `onSurfaceVariant` (the Coach icon uses `tertiary`) |
+| Active item | 48dp-high pill with icon and label in `labelLarge`; `primaryContainer` / `onPrimaryContainer`; Coach uses `tertiaryContainer` / `onTertiaryContainer` |
+| FAB | 64 x 64dp, `largeIncreased` corners, `primary` / `onPrimary`, 8dp from the pill on the trailing side |
+| Position | 12dp above the system navigation inset, at least 16dp from each side edge |
+| Content inset | Scrolling content gets bottom padding equal to the pill height plus offsets, so the last item is never covered |
+
+- Semantics: the pill is a tab list; each item is a tab with a selected state and a label, even
+  when the label is not drawn.
+- At 200% font scale, fall back to icon-only with the active pill still drawn, and keep the label
+  in semantics.
+- In right-to-left the item order reverses and the FAB moves to the left side.
+- Material's floating toolbar is specified for actions, not navigation. This bar reuses its
+  geometry but is a project component with navigation semantics. That is a deliberate deviation.
+
+### 9.2 Expressive options
+
+Each is optional and independent. None is required for P1.
+
+1. **Progress FAB.** A ring around the FAB shows today's check-ins (for example 3 of 4).
+2. **Travelling indicator.** The active pill slides between items on a spring.
+3. **FAB menu.** Long-press or drag up on the FAB to fan out Symptoms, Meal, Sleep and Med.
+4. **Flare bar.** In flare mode the pill and FAB merge into one full-width button.
+5. **Person chip.** The active person's avatar docks at the leading end of the pill.
+6. **Scroll collapse.** On scroll down the pill shrinks to the active icon; the FAB stays.
+7. **Frosted bar.** Translucent blur behind the pill. Not recommended as the default: it lowers
+   contrast over busy content and behaves differently per platform.
+
+### 9.3 Larger windows
+
+| Window width | Navigation | Quick log |
+|---|---|---|
+| Compact, under 600dp | Floating pill, bottom-centre | FAB beside the pill |
+| Medium, 600 to 839dp | Floating vertical rail on the leading edge, icons with labels beneath | FAB at the top of the rail |
+| Expanded, 840 to 1199dp | Same floating rail | FAB at the top of the rail |
+| Large, 1200dp and up | Docked rail with labels beside icons | Extended FAB at the top of the rail |
+
+On desktop the rail is always docked, never floating.
+
+## 10. Adaptive layout
+
+Layouts are driven by window size class, never by device type, and pane behaviour comes from
+Navigation 3 scenes (the list-detail and supporting-pane strategies in `adaptive-navigation3`).
+
+| Screen | Compact | Medium | Expanded and larger |
+|---|---|---|---|
+| Today | Bento, 2 columns | Bento, 4 columns | Bento, 6 columns, max content width 1200dp |
+| Illnesses and Illness detail | One pane, push to detail | One pane | List and detail side by side |
+| Insights | One pane | One pane | List and chart side by side |
+| Check-in | Modal bottom sheet | Centred dialog, max width 560dp | Supporting pane beside the current screen |
+| Date range picker | Full-screen modal | Dialog | Dialog |
+| Coach | One pane | One pane | Thread list and conversation |
+| Settings | One pane | One pane | List and detail |
+
+- Foldables: never place a control across the hinge; with two panes, split at the hinge.
+- Desktop adds hover and focus states on every control, visible focus rings, keyboard shortcuts
+  for the four destinations and Quick log, scroll bars, and a minimum window of 400 x 600dp.
+- Bento tiles keep their aspect and reflow; they never stretch into wide strips.
+
+## 11. Components
+
+| Component | Notes |
+|---|---|
+| Bento card | `surfaceContainer`, `extraLarge` corners, 16dp padding, answers one question, no shadow |
+| Today ring | Track `outlineVariant`, progress `primary`, round caps, value in `headlineMedium` |
+| Illness pulse card | Label, current severity shape in the illness accent, value in `displayMedium`, 7-day sparkline in accent |
+| Sparkline and charts | 2.5dp stroke, round joins; gaps break the line; baseline is dashed `outlineVariant`; every chart has a text summary |
+| Heatmap cell | `small` corners, severity fill by value, stroke rule from section 3.4, dashed empty cell for no data |
+| Chip | 32dp high, `full` corners; selected uses `primaryContainer`; status dot plus label, never dot alone |
+| Severity input, 0 to 10 | Large shape with the number, and five 56dp shape buttons. First tap on a button sets the band's lower value (1, 3, 5, 7, 9); a second tap sets the upper (2, 4, 6, 8, 10). A "None" chip sets 0. Minus and plus steppers on the large shape reach any value. Selected button has a 3dp `primary` ring |
+| Sleep quality input, 1 to 5 | Five 56dp moon buttons from section 3.5, with the word under the selected one |
+| Range selector | Chips: 7, 30, 90, All, Custom. Custom opens the date range picker; the chosen range then shows in the chip (for example "1 Sep to 23 Nov") |
+| Date range picker | Material date range picker bounded by the first entry and today; selected days `primaryContainer`, endpoints `primary`; week start and month names from the locale |
+| Go-to-date | A calendar action on Today and on the Timeline that opens a single-date picker and shows that day's entries |
+| Segmented tabs | Connected button group; selected `primaryContainer` |
+| Buttons | Filled `primary` for the one main action; tonal `surfaceContainer` tier for the rest; `secondaryContainer` for "Test" on a suspect |
+| Confidence bar | Three segments, filled in `secondary`, with the word (Low, Medium, High) beside it |
+| Bottom sheet | `surfaceContainerLow`, `extraLargeIncreased` top corners, drag handle `outlineVariant` |
+| Coach surfaces | `tertiaryContainer` bubbles and chips; "data used" chips outlined; a "generated" label on model text |
+| Seek-care card | `errorContainer` / `onErrorContainer`, static text, never styled as Coach output |
+| Empty state | One shape and one action; no guilt copy |
+
+Every screen defines loading, empty, error and offline states. This app is local-first, so
+"offline" only changes the features that fetch: weather (E5) and model download (G1).
+
+## 12. Accessibility and right-to-left
+
+- Text contrast 4.5:1, large text and meaningful graphics 3:1; all verified for this palette.
+- Never colour alone: severity has shape and number, sleep has a glyph and a word, selection has a
+  ring or pill, status dots have labels.
+- 48dp touch targets; content descriptions on icon-only controls; charts carry a text summary.
+- 200% font scale and the largest display size must work on every P1 screen.
+- Reduced motion and flare mode remove morphs.
+
+Right-to-left (Arabic):
+
+- Layouts use start and end, never left and right. Rows, the navigation pill, tabs, chips and the
+  rail all reverse; the FAB sits on the trailing side.
+- The severity and sleep button rows run from the leading edge, so the lowest value is on the
+  right in Arabic.
+- Directional icons mirror (section 8.6). Clocks, moons, media-style controls, check marks and
+  the severity shapes do not.
+- Text aligns to the start; numbers inside Arabic text keep their own direction.
+- Whether time-series charts and sparklines mirror is open decision 5. Until it is decided, design
+  both and keep axis labels unambiguous.
+- Every screen ships previews in light, dark, 200% font and Arabic right-to-left.
+
+## 13. Compose mapping
+
+A sketch for `core:designsystem`. It has not been compiled.
+
+```kotlin
+val LightColors = lightColorScheme(
+    primary = Color(0xFF2C6B66),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFBDEBE5),
+    onPrimaryContainer = Color(0xFF00201E),
+    secondary = Color(0xFF8C5A45),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFF2DDD2),
+    onSecondaryContainer = Color(0xFF3A1F12),
+    tertiary = Color(0xFF655A9E),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFE6DEFF),
+    onTertiaryContainer = Color(0xFF1F1745),
+    error = Color(0xFFBA1A1A),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
+    background = Color(0xFFF8F5EE),
+    onBackground = Color(0xFF1D1B16),
+    surface = Color(0xFFF8F5EE),
+    onSurface = Color(0xFF1D1B16),
+    surfaceVariant = Color(0xFFE9E2D2),
+    onSurfaceVariant = Color(0xFF5E5A4E),
+    surfaceDim = Color(0xFFDCD7CE),
+    surfaceBright = Color(0xFFF8F5EE),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF6F0E7),
+    surfaceContainer = Color(0xFFEFEAE0),
+    surfaceContainerHigh = Color(0xFFEAE5DC),
+    surfaceContainerHighest = Color(0xFFE4DFD6),
+    outline = Color(0xFF7B7769),
+    outlineVariant = Color(0xFFD6CFBF),
+    inverseSurface = Color(0xFF32302A),
+    inverseOnSurface = Color(0xFFF6F0E7),
+    inversePrimary = Color(0xFF7ED3C9),
+    scrim = Color(0xFF000000),
+    surfaceTint = Color(0xFF2C6B66),
+)
+
+val DarkColors = darkColorScheme(
+    primary = Color(0xFF7ED3C9),
+    onPrimary = Color(0xFF003733),
+    primaryContainer = Color(0xFF1C4D49),
+    onPrimaryContainer = Color(0xFFBDEBE5),
+    secondary = Color(0xFFE5B8A3),
+    onSecondary = Color(0xFF492818),
+    secondaryContainer = Color(0xFF4A2F22),
+    onSecondaryContainer = Color(0xFFF2DDD2),
+    tertiary = Color(0xFFCCBEFF),
+    onTertiary = Color(0xFF322666),
+    tertiaryContainer = Color(0xFF3E3375),
+    onTertiaryContainer = Color(0xFFE6DEFF),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    background = Color(0xFF14130F),
+    onBackground = Color(0xFFE9E3D7),
+    surface = Color(0xFF14130F),
+    onSurface = Color(0xFFE9E3D7),
+    surfaceVariant = Color(0xFF4A473B),
+    onSurfaceVariant = Color(0xFFC9C3B4),
+    surfaceDim = Color(0xFF14130F),
+    surfaceBright = Color(0xFF3B3933),
+    surfaceContainerLowest = Color(0xFF0F0E09),
+    surfaceContainerLow = Color(0xFF1A1814),
+    surfaceContainer = Color(0xFF201E19),
+    surfaceContainerHigh = Color(0xFF2A2823),
+    surfaceContainerHighest = Color(0xFF34322C),
+    outline = Color(0xFF969082),
+    outlineVariant = Color(0xFF3A3730),
+    inverseSurface = Color(0xFFE9E3D7),
+    inverseOnSurface = Color(0xFF32302A),
+    inversePrimary = Color(0xFF2C6B66),
+    scrim = Color(0xFF000000),
+    surfaceTint = Color(0xFF7ED3C9),
+)
+
+@Immutable
+data class SeverityColors(
+    val fill: List<Color>,    // index = value 0..10
+    val onFill: List<Color>,  // text on the fill, large text only
+    val stroke: Color,
+)
+
+@Immutable
+data class SleepColors(val fill: List<Color>, val stroke: Color)  // index = quality - 1
+
+@Immutable
+data class AccentColors(val color: Color, val container: Color, val onContainer: Color)
+
+val LightSeverity = SeverityColors(
+    fill = listOf(
+        Color(0xFFE4DDCC), Color(0xFFF3D9A6), Color(0xFFF0C685), Color(0xFFEDB267),
+        Color(0xFFE59855), Color(0xFFDB7F4B), Color(0xFFCB683C), Color(0xFFB9512F),
+        Color(0xFF9B3D25), Color(0xFF7E2A1B), Color(0xFF5C1E15),
+    ),
+    onFill = listOf(
+        Color(0xFF1D1B16), Color(0xFF1D1B16), Color(0xFF1D1B16), Color(0xFF1D1B16),
+        Color(0xFF1D1B16), Color(0xFF1D1B16), Color(0xFF1D1B16), Color(0xFFFFFFFF),
+        Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFFFF),
+    ),
+    stroke = Color(0xFF90682C),
+)
+
+val DarkSeverity = SeverityColors(
+    fill = listOf(
+        Color(0xFF2B2822), Color(0xFF5A4A2A), Color(0xFF735A2E), Color(0xFF8F6A33),
+        Color(0xFFAB7A3C), Color(0xFFC98A47), Color(0xFFDB9454), Color(0xFFEE9E63),
+        Color(0xFFF7AA77), Color(0xFFFFB68A), Color(0xFFFFD4BB),
+    ),
+    onFill = listOf(
+        Color(0xFFE9E3D7), Color(0xFFE9E3D7), Color(0xFFE9E3D7), Color(0xFFE9E3D7),
+        Color(0xFF14130F), Color(0xFF14130F), Color(0xFF14130F), Color(0xFF14130F),
+        Color(0xFF14130F), Color(0xFF14130F), Color(0xFF14130F),
+    ),
+    stroke = Color(0xFFC98A47),
+)
+
+val LightSleep = SleepColors(
+    fill = listOf(
+        Color(0xFFC5DCD8), Color(0xFF98BDB9), Color(0xFF6E9F9A), Color(0xFF4A837E),
+        Color(0xFF2C6B66),
+    ),
+    stroke = Color(0xFF2C6B66),
+)
+
+val DarkSleep = SleepColors(
+    fill = listOf(
+        Color(0xFF3A4F4D), Color(0xFF4C6F6B), Color(0xFF5C8F8A), Color(0xFF6CB2AB),
+        Color(0xFF7ED3C9),
+    ),
+    stroke = Color(0xFF7ED3C9),
+)
+
+fun severityBand(value: Int): Int = if (value == 0) 0 else (value + 1) / 2
+
+val LocalSeverityColors = staticCompositionLocalOf { LightSeverity }
+val LocalSleepColors = staticCompositionLocalOf { LightSleep }
+```
+
+- Provide the severity, sleep and accent colours through composition locals next to
+  `MaterialExpressiveTheme`; components read tokens only, never raw colours.
+- Unit-test `severityBand` for all eleven values.
+- Fonts and drawables live in `composeResources`; strings too, with an Arabic `values-ar` set.
+
+## 14. Deviations from the prototype
+
+Colours: nothing original was changed or removed. These are additions and clarifications.
+
+| # | Prototype | This document | Why |
+|---|---|---|---|
+| 1 | Six severity colours labelled "0 to 10" | Eleven: the six originals anchor 0, 1, 3, 5, 7, 9; five in-between values and the value-10 colour are added | One colour per value |
+| 2 | "Outline" swatch | Same colour, in Compose's `outlineVariant` slot; a stronger `outline` is added | Compose's `outline` is used for input borders, which need 3:1 |
+| 3 | Pale severity shapes drawn without an edge | 1.5dp stroke where fill contrast is under 3:1 | The spec's accessibility requirement (J3) |
+| 4 | Number on dark severity shapes always `#1D1B16` | Per-value text colour | Dark text is unreadable on the darkest dark-theme fills |
+| 5 | Value 4 drawn with the third shape | Shape from band: 4 is in band 2 | The prototype mapping was not defined |
+| 6 | Sleep quality not designed | Moon scale in the primary hue | Quality is higher-is-better |
+| 7 | No error role; three surface tiers | Error role and the full surface tier set added | Needed by components and destructive flows |
+| 8 | Docked bottom bar with a raised centre button | Floating pill with a trailing FAB; rail on larger windows | Requested direction |
+| 9 | Bottom sheet `#F8F5EE` light, `#201E19` dark | `surfaceContainerLow` (`#F6F0E7` / `#1A1814`) | One role for sheets in both themes |
+| 10 | 44px buttons and avatars, 28px chips, 60px FAB | 48, 32 and 64dp | 48dp minimum target from the spec (J3) |
+| 11 | Gaps of 6, 10 and 14px | 8, 8 and 16dp | 4dp grid |
+| 12 | Corner radii 9 and 14px | 8dp and `full` | Shape scale tokens |
+| 13 | Type sizes 26, 15 and 13px | 24, 14 and 12sp | Type scale roles |
+| 14 | Icons drawn inline in the mockups | Same style, delivered as named SVG assets | Drawable pipeline |
+
+Rows 9 to 13 are the only visual changes to existing elements, and each is a few pixels. Say so
+if those should also follow the prototype exactly.
+
+## 15. Open decisions
+
+1. **Severity input.** Confirm the tap-twice buttons plus stepper in section 11, or choose a
+   slider.
+2. **Identity shapes.** Whether illnesses and people get a fixed shape separate from the severity
+   family.
+3. **Arabic fonts.** Confirm Alexandria and IBM Plex Sans Arabic after seeing them with real text.
+4. **Arabic digits.** Arabic-Indic or Western digits in the Arabic locale.
+5. **Charts in right-to-left.** Whether time runs right-to-left in Arabic.
+6. **Expressive navigation options.** Which of section 9.2 ship in P1.
+7. **P1 destinations.** Coach is P2, so the P1 pill has three items unless a fourth is chosen.
+8. **High-contrast theme.** Not specified.
+9. **App name and icon.** Still open in the spec.
