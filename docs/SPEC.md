@@ -17,8 +17,8 @@ Working title. Every feature has a short spec and a done-when check. Phases: **P
 - Every insight carries a confidence level and a minimum-data gate. Association is never presented as causation.
 - Not medical advice and no diagnosis.
 - Minimal text: labels of 1–3 words, one-line insights, icon + color + number first.
-- Presentation is MVI, not MVVM: each screen has a Store with a Processor and a Reducer, as defined in `ARCHITECTURE_REFERENCES.md`. Each State is a data class that carries a `phase` field of type `ScreenPhase` (Loading, Content, Refreshing). (Changed from v1.)
-- Built with Kotlin Multiplatform and Compose Multiplatform. Every feature targets every platform; Android and iOS ship first. See [Platforms and form factors](#platforms-and-form-factors). (New.)
+- Presentation is MVI, not MVVM: each screen has a Store with a Processor and a Reducer, as defined in `ARCHITECTURE_REFERENCES.md`. Each State is a sealed interface: Loading, Empty, Error (with a non-null `ScreenError`; offline is one) and Content (with `isRefreshing`). It replaces `ScreenPhase` wherever this spec names it. (Changed from v1; revised 2026-11-24.)
+- Built with Kotlin Multiplatform and Compose Multiplatform. Every feature targets every platform; Android, iOS and desktop are developed together (revised 2026-11-24). See [Platforms and form factors](#platforms-and-form-factors). (New.)
 - Navigation uses Navigation 3: one Navigator, routes as classes, and navigation called from the Processor through a per-feature interface. (New.)
 - Visual design follows Material 3 Expressive with a floating navigation bar, using the original palette and tokens, as specified in `DESIGN_SYSTEM.md`. (New.)
 - Arabic is the first additional language, and every screen supports right-to-left. (New.)
@@ -28,9 +28,9 @@ Working title. Every feature has a short spec and a done-when check. Phases: **P
 
 ## Platforms and form factors
 
-New. Every feature is intended for every platform. Android and iOS phones ship first; tablets and foldables follow through adaptive layouts; desktop (Windows, macOS, Linux) follows mobile v1. Compose Multiplatform and Navigation 3 both support desktop.
+New. Every feature is intended for every platform. Android and iOS phones and desktop (Windows, macOS, Linux) are developed together (revised 2026-11-24); tablets and foldables follow through adaptive layouts. Compose Multiplatform and Navigation 3 both support desktop.
 
-Platform specifics are decided later, before desktop work starts. Two things are fixed now, because they are expensive to retrofit:
+Platform specifics are decided feature by feature. Two things are fixed now, because they are expensive to retrofit:
 
 - Every platform capability sits behind an interface in common code (notifications, biometric lock, haptics, camera, health import, widgets, file export), with an explicit "not available" result. A feature hides or degrades when its capability is missing; it never assumes a platform.
 - Every screen is built on window size classes and Navigation 3 scenes from the start.
@@ -414,7 +414,7 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 
 From v1, still open:
 
-- App name and icon.
+- App icon. The name is Rifq for now.
 - Launch illness templates beyond the five listed.
 - Whether Coach ships on iOS in v1 or Android first.
 - Content ownership for templates and the knowledge base (G5).
@@ -430,7 +430,8 @@ Added:
 - Whether P1 has a fourth destination while Coach is absent.
 - Design decisions listed in `DESIGN_SYSTEM.md` section 15: severity input, identity shapes, Arabic fonts and digits, chart direction in right-to-left.
 - Platform specifics listed under Platforms and form factors.
-- Technical choices listed in `ARCHITECTURE_REFERENCES.md`: DI library, database and key-value storage, process-death strategy.
+- Technical choices listed in `ARCHITECTURE_REFERENCES.md`: key-value storage, process-death strategy, crash reporting and analytics.
+- Online backup: needed, designed after P1 is finished. It revisits the "no accounts" decision.
 
 ## Changes from v1
 

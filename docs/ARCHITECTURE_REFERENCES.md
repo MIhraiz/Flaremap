@@ -62,12 +62,12 @@ These override anything a reference repo does.
 | UI | Compose Multiplatform, Material 3 | Decided |
 | Presentation | MVI: own `Store` + `Processor` + `Reducer` in `commonMain`, hosted by a multiplatform `ViewModel` | Decided |
 | Navigation | Navigation 3, multiplatform artifacts (`org.jetbrains.androidx.navigation3`); one `Navigator`, routes as classes, navigation called from the Processor through a per-feature interface | Decided |
-| Networking | Ktor client 3.x with kotlinx.serialization | Decided |
+| Networking | Ktor client 3.x with kotlinx.serialization, added with the first feature that needs the network | Decided, deferred |
 | MVI library | None. Do not add FlowMVI, MVIKotlin or Orbit without approval | Decided |
-| DI | Metro (used in `commonMain` by KC; also EX, CI) or Koin (TB, FM sample) | **Owner decides** |
+| DI | Koin with annotations, through the Koin Compiler Plugin (not the deprecated KSP processor) | Decided |
 | Key-value storage | multiplatform-settings (KC) or DataStore | **Owner decides** |
-| Database | SQLDelight (CI `samples/star`) or Room KMP (no reference here uses it in `commonMain`) | **Owner decides** |
-| Targets | Android and iOS assumed | **Owner confirms** |
+| Database | Room 3 (`androidx.room3`) with KSP and `BundledSQLiteDriver` (no reference here uses it in `commonMain`) | Decided |
+| Targets | Android (minSdk 30), iOS and desktop JVM, developed together | Decided |
 
 ### MVI loop
 
@@ -78,14 +78,17 @@ flowchart TD
     P -->|Partial| R["Reducer: pure and synchronous"]
     P -->|"openDetail(id), back()"| N["Feature navigation interface"]
     P -.->|Effect| UI
-    R --> S["State: one immutable data class"]
+    R --> S["State: one immutable sealed type"]
     S --> UI
 ```
 
 Rules:
 
-- **State** is one immutable data class per screen. Sealed types are for exclusive variants
-  nested inside it, not for the root. Do not store derived values.
+- **State** is one immutable sealed interface per screen, with the variants `Loading`, `Empty`,
+  `Error` (carrying a non-null `ScreenError`; offline is a `ScreenError`) and `Content` (carrying
+  `isRefreshing`). `Error` is used only when there is nothing to show. A failed save or refresh
+  stays in `Content` and is reported by an Effect or a sealed inline error, so user input is
+  kept. Forms start in `Content`. Do not store derived values.
 - **Intent** is a sealed type covering user actions and startup or system events.
 - **Processor** turns an intent into async work and emits `Partial` values and `Effect`s. It
   never writes state. It maps failures to partials or effects; it does not throw. It is the only
@@ -157,10 +160,9 @@ No reference repo implements submission ordering.
 
 ```mermaid
 flowchart TD
-    APP["app shells: androidApp, iosApp, composeApp"] --> IMPL["feature:x:impl"]
+    APP["app module"] --> IMPL["feature:x:impl"]
     APP --> API["feature:x:api"]
     IMPL --> API
-    IMPL --> OTHER["feature:y:api"]
     IMPL --> CORE["core:*"]
     API --> CORE
 ```
@@ -169,8 +171,9 @@ flowchart TD
   (`<Feature>Navigation`) and its public contract. `feature:x:impl` holds screens, ViewModel,
   Processor, Reducer and the navigation entry.
 - An `impl` module never depends on another `impl`. Only app shells see `impl` modules.
-- An `impl` module does not depend on another feature's `api` for navigation. It navigates only
-  through its own `<Feature>Navigation` interface.
+- An `impl` module depends only on its own `api` and on `core:*`, never on another feature. It
+  navigates only through its own `<Feature>Navigation` interface. Data and types that features
+  share live in `core:*`. Any exception needs an ADR.
 - `core:mvi` holds `Store`, `Processor`, `Reducer`. Other `core:*` modules: designsystem,
   navigation, network, data, testing.
 - Shared Gradle configuration lives in convention plugins under `build-logic`.
@@ -330,7 +333,7 @@ containing secrets.
 - EX `docs/migration_to_metro.md`
 - TB `app-composition/src/commonMain/kotlin/net/thunderbird/app/composition/AppCompositionModule.kt` (Koin in common code)
 
-Do not pick or add a DI library until the owner decides.
+Koin is decided (see [Stack](#stack)); the Metro references show binding structure only.
 
 ### 7. Feature modules with `api` and `impl`
 
@@ -453,9 +456,8 @@ Orientation only, read on 2026-11-23. Check the latest stable release before usi
 
 Ask the owner; do not decide these yourself.
 
-1. DI library: Metro or Koin.
-2. Database and key-value storage.
-3. Targets beyond Android and iOS.
-4. Process-death strategy for state in `commonMain`.
-5. Which screens need submission-ordered intents.
-6. How the DI-owned back stack is saved and restored across process death.
+1. Key-value storage.
+2. Process-death strategy for state in `commonMain`.
+3. Which screens need submission-ordered intents.
+4. How the DI-owned back stack is saved and restored across process death.
+5. Crash reporting and analytics.
