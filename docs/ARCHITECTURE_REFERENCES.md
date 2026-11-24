@@ -46,10 +46,10 @@ These override anything a reference repo does.
 
 - `commonMain` first. No `java.*` or `android.*` in common code.
 - Interfaces plus DI over `expect`/`actual`.
-- Immutable state, sealed UI state and results, injected dispatchers, no `GlobalScope`.
+- Immutable state, sealed screen phase and results, injected dispatchers, no `GlobalScope`.
 - Tests live in `commonTest` and use fakes, not mocks.
 - No `!!`, no `@Suppress`, no empty `catch`, no weakened tests.
-- Theme tokens only. Every screen handles loading, empty, error and offline.
+- Theme tokens only. Every screen handles loading, empty and error, and offline if it fetches.
 - Plan first for changes touching more than 3 files or a public API.
 - Ask before adding or upgrading a dependency.
 
@@ -65,6 +65,7 @@ These override anything a reference repo does.
 | Networking | Ktor client 3.x with kotlinx.serialization, added with the first feature that needs the network | Decided, deferred |
 | MVI library | None. Do not add FlowMVI, MVIKotlin or Orbit without approval | Decided |
 | DI | Koin with annotations, through the Koin Compiler Plugin (not the deprecated KSP processor) | Decided |
+| Logging | Kermit (`co.touchlab:kermit`), used only inside `core:logging`; the rest of the app uses its logger | Decided |
 | Key-value storage | multiplatform-settings (KC) or DataStore | **Owner decides** |
 | Database | Room 3 (`androidx.room3`) with KSP and `BundledSQLiteDriver` (no reference here uses it in `commonMain`) | Decided |
 | Targets | Android (minSdk 30), iOS and desktop JVM, developed together | Decided |
@@ -78,17 +79,19 @@ flowchart TD
     P -->|Partial| R["Reducer: pure and synchronous"]
     P -->|"openDetail(id), back()"| N["Feature navigation interface"]
     P -.->|Effect| UI
-    R --> S["State: one immutable sealed type"]
+    R --> S["State: one immutable data class"]
     S --> UI
 ```
 
 Rules:
 
-- **State** is one immutable sealed interface per screen, with the variants `Loading`, `Empty`,
-  `Error` (carrying a non-null `ScreenError`; offline is a `ScreenError`) and `Content` (carrying
-  `isRefreshing`). `Error` is used only when there is nothing to show. A failed save or refresh
-  stays in `Content` and is reported by an Effect or a sealed inline error, so user input is
-  kept. Forms start in `Content`. Do not store derived values.
+- **State** is one immutable data class per screen with a `phase: ScreenPhase` field that starts
+  as `Loading`. `ScreenPhase` is one shared sealed class, `Loading`, `Empty`, `Error` (carrying a
+  non-null `ScreenError`; offline is a `ScreenError`) and `Content` (carrying `isRefreshing`).
+  Other fields have defaults. A shared composable renders the phases with default slots; a screen
+  overrides only what it needs and passes `onRetry = { onIntent(...) }`. `Error` is used only when
+  there is nothing to show. A failed save or refresh stays in `Content` and is reported by an
+  Effect or a sealed inline error, so user input is kept. Do not store derived values.
 - **Intent** is a sealed type covering user actions and startup or system events.
 - **Processor** turns an intent into async work and emits `Partial` values and `Effect`s. It
   never writes state. It maps failures to partials or effects; it does not throw. It is the only
@@ -99,7 +102,8 @@ Rules:
 - **Effect** is for one-off UI output such as a snackbar. Navigation is not an Effect. Keep
   effects rare; prefer state.
 - Initial state and startup intents are constructor parameters, never hardcoded in `init`.
-- Text input state stays in the UI (`TextFieldState`); send intents on meaningful changes.
+- A text field holds its own text (`TextFieldState`) and copies it to State after a short debounce.
+  Submit is disabled until State has the text and it is valid (UI-12).
 - The screen composable takes `(state, onIntent)` and nothing else from the presentation layer.
   It receives no navigation callbacks.
 - Use the names `Processor` and `Reducer` exactly.
@@ -154,7 +158,25 @@ class Store<S, I, P, E>(
 Ordering: this version runs intents concurrently and applies results in completion order through
 one writer. A screen with conflicting actions on the same entity (pay then cancel) needs results
 applied in submission order; change only `dispatch` for that, and add a test that proves it.
-No reference repo implements submission ordering.
+FlowMVI handles intents in order by
+default, and Android Lead describes concurrent work with results applied in submission order.
+
+#### Store gaps (open)
+
+The sketch has six gaps. A runnable Phase 4 demo shows each one failing and then fixed; the owner
+decides from it, and MVI-07 to MVI-12 stay provisional until then. Read the reference first.
+Links are pinned to the commit read on 2026-11-24.
+
+| Gap | Demo | Read first |
+|---|---|---|
+| 1. Uncaught Processor exception | Processor throws | [FM RecoverModule](https://github.com/respawn-app/FlowMVI/blob/0a11cd943aac/core/src/commonMain/kotlin/pro/respawn/flowmvi/modules/RecoverModule.kt); [EX Result.kt](https://github.com/element-hq/element-x-android/blob/bad5a42d71b8/libraries/core/src/main/kotlin/io/element/android/libraries/core/extensions/Result.kt) (per operation) |
+| 2. Reducer exception stops the loop | Reducer throws, next intent sent | FM RecoverModule, as above |
+| 3. Processor cannot read State | Save reads the current form | [MK CoroutineExecutor](https://github.com/arkivanov/MVIKotlin/blob/3a2f0943e6fd/mvikotlin-extensions-coroutines/src/commonMain/kotlin/com/arkivanov/mvikotlin/extensions/coroutines/CoroutineExecutor.kt) (`state()`) |
+| 4. Leaving the screen cancels a save | Save, then go back | [EX ForwardMessagesPresenter](https://github.com/element-hq/element-x-android/blob/bad5a42d71b8/features/forward/impl/src/main/kotlin/io/element/android/features/forward/impl/ForwardMessagesPresenter.kt) (longer-lived scope); [KC ConferenceService](https://github.com/JetBrains/kotlinconf-app/blob/146e891c150c/app/shared/src/commonMain/kotlin/org/jetbrains/kotlinconf/ConferenceService.kt) |
+| 5. Repeated or racing intents | Same intent twice; two conflicting intents | [FM IntentModule](https://github.com/respawn-app/FlowMVI/blob/0a11cd943aac/core/src/commonMain/kotlin/pro/respawn/flowmvi/modules/IntentModule.kt); [Android Lead](https://newsletter.androidlead.com/p/mvi-intents-race-condition) (operator code is not published) |
+| 6. Lost Effects | Effect sent while nothing collects | EX `SnackbarDispatcher` (queue held as state); KC acknowledged state flags |
+
+Crash in debug and log in release for gap 2 is our own proposal; no reference does it.
 
 ### Module layout
 
@@ -174,8 +196,8 @@ flowchart TD
 - An `impl` module depends only on its own `api` and on `core:*`, never on another feature. It
   navigates only through its own `<Feature>Navigation` interface. Data and types that features
   share live in `core:*`. Any exception needs an ADR.
-- `core:mvi` holds `Store`, `Processor`, `Reducer`. Other `core:*` modules: designsystem,
-  navigation, network, data, testing.
+- `core:mvi` holds `Store`, `Processor`, `Reducer`. Other `core:*` modules: designsystem, ui
+  (the shared screen-state composable), navigation, logging, network, data, testing.
 - Shared Gradle configuration lives in convention plugins under `build-logic`.
 
 ### Navigation rule
@@ -460,4 +482,9 @@ Ask the owner; do not decide these yourself.
 2. Process-death strategy for state in `commonMain`.
 3. Which screens need submission-ordered intents.
 4. How the DI-owned back stack is saved and restored across process death.
-5. Crash reporting and analytics.
+5. Which repository receives GitHub reports (a private one needs a separate public one).
+
+Crash reporting, decided: Kermit with `kermit-io` writes a redacted rolling log, on by default with
+a Settings switch; a crash leads to a previewed GitHub issue. Built in the foundation. Crashlytics
+without Analytics comes later in P1, opt-in at onboarding, in its own Firebase module behind the
+project logger; desktop has none for now. Exception messages are cleaned before Crashlytics sees them.

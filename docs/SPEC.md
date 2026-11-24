@@ -9,7 +9,7 @@ Working title. Every feature has a short spec and a done-when check. Phases: **P
 
 ## Locked decisions
 
-- Local-only and offline-first. No accounts and no analytics SDKs; crash reporting is opt-in.
+- Local-only and offline-first. No accounts and no analytics SDKs; crash reporting is opt-in: the user chooses Crashlytics during onboarding on Android and iOS (off unless accepted, changeable in Settings), and otherwise can report a crash by previewing a redacted local log and opening a GitHub issue.
 - Hierarchy is Person → Illness → Metrics. Every record carries a personId.
 - Illnesses are data (metric sets), never hardcoded.
 - Sleep is manual-first. Health Connect / HealthKit import is P2. A night belongs to its wake date; store instants plus a time zone.
@@ -17,7 +17,7 @@ Working title. Every feature has a short spec and a done-when check. Phases: **P
 - Every insight carries a confidence level and a minimum-data gate. Association is never presented as causation.
 - Not medical advice and no diagnosis.
 - Minimal text: labels of 1–3 words, one-line insights, icon + color + number first.
-- Presentation is MVI, not MVVM: each screen has a Store with a Processor and a Reducer, as defined in `ARCHITECTURE_REFERENCES.md`. Each State is a sealed interface: Loading, Empty, Error (with a non-null `ScreenError`; offline is one) and Content (with `isRefreshing`). It replaces `ScreenPhase` wherever this spec names it. (Changed from v1; revised 2026-11-24.)
+- Presentation is MVI, not MVVM: each screen has a Store with a Processor and a Reducer, as defined in `ARCHITECTURE_REFERENCES.md`. Each State is a data class with a `phase: ScreenPhase` field, a sealed class: Loading (always the start), Empty, Error (with a non-null `ScreenError`; offline is one) and Content (with `isRefreshing`). (Changed from v1; revised 2026-11-24.)
 - Built with Kotlin Multiplatform and Compose Multiplatform. Every feature targets every platform; Android, iOS and desktop are developed together (revised 2026-11-24). See [Platforms and form factors](#platforms-and-form-factors). (New.)
 - Navigation uses Navigation 3: one Navigator, routes as classes, and navigation called from the Processor through a per-feature interface. (New.)
 - Visual design follows Material 3 Expressive with a floating navigation bar, using the original palette and tokens, as specified in `DESIGN_SYSTEM.md`. (New.)
@@ -358,7 +358,7 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 
 - **Spec:** Biometric or device-credential lock with a timeout, local-only storage, an option to mask screenshots and the app switcher, and hidden people behind unlock.
 - **Done when:** nothing leaves the device by default and hidden people never appear while locked.
-- **v1.2 note:** Nothing leaves the device unless the user opts in: crash reporting, the E5 weather fetch and the G1 model download are the only network uses in this spec.
+- **v1.2 note:** Nothing leaves the device unless the user opts in: crash reporting (Crashlytics, or a GitHub issue the user submits), the E5 weather fetch and the G1 model download are the only network uses in this spec.
 
 ### I2 · Discreet mode `P2`
 
@@ -430,7 +430,7 @@ Added:
 - Whether P1 has a fourth destination while Coach is absent.
 - Design decisions listed in `DESIGN_SYSTEM.md` section 15: severity input, identity shapes, Arabic fonts and digits, chart direction in right-to-left.
 - Platform specifics listed under Platforms and form factors.
-- Technical choices listed in `ARCHITECTURE_REFERENCES.md`: key-value storage, process-death strategy, crash reporting and analytics.
+- Technical choices listed in `ARCHITECTURE_REFERENCES.md`: key-value storage, process-death strategy, GitHub report repository.
 - Online backup: needed, designed after P1 is finished. It revisits the "no accounts" decision.
 
 ## Changes from v1
