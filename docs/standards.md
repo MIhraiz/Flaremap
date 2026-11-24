@@ -1,7 +1,7 @@
 # Standards
 
-Rules for Rifq (Kotlin Multiplatform: Android, iOS, desktop JVM). Status: draft for owner
-approval, 2026-11-24. Reviews cite rule IDs; a finding without a rule ID is a suggestion.
+Rules for Rifq (Kotlin Multiplatform: Android, iOS, desktop JVM). Status: approved by the owner,
+2026-11-25; MVI-07 to MVI-12 are provisional. Reviews cite rule IDs; a finding without a rule ID is a suggestion.
 
 Order of authority: owner decisions, then `SPEC.md`, `DESIGN_SYSTEM.md` and
 `ARCHITECTURE_REFERENCES.md`, then this file, then reference repositories. If two of them
