@@ -34,6 +34,8 @@ private val FORBIDDEN_TEXT = listOf(
     ForbiddenText("BUILD-04", "check configuration", """(?i)ktlint"""),
     ForbiddenText("BUILD-04", "disabled task", """\b(setEnabled|onlyIf)\b"""),
     ForbiddenText("BUILD-04", "ignored check failure", """(?i)ignoreExitValue"""),
+    ForbiddenText("BUILD-04", "ignored check failure", """(?i)ignoreFailures"""),
+    ForbiddenText("BUILD-04", "excluded tests", """(?i)excludeTestsMatching"""),
     ForbiddenText("BUILD-04", "check configuration", """\bJavaExec\b"""),
     ForbiddenText("BUILD-04", "changed task actions", """\b(actions|[gs]etActions)\b"""),
     ForbiddenText("BUILD-04", "moved sources", """\b(srcDirs?|setSrcDirs)\b"""),

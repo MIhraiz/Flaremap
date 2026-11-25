@@ -33,6 +33,7 @@ plugins {
 }
 
 include(":androidApp")
+include(":architecture-tests")
 include(":composeApp")
 include(":core:common")
 include(":core:testing")

@@ -89,7 +89,9 @@ Tests:
 - `standards.md` TEST-01 carries the D12 wording.
 - The AGP warning about `commonTest` without host tests is never silenced (KT-02).
 - A common test is compiled and run for JVM and iOS only, so it does not cover Android's own runtime.
-- Text-based Konsist assertions (literals, `!!`, left and right) are unproven until written.
+- Text-based assertions are proven (C07): they match the source text with comments and string contents
+  blanked out, and each was seen to fail on a planted violation. Konsist supplies the files and declarations.
+  Those on literals and on left and right are still to be written (C28).
 
 ## Design check
 
