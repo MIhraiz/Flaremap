@@ -48,10 +48,9 @@ module metadata):
 - Migration tests: the test body is in `commonTest`. Construction needs one per-platform function,
   which is a second `expect` in test code. Allowed by the owner (D5):
   `expect fun migrationTestHelper(): MigrationTestHelper` in `core:data` test source sets only, with
-  actuals for JVM and iOS. The Android actual would need a device; while `core:data` has no Android
-  test source set, Android is covered by running the same common code on the same bundled SQLite
-  build. If Android host tests are turned on project-wide (ADR 0009), this module needs an Android
-  answer first and the question returns to the owner.
+  actuals for JVM and iOS. The Android actual would need a device and is not needed: common tests
+  do not run as Android tests (ADR 0009, D12). Android is covered by running the same common code
+  on the same bundled SQLite build.
 - The first proof at version 1 is "create from the exported schema, open with the current database,
   validate". That proves the harness, not a migration. The first real migration test arrives with
   the first version bump. The JVM helper is a JUnit rule; whether it works when created by hand

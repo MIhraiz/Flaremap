@@ -23,11 +23,14 @@ class KmpLibraryPlugin : Plugin<Project> {
                 android.compileSdk = catalog.intVersion("android-compileSdk")
                 android.minSdk = catalog.intVersion("android-minSdk")
                 android.compilerOptions.jvmTarget.set(JvmTarget.JVM_11)
-                // AGP warns when commonTest exists without host tests (D12).
-                android.withHostTest {}
+                // AGP warns when commonTest exists without host tests. Any tree but `test` keeps commonTest
+                // out of them (D12); null does not, because AGP reads it as `test`.
+                android.withHostTestBuilder { sourceSetTreeName = "hostTest" }
             }
-            kotlin.sourceSets.named("commonTest") { sourceSet ->
-                sourceSet.dependencies { implementation(catalog.findLibrary("kotlin-test").orElseThrow()) }
+            listOf("commonTest", "androidHostTest").forEach { name ->
+                kotlin.sourceSets.named(name) { sourceSet ->
+                    sourceSet.dependencies { implementation(catalog.findLibrary("kotlin-test").orElseThrow()) }
+                }
             }
         }
     }

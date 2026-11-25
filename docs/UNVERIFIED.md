@@ -45,7 +45,6 @@ Last updated: 2026-11-25 (C01 to C04 are done; their proven items are removed fr
 
 | Item | Who settles it |
 |---|---|
-| Common Compose UI tests and bundled-SQLite tests under Android host tests. C03 switched host tests on in `rifq.kmp.library`, because AGP warned (D12); ADR 0009 says these two kinds cannot run there and the owner decides how their modules are treated | owner decision before C05 and C13 |
 | `checkBuildFile` and `checkCatalog` match text and names: an unlisted artifact or spelling passes, and a module that disables `checkBuildFile` itself is caught only by review | reviewer (BUILD-04) |
 | `checkBuildFile` reads one line at a time, so a forbidden pattern split across lines passes | reviewer (BUILD-01, BUILD-04, KMP-03, KT-02, MOD-03) |
 | The root `build.gradle.kts` is not scanned | reviewer (BUILD-01); C05 decides whether `rifq.checks` is applied there |

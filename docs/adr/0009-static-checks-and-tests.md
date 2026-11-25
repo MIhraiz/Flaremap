@@ -44,10 +44,10 @@ Static checks, all registered by `rifq.checks` and never configured in a module 
   `ThemedPreviewParameterProvider`, or for a stateless component the design system's
   `PreviewConfigProvider`; never the abstract base; and whose body calls `AppPreview`), MVI-01, MVI-04, MVI-05, MVI-06,
   MVI-14, NAV-01 to NAV-03. After the gate: MVI-07, MVI-09, and MVI-12 if not compiler-checked.
-- TEST-01 check: a test file is in `commonTest`, or in an Android or iOS test source set
-  (`androidHostTest`, `androidDeviceTest`, `ios*Test`), or is a named exception. `jvmTest` is not
-  a home for tests; the only files allowed there are named exceptions (today the JVM actual of
-  the migration test helper, ADR 0006). `:architecture-tests` is the other named exception.
+- TEST-01 check: a test file is in `commonTest`, or in a platform test source set
+  (`androidHostTest`, `androidDeviceTest`, `ios*Test`, `jvmTest`), or is a named exception. A test
+  in a platform source set tests that platform's own code; review checks that. `jvmTest` also holds
+  the JVM actual of the migration test helper (ADR 0006). `:architecture-tests` is a named exception.
 - KT-02 check: `@OptIn` is accepted only in `core:designsystem` sources and in test source sets.
 - KMP-02 check: besides the `expect` allowlist, a class in a platform source set that implements a
   common interface is annotated for Koin scanning and lives in `:app`.
@@ -55,13 +55,14 @@ Static checks, all registered by `rifq.checks` and never configured in a module 
 
 Tests:
 
-- Owner decision (plan, D12): common tests live in `commonTest` and can run on any target; here they
-  run as `jvmTest`, and on the iOS simulator on a Mac. Android-specific and iOS-specific tests live
-  in their own test source sets when one exists.
-- Android host tests start switched off, because nothing Android-specific is tested yet. They are
-  switched on when AGP warns about their absence (never suppressed) or with the first
-  Android-specific test. Two kinds of common test cannot run there (Compose UI tests,
-  bundled-SQLite tests); how those modules are treated then is decided at that point with the owner.
+- Owner decision (plan, D12): common tests live in `commonTest` and run as `jvmTest`, and on the iOS
+  simulator on a Mac, never as Android tests. Tests of one platform's own code (Android, iOS, desktop) live in their
+  own test source sets.
+- Android host tests are on, because AGP warns when `commonTest` exists without them.
+  `rifq.kmp.library` puts them in their own source-set tree (`hostTest`), so `androidHostTest` does
+  not include `commonTest` but still sees the module's main code, internal included. The name must
+  not be null: AGP 9.3.3 reads null as `test`, against its own KDoc. Compose UI tests and
+  bundled-SQLite tests are common tests, so they never run there.
 - Coroutine tests use `runTest` and `TestAppDispatchers` from `core:testing`, one shared scheduler.
 - Compose tests use `runComposeUiTest`; its experimental opt-in is set for test compilations in
   `rifq.kmp.compose`, which also adds the desktop runtime (`compose.desktop.currentOs`) to the JVM
@@ -74,8 +75,7 @@ Tests:
 
 - The ktlint or detekt Gradle plugins from third parties: not approved.
 - Konsist inside each module: needs a JVM test source set per module.
-- Android host tests everywhere from the start: fails for Compose and database modules, and nothing
-  Android-specific exists to test yet.
+- Common tests as Android host tests: fails for Compose and database modules, and repeats `jvmTest`.
 
 ## Consequences
 
@@ -83,8 +83,8 @@ Tests:
 - If the trial fails, the result goes into this ADR and ktlint 1.8.0 with compose-rules is wired
   instead; that fallback needs one more JVM tool configuration.
 - `standards.md` TEST-01 carries the D12 wording.
-- If AGP warns that a module has `commonTest` but no host tests, host tests are switched on; the
-  warning is never silenced (KT-02).
+- The AGP warning about `commonTest` without host tests is never silenced (KT-02).
+- A common test is compiled and run for JVM and iOS only, so it does not cover Android's own runtime.
 - Text-based Konsist assertions (literals, `!!`, left and right) are unproven until written.
 
 ## Design check

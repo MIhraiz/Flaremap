@@ -323,8 +323,8 @@ See ADR 0007.
 
 See ADR 0009 and ADR 0003.
 
-- Common tests in `commonTest`, runnable on any target; here they run as `jvmTest`. A test that
-  needs one platform lives in that platform's test source set when it exists (D12). Fakes only;
+- Common tests in `commonTest`, run on JVM (`jvmTest`) and iOS, not on Android. A test that needs
+  one platform lives in that platform's test source set (D12). Fakes only;
   `runTest` with `TestAppDispatchers` from C04 onward (TEST-02).
 - Compose UI tests run on the JVM target; C05 proves that with one test of the root, before any
   component is written.
@@ -525,7 +525,7 @@ commit does not start without it.
 | D9 | `@OptIn` at a use site | Decided: allowed inside `core:designsystem` and tests |
 | D10 | GitHub repository for crash reports | Agreed in principle; the name is pending. Gates nothing in this plan |
 | D11 | Fonts | Decided: no font files now. One typography definition in `core:designsystem` uses the default font family; real fonts are plugged in there later |
-| D12 | Where tests run | Decided: common tests run on any target. Android-specific and iOS-specific tests live in their own test source sets when one exists. Android host tests are turned on if AGP warns about their absence (C03, never suppressed) or when the first Android-specific test is written |
+| D12 | Where tests run | Decided: common tests run on JVM and iOS, and never as Android tests. Tests of one platform's own code (Android, iOS, desktop) live in their own test source sets. Android host tests are on, because AGP warned about their absence (C03, never suppressed), but in their own source-set tree, so they hold Android-specific tests only |
 | D13 | Light and dark variants of multi-colour drawables | Decided: themed images work like colours. `core:designsystem` has an immutable image set (one drawable field per themed image) with a light and a dark instance, provided by the theme. A composable reads `AppTheme.images.<name>` and gets the variant of the app's active theme. Files are named `_light` and `_dark`; no drawable qualifiers. Single-colour icons stay tinted. A field is added only when its image exists |
 | D14 | Platform values in Koin | Decided: Koin scanning, no hand-written module. Annotated classes in the platform source sets of `:app`, found by a common `@ComponentScan`. That combination is not documented by Koin, so C11 proves it on JVM and Android. If it fails, the documented `expect class` module is the fallback; it needs a KMP-02 exception and goes back to the owner first |
 | D15 | Previews | Decided: the parameter-provider pattern, one copy in `core:designsystem` (ADR 0007). Real Arabic text through the annotation's locale is tried in C19 and unproven |
