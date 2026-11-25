@@ -1,8 +1,8 @@
 # Phase 3: infrastructure plan
 
 - Date: 2026-11-25 (revised after review and after the owner's answers the same day). Status:
-  approved by the owner on 2026-11-25; Phase 4 has started. Still open: the name of the report
-  repository (D10, gates nothing here).
+  approved by the owner on 2026-11-25; Phase 4 has started. What is still open is listed in
+  section 0.
 - Decisions are in `docs/adr/0001` to `0009`. Unproven items are in `docs/UNVERIFIED.md`.
 - Scope: build logic, core modules, wiring, checks, the Store-gap demo and the proof slice. No P1
   feature, no navigation shell, no network module, no Firebase, no backup.
@@ -38,6 +38,10 @@ Still open:
 
 1. **D10** (report repository name): pending; gates nothing here.
 2. The six Store gaps, at the gate after C28.
+3. The Android version moves that `navigation3-runtime` brings (section 3, notes): owner review, before C11.
+4. Where the approved `kotlinx-serialization-core` 1.13.0 is declared: `core:navigation` or
+   `rifq.feature.api`. ADR 0004 says `core:navigation` depends on serialization core; C09 leaves it out
+   because nothing there uses it yet (`navigation3-runtime` brings 1.7.3 transitively). Owner decision, before C10.
 
 ## 1. Blockers and contradictions found
 
@@ -150,6 +154,13 @@ Notes:
 - Transitive, shipped, not declared: `kotlinx-datetime` (0.7.x, from `material3` and `kermit-io`),
   `androidx.graphics:graphics-shapes` 1.1.0 (from `material3`), `window-core`, `navigationevent`.
   `okio` is test-only (from `room3-testing`).
+- `navigation3-runtime` 1.2.2, measured in C09 with a temporary dependency from `:composeApp`: on JVM and
+  iOS it adds only itself to the app. On Android it also moves the `androidx.lifecycle` artifacts from
+  2.9.4 to 2.10.0 and, in `:androidApp`, `navigationevent` and `navigationevent-compose` from 1.0.0 to
+  1.1.1. Compose stays at 1.12.2. The lifecycle move is measured with `navigation3-runtime` alone; the
+  approved lifecycle 2.11.0 artifacts are expected to overtake it (from metadata, unproven until C11).
+  So the open owner question is mainly `navigationevent` and `navigationevent-compose` on Android.
+  The moves reach the app in C11.
 - Removed in C01 as unused: `appcompat`, `core-ktx`, `espresso-core`, `androidx.test.ext:junit`,
   `junit`. `androidx.test:runner` goes in C05 with the device-test setup. `minSdk` becomes 30.
 - Not added: Turbine, `kermit-test`, `koin-compose-navigation3`, Ktor, DataStore,
@@ -477,8 +488,8 @@ commit does not start without it.
 | C07 | `test(arch): add Konsist module and first rules` | `:architecture-tests:test` | SE | none |
 | C08 | `build(koin): add Koin convention plugin and core:common definitions` | `:core:common:jvmTest` (starts Koin, resolves a definition), its Android and iOS compile tasks | SE | none |
 | C09 | `feat(navigation): add navigator contract` | `:core:navigation:jvmTest` | SE | none |
-| C10 | `feat(demo): add feature plugins and placeholder demo feature` | `:feature:demo:impl:jvmTest` (Processor navigates through `FakeDemoNavigation`) | SE | none |
-| C11 | `feat(composeApp): add Koin application, navigator and navigation host (transitions off)` | `:composeApp:jvmTest` (also resolves the scanned `BuildInfo`), `:androidApp:assembleDebug`, run desktop and Android once; the `strictSafety` proofs below | SE | none |
+| C10 | `feat(demo): add feature plugins and placeholder demo feature` | `:feature:demo:impl:jvmTest` (Processor navigates through `FakeDemoNavigation`) | SE | owner decision: where `kotlinx-serialization-core` is declared (section 0) |
+| C11 | `feat(composeApp): add Koin application, navigator and navigation host (transitions off)` | `:composeApp:jvmTest` (also resolves the scanned `BuildInfo`), `:androidApp:assembleDebug`, run desktop and Android once; the `strictSafety` proofs below | SE | owner review of the Android version moves (section 0) |
 | C12 | `build(checks): add detekt with compose rules` | detekt tasks on `:composeApp` and `:feature:demo:impl` | SE | none |
 | C13 | `feat(data): add core:data with Room and the migration test harness` | `:core:data:jvmTest`, `:core:data:checkRoomSchema`, its Android and iOS compile tasks | SE | none |
 | C14 | `feat(logging): add core:logging with typed events and redaction tests` | `:core:logging:jvmTest` | SE | none |

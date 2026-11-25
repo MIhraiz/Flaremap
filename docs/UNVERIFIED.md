@@ -4,13 +4,13 @@ What has not been proven, and what proves it. Commit numbers refer to
 `docs/plans/2026-11-25-infrastructure.md`. Remove a line when its proof has run; add the result to
 the ADR if it changed a decision.
 
-Last updated: 2026-11-25 (C01 to C08 are done; their proven items are removed from this list).
+Last updated: 2026-11-25 (C01 to C09 are done; their proven items are removed from this list).
 
 ## Proven by a planned commit
 
 | Item | Proof |
 |---|---|
-| iOS targets compile to libraries on this Windows host with Compose, Navigation 3, Koin, Room and Kermit. Proven in C03 for `core:common` with `kotlinx-coroutines-core` only (both targets, klibs written, no Gradle property needed); C04 adds `kotlinx-coroutines-test` for `core:testing`, C05 Compose for `:composeApp`, C08 `koin-core` and `koin-annotations` with the Koin Compiler Plugin for `core:common` (test compilations, which hold a Koin start, included), same result | each commit that adds the dependency |
+| iOS targets compile to libraries on this Windows host with Compose, Navigation 3, Koin, Room and Kermit. Proven in C03 for `core:common` with `kotlinx-coroutines-core` only (both targets, klibs written, no Gradle property needed); C04 adds `kotlinx-coroutines-test` for `core:testing`, C05 Compose for `:composeApp`, C08 `koin-core` and `koin-annotations` with the Koin Compiler Plugin for `core:common` (test compilations, which hold a Koin start, included), C09 `navigation3-runtime` 1.2.2 for `core:navigation` (test compilations included), same result | each commit that adds the dependency |
 | `checkModuleRules` on real feature modules: MOD-01 and MOD-02 were proven in C03 with temporary modules only (C05 repeated MOD-01 for `core` to `:composeApp`, and KMP-04 passes on the real Compose modules); the MOD-02 Koin case has not run | C10 (features, Koin) |
 | Each MVI, NAV and UI rule in `standards.md` can be written with Konsist. The first rules of ADR 0009 are written, and each was seen to fail on planted files (C07) | C28, C33 |
 | Text-based assertions on literals and on left and right work (`!!` does, C07) | C28 |
@@ -20,6 +20,10 @@ Last updated: 2026-11-25 (C01 to C08 are done; their proven items are removed fr
 | A missing definition fails only a compilation that starts Koin; a module that does not start it prints `[Koin] compile-safety validation skipped` and passes. Until C11 only the `core:common` test compilations (JVM, iOS) start it; `compileAndroidMain` was seen to fail with a temporary start in common code | C11 |
 | With `strictSafety` set and locked by `rifq.composeApp`: adding and removing an annotated class in a module that does not start Koin is picked up incrementally, and a missing definition fails the `:composeApp` compilation on an up-to-date and on a cached build; what the reruns cost | C11 |
 | Navigation 3 runtime 1.2.2 routes with explicit serializer registration | C10 |
+| `Navigator` behaviour: C09 shows only that an in-memory implementation can implement the interface, except the snapshot clause (`backStack` and `canGoBack` snapshot-backed), which nothing tests | C11 (`AppNavigator`, NAV-04) |
+| What `navigation3-runtime` changes in the app: nothing depends on `core:navigation` yet. Only dependency graphs were read, with a temporary dependency from `:composeApp` (plan, section 3). The approved lifecycle 2.11.0 artifacts are expected to overtake the 2.10.0 move | C11 |
+| Whether the constraint of `navigation3-runtime` 1.2.2 raises androidx `navigation3-ui` to 1.2.2 on Android | C11 |
+| A NAV-01 rule over `NavKey` implementers must leave out the test keys in `core:navigation`, which are not `@Serializable` | C28 |
 | Navigation 3 UI 1.2.0 with runtime 1.2.2 and Compose 1.12.2; DI-owned back stack; entry-scoped ViewModels | C11 |
 | Koin binds a `:composeApp` class to a feature interface and the graph check sees it | C11 |
 | A common `@ComponentScan` finds annotated classes in the platform source sets of `:composeApp` (not documented by Koin); `androidContext()` supplies the `Context` | C11 (JVM and Android; iOS needs a Mac) |
