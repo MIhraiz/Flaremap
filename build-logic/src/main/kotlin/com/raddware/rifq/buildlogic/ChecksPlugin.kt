@@ -24,6 +24,7 @@ class ChecksPlugin : Plugin<Project> {
             task.projectDependencies.set(target.provider { target.declaredProjectPaths() })
             task.watchedPlugins.set(target.provider { WATCHED_PLUGINS.filter(target.pluginManager::hasPlugin) })
             task.jvmRuntimeModules.set(target.provider { target.jvmRuntimeModules() })
+            task.sources.from(target.fileTree("src").include("**/*.kt"))
         }
         val buildFile = tasks.register("checkBuildFile", CheckBuildFileTask::class.java) { task ->
             task.buildFile.set(target.buildFile)

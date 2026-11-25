@@ -1,5 +1,6 @@
 plugins {
     id("rifq.kmp.library")
+    id("rifq.koin")
 }
 
 kotlin {

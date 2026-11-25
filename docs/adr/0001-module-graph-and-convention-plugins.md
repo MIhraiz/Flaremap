@@ -56,7 +56,7 @@ Convention plugins in `build-logic` (binary plugins, catalog read through `Versi
 | `rifq.checks` | `checkModuleRules`, `checkBuildFile`, `checkCatalog`, ktlint tasks, `checkDrawables` and `checkRoomSchema` where they apply; detekt after its trial | every module, including the two shells and `:architecture-tests`, and the root project |
 | `rifq.kmp.library` | Kotlin Multiplatform, Android KMP library, targets (android, iosArm64, iosSimulatorArm64, jvm), explicit API, JVM 11, test dependencies, `rifq.checks` | `core:common`, `core:mvi`, `core:navigation`, `core:logging`, `core:data`, `core:testing` |
 | `rifq.kmp.compose` | `rifq.kmp.library`, Compose plugins, runtime, foundation, ui, resources, preview tooling, the desktop main dispatcher (KMP-04), Compose UI test setup | `core:designsystem`, `core:ui` |
-| `rifq.composeApp` | `rifq.kmp.compose`, the static iOS framework `ComposeApp` (KMP-03); `rifq.koin` once it exists | `:composeApp` |
+| `rifq.composeApp` | `rifq.kmp.compose`, the static iOS framework `ComposeApp` (KMP-03); `rifq.koin` from C11 | `:composeApp` |
 | `rifq.koin` | Koin Compiler Plugin, `koin-core`, `koin-annotations`, compile safety on | modules with definitions |
 | `rifq.room` | KSP, Room plugin, schema directory, compiler per target | `core:data` |
 | `rifq.feature.api` | `rifq.kmp.library`, serialization plugin, `core:navigation` | every `api` |

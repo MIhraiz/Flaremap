@@ -28,8 +28,8 @@ Static checks, all registered by `rifq.checks` and never configured in a module 
 | Check | Task | Notes |
 |---|---|---|
 | Formatting | `ktlintCheck`, `ktlintFormat` | `JavaExec` on a resolvable configuration; inputs are the module's Kotlin files |
-| Module rules (MOD-01, MOD-02, DI-01, BUILD-03, KMP-04) | `checkModuleRules` | Compares declared project dependencies and applied plugins with the module's path, and checks that the JVM target of a Compose module has the swing dispatcher; inputs are plain strings, so it is configuration-cache safe |
-| Build files (BUILD-01, BUILD-04, KMP-03, KT-02) | `checkBuildFile` | Text check for version literals, `allprojects`, `subprojects`, `afterEvaluate`, `dependsOn(`, `freeCompilerArgs`, and any configuration or disabling of a check |
+| Module rules (MOD-01, MOD-02, DI-01, BUILD-03, KMP-04) | `checkModuleRules` | Compares declared project dependencies and applied plugins with the module's path, checks that the JVM target of a Compose module has the swing dispatcher, and reads the module's Kotlin files under `src` for Koin annotations, which need `rifq.koin` (DI-01); inputs are plain strings and files, so it is configuration-cache safe |
+| Build files (BUILD-01, BUILD-04, DI-01, KMP-03, KT-02, MOD-03) | `checkBuildFile` | Text check for version literals, `allprojects`, `subprojects`, `afterEvaluate`, `dependsOn(`, `freeCompilerArgs`, Koin compiler settings, and any configuration or disabling of a check |
 | Catalog (TEST-01, UI-04, SEC-02) | `checkCatalog` | Fails on a mocking, icon, network or reporting artifact in the version catalog; the list of allowed network and reporting modules starts empty |
 | Room schema (DATA-03) | `checkRoomSchema` | Schema directory set and the current version's JSON present |
 | Drawables (UI-04) | `checkDrawables` | Literal values and naming; only where `composeResources/drawable` exists |

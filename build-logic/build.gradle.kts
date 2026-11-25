@@ -8,6 +8,7 @@ dependencies {
     compileOnly(artifactOf(libs.plugins.kotlinMultiplatform))
     compileOnly(artifactOf(libs.plugins.androidMultiplatformLibrary))
     compileOnly(artifactOf(libs.plugins.composeMultiplatform))
+    compileOnly(artifactOf(libs.plugins.koinCompiler))
 }
 
 gradlePlugin {
@@ -23,6 +24,10 @@ gradlePlugin {
         register("kmpCompose") {
             id = "rifq.kmp.compose"
             implementationClass = "com.raddware.rifq.buildlogic.KmpComposePlugin"
+        }
+        register("koin") {
+            id = "rifq.koin"
+            implementationClass = "com.raddware.rifq.buildlogic.KoinPlugin"
         }
         register("composeApp") {
             id = "rifq.composeApp"

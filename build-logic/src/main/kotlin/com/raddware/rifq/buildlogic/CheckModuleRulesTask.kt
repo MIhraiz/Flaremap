@@ -1,25 +1,34 @@
 package com.raddware.rifq.buildlogic
 
 import org.gradle.api.DefaultTask
+import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 
 private val COMPOSE_PLUGINS = listOf("org.jetbrains.compose", "org.jetbrains.kotlin.plugin.compose")
-private val KOIN_PLUGINS = listOf("io.insert-koin.compiler.plugin")
+private const val KOIN_COMPILER = "io.insert-koin.compiler.plugin"
+private const val KOIN_CONVENTION = "rifq.koin"
+private val KOIN_PLUGINS = listOf(KOIN_COMPILER, KOIN_CONVENTION)
 private val KAPT_PLUGINS = listOf("org.jetbrains.kotlin.kapt", "com.android.legacy-kapt")
 
 internal val WATCHED_PLUGINS: List<String> = COMPOSE_PLUGINS + KOIN_PLUGINS + KAPT_PLUGINS
 
 private const val SWING_DISPATCHER = "org.jetbrains.kotlinx:kotlinx-coroutines-swing"
+
+/** Plain text, so a mention in a comment counts as well. */
+private val KOIN_ANNOTATION = Regex("""\borg\s*\.\s*koin\s*\.\s*(?:core|android)\s*\.\s*annotation\b""")
 private val FEATURE_API = Regex(":feature:[^:]+:api")
 private val FEATURE_IMPL = Regex(":feature:[^:]+:impl")
 
-/** MOD-01, MOD-02, BUILD-03 and KMP-04, from declared project dependencies and applied plugins. */
-@DisableCachingByDefault(because = "Compares a few strings; nothing to cache")
+/** MOD-01, MOD-02, DI-01, BUILD-03 and KMP-04, from project dependencies, applied plugins and Koin annotations. */
+@DisableCachingByDefault(because = "Reads small files and compares strings; nothing to cache")
 abstract class CheckModuleRulesTask : DefaultTask() {
     @get:Input
     abstract val modulePath: Property<String>
@@ -34,6 +43,11 @@ abstract class CheckModuleRulesTask : DefaultTask() {
     @get:Input
     abstract val jvmRuntimeModules: MapProperty<String, List<String>>
 
+    /** Read for Koin annotations. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sources: ConfigurableFileCollection
+
     @TaskAction
     fun check() {
         val module = modulePath.get()
@@ -45,6 +59,12 @@ abstract class CheckModuleRulesTask : DefaultTask() {
             if (FEATURE_API.matches(module)) {
                 plugins.filter { it in COMPOSE_PLUGINS || it in KOIN_PLUGINS }
                     .forEach { add("MOD-02: $module is an api module and must not apply $it") }
+            }
+            if (KOIN_CONVENTION !in plugins) {
+                if (KOIN_COMPILER in plugins) add("DI-01: $module must apply $KOIN_CONVENTION, not $KOIN_COMPILER")
+                sources.files
+                    .filter { KOIN_ANNOTATION.containsMatchIn(it.readText()) }
+                    .forEach { add("DI-01: $module must apply $KOIN_CONVENTION for the Koin annotations in $it") }
             }
             plugins.filter { it in KAPT_PLUGINS }
                 .forEach { add("BUILD-03: $module must not apply $it") }

@@ -30,6 +30,7 @@ private val FORBIDDEN_TEXT = listOf(
     ForbiddenText("KT-02", "baseline", """(?i)\bbaseline\b"""),
     ForbiddenText("BUILD-04", "check configuration", """\b(checkModuleRules|checkBuildFile|checkCatalog)\b"""),
     ForbiddenText("BUILD-04", "check configuration", """\bCheck(ModuleRules|BuildFile|Catalog)Task\b"""),
+    ForbiddenText("DI-01", "Koin compiler setting", """(?<!plugins\.)\bkoinCompiler\b|\bKoinGradleExtension\b"""),
     ForbiddenText("BUILD-04", "disabled task", """\b(isEnabled|enabled)\s*(=|\.set\()\s*false"""),
     ForbiddenText("BUILD-04", "check configuration", """(?i)ktlint"""),
     ForbiddenText("BUILD-04", "disabled task", """\b(setEnabled|onlyIf)\b"""),
@@ -42,7 +43,7 @@ private val FORBIDDEN_TEXT = listOf(
 )
 
 /**
- * BUILD-01, BUILD-04, KMP-03, KT-02 and MOD-03, from the text of the module's build file and any
+ * BUILD-01, BUILD-04, DI-01, KMP-03, KT-02 and MOD-03, from the text of the module's build file and any
  * `.editorconfig` below the root.
  */
 @DisableCachingByDefault(because = "Reads a few small files; nothing to cache")

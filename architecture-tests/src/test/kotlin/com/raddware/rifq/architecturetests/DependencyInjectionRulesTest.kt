@@ -2,7 +2,10 @@ package com.raddware.rifq.architecturetests
 
 import kotlin.test.Test
 
+/** What finds, starts or hands out Koin: read from `koin-core` 4.2.2; the other Koin artifacts add theirs. */
 private val LOOKUP_NAMES = listOf(
+    "Koin",
+    "KoinApplication",
     "Koin\\w*Component",
     "KoinPlatform\\w*",
     "KoinContext",
@@ -10,17 +13,69 @@ private val LOOKUP_NAMES = listOf(
     "get",
     "getOrNull",
     "getAll",
+    "startKoin\\w*",
+    "koinApplication\\w*",
     "getKoin",
+    "getKoinOrNull",
+    "Scope",
+    "getScopeOrNull",
+    "getOrCreateScope",
+    "createScope",
+    "newScope",
+    "new",
+    "create",
     "inject",
     "injectOrNull",
     "koinInject",
     "koin\\w*ViewModel",
     "viewModel",
+    "koinConfiguration\\w*",
+    "KoinConfiguration",
+    "KoinAppDeclaration",
+    "withConfiguration\\w*",
+    "(?:un)?loadKoinModules",
+    "KoinExtension",
+    "ExtensionManager",
+    "\\w*Registry",
+    "CoreResolver\\w*",
+    "ResolutionContext",
+    "ResolutionExtension",
 )
 
-/** A lookup by name, or a star import that could bring one; the annotation packages hold no lookup. */
+/** The DSL that declares definitions by hand; `module` and `scope` are package names as well. */
+private val DEFINITION_NAMES = listOf(
+    "Module",
+    "ModuleDeclaration",
+    "ScopeDSL",
+    "module\\b(?!\\s*\\.)",
+    "scope\\b(?!\\s*\\.)",
+    "lazyModule",
+    "modules",
+    "includes",
+    "single",
+    "factory",
+    "scoped",
+    "(?:single|factory|scoped)\\w*Of",
+    "build(?:Single|Factory|Scoped)",
+    "_?create\\w*Definition",
+    "\\w+InstanceFactory",
+    "Definition",
+    "KoinDefinition",
+    "BeanDefinition",
+    "bind",
+    "binds",
+    "override",
+    "onClose",
+    "withOptions",
+    "onOptions",
+    "createdAtStart",
+)
+
+private val KOIN_NAMES = (LOOKUP_NAMES + DEFINITION_NAMES).joinToString("|")
+
+/** A lookup or definition by name, or a star import that could bring one; the annotation packages hold no lookup. */
 private val KOIN_LOOKUP = Regex(
-    """\borg\.koin\.(?!(?:core|android)\.annotation\b)(?:\w+\.)*(?:(?:${LOOKUP_NAMES.joinToString("|")})\b|\*)""" +
+    """\borg\.koin\.(?!(?:core|android)\.annotation\b)(?:\w+\.)*(?:(?:$KOIN_NAMES)\b|\*)""" +
         """|\bKoin(?:Scope)?Component\b""",
 )
 

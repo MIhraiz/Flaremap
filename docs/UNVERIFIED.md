@@ -4,18 +4,21 @@ What has not been proven, and what proves it. Commit numbers refer to
 `docs/plans/2026-11-25-infrastructure.md`. Remove a line when its proof has run; add the result to
 the ADR if it changed a decision.
 
-Last updated: 2026-11-25 (C01 to C07 are done; their proven items are removed from this list).
+Last updated: 2026-11-25 (C01 to C08 are done; their proven items are removed from this list).
 
 ## Proven by a planned commit
 
 | Item | Proof |
 |---|---|
-| iOS targets compile to libraries on this Windows host with Compose, Navigation 3, Koin, Room and Kermit. Proven in C03 for `core:common` with `kotlinx-coroutines-core` only (both targets, klibs written, no Gradle property needed); C04 adds `kotlinx-coroutines-test` for `core:testing`, C05 Compose for `:composeApp`, same result | each commit that adds the dependency |
+| iOS targets compile to libraries on this Windows host with Compose, Navigation 3, Koin, Room and Kermit. Proven in C03 for `core:common` with `kotlinx-coroutines-core` only (both targets, klibs written, no Gradle property needed); C04 adds `kotlinx-coroutines-test` for `core:testing`, C05 Compose for `:composeApp`, C08 `koin-core` and `koin-annotations` with the Koin Compiler Plugin for `core:common` (test compilations, which hold a Koin start, included), same result | each commit that adds the dependency |
 | `checkModuleRules` on real feature modules: MOD-01 and MOD-02 were proven in C03 with temporary modules only (C05 repeated MOD-01 for `core` to `:composeApp`, and KMP-04 passes on the real Compose modules); the MOD-02 Koin case has not run | C10 (features, Koin) |
 | Each MVI, NAV and UI rule in `standards.md` can be written with Konsist. The first rules of ADR 0009 are written, and each was seen to fail on planted files (C07) | C28, C33 |
 | Text-based assertions on literals and on left and right work (`!!` does, C07) | C28 |
-| DI-02, MOD-03, DATA-01 to DATA-04, KT-06 (data functions), KMP-02 (Koin definitions) and SEC-01 (`LogEvent`) on real code: C07 had planted files only. Every allowlist but that of TEST-01 is still empty | C08 (DI-02), C10 (MOD-03), C11 (KMP-02), C13 (DATA, KT-06), C14 (SEC-01) |
-| Koin Compiler Plugin 1.2.3 works on Kotlin 2.4.21, at compile time and when Koin starts | C08 |
+| MOD-03, DATA-01 to DATA-04, KT-06 (data functions), KMP-02 (Koin definitions) and SEC-01 (`LogEvent`) on real code: C07 had planted files only. Every allowlist but those of TEST-01, KT-05 and DI-02 is still empty | C10 (MOD-03), C11 (KMP-02), C13 (DATA, KT-06), C14 (SEC-01) |
+| Koin Compiler Plugin 1.2.3 on Kotlin 2.4.21 beyond what C08 ran (all four targets compile, a JVM test starts Koin and resolves a definition). The plugin warns on every compilation that 2.4.21 is newer than its newest verified version and uses its 2.4.20 adapter; the warning stays until a newer plugin | C11 (ViewModels, several modules, Android start) |
+| DI-02 on production code that looks something up in Koin: so far only the `core:common` test does, and it is allowlisted. Seen to fail on planted `koin-core` 4.2.2 names (C08) | C10, C11 |
+| A missing definition fails only a compilation that starts Koin; a module that does not start it prints `[Koin] compile-safety validation skipped` and passes. Until C11 only the `core:common` test compilations (JVM, iOS) start it; `compileAndroidMain` was seen to fail with a temporary start in common code | C11 |
+| With `strictSafety` set and locked by `rifq.composeApp`: adding and removing an annotated class in a module that does not start Koin is picked up incrementally, and a missing definition fails the `:composeApp` compilation on an up-to-date and on a cached build; what the reruns cost | C11 |
 | Navigation 3 runtime 1.2.2 routes with explicit serializer registration | C10 |
 | Navigation 3 UI 1.2.0 with runtime 1.2.2 and Compose 1.12.2; DI-owned back stack; entry-scoped ViewModels | C11 |
 | Koin binds a `:composeApp` class to a feature interface and the graph check sees it | C11 |
@@ -45,7 +48,7 @@ Last updated: 2026-11-25 (C01 to C07 are done; their proven items are removed fr
 | Item | Who settles it |
 |---|---|
 | `checkBuildFile` and `checkCatalog` match text and names: an unlisted artifact or spelling passes, and a module that disables `checkBuildFile` itself is caught only by review | reviewer (BUILD-04) |
-| `checkBuildFile` reads one line at a time, so a forbidden pattern split across lines passes | reviewer (BUILD-01, BUILD-04, KMP-03, KT-02, MOD-03) |
+| `checkBuildFile` reads one line at a time, so a forbidden pattern split across lines passes | reviewer (BUILD-01, BUILD-04, DI-01, KMP-03, KT-02, MOD-03) |
 | Dependencies that never enter the catalog (the Compose icon accessor, versionless two-part coordinates) | reviewer (TEST-01, UI-04, SEC-02) |
 | Extra or renamed targets in a module; `checkModuleRules` knows only `jvmRuntimeClasspath` and `runtimeClasspath` | reviewer (KMP-03, KMP-04) |
 | What can relax `ktlintCheck` unseen: a forbidden pattern outside the build file (a `Suppress` annotation is found by the KT-02 rule) | reviewer (BUILD-04, KT-02) |
@@ -54,7 +57,10 @@ Last updated: 2026-11-25 (C01 to C07 are done; their proven items are removed fr
 | The text rules rest on the hand-written split of code from comments and strings (`CodeText`), which has five tests | reviewer |
 | Of the scripts, the text rules read only `build.gradle.kts` and `settings.gradle.kts` of the root, `build-logic` and each module; any other `.kts` file is not read | reviewer (KT-02) |
 | `.java` files: Konsist reads Kotlin only, so no architecture rule sees them | reviewer |
-| The Koin names that DI-02 looks for were written before the artifacts arrived; complete them when they do | C08, C11 (reviewer) |
+| DI-02 looks for a hand-kept list of names, read from the `koin-core` 4.2.2 sources (JVM and iOS), so a name left out passes; `koin-compose-viewmodel` and `koin-android` names are added when they arrive. An allowlisted file may use any of them, the definition DSL included | C10, C11 (reviewer) |
+| DI-01 in `checkModuleRules` finds the Koin annotation packages as text in the module's Kotlin files under `src`: a mention in a comment counts, a `typealias` of an annotation declared in another module does not | reviewer (DI-01) |
+| `checkBuildFile` finds a Koin compiler setting by the names `koinCompiler` and `KoinGradleExtension`; `compileSafety` is also locked by `rifq.koin`, and `strictSafety` by `rifq.composeApp` from C11 | reviewer (DI-01) |
+| Without `strictSafety`, an up-to-date or cached JVM compilation of the `core:common` tests passed with a missing definition (seen in C08); the plugin detects a Koin start only in a target's own source set, not in a common one. It is not set outside `:composeApp`, so those tests keep the gap | reviewer (DI-01) |
 | An `impl` file on the MOD-03 allowlist may make any of its declarations public; allowlists name files | reviewer |
 | Gradle, not Konsist, decides when the architecture tests rerun: a Kotlin file in a directory named `build` inside `src`, at most three levels below the root, would not be a tracked input | reviewer |
 

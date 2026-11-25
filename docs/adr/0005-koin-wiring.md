@@ -40,6 +40,12 @@ Checked on 2026-11-25 (plugin documentation, release notes and issue tracker):
   check runs when `:composeApp` compiles.
 - ViewModels: `@KoinViewModel`, constructor injection, route arguments through `@InjectedParam`. The
   entry wrapper calls `koinViewModel()`; it is the only place in a feature that touches Koin (DI-02).
+- A test that starts Koin to check a module is an allowed composition root (DI-02): its file is on the
+  allowlist, and it stops Koin again.
+- The owner wants the graph checked at compile time (2026-11-25). So `compileSafety` is on in every Koin
+  module, and `rifq.composeApp` sets and locks `strictSafety` from C11, because only `:composeApp` starts
+  the full graph and an up-to-date or cached compilation could otherwise skip the check. The cost: the
+  Kotlin compilations of `:composeApp` rerun on each build.
 - Platform values: `AppDirectories` and `BuildInfo` (interfaces in `core:common`) are each
   implemented by an annotated class in every platform source set of `:composeApp`. The `:composeApp` module class
   in common code carries the `@ComponentScan`; there is no hand-written module, no `expect`/`actual`

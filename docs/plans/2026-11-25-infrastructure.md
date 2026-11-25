@@ -117,7 +117,7 @@ Ships = packaged in the app. Approvals are recorded in ADR 0002 before the commi
 | `io.github.ktlint.core:ktlint-cli` | 2.0.0-ALPHA-5 | Formatting | build-time | Approved | C06 |
 | `com.lemonappdev:konsist` | 0.18.1 | Architecture tests | test only | Approved | C07 |
 | `kotlin-test`, `kotlin-test-junit` | 2.4.21 | Assertions; runner for `:architecture-tests` | test only | In project | |
-| `io.insert-koin:koin-core`, `koin-annotations` | 4.2.2 | DI | yes | Approved | C08 |
+| `io.insert-koin:koin-core`, `koin-annotations` | 4.2.2 | DI; brings `koin-core-annotations` 4.2.2 and, from `co.touchlab`, `stately-concurrency`, `stately-concurrent-collections` and `stately-strict` 2.1.0 | yes | Approved, with the artifacts they bring (owner, 2026-11-25) | C08 |
 | `io.insert-koin.compiler.plugin` | 1.2.3 | Koin Compiler Plugin | build-time | Approved; unproven on 2.4.21 | C08 |
 | `androidx.navigation3:navigation3-runtime` | 1.2.2 | `NavKey`, entries | yes | Approved 2026-11-25 | C09 |
 | `org.jetbrains.kotlinx:kotlinx-serialization-core` | 1.13.0 | Route serialization | yes | Approved 2026-11-25 | C10 |
@@ -355,8 +355,8 @@ See ADR 0009. `rifq.checks` is applied by every convention plugin, and directly 
 
 | Task | Rules | Added |
 |---|---|---|
-| `checkModuleRules` | MOD-01, MOD-02, DI-01, BUILD-03, KMP-04 (JVM target of a Compose module has the swing dispatcher) | C03; DI-01 in C08 |
-| `checkBuildFile` | BUILD-01, BUILD-04 (no check configuration or disabling in a module), KMP-03, KT-02 | C03 |
+| `checkModuleRules` | MOD-01, MOD-02, DI-01, BUILD-03, KMP-04 (JVM target of a Compose module has the swing dispatcher); reads the module sources for DI-01 | C03; DI-01 in C08 |
+| `checkBuildFile` | BUILD-01, BUILD-04 (no check configuration or disabling in a module), DI-01 (no Koin compiler setting in a build file), KMP-03, KT-02 | C03; DI-01 in C08 |
 | `checkCatalog` | TEST-01 (no mocking artifact), UI-04 (no icon artifact), SEC-02 (no network or reporting artifact) | C03 |
 | `ktlintCheck`, `ktlintFormat` | formatting | C06 |
 | Konsist tests | see ADR 0009 | C07, C28, C33 |
@@ -478,7 +478,7 @@ commit does not start without it.
 | C08 | `build(koin): add Koin convention plugin and core:common definitions` | `:core:common:jvmTest` (starts Koin, resolves a definition), its Android and iOS compile tasks | SE | none |
 | C09 | `feat(navigation): add navigator contract` | `:core:navigation:jvmTest` | SE | none |
 | C10 | `feat(demo): add feature plugins and placeholder demo feature` | `:feature:demo:impl:jvmTest` (Processor navigates through `FakeDemoNavigation`) | SE | none |
-| C11 | `feat(composeApp): add Koin application, navigator and navigation host (transitions off)` | `:composeApp:jvmTest` (also resolves the scanned `BuildInfo`), `:androidApp:assembleDebug`, run desktop and Android once | SE | none |
+| C11 | `feat(composeApp): add Koin application, navigator and navigation host (transitions off)` | `:composeApp:jvmTest` (also resolves the scanned `BuildInfo`), `:androidApp:assembleDebug`, run desktop and Android once; the `strictSafety` proofs below | SE | none |
 | C12 | `build(checks): add detekt with compose rules` | detekt tasks on `:composeApp` and `:feature:demo:impl` | SE | none |
 | C13 | `feat(data): add core:data with Room and the migration test harness` | `:core:data:jvmTest`, `:core:data:checkRoomSchema`, its Android and iOS compile tasks | SE | none |
 | C14 | `feat(logging): add core:logging with typed events and redaction tests` | `:core:logging:jvmTest` | SE | none |
@@ -505,6 +505,10 @@ commit does not start without it.
 | C34 | `feat(proof): turn the demo into the two-screen proof slice` | `:feature:demo:impl:jvmTest`, `:feature:demodetail:impl:jvmTest`, `:composeApp:jvmTest`, `:androidApp:assembleDebug` | SE | gate |
 | C35 | `docs: update unverified list and architecture documents` | none (docs) | E | owner-approved edits |
 
+- C11 applies `rifq.koin` in `rifq.composeApp`, which also sets and locks `strictSafety` (ADR 0005). It proves
+  that adding and removing an annotated class in a module that does not start Koin is picked up
+  incrementally, and that a missing definition fails the `:composeApp` compilation on an up-to-date and on
+  a cached build.
 - C34 adds `feature:demodetail` with a complete screen (State, Reducer, Processor, previews),
   restores `openDetail`, navigates from the Processor through `DemoNavigation`, keeps `FakeDemoNavigation`, has the four previews per screen, and deletes the
   `sketch` and `candidate` packages.

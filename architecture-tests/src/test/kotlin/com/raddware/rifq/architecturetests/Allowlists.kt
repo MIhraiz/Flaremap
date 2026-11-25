@@ -12,11 +12,15 @@ internal val ALLOWED_SUPPRESSIONS = emptyList<Allowed>()
 /** KT-03. */
 internal val ALLOWED_ANY = emptyList<Allowed>()
 
-/** KT-05. The `core:common` DI file joins under ADR 0005. */
-internal val ALLOWED_DISPATCHERS = emptyList<Allowed>()
+/** KT-05. */
+internal val ALLOWED_DISPATCHERS = listOf(
+    Allowed("core/common/src/commonMain/kotlin/com/raddware/rifq/core/common/CommonModule.kt", adr = "0005"),
+)
 
-/** DI-02. Composition roots and entry wrappers join under ADR 0005. */
-internal val ALLOWED_KOIN_LOOKUPS = emptyList<Allowed>()
+/** DI-02: composition roots (a test that starts Koin is one) and entry wrappers. */
+internal val ALLOWED_KOIN_LOOKUPS = listOf(
+    Allowed("core/common/src/commonTest/kotlin/com/raddware/rifq/core/common/CommonModuleTest.kt", adr = "0005"),
+)
 
 /** KMP-02. Room's database constructor and the migration test helper join under ADR 0006. */
 internal val ALLOWED_EXPECTS = emptyList<Allowed>()
