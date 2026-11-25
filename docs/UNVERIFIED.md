@@ -4,16 +4,14 @@ What has not been proven, and what proves it. Commit numbers refer to
 `docs/plans/2026-11-25-infrastructure.md`. Remove a line when its proof has run; add the result to
 the ADR if it changed a decision.
 
-Last updated: 2026-11-25 (planning only; nothing below has been compiled).
+Last updated: 2026-11-25 (C01 to C03 are done; their proven items are removed from this list).
 
 ## Proven by a planned commit
 
 | Item | Proof |
 |---|---|
-| Convention plugins can apply the Kotlin and Android multiplatform library plugins together | C03 |
-| `checkModuleRules`, `checkBuildFile` and `checkCatalog` work with the configuration cache | C03 |
-| iOS targets compile to libraries on this Windows host with this project's dependencies | C03 (result recorded here either way) |
-| Whether AGP warns about `commonTest` without Android host tests | C03 |
+| iOS targets compile to libraries on this Windows host with Compose, Navigation 3, Koin, Room and Kermit. Proven in C03 for `core:common` with `kotlinx-coroutines-core` only (both targets, klibs written, no Gradle property needed) | each commit that adds the dependency |
+| `checkModuleRules` on real feature modules: MOD-01, MOD-02 and KMP-04 were proven in C03 with temporary modules and a temporary Compose plugin only; the MOD-02 Koin case has not run | C05 (Compose), C10 (features, Koin) |
 | Compose UI tests run on the JVM target with the v2 `runComposeUiTest` and the desktop runtime | C05 |
 | ktlint-cli 2.0.0-ALPHA-5 formats this project's Kotlin 2.4.21 code; its task works with the configuration cache | C06 |
 | Konsist 0.18.1 reads the multiplatform source sets; each rule in `standards.md` can be written | C07, C28, C33 |
@@ -42,6 +40,17 @@ Last updated: 2026-11-25 (planning only; nothing below has been compiled).
 | Themed images through `AppTheme.images` follow the app theme | the first themed image (not in this plan) |
 | The six gap fixes | C26 and C27 (demo), C29 to C31 (final) |
 | A real schema migration and its test | the first schema version bump (not in this plan) |
+
+## No planned commit proves it
+
+| Item | Who settles it |
+|---|---|
+| Common Compose UI tests and bundled-SQLite tests under Android host tests. C03 switched host tests on in `rifq.kmp.library`, because AGP warned (D12); ADR 0009 says these two kinds cannot run there and the owner decides how their modules are treated | owner decision before C05 and C13 |
+| `checkBuildFile` and `checkCatalog` match text and names: an unlisted artifact or spelling passes, and a module that disables `checkBuildFile` itself is caught only by review | reviewer (BUILD-04) |
+| `checkBuildFile` reads one line at a time, so a forbidden pattern split across lines passes | reviewer (BUILD-01, BUILD-04, KMP-03, KT-02, MOD-03) |
+| The root `build.gradle.kts` is not scanned | reviewer (BUILD-01); C05 decides whether `rifq.checks` is applied there |
+| Dependencies that never enter the catalog (the Compose icon accessor, versionless two-part coordinates) | reviewer (TEST-01, UI-04, SEC-02) |
+| Extra or renamed targets in a module; `checkModuleRules` knows only `jvmRuntimeClasspath` and `runtimeClasspath` | reviewer (KMP-03, KMP-04) |
 
 ## Needs a Mac; no planned commit proves it
 

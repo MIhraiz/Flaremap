@@ -1,6 +1,7 @@
 rootProject.name = "Rifq"
 
 pluginManagement {
+    includeBuild("build-logic")
     repositories {
         google {
             mavenContent {
@@ -32,5 +33,6 @@ plugins {
 }
 
 include(":androidApp")
+include(":core:common")
 include(":desktopApp")
 include(":shared")
