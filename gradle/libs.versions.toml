@@ -8,6 +8,7 @@ androidx-lifecycle = "2.11.0"
 composeMultiplatform = "1.12.2"
 kotlin = "2.4.21"
 kotlinx-coroutines = "1.11.0"
+ktlint = "2.0.0-ALPHA-5"
 material3 = "1.12.0-alpha03"
 
 [libraries]
@@ -27,6 +28,7 @@ compose-uiToolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-previ
 kotlinx-coroutinesCore = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutinesSwing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutinesTest = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
+ktlint-cli = { module = "io.github.ktlint.core:ktlint-cli", version.ref = "ktlint" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

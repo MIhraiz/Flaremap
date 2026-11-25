@@ -19,7 +19,7 @@ Each row is: ID, the rule with its reason, how it is checked, source. Check code
 | **M** | Module-dependency check in `build-logic` (also convention-plugin and build-file text checks). |
 | **C** | Kotlin compiler or Gradle itself fails the build. |
 | **D** | detekt rule. Runs compose-rules too. Until the Phase 4 trial passes, the K or R check listed with it is the gate. |
-| **L** | ktlint, formatting only. |
+| **L** | ktlint: formatting, and function and file names. |
 | **T** | A named test must exist and pass. |
 | **R** | Reviewer looks for the stated thing. |
 
@@ -175,7 +175,7 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 | BUILD-01 | Shared build configuration lives only in convention plugins under `build-logic` and one version catalog; module build files hold no version literals and no `allprojects`, `subprojects` or `afterEvaluate`. | M: text check of build files. | GB |
 | BUILD-02 | The configuration cache is on and stays on. | C: enabled in `gradle.properties`; the build fails on cache problems. | GC |
 | BUILD-03 | Code generation uses KSP or a compiler plugin, never kapt. | M: the kapt plugin is not applied. | |
-| BUILD-04 | Static checks are wired through convention plugins so every module gets them, and no module disables or relaxes one. | M: check configuration only in `build-logic`. | |
+| BUILD-04 | Static checks are wired through convention plugins so every module gets them, and no module disables or relaxes one. | M: check configuration only in `build-logic`, and for ktlint in the root `.editorconfig`. | |
 
 ## SEC: privacy
 
@@ -199,7 +199,7 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 Not verified yet, and recorded in `docs/UNVERIFIED.md` when the tools are wired: every Konsist
 assertion above is a proposal that has not been written or run; text-based assertions (`!!`,
 literals, left and right) may need a different mechanism; whether detekt
-type-resolution rules cover `commonMain` sources is unknown; ktlint 2.0.0-ALPHA-5 on this project is untested.
+type-resolution rules cover `commonMain` sources is unknown.
 
 ## Sources
 

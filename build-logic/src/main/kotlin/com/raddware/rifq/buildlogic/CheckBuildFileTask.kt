@@ -1,8 +1,10 @@
 package com.raddware.rifq.buildlogic
 
 import org.gradle.api.DefaultTask
+import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
@@ -29,15 +31,28 @@ private val FORBIDDEN_TEXT = listOf(
     ForbiddenText("BUILD-04", "check configuration", """\b(checkModuleRules|checkBuildFile|checkCatalog)\b"""),
     ForbiddenText("BUILD-04", "check configuration", """\bCheck(ModuleRules|BuildFile|Catalog)Task\b"""),
     ForbiddenText("BUILD-04", "disabled task", """\b(isEnabled|enabled)\s*(=|\.set\()\s*false"""),
+    ForbiddenText("BUILD-04", "check configuration", """(?i)ktlint"""),
     ForbiddenText("BUILD-04", "disabled task", """\b(setEnabled|onlyIf)\b"""),
+    ForbiddenText("BUILD-04", "ignored check failure", """(?i)ignoreExitValue"""),
+    ForbiddenText("BUILD-04", "check configuration", """\bJavaExec\b"""),
+    ForbiddenText("BUILD-04", "changed task actions", """\b(actions|[gs]etActions)\b"""),
+    ForbiddenText("BUILD-04", "moved sources", """\b(srcDirs?|setSrcDirs)\b"""),
 )
 
-/** BUILD-01, BUILD-04, KMP-03, KT-02 and MOD-03, from the text of the module's build file. */
-@DisableCachingByDefault(because = "Reads one small file; nothing to cache")
+/**
+ * BUILD-01, BUILD-04, KMP-03, KT-02 and MOD-03, from the text of the module's build file and any
+ * `.editorconfig` below the root.
+ */
+@DisableCachingByDefault(because = "Reads a few small files; nothing to cache")
 abstract class CheckBuildFileTask : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val buildFile: RegularFileProperty
+
+    /** Where an `.editorconfig` would relax ktlint for this module; most of these files do not exist. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val nestedEditorConfigs: ConfigurableFileCollection
 
     @TaskAction
     fun check() {
@@ -47,6 +62,9 @@ abstract class CheckBuildFileTask : DefaultTask() {
                 .filter { it.regex.containsMatchIn(line) }
                 .map { "${it.rule}: ${it.what} at $file:${index + 1}" }
         }
-        failOn(violations.distinct())
+        val editorConfigs = nestedEditorConfigs.files
+            .filter { it.exists() }
+            .map { "BUILD-04: nested .editorconfig at $it" }
+        failOn((violations + editorConfigs).distinct())
     }
 }

@@ -59,12 +59,17 @@ abstract class CheckModuleRulesTask : DefaultTask() {
 
     private fun mayDependOn(module: String, dependency: String): Boolean = when {
         module == ":composeApp" -> true
+
         module.startsWith(":core:") -> dependency.startsWith(":core:")
+
         FEATURE_API.matches(module) -> dependency == ":core:navigation"
+
         FEATURE_IMPL.matches(module) ->
             dependency.startsWith(":core:") || dependency == module.removeSuffix("impl") + "api"
+
         // A feature module is an api or an impl; any other shape would escape the rules above.
         module.startsWith(":feature:") -> false
+
         else -> !FEATURE_IMPL.matches(dependency)
     }
 }

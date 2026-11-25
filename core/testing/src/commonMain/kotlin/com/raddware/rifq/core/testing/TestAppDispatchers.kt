@@ -10,9 +10,7 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
  * given [scheduler] (pass `runTest`'s `testScheduler`), so a test controls virtual time and
  * ordering in one place (TEST-02).
  */
-public class TestAppDispatchers(
-    public val scheduler: TestCoroutineScheduler,
-) : AppDispatchers {
+public class TestAppDispatchers(public val scheduler: TestCoroutineScheduler) : AppDispatchers {
     override val main: CoroutineDispatcher = StandardTestDispatcher(scheduler, name = "main")
     override val default: CoroutineDispatcher = StandardTestDispatcher(scheduler, name = "default")
     override val io: CoroutineDispatcher = StandardTestDispatcher(scheduler, name = "io")

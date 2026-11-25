@@ -35,6 +35,10 @@ Static checks, all registered by `rifq.checks` and never configured in a module 
 | Drawables (UI-04) | `checkDrawables` | Literal values and naming; only where `composeResources/drawable` exists |
 | detekt | per its plugin | Added only if the trial passes on a KMP module with composables, on all source sets it supports |
 
+- ktlint is configured only in the root `.editorconfig`; `checkBuildFile` fails on one below it. Owner
+  decisions, 2026-11-25: `intellij_idea` code style, `max_line_length = 120`, and function names may
+  be PascalCase only when annotated with `@Composable`. No rule is disabled, so the iOS entry function
+  is `mainViewController`.
 - Konsist tests live in `:architecture-tests`, a JVM module. It is the named TEST-01 exception.
   Rules are grouped in one test class per standards section and each test name starts with the rule ID.
 - First rules, written before the MVI gate: MOD-03, KT-01, KT-02, KT-03, KT-05, KT-06, KT-07, KMP-01,

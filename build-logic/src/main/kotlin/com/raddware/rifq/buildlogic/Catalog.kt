@@ -7,5 +7,4 @@ import org.gradle.api.artifacts.VersionCatalogsExtension
 internal val Project.catalog: VersionCatalog
     get() = extensions.getByType(VersionCatalogsExtension::class.java).named("libs")
 
-internal fun VersionCatalog.intVersion(alias: String): Int =
-    findVersion(alias).orElseThrow().requiredVersion.toInt()
+internal fun VersionCatalog.intVersion(alias: String): Int = findVersion(alias).orElseThrow().requiredVersion.toInt()

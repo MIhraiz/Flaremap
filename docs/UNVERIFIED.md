@@ -4,7 +4,7 @@ What has not been proven, and what proves it. Commit numbers refer to
 `docs/plans/2026-11-25-infrastructure.md`. Remove a line when its proof has run; add the result to
 the ADR if it changed a decision.
 
-Last updated: 2026-11-25 (C01 to C05 are done; their proven items are removed from this list).
+Last updated: 2026-11-25 (C01 to C06 are done; their proven items are removed from this list).
 
 ## Proven by a planned commit
 
@@ -12,7 +12,6 @@ Last updated: 2026-11-25 (C01 to C05 are done; their proven items are removed fr
 |---|---|
 | iOS targets compile to libraries on this Windows host with Compose, Navigation 3, Koin, Room and Kermit. Proven in C03 for `core:common` with `kotlinx-coroutines-core` only (both targets, klibs written, no Gradle property needed); C04 adds `kotlinx-coroutines-test` for `core:testing`, C05 Compose for `:composeApp`, same result | each commit that adds the dependency |
 | `checkModuleRules` on real feature modules: MOD-01 and MOD-02 were proven in C03 with temporary modules only (C05 repeated MOD-01 for `core` to `:composeApp`, and KMP-04 passes on the real Compose modules); the MOD-02 Koin case has not run | C10 (features, Koin) |
-| ktlint-cli 2.0.0-ALPHA-5 formats this project's Kotlin 2.4.21 code; its task works with the configuration cache | C06 |
 | Konsist 0.18.1 reads the multiplatform source sets; each rule in `standards.md` can be written | C07, C28, C33 |
 | Text-based Konsist assertions (`!!`, literals, left and right) work | C07, C28 |
 | Koin Compiler Plugin 1.2.3 works on Kotlin 2.4.21, at compile time and when Koin starts | C08 |
@@ -48,10 +47,13 @@ Last updated: 2026-11-25 (C01 to C05 are done; their proven items are removed fr
 | `checkBuildFile` reads one line at a time, so a forbidden pattern split across lines passes | reviewer (BUILD-01, BUILD-04, KMP-03, KT-02, MOD-03) |
 | Dependencies that never enter the catalog (the Compose icon accessor, versionless two-part coordinates) | reviewer (TEST-01, UI-04, SEC-02) |
 | Extra or renamed targets in a module; `checkModuleRules` knows only `jvmRuntimeClasspath` and `runtimeClasspath` | reviewer (KMP-03, KMP-04) |
+| What can relax `ktlintCheck` unseen: a `ktlint:` suppression in a source file (until the `Suppress` rule of C07), and a forbidden pattern outside the build file | reviewer (BUILD-04, KT-02) |
+| `ktlintCheck` fails when ktlint matches none of its files, but not when it matches only some; ktlint does not report a skipped file | reviewer (BUILD-04) |
 
 ## Needs a Mac; no planned commit proves it
 
 - Linking the `Shared` framework and running the iOS app.
+- `ContentView.swift` calling `MainViewControllerKt.mainViewController()` (renamed in C06).
 - The Gradle path in the Xcode build phase, now `:composeApp:embedAndSignAppleFrameworkForXcode`.
 - Compose UI tests on the iOS simulator (they compile for iosArm64 on Windows).
 - iOS simulator tests, including the migration test and how it finds the schema directory.
