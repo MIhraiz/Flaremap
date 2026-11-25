@@ -10,7 +10,6 @@ Last updated: 2026-11-25 (planning only; nothing below has been compiled).
 
 | Item | Proof |
 |---|---|
-| AGP 9.3.3 builds with Kotlin 2.4.21 and Gradle 9.5.1 | C02 |
 | Convention plugins can apply the Kotlin and Android multiplatform library plugins together | C03 |
 | `checkModuleRules`, `checkBuildFile` and `checkCatalog` work with the configuration cache | C03 |
 | iOS targets compile to libraries on this Windows host with this project's dependencies | C03 (result recorded here either way) |
