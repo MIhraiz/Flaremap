@@ -34,5 +34,6 @@ plugins {
 
 include(":androidApp")
 include(":core:common")
+include(":core:testing")
 include(":desktopApp")
 include(":shared")

@@ -4,13 +4,13 @@ What has not been proven, and what proves it. Commit numbers refer to
 `docs/plans/2026-11-25-infrastructure.md`. Remove a line when its proof has run; add the result to
 the ADR if it changed a decision.
 
-Last updated: 2026-11-25 (C01 to C03 are done; their proven items are removed from this list).
+Last updated: 2026-11-25 (C01 to C04 are done; their proven items are removed from this list).
 
 ## Proven by a planned commit
 
 | Item | Proof |
 |---|---|
-| iOS targets compile to libraries on this Windows host with Compose, Navigation 3, Koin, Room and Kermit. Proven in C03 for `core:common` with `kotlinx-coroutines-core` only (both targets, klibs written, no Gradle property needed) | each commit that adds the dependency |
+| iOS targets compile to libraries on this Windows host with Compose, Navigation 3, Koin, Room and Kermit. Proven in C03 for `core:common` with `kotlinx-coroutines-core` only (both targets, klibs written, no Gradle property needed); C04 adds `kotlinx-coroutines-test` for `core:testing`, same result | each commit that adds the dependency |
 | `checkModuleRules` on real feature modules: MOD-01, MOD-02 and KMP-04 were proven in C03 with temporary modules and a temporary Compose plugin only; the MOD-02 Koin case has not run | C05 (Compose), C10 (features, Koin) |
 | Compose UI tests run on the JVM target with the v2 `runComposeUiTest` and the desktop runtime | C05 |
 | ktlint-cli 2.0.0-ALPHA-5 formats this project's Kotlin 2.4.21 code; its task works with the configuration cache | C06 |
