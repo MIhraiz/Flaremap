@@ -1,0 +1,99 @@
+# 0002: Toolchain and version policy
+
+- Status: Accepted for the policy (latest stable; pre-releases only by name; Kotlin 2.4.21 kept; ask
+  before a downgrade). Accepted for AGP 9.3.3 (owner, 2026-11-25). The wrapper is not changed by this ADR.
+- Date: 2026-11-25
+- Rules: PROC-04, PROC-05, BUILD-01, BUILD-02, KMP-03.
+
+## Context
+
+Checked on 2026-11-25 against primary sources:
+
+- Project as generated: Kotlin 2.4.21, AGP 9.1.1, Gradle wrapper 9.5.1, Compose Multiplatform 1.12.2.
+- AGP stable releases: 9.1.1, 9.2.1, 9.3.3, 9.4.1, 9.5.2 (Google Maven metadata).
+- AGP 9.5 needs Gradle 9.6.0 or newer; AGP 9.3 needs Gradle 9.5.0 (AGP release notes).
+- Kotlin 2.4.20 to 2.4.21 is documented for Gradle 7.6.3 to 9.7.0 and AGP 8.5.2 to 9.3.1
+  (`kotlinlang.org/docs/gradle-configure-project.html`).
+- Latest Gradle is 9.9.2, above Kotlin's documented range.
+- detekt 2.0.0-alpha.6 is built against Kotlin 2.4.10 and AGP 9.3.1 (its release notes).
+- Kotlin 2.5.0 is still RC, and the Koin Compiler Plugin crashes on it (plugin issue 152).
+
+So "latest stable AGP" (9.5.2) is blocked twice: it needs a wrapper change, and it is outside the
+range Kotlin 2.4.21 is tested with.
+
+## Options
+
+1. Stay on AGP 9.1.1. Inside every range; no change; two minors behind.
+2. AGP 9.3.3 with the existing wrapper 9.5.1. Newest AGP line inside Kotlin's tested range (9.3.3 is
+   a patch above the tested 9.3.1) and the line detekt is built against. No wrapper edit.
+3. AGP 9.5.2 with a wrapper of 9.6.x or 9.7.0. Latest stable, but outside Kotlin's tested AGP range,
+   and it needs an owner-approved wrapper edit.
+
+## Decision
+
+Option 2, accepted by the owner. Exact fallback order if the first compile fails: 9.3.1, then stay on 9.1.1.
+Option 3 is revisited when a stable Kotlin documents AGP 9.5.
+
+Other points:
+
+- Every version in the plan's catalog table is the highest stable version in Maven metadata on this
+  date, with three kinds of exception: the pre-releases the owner approved by name; AGP, held at
+  9.3.3 while 9.5.2 exists; and the Gradle wrapper, left at 9.5.1 while 9.9.2 exists.
+- Nothing may pull a Compose artifact above 1.12.2. Checked in Gradle module metadata: material3
+  1.12.0-alpha03 asks for Compose 1.12.0-beta01, lifecycle 2.11.0 for 1.11.0, Navigation 3 UI 1.2.0
+  for 1.10.0. All resolve to 1.12.2.
+- JVM: bytecode target 11 for app modules (as generated); `:architecture-tests` and the ktlint task
+  need 17 or newer and run on the daemon toolchain (21).
+- If the Koin plugin fails on Kotlin 2.4.21, work stops and the owner is asked. Kotlin is not
+  downgraded on anyone else's judgement.
+
+## Approvals on record
+
+PROC-04 asks that every catalog and wrapper change match an approval recorded in an ADR. This
+table is that record. A row is added when the owner approves an item from the plan's catalog
+table, before the commit that uses it.
+
+| Artifact | Version | Approved | Ships |
+|---|---|---|---|
+| Kotlin | 2.4.21 | Owner, kept as generated | yes |
+| `org.jetbrains.compose.material3:material3` | 1.12.0-alpha03 (pre-release, by name) | Owner | yes |
+| `io.insert-koin:koin-core`, `koin-annotations` | 4.2.2 | Owner | yes |
+| `io.insert-koin.compiler.plugin` | 1.2.3 | Owner | build-time |
+| `androidx.room3` runtime, compiler, Gradle plugin | 3.0.3 | Owner | yes; compiler and plugin build-time |
+| `co.touchlab:kermit`, `kermit-io` | 2.2.0 | Owner | yes |
+| `com.lemonappdev:konsist` | 0.18.1 | Owner | test only |
+| `dev.detekt` | 2.0.0-alpha.6 (pre-release, by name) | Owner, after a trial | build-time |
+| `io.nlopez.compose.rules:detekt` | 0.6.8 | Owner | build-time |
+| `io.github.ktlint.core:ktlint-cli` | 2.0.0-ALPHA-5 (pre-release, by name) | Owner | build-time |
+| `com.pinterest.ktlint:ktlint-cli` with compose-rules | 1.8.0 | Owner, only if the detekt trial fails | build-time |
+| Android Gradle plugin | 9.3.3 | Owner, 2026-11-25 | build-time |
+| `kotlinx-coroutines-core` | 1.11.0 | Owner, 2026-11-25 | yes |
+| `kotlinx-coroutines-test` | 1.11.0 | Owner, 2026-11-25 | test only |
+| Compose `ui-test`; `compose.desktop.currentOs` as a test runtime | 1.12.2 | Owner, 2026-11-25 | test only |
+| `androidx.navigation3:navigation3-runtime` | 1.2.2 | Owner, 2026-11-25 | yes |
+| `org.jetbrains.androidx.navigation3:navigation3-ui` | 1.2.0 | Owner, 2026-11-25 | yes |
+| `lifecycle-viewmodel`, `lifecycle-viewmodel-navigation3` | 2.11.0 | Owner, 2026-11-25 | yes |
+| `kotlinx-serialization-core`; Kotlin serialization plugin | 1.13.0; 2.4.21 | Owner, 2026-11-25 | yes; plugin build-time |
+| `koin-compose-viewmodel` | 4.2.2 | Owner, 2026-11-25 | yes |
+| KSP | 2.3.14 | Owner, 2026-11-25 | build-time |
+| `androidx.sqlite:sqlite-bundled` | 2.7.1 | Owner, 2026-11-25 | yes |
+| `androidx.room3:room3-testing` | 3.0.3 | Owner, 2026-11-25 | test only |
+| `kotlinx-io-core` | 0.9.3 | Owner, 2026-11-25 | yes |
+| `adaptive`, `adaptive-navigation3` | 1.3.0 | Owner, 2026-11-25 | yes |
+| `savedstate-compose` | 1.4.0 | Owner, 2026-11-25 | yes |
+
+Approved by the owner on 2026-11-25: `io.insert-koin:koin-android` 4.2.2 (ships on Android; ADR 0005).
+
+## Consequences
+
+- AGP stays one or two minors behind "latest" until Kotlin catches up; recorded here so it is not
+  mistaken for an oversight.
+- Kotlin may print an "AGP newer than tested" warning for 9.3.3. It is not silenced (KT-02).
+- No wrapper edit is needed for this plan.
+
+## Design check
+
+- Patterns: none needed; this is version selection.
+- SOLID: not applicable to a version choice; single responsibility is kept by having one catalog
+  as the only place versions appear (BUILD-01).
+- Clean Architecture: no boundary involved. Build-time tools never reach the app classpath.

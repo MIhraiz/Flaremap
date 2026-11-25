@@ -1,0 +1,83 @@
+# 0001: Module graph and convention plugins
+
+- Status: Accepted for the owner decisions (feature `api`/`impl`, `core:*`, `build-logic`, strict
+  dependencies, no `core:network` yet). Proposed for the module list, names and plugin set.
+- Date: 2026-11-25
+- Rules: ARCH-01, MOD-01 to MOD-03, KMP-03, BUILD-01, BUILD-04, NAV-02, SEC-02, TEST-01.
+
+## Context
+
+The wizard produced `:shared` (all code, iOS framework), `:androidApp` and `:desktopApp`. The
+standards require feature `api`/`impl` modules, `core:*` modules, one module that implements every
+`<Feature>Navigation`, and configuration only in convention plugins.
+
+## Options
+
+1. Keep `:shared` and split by package. Cheapest, but MOD-01 cannot be enforced by the build.
+2. One module per layer (`ui`, `data`). Rejected by `ARCHITECTURE_REFERENCES.md` ("Do not copy").
+3. Feature `api`/`impl` plus `core:*`, with a multiplatform `:app` as the composition root and thin
+   platform shells.
+
+## Decision
+
+Option 3.
+
+| Module | Holds | May depend on |
+|---|---|---|
+| `:core:common` | `AppDispatchers`, `AppDirectories`, `BuildInfo`, `Outcome`; an application scope only after the gate in ADR 0003 | nothing |
+| `:core:mvi` | `ScreenPhase`, `ScreenError`, `Reducer`; `Output`, `Processor`, `Store`, `StoreViewModel` after the gate in ADR 0003 | nothing |
+| `:core:navigation` | `Navigator`, re-exported `NavKey`; `NavigationSnapshot` when restore is added (then it applies the serialization plugin) | nothing |
+| `:core:logging` | `AppLogger`, `LogArchive`, `CrashReport`; Kermit inside | `core:common` |
+| `:core:data` | Room database (internal), repositories and shared models (public) | `core:common`; `core:logging` from the first repository that logs |
+| `:core:designsystem` | Theme, tokens, motion wrapper, `App*` components, icons, fonts, preview harness, adaptive wrappers | nothing |
+| `:core:ui` | `ScreenStateLayout`, `DebouncedTextField`; `CollectEffects` after the gate | `core:designsystem`, `core:mvi` |
+| `:core:testing` | Test dispatchers, Store test helper, fakes for `core:*` | `core:common`, `core:mvi`, `core:logging` |
+| `:feature:<x>:api` | Routes, `<Feature>Navigation`, contract types | `core:navigation` |
+| `:feature:<x>:impl` | Screen, ViewModel, Processor, Reducer, entry | own `api`, `core:*` |
+| `:app` | Koin application, `AppNavigator`, `App<Feature>Navigation`, `NavDisplay` host, iOS framework | everything above |
+| `:androidApp`, `:desktopApp`, `iosApp` | Platform entry point only | `:app` |
+| `:architecture-tests` | Konsist tests (JVM) | none (reads sources) |
+
+- `:shared` is renamed to `:app`; the iOS framework keeps the name `Shared`, so Swift code is
+  unchanged and only the Gradle path in the Xcode build phase changes.
+- `core:common` is new relative to `ARCHITECTURE_REFERENCES.md`: dispatchers, the application scope
+  and the sealed result are needed by `core:data` and `core:logging`, which must not depend on each
+  other for them.
+- `core:data` is one module (database plus repositories). It is split only when a second consumer of
+  the raw database appears; that needs a new ADR.
+- No `core:network`, no Firebase module, no backup module (SEC-02; nothing in the foundation fetches).
+- `Fake<Feature>Navigation` lives in the feature's `impl` `commonTest`; there is no `fake` module.
+
+Convention plugins in `build-logic` (binary plugins, catalog read through `VersionCatalogsExtension`):
+
+| Plugin id | Applies | Used by |
+|---|---|---|
+| `rifq.checks` | `checkModuleRules`, `checkBuildFile`, `checkCatalog`, ktlint tasks, `checkDrawables` and `checkRoomSchema` where they apply; detekt after its trial | every module, including the two shells and `:architecture-tests` |
+| `rifq.kmp.library` | Kotlin Multiplatform, Android KMP library, targets (android, iosArm64, iosSimulatorArm64, jvm), explicit API, JVM 11, test dependencies, `rifq.checks` | `core:common`, `core:mvi`, `core:navigation`, `core:logging`, `core:data`, `core:testing` |
+| `rifq.kmp.compose` | `rifq.kmp.library`, Compose plugins, runtime, foundation, ui, resources, preview tooling | `core:designsystem`, `core:ui` |
+| `rifq.app` | `rifq.kmp.compose`, the static iOS framework `Shared` (KMP-03); `rifq.koin` once it exists | `:app` |
+| `rifq.koin` | Koin Compiler Plugin, `koin-core`, `koin-annotations`, compile safety on | modules with definitions |
+| `rifq.room` | KSP, Room plugin, schema directory, compiler per target | `core:data` |
+| `rifq.feature.api` | `rifq.kmp.library`, serialization plugin, `core:navigation` | every `api` |
+| `rifq.feature.impl` | `rifq.kmp.compose`, `rifq.koin`, own `api`; other `core:*` project dependencies are declared by the module | every `impl` |
+
+`:androidApp`, `:desktopApp` and `:architecture-tests` keep plain build files (one of each exists)
+and apply `rifq.checks`.
+
+## Consequences
+
+- MOD-01 is checked by `rifq.checks` from declared project dependencies; a forbidden edge fails the
+  build before compilation.
+- More modules mean more configuration time; the configuration cache (BUILD-02) covers it.
+- `ARCHITECTURE_REFERENCES.md` needs `core:common` added to its module list and "app module" defined
+  as `:app`.
+- The Xcode build phase edit cannot be run here; it is listed in `docs/UNVERIFIED.md`.
+
+## Design check
+
+- Patterns: none needed for the graph itself. Facade is the Kotlin `internal` modifier plus explicit
+  API mode (MOD-03); Abstract Factory was rejected because DI already assembles modules.
+- SOLID: dependency inversion is the pressure point (features must not see each other); `api`
+  interfaces implemented in `:app` answer it. Interface segregation: one navigation interface per feature.
+- Clean Architecture: boundaries are Gradle modules. No separate domain module: `core:data` exposes
+  repository contracts and models, and a use case is added per feature only where its plan justifies it.

@@ -66,7 +66,7 @@ These override anything a reference repo does.
 | MVI library | None. Do not add FlowMVI, MVIKotlin or Orbit without approval | Decided |
 | DI | Koin with annotations, through the Koin Compiler Plugin (not the deprecated KSP processor) | Decided |
 | Logging | Kermit (`co.touchlab:kermit`), used only inside `core:logging`; the rest of the app uses its logger | Decided |
-| Key-value storage | multiplatform-settings (KC) or DataStore | **Owner decides** |
+| Key-value storage | A `setting` table in Room behind `SettingsStore` (ADR 0006) | Decided |
 | Database | Room 3 (`androidx.room3`) with KSP and `BundledSQLiteDriver` (no reference here uses it in `commonMain`) | Decided |
 | Targets | Android (minSdk 30), iOS and desktop JVM, developed together | Decided |
 
@@ -196,8 +196,12 @@ flowchart TD
 - An `impl` module depends only on its own `api` and on `core:*`, never on another feature. It
   navigates only through its own `<Feature>Navigation` interface. Data and types that features
   share live in `core:*`. Any exception needs an ADR.
-- `core:mvi` holds `Store`, `Processor`, `Reducer`. Other `core:*` modules: designsystem, ui
-  (the shared screen-state composable), navigation, logging, network, data, testing.
+- `core:mvi` holds `Store`, `Processor`, `Reducer`. Other `core:*` modules: common (dispatchers,
+  platform value interfaces, the sealed result), designsystem, ui (the shared screen-state
+  composable), navigation, logging, data, testing. `core:network` is deferred until a feature
+  needs the network.
+- "The app module" is `:app`, the multiplatform composition root. `:androidApp`, `:desktopApp` and
+  the Xcode project are thin entry points that depend on it (ADR 0001).
 - Shared Gradle configuration lives in convention plugins under `build-logic`.
 
 ### Navigation rule
@@ -334,8 +338,9 @@ wiring in NIA, KC and N3R (`onTopicClick = navigator::navigateToTopic`): this pr
 [Navigation rule](#navigation-rule) instead. Leave CI's own navigator and screen types.
 
 Not solved by any reference: when DI owns the `Navigator`, the back stack is created outside
-composition, so saving and restoring it across process death must be designed here. Prototype
-this before building features on it.
+composition, so saving and restoring it across process death must be designed here. Decided: the
+`:app` root saves the stack through saved state and restores it into the `Navigator` on start
+(ADR 0004). Prototype this before building features on it.
 
 ### 5. Networking with Ktor
 
@@ -410,8 +415,9 @@ feature for asserting navigation from Processor tests.
 - FM `docs/docs/state/savedstate.md`, `sample/src/commonMain/kotlin/pro/respawn/flowmvi/sample/features/savedstate/SavedStateContainer.kt`
 - MK `docs/state_preservation.md`
 
-No approach is chosen yet. `@Parcelize` is Android-only, so propose a serialization-based option
-and get approval before implementing.
+Decided: nothing generic. Routes restore with the back stack, State reloads from the database, and
+text fields restore themselves and re-sync to State. A long form stores a draft in the database
+when its feature plan asks for it. `@Parcelize` is Android-only and is not used.
 
 ### 12. Storage
 
@@ -478,11 +484,14 @@ Orientation only, read on 2026-11-23. Check the latest stable release before usi
 
 Ask the owner; do not decide these yourself.
 
-1. Key-value storage.
-2. Process-death strategy for state in `commonMain`.
-3. Which screens need submission-ordered intents.
-4. How the DI-owned back stack is saved and restored across process death.
-5. Which repository receives GitHub reports (a private one needs a separate public one).
+1. Key-value storage. Decided 2026-11-25: a `setting` table in Room (ADR 0006).
+2. Process-death strategy for state in `commonMain`. Decided 2026-11-25: see section 11.
+3. Which screens need submission-ordered intents. Decided 2026-11-25: per feature plan, with
+   "latest" as the default for observe intents and "ordered per entity" for writes.
+4. How the DI-owned back stack is saved and restored across process death. Decided 2026-11-25:
+   through saved state at the `:app` root (ADR 0004).
+5. Which repository receives GitHub reports (a private one needs a separate public one). Agreed in
+   principle; the name is still open.
 
 Crash reporting, decided: Kermit with `kermit-io` writes a redacted rolling log, on by default with
 a Settings switch; a crash leads to a previewed GitHub issue. Built in the foundation. Crashlytics

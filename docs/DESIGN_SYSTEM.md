@@ -1,7 +1,7 @@
 # Design system
 
-Design system for the Illness & Diet Tracker (working title). It is written for two readers: Claude
-Design, to produce screens and exportable assets, and Claude Code, to implement the theme and
+Design system for the Illness & Diet Tracker (working title). It is written for two readers: the
+designer, to produce screens and exportable assets, and the implementer, to build the theme and
 components in Compose Multiplatform.
 
 - Source: `theme-prototypes.html` (palette and tokens, Today, Check-in, Illness detail, light and
@@ -36,9 +36,15 @@ components in Compose Multiplatform.
 - Many Expressive APIs are still marked `@ExperimentalMaterial3ExpressiveApi`. Confirm what the
   chosen Compose Multiplatform version ships before relying on a component, and isolate each
   Expressive component behind a project composable in `core:designsystem`.
-- Targets: Android and iOS phones first, then tablets and foldables, then desktop (Windows, macOS,
-  Linux). One design system serves all of them; section 10 defines how layouts adapt.
+- Targets: Android and iOS phones and desktop (Windows, macOS, Linux) are developed together;
+  tablets and foldables follow through adaptive layouts. One design system serves all of them;
+  section 10 defines how layouts adapt.
 - Dynamic colour (Material You) is off. Severity, accents and the Coach role depend on fixed hues.
+- Theme: Settings offers System, Light and Dark; the default is System (owner decision,
+  2026-11-25). The theme starts as System and the stored choice is applied
+  when it is read. If it cannot be read the app stays on System. At cold start there can be a brief
+  flash when the saved choice differs from the system (accepted by the owner; revisit if it is
+  noticeable on a device).
 
 ## 3. Colour
 
@@ -264,7 +270,7 @@ pairing, both under the SIL Open Font License and both containing Latin glyphs f
 | Bricolage Grotesque | Alexandria | 700 | Variable from Thin to Black, sturdy at display sizes, includes Arabic-Indic digits |
 | Inter | IBM Plex Sans Arabic | 400, 500, 600 | Neutral text face with matching weights; static files from 100 to 700 |
 
-This pairing is a proposal to judge by eye in Claude Design with real Arabic strings; Readex Pro
+This pairing is a proposal to judge by eye in a design draft with real Arabic strings; Readex Pro
 and Noto Sans Arabic are the alternatives.
 
 Rules for Arabic text:
@@ -336,6 +342,8 @@ project's 4dp grid and 48dp target rule. Section 14 lists each change.
   every value; the FAB morphs into the check-in sheet; saving plays one confirm morph.
 - Reduced motion: no morphs, no spatial springs; cross-fade only. Flare mode also reduces motion.
 - Haptics (phones only): a light tick on each severity value, a confirm on save.
+- Design briefs: a brief for a screen asks for motion where it improves the screen and suits it,
+  without overdoing it. Every animation still needs its reduced-motion form.
 
 ## 8. Icons and drawables
 
@@ -368,8 +376,15 @@ patterns, masks, group opacity or embedded bitmaps.
 ### 8.3 Illustrations and multi-colour drawables
 
 Empty states and any multi-colour art follow the same rules, with flat fills taken from the token
-tables. Because they cannot be tinted, ship a light and a dark version using the resource
-qualifiers `drawable-light` and `drawable-dark`.
+tables. Because they cannot be tinted, ship a light and a dark version as two files,
+`<name>_light.xml` and `<name>_dark.xml`. Do not use the `drawable-light` and `drawable-dark`
+resource qualifiers: they follow the system theme, and the app has its own theme setting
+(section 2).
+
+Themed images work like colours. The design system holds one image set with a light and a dark
+instance, and the theme provides the one that matches the app's active theme, so a screen asks
+the theme for an image and never picks a variant itself. An image is added to the set only when
+it exists (owner decision, 2026-11-25).
 
 ### 8.4 Conversion and use
 
@@ -383,7 +398,7 @@ qualifiers `drawable-light` and `drawable-dark`.
 - Directional icons are listed below. Mirror them in code from the layout direction; do not rely
   on the drawable's own auto-mirror flag on every platform until it has been verified.
 
-### 8.5 What Claude Design must deliver
+### 8.5 What a design must deliver
 
 - Every icon is a named component whose name is its file name, used by reference on every screen.
 - No icon is drawn inline, pasted as an image, or taken from an icon font or emoji.

@@ -1,0 +1,155 @@
+# 0007: Design system: theme, dark mode, fonts and drawables
+
+- Status: Accepted for project components only in features, no Material import outside
+  `core:designsystem`, components added when a screen needs one, Material 3 Expressive on
+  `material3` 1.12.0-alpha03, vector drawables only. Accepted on 2026-11-25: a System, Light, Dark theme
+  setting in P1, default System (D6); default font family through one typography definition, no
+  font files now (D11); the parameter-provider preview pattern (D15); `@OptIn` at use sites (D9).
+  Themed images provided by the theme, no drawable qualifiers (D13). Accepted on 2026-11-25: the theme starts as System and is updated when the stored setting arrives, with no first-frame hold. Proposed for the rest.
+- Date: 2026-11-25
+- Rules: UI-01 to UI-08, A11Y-01, A11Y-02, A11Y-05, A11Y-06, KMP-02, KT-02.
+
+## Context
+
+Checked on 2026-11-25 (Compose Multiplatform resources documentation and changelog):
+
+- Resource qualifiers `-light` and `-dark` follow the **system** theme. The only documented way to
+  override them in-app uses `expect`/`actual` and, outside Android, `LocalSystemTheme`, which is
+  internal, deprecated in 1.12 and announced for removal.
+- Vector XML is supported on every target without Android resource references. Raw SVG is not
+  supported on Android.
+- `material3` 1.12.0-alpha03 maps to Jetpack Material 3 1.5.0-alpha22 and needs Compose 1.12.0-beta01,
+  below the project's 1.12.2. Expressive APIs need an opt-in.
+
+`DESIGN_SYSTEM.md` section 8.3 asks for `drawable-light` and `drawable-dark` for multi-colour art.
+The owner has decided that P1 has an in-app theme setting. With those qualifiers, a user who picks
+Dark on a light system would see light illustrations on a dark screen.
+
+## Decision
+
+- Themed images (owner decision D13) work like colours:
+
+  ```kotlin
+  @Immutable
+  public class AppImages(/* one DrawableResource per themed image, added when the image exists */)
+
+  internal val LightImages: AppImages
+  internal val DarkImages: AppImages
+
+  public object AppTheme {
+      public val images: AppImages @Composable get      // reads LocalAppImages
+  }
+  ```
+
+  The theme provides `LocalAppImages` next to the colour scheme, so `AppTheme.images.<name>` is the
+  variant of the app's active theme. Files are `<name>_light.xml` and `<name>_dark.xml` in
+  `composeResources/drawable`; no `-light` or `-dark` resource qualifiers anywhere. Single-colour
+  icons stay tinted and are not in the set. The class is added with the first themed image.
+- Colour schemes are the project's own Kotlin light and dark definitions.
+- Theme entry point:
+
+  ```kotlin
+  @Composable
+  public fun AppTheme(
+      spec: ThemeSpec = AppThemeSpec,
+      darkTheme: Boolean = isSystemInDarkTheme(),
+      reducedMotion: Boolean = false,
+      content: @Composable () -> Unit,
+  )
+  ```
+
+  `ThemeSpec` is one immutable value holding every token: light and dark colour schemes, severity,
+  sleep and accent colours, typography, shapes and spacing. The project's spec is its default
+  instance. That is the whole of the abstraction: it keeps user-chosen themes or fonts possible
+  later without building anything for them now.
+
+  `ThemeMode` is `System`, `Light` or `Dark`. `:app` reads it from the stored setting and resolves
+  `darkTheme`. The read is asynchronous, so the theme starts as `System`; `:app` collects the
+  stored setting and the theme provider updates everything when the value arrives or changes. A
+  read that fails leaves `System`. There is no first-frame hold, no timeout and no pre-draw
+  listener (owner, 2026-11-25). Accepted cost: a brief flash at cold start when the saved choice
+  differs from the system; revisit if it is noticeable on a device.
+
+  It installs `MaterialExpressiveTheme` with the light or dark scheme, typography and shapes, and
+  provides `LocalSeverityColors`, `LocalSleepColors`, `LocalAccentColors`, `LocalSpacing`,
+  `LocalIsDarkTheme` and `LocalReducedMotion`. Dynamic colour is never used.
+- Tokens are the tables in `DESIGN_SYSTEM.md` sections 3 to 6, copied once; raw `Color`, `dp` and
+  `sp` literals exist only in this module (UI-01).
+- Motion: every animation goes through `AppMotion`, which reads `LocalReducedMotion` and replaces
+  morphs and spatial springs with a cross-fade (A11Y-06). It ships with the tokens, before the
+  progress indicator, and has a test for both settings. The navigation host has its transitions
+  switched off until `AppMotion` exists and is then wired to it, with its own test (plan, C11 and C23).
+  `:app` reads the platform's reduced-motion setting and passes it to `AppTheme`.
+- Components are `App*` composables (`AppText`, `AppButton`, `AppIcon`, `AppScaffold`,
+  `AppTextField`, `AppProgressIndicator`, `AppSwitch` first). Each takes `modifier`, enforces the 48dp
+  target, and is tested at 200% font scale and in right-to-left (A11Y-05, UI-05).
+- Icons: `AppIcons` exposes drawable resources; the generated resource class stays internal.
+  `AppIcon` mirrors directional icons from the layout direction in code, not through `autoMirrored`.
+- Fonts: the typography definition in the spec uses the default font family. No font files are
+  bundled now; real families are plugged into that one definition later (D11).
+- Adaptive wrappers live here (ADR 0004).
+- Previews (D15), one copy in this module, using `androidx.compose.ui.tooling.preview`:
+
+  ```kotlin
+  public enum class PreviewConfig { Light, Dark, FontScale200, Rtl }
+
+  public data class ThemedPreviewParameter<T>(val value: T, val config: PreviewConfig)
+
+  public abstract class ThemedPreviewParameterProvider<T> :
+      PreviewParameterProvider<ThemedPreviewParameter<T>> {
+      public abstract val parameters: Set<T>
+      final override val values: Sequence<ThemedPreviewParameter<T>>
+  }
+
+  public class PreviewConfigProvider : PreviewParameterProvider<PreviewConfig>   // one-state components
+
+  @Composable
+  public fun AppPreview(config: PreviewConfig, content: @Composable () -> Unit)
+  ```
+
+  - A subclass declares only `parameters`; `values` is final, so no preview can leave a variant out.
+  - To avoid a full product: the first element of `parameters` (the primary state) is paired with
+    all four configs, every other element with `Light` and `Dark`. A screen with n states gets
+    4 + 2 (n - 1) previews.
+  - `AppPreview` applies `AppTheme` for the config, a `Surface` so the dark variant has a dark
+    background, font scale 2 for `FontScale200`, and right-to-left layout for `Rtl`.
+  - Preview values are the screen's State data classes. No ViewModel is built in a preview.
+  - `Rtl` sets the layout direction. Real Arabic strings through the annotation's locale parameter
+    are tried when the pattern is first built; unproven.
+- Experimental Material APIs are opted into with `@OptIn` at the use site inside this module only
+  (allowed by the owner, D9).
+- Pipeline for a drawable: SVG that meets section 8.2, converted with Android Studio's Vector Asset
+  tool, saved as `core/designsystem/src/commonMain/composeResources/drawable/ic_<name>.xml`, added
+  to `AppIcons`. `rifq.checks` fails on a drawable that contains `@` or `?` references or does not
+  match the naming rule (UI-04).
+
+## Options rejected
+
+- The documented environment override: needs `expect`/`actual`, an internal opt-in and a deprecated API.
+- Theme qualifiers on drawables: they follow the system, so they are wrong whenever the app theme
+  differs from it.
+- An icon library: forbidden by UI-04.
+
+## Consequences
+
+- `DESIGN_SYSTEM.md` section 8.3 now describes themed images instead of qualifiers.
+- A themed image costs one field in the image set and two files; forgetting the dark file is a
+  compile error, because both instances must name every field.
+- The Rtl preview shows layout direction with default-language strings; a public way to force the
+  resource locale in a preview was not found.
+- Unverified: Arabic glyph fallback on iOS and desktop, severity shape paths outside Android (needed with the first severity component).
+- Until real fonts are plugged into the typography definition, the app departs from
+  `DESIGN_SYSTEM.md` section 4.1 (bundled Bricolage Grotesque and Inter). Sizes, weights and line
+  heights follow section 4 from the start.
+- Common mistakes the pattern invites, to watch in review: passing the abstract provider class to
+  `@PreviewParameter`; a provider whose type does not match the parameter, which fails only when the
+  preview renders; two equal states in `parameters`, which collapse into one because it is a `Set`.
+
+## Design check
+
+- Patterns: Facade (`App*` components over Material); Strategy by composition local for tokens.
+  A component per Material component up front was rejected: components are added on demand.
+- SOLID: open-closed (features restyle through tokens, not by editing components); interface
+  segregation (small parameter lists, slots instead of flags).
+- Clean Architecture: the design system depends on nothing in the project. Features never see
+  Material, so a Material alpha change stays inside one module.

@@ -1,0 +1,97 @@
+# 0009: Static checks and test strategy
+
+- Status: Accepted for the tools (Konsist 0.18.1; detekt `dev.detekt` 2.0.0-alpha.6 with compose-rules
+  0.6.8, trialled first, fallback ktlint 1.8.0 with compose-rules; ktlint-cli 2.0.0-ALPHA-5 through a
+  `build-logic` `JavaExec` task, formatting only; module rules in `build-logic`; fakes, no mocks).
+  Accepted for where tests run (owner, plan D12). Proposed for the wiring.
+- Date: 2026-11-25
+- Rules: BUILD-01 to BUILD-04, MOD-01, MOD-02, TEST-01, TEST-02, KT-02, PROC-05.
+
+## Context
+
+Checked on 2026-11-25:
+
+- Konsist 0.18.1 embeds the Kotlin 2.4.21 compiler and is a JVM library.
+- detekt 2.0.0-alpha.6 is built against Kotlin 2.4.10 and AGP 9.3.1 and declares configuration-cache
+  support. Type resolution is documented for JVM and Android tasks only; nothing was found about
+  the Android multiplatform library plugin. compose-rules 0.6.8 lists detekt 2.0.0-alpha.6.
+- ktlint-cli 2.0.0-ALPHA-5: coordinates `io.github.ktlint.core:ktlint-cli`, main class
+  `io.github.ktlint.core.Main`, JVM 17, embeds a Kotlin 2.5 release candidate. It runs in its own
+  process and never touches the app classpath.
+- Common Compose UI tests cannot run as Android host tests (Compose Multiplatform test page).
+- The Android migration test helper needs a device (ADR 0006).
+
+## Decision
+
+Static checks, all registered by `rifq.checks` and never configured in a module build file:
+
+| Check | Task | Notes |
+|---|---|---|
+| Formatting | `ktlintCheck`, `ktlintFormat` | `JavaExec` on a resolvable configuration; inputs are the module's Kotlin files |
+| Module rules (MOD-01, MOD-02, DI-01, BUILD-03, KMP-04) | `checkModuleRules` | Compares declared project dependencies and applied plugins with the module's path, and checks that the JVM target of a Compose module has the swing dispatcher; inputs are plain strings, so it is configuration-cache safe |
+| Build files (BUILD-01, BUILD-04, KMP-03, KT-02) | `checkBuildFile` | Text check for version literals, `allprojects`, `subprojects`, `afterEvaluate`, `dependsOn(`, `freeCompilerArgs`, and any configuration or disabling of a check |
+| Catalog (TEST-01, UI-04, SEC-02) | `checkCatalog` | Fails on a mocking, icon, network or reporting artifact in the version catalog; the list of allowed network and reporting modules starts empty |
+| Room schema (DATA-03) | `checkRoomSchema` | Schema directory set and the current version's JSON present |
+| Drawables (UI-04) | `checkDrawables` | Literal values and naming; only where `composeResources/drawable` exists |
+| detekt | per its plugin | Added only if the trial passes on a KMP module with composables, on all source sets it supports |
+
+- Konsist tests live in `:architecture-tests`, a JVM module. It is the named TEST-01 exception.
+  Rules are grouped in one test class per standards section and each test name starts with the rule ID.
+- First rules, written before the MVI gate: MOD-03, KT-01, KT-02, KT-03, KT-05, KT-06, KT-07, KMP-01,
+  KMP-02, DI-02, DATA-01 to DATA-04, SEC-01 (including "every `LogEvent` is an enum"), TEST-01; then,
+  once screens exist, UI-01, UI-02, UI-03, UI-05, UI-06, UI-07 (a private preview per `*Screen` file
+  whose `@PreviewParameter` names a concrete class: a feature-owned subclass of
+  `ThemedPreviewParameterProvider`, or for a stateless component the design system's
+  `PreviewConfigProvider`; never the abstract base; and whose body calls `AppPreview`), MVI-01, MVI-04, MVI-05, MVI-06,
+  MVI-14, NAV-01 to NAV-03. After the gate: MVI-07, MVI-09, and MVI-12 if not compiler-checked.
+- TEST-01 check: a test file is in `commonTest`, or in an Android or iOS test source set
+  (`androidHostTest`, `androidDeviceTest`, `ios*Test`), or is a named exception. `jvmTest` is not
+  a home for tests; the only files allowed there are named exceptions (today the JVM actual of
+  the migration test helper, ADR 0006). `:architecture-tests` is the other named exception.
+- KT-02 check: `@OptIn` is accepted only in `core:designsystem` sources and in test source sets.
+- KMP-02 check: besides the `expect` allowlist, a class in a platform source set that implements a
+  common interface is annotated for Koin scanning and lives in `:app`.
+- Allowlists are Kotlin constants in `:architecture-tests`, each entry with the ADR that justifies it.
+
+Tests:
+
+- Owner decision (plan, D12): common tests live in `commonTest` and can run on any target; here they
+  run as `jvmTest`, and on the iOS simulator on a Mac. Android-specific and iOS-specific tests live
+  in their own test source sets when one exists.
+- Android host tests start switched off, because nothing Android-specific is tested yet. They are
+  switched on when AGP warns about their absence (never suppressed) or with the first
+  Android-specific test. Two kinds of common test cannot run there (Compose UI tests,
+  bundled-SQLite tests); how those modules are treated then is decided at that point with the owner.
+- Coroutine tests use `runTest` and `TestAppDispatchers` from `core:testing`, one shared scheduler.
+- Compose tests use `runComposeUiTest`; its experimental opt-in is set for test compilations in
+  `rifq.kmp.compose`, which also adds the desktop runtime (`compose.desktop.currentOs`) to the JVM
+  test classpath. One test proves this before any component is written.
+- No Turbine: flows are collected in `backgroundScope` into a list.
+- Verification is the narrowest task: `:<module>:jvmTest`, `:<module>:ktlintCheck`,
+  `:architecture-tests:test`, never a root `build`.
+
+## Options rejected
+
+- The ktlint or detekt Gradle plugins from third parties: not approved.
+- Konsist inside each module: needs a JVM test source set per module.
+- Android host tests everywhere from the start: fails for Compose and database modules, and nothing
+  Android-specific exists to test yet.
+
+## Consequences
+
+- Until the detekt trial passes, the Konsist or reviewer gate named in each rule stands.
+- If the trial fails, the result goes into this ADR and ktlint 1.8.0 with compose-rules is wired
+  instead; that fallback needs one more JVM tool configuration.
+- `standards.md` TEST-01 carries the D12 wording.
+- If AGP warns that a module has `commonTest` but no host tests, host tests are switched on; the
+  warning is never silenced (KT-02).
+- Text-based Konsist assertions (literals, `!!`, left and right) are unproven until written.
+
+## Design check
+
+- Patterns: none needed. Each check is a task with declared inputs; a shared "rule engine" was
+  rejected as more than four small tasks need.
+- SOLID: single responsibility (one task per kind of rule, so a failure names the rule); open-closed
+  (a new module type adds a plugin, not an exception in a module).
+- Clean Architecture: the checks are what makes the dependency rule real (MOD-01). They live outside
+  the app graph and ship nothing.

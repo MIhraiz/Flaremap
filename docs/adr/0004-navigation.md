@@ -1,0 +1,91 @@
+# 0004: Navigation 3 with a DI-owned back stack
+
+- Status: Accepted for Navigation 3, one DI-provided `Navigator`, routes as classes, navigation only
+  from the Processor through `<Feature>Navigation`. Proposed for the contract and the adaptive wiring. Back stack restore through saved state is accepted (plan, D3).
+- Date: 2026-11-25
+- Rules: NAV-01 to NAV-05, MVI-14, UI-02, UI-09, MOD-02.
+
+## Context
+
+Verified on 2026-11-25 in Gradle module metadata: `org.jetbrains.androidx.navigation3:navigation3-ui`
+1.2.0, `androidx.navigation3:navigation3-runtime` 1.2.2,
+`org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3` 2.11.0 and
+`org.jetbrains.compose.material3.adaptive:adaptive-navigation3` 1.3.0 all publish Android, desktop
+JVM, iosArm64 and iosSimulatorArm64. Navigation 3 is stable. There is no JetBrains
+`navigation3-runtime`; the androidx one is multiplatform.
+
+Constraints found:
+
+- Outside Android, the back stack serializer needs every route registered for polymorphic
+  serialization of `NavKey` (Kotlin Multiplatform Navigation 3 documentation).
+- The published scene strategies are list-detail, supporting pane and dialog. A bottom-sheet scene is
+  a recipe only.
+- The adaptive APIs live in a `compose.material3.adaptive` package, which UI-02 forbids outside
+  `core:designsystem`.
+- No reference keeps the back stack in DI and also restores it.
+
+## Decision
+
+`core:navigation` (no Compose plugin; depends on `navigation3-runtime` and serialization core):
+
+```kotlin
+public interface Navigator {
+    public val backStack: List<NavKey>          // snapshot-backed; read by the NavDisplay host
+    public val canGoBack: Boolean               // snapshot-backed
+    public fun navigate(route: NavKey)
+    public fun goBack()
+}
+
+// added with back stack restore (plan, D3, accepted)
+@Serializable
+public data class NavigationSnapshot(val stack: List<NavKey>)
+// Navigator gains: fun snapshot(): NavigationSnapshot; fun restore(snapshot: NavigationSnapshot)
+```
+
+- One back stack. At its root `canGoBack` is false, `goBack` does nothing and the platform handles
+  back. Calls return nothing because they may be queued to the main dispatcher (NAV-04).
+- `SPEC.md` gives P1 three top-level destinations, so P1 will need a stack per destination. That
+  needs the navigation shell, which is not in the foundation; both are added by the first P1
+  feature plan. Nothing here is persisted to disk, so the later change costs no migration.
+- `snapshot` and `restore` are called only by the `:app` root, on the main dispatcher.
+- `AppNavigator` in `:app` implements it and moves every call to the main dispatcher (NAV-04).
+- Feature `api`: `@Serializable` routes implementing `NavKey`, the `<Feature>Navigation` interface,
+  and one function that registers its routes for polymorphic serialization.
+- Feature `impl`: one public function on the entry-provider scope that adds its entries. It is on
+  the MOD-03 allowlist.
+- `:app` hosts `NavDisplay` with the saveable-state and ViewModel-store entry decorators, composes
+  the routes into one serializers module, and implements every `<Feature>Navigation`.
+- Adaptive: `core:designsystem` wraps window size class and pane roles (`AppWindowSize`,
+  `AppPaneRole.list()`, `AppPaneRole.detail()`, `rememberAppSceneStrategies()`), so features and
+  `:app` never import a Material package. `AppWindowSize` is an enum (Compact, Medium, Expanded,
+  Large) with one composable reader. `AppPaneRole` returns the metadata type that `entry(...)`
+  expects; if that type contains `Any`, this one file goes on the KT-03 allowlist by this ADR,
+  because the type is the library's. Window size is read once in the `:app` root (UI-09).
+- A bottom-sheet scene is written when the check-in screen needs it, not now.
+- `koin-compose-navigation3` is not used: every API in it is experimental, and two plain functions
+  per feature do the same job.
+
+## Options rejected
+
+- Back stack created in composition with `rememberNavBackStack`: a Processor could not reach it.
+- Navigation as an Effect collected by the screen: forbidden by MVI-10.
+- A stack per top-level destination now: nothing in the foundation can exercise it.
+
+## Consequences
+
+- Each new feature touches `:app` in three places: entries, route registration, navigation
+  implementation. That is the intended "single map".
+- Restore needs the serializers module at save time; a forgotten registration fails on iOS and
+  desktop only. A common test in `:app` round-trips a snapshot containing every route to catch it.
+- Unverified until a Mac is available: iOS swipe-back driving `goBack`. Unverified until run:
+  whether Escape maps to back on desktop.
+
+## Design check
+
+- Patterns: Mediator (`:app` maps features to each other); Memento (`NavigationSnapshot`); Facade
+  over the adaptive API. Command objects for navigation were rejected: intent-named interface
+  methods already say what the user wants.
+- SOLID: dependency inversion (features depend on their own interface, `:app` on all of them);
+  interface segregation (one small interface per feature instead of exposing `Navigator`).
+- Clean Architecture: routes carry ids only, so screens load from the source of truth. The
+  `Navigator` boundary is worth its cost because it is what makes Processors testable with a fake.

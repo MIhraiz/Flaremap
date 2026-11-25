@@ -148,7 +148,7 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 
 - **Spec:** A bento grid for the active person: Today ring, Illness pulse per illness (today's value and 7-day sparkline), Diet snapshot, Sleep card, Next med, Suspect (only when confident) and a rule-based Insight one-liner. Cards can be hidden and reordered. Uses ScreenPhase (Loading, Content, Refreshing). Empty states are a shape and one action.
 - **Done when:** every card answers one question and the screen renders from the local DB without a skeleton after first load.
-- **v1.2 note:** The Suspect card is fed by the trigger engine pulled forward from D2. It shows the top suspect and its confidence, and opens the evidence behind it. The Test action arrives with D4 in P2. The Insight one-liner is fed by the insight rules pulled forward from D10. `ScreenPhase` is a field of the screen's State.
+- **v1.2 note:** The Suspect card is fed by the trigger engine pulled forward from D2. It shows the top suspect and its confidence, and opens the evidence behind it. The Test action arrives with D4 in P2. The Insight one-liner is fed by the insight rules pulled forward from D10. `ScreenPhase` is a field of the screen's State; its phases are the ones in Locked decisions (Loading, Empty, Error, and Content with a refreshing flag), which replace the v1 list in the spec line above.
 
 ### C2 · Illness detail `P1`
 
@@ -350,7 +350,7 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 
 - **Spec:** An accent per illness, a severity shape that morphs with the value, haptics for selection and save, and reduced-motion respected.
 - **Done when:** every severity input uses the shape scale and reduced-motion mode removes all morphs.
-- **v1.2 note:** Shapes, colours and motion are specified in `DESIGN_SYSTEM.md` sections 3.4, 5 and 7.
+- **v1.2 note:** Shapes, colours and motion are specified in `DESIGN_SYSTEM.md` sections 3.4, 5 and 7. Owner-added, 2026-11-25: Settings offers a theme choice of System, Light or Dark, default System, in P1.
 
 ## I. Privacy and data
 
@@ -430,7 +430,8 @@ Added:
 - Whether P1 has a fourth destination while Coach is absent.
 - Design decisions listed in `DESIGN_SYSTEM.md` section 15: severity input, identity shapes, Arabic fonts and digits, chart direction in right-to-left.
 - Platform specifics listed under Platforms and form factors.
-- Technical choices listed in `ARCHITECTURE_REFERENCES.md`: key-value storage, process-death strategy, GitHub report repository.
+- Technical choices listed in `ARCHITECTURE_REFERENCES.md`: the name of the GitHub report repository. (Key-value storage and the process-death strategy were decided on 2026-11-25.)
+- Theme and font customization by users (their own fonts, design systems or themes): a future possibility, not built now.
 - Online backup: needed, designed after P1 is finished. It revisits the "no accounts" decision.
 
 ## Changes from v1
@@ -443,3 +444,4 @@ Added:
 - v1.2 notes added to 23 features: A2, A3, B1, B2, B3, B4, B6, C1, C2, D1, D2, D3, D8, D10, E1, E2, E7, G1, H4, I1, J2, J3, J4.
 - J2 gained a P1 constraint (build on window size classes from the start) without changing its phase.
 - Open items: first extra language resolved as Arabic; six added.
+- 2026-11-25: theme setting (System, Light, Dark) added to H4 as an owner note; C1 note clarifies the phase list; one open item added (user theme and font customization).
