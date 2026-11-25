@@ -89,7 +89,7 @@ public abstract class StoreViewModel<S, I, P, E>(
 ```
 
 `StoreConfig(failFast: Boolean, onFailure: (StoreFailure) -> Unit)` is one object provided by
-`:app`. `failFast` is `BuildInfo.isDebug`, which each platform entry supplies: the debuggable flag
+`:composeApp`. `failFast` is `BuildInfo.isDebug`, which each platform entry supplies: the debuggable flag
 on Android, a system property set by the Gradle run task on desktop (absent in a packaged build),
 the debug-binary flag on iOS. `onFailure` writes a typed log event. The demo has a switch for
 `failFast`, so the owner sees both behaviours of gap 2.
@@ -108,7 +108,7 @@ ViewModel scope, so it ends with the navigation entry (NAV-05).
 - Blocked until the gate: `Output` and the Store in `core:mvi`, the application scope, the effect
   collector, the Store helper in `core:testing`, the Konsist checks for MVI-07, MVI-09 and MVI-12,
   and the proof slice.
-- Not blocked: every other `core:*` module, `:app`, navigation, the shared screen-state composable.
+- Not blocked: every other `core:*` module, `:composeApp`, navigation, the shared screen-state composable.
 - The demo packages `sketch` and `candidate` are deleted in the proof-slice commit.
 - The exhaustive `when` in the policy function makes MVI-12 a compiler check for sealed intents.
 

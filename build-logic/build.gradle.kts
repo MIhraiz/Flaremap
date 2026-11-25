@@ -7,6 +7,7 @@ dependencies {
     // The root build puts these plugins on the classpath; here they are only compiled against.
     compileOnly(artifactOf(libs.plugins.kotlinMultiplatform))
     compileOnly(artifactOf(libs.plugins.androidMultiplatformLibrary))
+    compileOnly(artifactOf(libs.plugins.composeMultiplatform))
 }
 
 gradlePlugin {
@@ -18,6 +19,14 @@ gradlePlugin {
         register("kmpLibrary") {
             id = "rifq.kmp.library"
             implementationClass = "com.raddware.rifq.buildlogic.KmpLibraryPlugin"
+        }
+        register("kmpCompose") {
+            id = "rifq.kmp.compose"
+            implementationClass = "com.raddware.rifq.buildlogic.KmpComposePlugin"
+        }
+        register("composeApp") {
+            id = "rifq.composeApp"
+            implementationClass = "com.raddware.rifq.buildlogic.ComposeAppPlugin"
         }
     }
 }

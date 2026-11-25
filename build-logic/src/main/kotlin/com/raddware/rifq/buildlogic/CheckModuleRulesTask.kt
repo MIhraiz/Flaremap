@@ -58,7 +58,7 @@ abstract class CheckModuleRulesTask : DefaultTask() {
     }
 
     private fun mayDependOn(module: String, dependency: String): Boolean = when {
-        module == ":app" -> true
+        module == ":composeApp" -> true
         module.startsWith(":core:") -> dependency.startsWith(":core:")
         FEATURE_API.matches(module) -> dependency == ":core:navigation"
         FEATURE_IMPL.matches(module) ->

@@ -200,7 +200,7 @@ flowchart TD
   platform value interfaces, the sealed result), designsystem, ui (the shared screen-state
   composable), navigation, logging, data, testing. `core:network` is deferred until a feature
   needs the network.
-- "The app module" is `:app`, the multiplatform composition root. `:androidApp`, `:desktopApp` and
+- "The app module" is `:composeApp`, the multiplatform composition root. `:androidApp`, `:desktopApp` and
   the Xcode project are thin entry points that depend on it (ADR 0001).
 - Shared Gradle configuration lives in convention plugins under `build-logic`.
 
@@ -339,7 +339,7 @@ wiring in NIA, KC and N3R (`onTopicClick = navigator::navigateToTopic`): this pr
 
 Not solved by any reference: when DI owns the `Navigator`, the back stack is created outside
 composition, so saving and restoring it across process death must be designed here. Decided: the
-`:app` root saves the stack through saved state and restores it into the `Navigator` on start
+`:composeApp` root saves the stack through saved state and restores it into the `Navigator` on start
 (ADR 0004). Prototype this before building features on it.
 
 ### 5. Networking with Ktor
@@ -489,7 +489,7 @@ Ask the owner; do not decide these yourself.
 3. Which screens need submission-ordered intents. Decided 2026-11-25: per feature plan, with
    "latest" as the default for observe intents and "ordered per entity" for writes.
 4. How the DI-owned back stack is saved and restored across process death. Decided 2026-11-25:
-   through saved state at the `:app` root (ADR 0004).
+   through saved state at the `:composeApp` root (ADR 0004).
 5. Which repository receives GitHub reports (a private one needs a separate public one). Agreed in
    principle; the name is still open.
 

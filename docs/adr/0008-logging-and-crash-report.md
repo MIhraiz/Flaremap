@@ -60,14 +60,14 @@ public interface CrashReports {
 - Redaction tests feed marker strings through exception messages, cause messages and every other
   input, then assert they are absent from the log file, the crash marker and the issue address.
 - The rolling writer keeps a few small files under `AppDirectories.logs`.
-- The crash handler is installed by `:app` in each platform source set. It writes the crash
+- The crash handler is installed by `:composeApp` in each platform source set. It writes the crash
   synchronously to its own marker file, because the rolling writer cannot be flushed. On the next
   start `CrashReports.pending()` returns it.
 - `issueUrl` builds a prefilled "new issue" address for the configured repository, truncated to a
   safe length. Nothing is sent; the user sees the text first and submits it in the browser.
 - Opening the address is a platform capability with a "not available" result (ARCH-02), added with
   the screen that shows the preview.
-- `LogControl` is driven by `:app` from the stored setting, so `core:logging` does not depend on
+- `LogControl` is driven by `:composeApp` from the stored setting, so `core:logging` does not depend on
   `core:data`. The logger has three states:
 
   | State | Entered by | Log lines | A crash |

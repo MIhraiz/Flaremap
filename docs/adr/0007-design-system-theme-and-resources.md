@@ -63,8 +63,8 @@ Dark on a light system would see light illustrations on a dark screen.
   instance. That is the whole of the abstraction: it keeps user-chosen themes or fonts possible
   later without building anything for them now.
 
-  `ThemeMode` is `System`, `Light` or `Dark`. `:app` reads it from the stored setting and resolves
-  `darkTheme`. The read is asynchronous, so the theme starts as `System`; `:app` collects the
+  `ThemeMode` is `System`, `Light` or `Dark`. `:composeApp` reads it from the stored setting and resolves
+  `darkTheme`. The read is asynchronous, so the theme starts as `System`; `:composeApp` collects the
   stored setting and the theme provider updates everything when the value arrives or changes. A
   read that fails leaves `System`. There is no first-frame hold, no timeout and no pre-draw
   listener (owner, 2026-11-25). Accepted cost: a brief flash at cold start when the saved choice
@@ -79,7 +79,7 @@ Dark on a light system would see light illustrations on a dark screen.
   morphs and spatial springs with a cross-fade (A11Y-06). It ships with the tokens, before the
   progress indicator, and has a test for both settings. The navigation host has its transitions
   switched off until `AppMotion` exists and is then wired to it, with its own test (plan, C11 and C23).
-  `:app` reads the platform's reduced-motion setting and passes it to `AppTheme`.
+  `:composeApp` reads the platform's reduced-motion setting and passes it to `AppTheme`.
 - Components are `App*` composables (`AppText`, `AppButton`, `AppIcon`, `AppScaffold`,
   `AppTextField`, `AppProgressIndicator`, `AppSwitch` first). Each takes `modifier`, enforces the 48dp
   target, and is tested at 200% font scale and in right-to-left (A11Y-05, UI-05).

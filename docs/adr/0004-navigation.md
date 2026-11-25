@@ -47,20 +47,20 @@ public data class NavigationSnapshot(val stack: List<NavKey>)
 - `SPEC.md` gives P1 three top-level destinations, so P1 will need a stack per destination. That
   needs the navigation shell, which is not in the foundation; both are added by the first P1
   feature plan. Nothing here is persisted to disk, so the later change costs no migration.
-- `snapshot` and `restore` are called only by the `:app` root, on the main dispatcher.
-- `AppNavigator` in `:app` implements it and moves every call to the main dispatcher (NAV-04).
+- `snapshot` and `restore` are called only by the `:composeApp` root, on the main dispatcher.
+- `AppNavigator` in `:composeApp` implements it and moves every call to the main dispatcher (NAV-04).
 - Feature `api`: `@Serializable` routes implementing `NavKey`, the `<Feature>Navigation` interface,
   and one function that registers its routes for polymorphic serialization.
 - Feature `impl`: one public function on the entry-provider scope that adds its entries. It is on
   the MOD-03 allowlist.
-- `:app` hosts `NavDisplay` with the saveable-state and ViewModel-store entry decorators, composes
+- `:composeApp` hosts `NavDisplay` with the saveable-state and ViewModel-store entry decorators, composes
   the routes into one serializers module, and implements every `<Feature>Navigation`.
 - Adaptive: `core:designsystem` wraps window size class and pane roles (`AppWindowSize`,
   `AppPaneRole.list()`, `AppPaneRole.detail()`, `rememberAppSceneStrategies()`), so features and
-  `:app` never import a Material package. `AppWindowSize` is an enum (Compact, Medium, Expanded,
+  `:composeApp` never import a Material package. `AppWindowSize` is an enum (Compact, Medium, Expanded,
   Large) with one composable reader. `AppPaneRole` returns the metadata type that `entry(...)`
   expects; if that type contains `Any`, this one file goes on the KT-03 allowlist by this ADR,
-  because the type is the library's. Window size is read once in the `:app` root (UI-09).
+  because the type is the library's. Window size is read once in the `:composeApp` root (UI-09).
 - A bottom-sheet scene is written when the check-in screen needs it, not now.
 - `koin-compose-navigation3` is not used: every API in it is experimental, and two plain functions
   per feature do the same job.
@@ -73,19 +73,19 @@ public data class NavigationSnapshot(val stack: List<NavKey>)
 
 ## Consequences
 
-- Each new feature touches `:app` in three places: entries, route registration, navigation
+- Each new feature touches `:composeApp` in three places: entries, route registration, navigation
   implementation. That is the intended "single map".
 - Restore needs the serializers module at save time; a forgotten registration fails on iOS and
-  desktop only. A common test in `:app` round-trips a snapshot containing every route to catch it.
+  desktop only. A common test in `:composeApp` round-trips a snapshot containing every route to catch it.
 - Unverified until a Mac is available: iOS swipe-back driving `goBack`. Unverified until run:
   whether Escape maps to back on desktop.
 
 ## Design check
 
-- Patterns: Mediator (`:app` maps features to each other); Memento (`NavigationSnapshot`); Facade
+- Patterns: Mediator (`:composeApp` maps features to each other); Memento (`NavigationSnapshot`); Facade
   over the adaptive API. Command objects for navigation were rejected: intent-named interface
   methods already say what the user wants.
-- SOLID: dependency inversion (features depend on their own interface, `:app` on all of them);
+- SOLID: dependency inversion (features depend on their own interface, `:composeApp` on all of them);
   interface segregation (one small interface per feature instead of exposing `Navigator`).
 - Clean Architecture: routes carry ids only, so screens load from the source of truth. The
   `Navigator` boundary is worth its cost because it is what makes Processors testable with a fake.

@@ -23,7 +23,8 @@ class ChecksPlugin : Plugin<Project> {
         val catalog = tasks.register("checkCatalog", CheckCatalogTask::class.java) { task ->
             task.artifacts.set(target.provider { target.catalogArtifacts() })
         }
-        val checks = listOf(moduleRules, buildFile, catalog)
+        // The root has nothing to compile, so the modules run the check of its build file.
+        val checks = listOf(moduleRules, buildFile, catalog, ":checkBuildFile")
 
         // A broken rule fails the build before compilation (ADR 0001).
         tasks.withType(KotlinCompilationTask::class.java).configureEach { it.dependsOn(checks) }

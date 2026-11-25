@@ -50,7 +50,7 @@ Static checks, all registered by `rifq.checks` and never configured in a module 
   the JVM actual of the migration test helper (ADR 0006). `:architecture-tests` is a named exception.
 - KT-02 check: `@OptIn` is accepted only in `core:designsystem` sources and in test source sets.
 - KMP-02 check: besides the `expect` allowlist, a class in a platform source set that implements a
-  common interface is annotated for Koin scanning and lives in `:app`.
+  common interface is annotated for Koin scanning and lives in `:composeApp`.
 - Allowlists are Kotlin constants in `:architecture-tests`, each entry with the ADR that justifies it.
 
 Tests:

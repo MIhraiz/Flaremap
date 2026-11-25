@@ -23,7 +23,7 @@ Also answered on 2026-11-25:
   `activity-ktx`, `fragment-ktx` and `lifecycle-viewmodel-ktx` into the Android app as transitive
   dependencies. Used from C11.
 - Theme at start: no first-frame hold, no timeout, no pre-draw listener. The theme starts as System;
-  `:app` collects the stored setting and the theme provider updates everything when it changes. A
+  `:composeApp` collects the stored setting and the theme provider updates everything when it changes. A
   failed read leaves System. Accepted cost: a brief flash at cold start when the saved choice
   differs from the system. To revisit if it is noticeable on a device.
 - Unreadable logging setting with an early-crash record: keep the single record, offer nothing, and
@@ -64,7 +64,7 @@ Still open:
 
 ```mermaid
 flowchart TD
-    AND[":androidApp"] --> APP[":app"]
+    AND[":androidApp"] --> APP[":composeApp"]
     DESK[":desktopApp"] --> APP
     IOS["iosApp (Xcode)"] --> APP
     APP --> FI[":feature:x:impl"]
@@ -83,15 +83,16 @@ flowchart TD
     ARCH[":architecture-tests"] -.reads sources.-> APP
 ```
 
-`:app` and every `impl` may use any `core:*`; only the edges that define the layering are drawn.
+`:composeApp` and every `impl` may use any `core:*`; only the edges that define the layering are drawn.
 Module contents and the convention plugins are in ADR 0001. Package root: `com.raddware.rifq`, then
-the module path (`core.mvi`, `feature.demo.impl`).
+the module path (`core.mvi`, `feature.demo.impl`);
+`:composeApp` uses the package root itself.
 
 Rules enforced by `checkModuleRules` (MOD-01, MOD-02, DI-01, BUILD-03):
 
 - `feature:x:impl` depends on `feature:x:api` and `core:*` only.
 - `feature:x:api` depends on `core:navigation` only and applies no Compose or Koin plugin.
-- `core:*` depends on `core:*` only; only `:app` depends on an `impl`.
+- `core:*` depends on `core:*` only; only `:composeApp` depends on an `impl`.
 - A module with Koin annotations applies `rifq.koin`; kapt is never applied.
 
 ## 3. Version catalog
@@ -258,14 +259,14 @@ Feature fakes (`Fake<Feature>Navigation`) stay in the feature's `commonTest`.
 See ADR 0005. In short:
 
 1. Each module with definitions: one `@Module @ComponentScan` class.
-2. `:app`: one `@KoinApplication(modules = [...])` listing them flat, started from each platform entry.
-3. A Processor asks for `<Feature>Navigation` in its constructor. `:app` declares
+2. `:composeApp`: one `@KoinApplication(modules = [...])` listing them flat, started from each platform entry.
+3. A Processor asks for `<Feature>Navigation` in its constructor. `:composeApp` declares
    `App<Feature>Navigation(navigator)`, which Koin binds to the interface. The graph is checked when
-   `:app` compiles. C11 proves this across modules.
+   `:composeApp` compiles. C11 proves this across modules.
 4. ViewModels use `@KoinViewModel`; route arguments use `@InjectedParam`; only the entry wrapper
    calls `koinViewModel()`.
 5. Platform values (`AppDirectories`, `BuildInfo`) are annotated classes in the platform source sets
-   of `:app`, found by scanning. No hand-written module and no DI-01 exception (D14). C11 proves
+   of `:composeApp`, found by scanning. No hand-written module and no DI-01 exception (D14). C11 proves
    that a common `@ComponentScan` finds them, with `BuildInfo` as the first case.
 
 ## 6. Navigation 3
@@ -282,7 +283,7 @@ desktop JVM, iosArm64 and iosSimulatorArm64, and Navigation 3 is stable.
 
 - One back stack. `SPEC.md` gives P1 three top-level destinations, so P1 will need a stack per
   destination, but only once the shell exists. That is added by the first P1 feature plan, not here.
-- Adaptive scenes (C20): `:app` passes `rememberAppSceneStrategies()` (list-detail and dialog) to
+- Adaptive scenes (C20): `:composeApp` passes `rememberAppSceneStrategies()` (list-detail and dialog) to
   `NavDisplay`; an entry declares `AppPaneRole.list()` or `.detail()` as metadata. The proof slice
   uses list and detail, so adaptive layout is exercised from the first screens (SPEC J2, UI-09).
 - Transitions: C11 turns `NavDisplay` transitions off explicitly, because `AppMotion` does not exist
@@ -301,12 +302,12 @@ See ADR 0007.
   it as a parameter with the project's spec as default. Nothing else is abstracted. It keeps a
   later user-chosen theme or font possible without building it now.
 - Theme mode: System, Light or Dark from the stored setting, default System. The theme starts as
-  System. `:app` collects the stored setting and the theme provider updates everything when it
+  System. `:composeApp` collects the stored setting and the theme provider updates everything when it
   changes. A failed read leaves System. There is no first-frame hold, no timeout and no pre-draw
   listener. Accepted cost: a brief flash at cold start when the saved choice differs from the
   system; revisit if it is noticeable on a device.
 - Motion: `AppMotion` is part of C18, before the progress indicator (C19). Navigation has no
-  transitions from C11 until C23 connects them to `AppMotion`. `:app` reads reduced motion per platform and passes it to `AppTheme`.
+  transitions from C11 until C23 connects them to `AppMotion`. `:composeApp` reads reduced motion per platform and passes it to `AppTheme`.
 - Right-to-left: start and end only (UI-05); layout direction comes from the locale; directional
   icons mirror in code; strings have `values-ar` from the first string.
 - Previews: parameter providers give light, dark, 200% font and right-to-left for a screen's primary
@@ -333,11 +334,11 @@ See ADR 0009 and ADR 0003.
   font scale and in right-to-left (A11Y-05, UI-05).
 - `core:ui`: one test per phase of `ScreenStateLayout` (MVI-03), the same at 200% font scale and
   right-to-left, "submit disabled until typed text reaches State" and "failed save keeps input" (UI-12).
-- `core:logging` and `:app`: redaction tests; an early-crash record is deleted unseen when the
+- `core:logging` and `:composeApp`: redaction tests; an early-crash record is deleted unseen when the
   setting is off and offered when it is on (ADR 0008).
-- `:app`: the theme starts as System; a failed read stays System; a stored or changed value is
+- `:composeApp`: the theme starts as System; a failed read stays System; a stored or changed value is
   applied when it arrives.
-- `:app`: Navigator called from a non-main test dispatcher (NAV-04); Koin resolves a feature's
+- `:composeApp`: Navigator called from a non-main test dispatcher (NAV-04); Koin resolves a feature's
   navigation interface; route round trip with every route registered (C24); a desktop smoke test
   that uses the main dispatcher (KMP-04).
 - Harness tests (after the gate, in `core:mvi` `commonTest`, against the real Store), named as in
@@ -350,7 +351,7 @@ See ADR 0009 and ADR 0003.
 ## 9. Static checks
 
 See ADR 0009. `rifq.checks` is applied by every convention plugin, and directly by `:androidApp`,
-`:desktopApp` (C05) and `:architecture-tests` (C07), so no module is without it (BUILD-04).
+`:desktopApp` and the root project (C05), and by `:architecture-tests` (C07), so no module is without it (BUILD-04).
 
 | Task | Rules | Added |
 |---|---|---|
@@ -388,11 +389,11 @@ Each step leaves `:androidApp:assembleDebug` and `:desktopApp:compileKotlin` pas
 1. C01: `minSdk` 30, unused catalog entries removed.
 2. C02: AGP change (D7).
 3. C03, C04: `build-logic`, `core:common` and `core:testing` are added beside the wizard modules.
-4. C05: `:shared` becomes `:app` (settings, the two shells, the Gradle path in the Xcode build
+4. C05: `:shared` becomes `:composeApp` (settings, the two shells, the Gradle path in the Xcode build
    phase, README). In the same commit the generated sample is removed, because the checks that
    follow would fail on it: `App`, `Greeting`, `Platform` and its `expect`/`actual` (KMP-02), the
    sample drawable, the four generated tests (one common, three in platform source sets, TEST-01),
-   and the Material import (UI-02). `:app` gets `rifq.app`; the shells get `rifq.checks`. The root
+   and the Material import (UI-02). `:composeApp` gets `rifq.composeApp`; the shells get `rifq.checks`. The root
    composable becomes an empty surface built from foundation only, with one Compose UI test.
 5. C06 onward: nothing generated is left; every module is added under the checks.
 
@@ -408,7 +409,7 @@ them are done by C13, before the logging, design-system and UI modules.
 | Compose UI tests on the JVM target | C05 | One test of the root passes | Stop; escalate (test strategy changes) |
 | ktlint 2.0.0-ALPHA-5 | C06 | Check passes on real code | Ask the owner (1.8.0 is approved as fallback) |
 | Koin plugin on Kotlin 2.4.21 | C08 | Definitions compile on all local targets and a JVM test starts Koin and resolves one | **Stop and ask the owner. No downgrade.** |
-| Navigation 3 with a DI-owned stack on Compose 1.12.2; Koin binding across modules | C10, C11 | A Processor in `feature:demo:impl` navigates through an interface implemented in `:app`; desktop and Android run it | Stop; escalate |
+| Navigation 3 with a DI-owned stack on Compose 1.12.2; Koin binding across modules | C10, C11 | A Processor in `feature:demo:impl` navigates through an interface implemented in `:composeApp`; desktop and Android run it | Stop; escalate |
 | A common `@ComponentScan` finding annotated classes in platform source sets (D14) | C11 | `BuildInfo` resolves on JVM and Android | Stop; the `expect class` module fallback needs a KMP-02 exception and the owner's approval |
 | detekt alpha on this setup | C12 | Runs on modules with composables, with compose-rules | Do not commit it; wire the approved ktlint fallback; record in ADR 0009 |
 | Room 3 on all targets, common migration test harness | C13 | KSP runs per target; the harness test passes on JVM | Stop; escalate with the error |
@@ -453,7 +454,7 @@ C33 (Konsist checks for MVI-07, MVI-09, MVI-12), C34 (proof slice).
 
 **How undecided parts stay out:** before the gate, `Output`, `Processor`, `Store`, any
 application scope and any effect collector exist only inside `feature:demo:impl`, which nothing
-depends on except `:app`. `core:*` holds only `ScreenPhase`, `ScreenError` and `Reducer` from the
+depends on except `:composeApp`. `core:*` holds only `ScreenPhase`, `ScreenError` and `Reducer` from the
 MVI contract.
 
 ## 14. Commit sequence
@@ -471,26 +472,26 @@ commit does not start without it.
 | C02 | `build(agp): move to 9.3.3` | `:androidApp:assembleDebug`, `:shared:jvmTest` | SE | none |
 | C03 | `build(build-logic): add convention plugins and core:common` | `:core:common:jvmTest`, `checkModuleRules`, `checkBuildFile`, `checkCatalog`, its Android and iOS compile tasks | SE | none |
 | C04 | `feat(testing): add core:testing with test dispatchers` | `:core:testing:jvmTest` | E | none |
-| C05 | `refactor(app): rename shared to app and remove the generated sample` | `:app:jvmTest`, `:androidApp:assembleDebug` | SE | none |
-| C06 | `build(checks): add ktlint task` | `:core:common:ktlintCheck`, `:app:ktlintCheck` | SE | none |
+| C05 | `refactor(composeApp): rename shared to composeApp and remove the generated sample` | `:composeApp:jvmTest`, `:androidApp:assembleDebug` | SE | none |
+| C06 | `build(checks): add ktlint task` | `:core:common:ktlintCheck`, `:composeApp:ktlintCheck` | SE | none |
 | C07 | `test(arch): add Konsist module and first rules` | `:architecture-tests:test` | SE | none |
 | C08 | `build(koin): add Koin convention plugin and core:common definitions` | `:core:common:jvmTest` (starts Koin, resolves a definition), its Android and iOS compile tasks | SE | none |
 | C09 | `feat(navigation): add navigator contract` | `:core:navigation:jvmTest` | SE | none |
 | C10 | `feat(demo): add feature plugins and placeholder demo feature` | `:feature:demo:impl:jvmTest` (Processor navigates through `FakeDemoNavigation`) | SE | none |
-| C11 | `feat(app): add Koin application, navigator and navigation host (transitions off)` | `:app:jvmTest` (also resolves the scanned `BuildInfo`), `:androidApp:assembleDebug`, run desktop and Android once | SE | none |
-| C12 | `build(checks): add detekt with compose rules` | detekt tasks on `:app` and `:feature:demo:impl` | SE | none |
+| C11 | `feat(composeApp): add Koin application, navigator and navigation host (transitions off)` | `:composeApp:jvmTest` (also resolves the scanned `BuildInfo`), `:androidApp:assembleDebug`, run desktop and Android once | SE | none |
+| C12 | `build(checks): add detekt with compose rules` | detekt tasks on `:composeApp` and `:feature:demo:impl` | SE | none |
 | C13 | `feat(data): add core:data with Room and the migration test harness` | `:core:data:jvmTest`, `:core:data:checkRoomSchema`, its Android and iOS compile tasks | SE | none |
 | C14 | `feat(logging): add core:logging with typed events and redaction tests` | `:core:logging:jvmTest` | SE | none |
-| C15 | `feat(app): wire storage and logging with platform values` | `:app:jvmTest` (an opted-out start and a failed setting read both write nothing), `:androidApp:assembleDebug` | SE | none |
-| C16 | `feat(app): add crash handler and early-crash record` | `:app:jvmTest` | SE | none |
+| C15 | `feat(composeApp): wire storage and logging with platform values` | `:composeApp:jvmTest` (an opted-out start and a failed setting read both write nothing), `:androidApp:assembleDebug` | SE | none |
+| C16 | `feat(composeApp): add crash handler and early-crash record` | `:composeApp:jvmTest` | SE | none |
 | C17 | `feat(mvi): add screen phase, screen error and reducer` | `:core:mvi:jvmTest` | SE | none |
 | C18 | `feat(designsystem): add theme spec, tokens, theme and motion` | `:core:designsystem:jvmTest` | SE | none |
 | C19 | `feat(designsystem): add first components, icons and preview providers` | `:core:designsystem:jvmTest`, `:core:designsystem:checkDrawables` | SE | none |
-| C20 | `feat(designsystem): add window size and pane roles` | `:core:designsystem:jvmTest`, `:app:jvmTest` | SE | none |
+| C20 | `feat(designsystem): add window size and pane roles` | `:core:designsystem:jvmTest`, `:composeApp:jvmTest` | SE | none |
 | C21 | `feat(ui): add screen state layout and debounced text field` | `:core:ui:jvmTest` | SE | none |
-| C22 | `feat(app): apply the theme setting` | `:app:jvmTest`, run desktop and Android once | SE | none |
-| C23 | `feat(app): apply reduced motion and navigation transitions at the root` | `:app:jvmTest` (transition test for reduced motion on and off), run desktop once | SE | none |
-| C24 | `feat(app): save and restore the back stack` | `:app:jvmTest`, `:core:navigation:jvmTest` | SE | none |
+| C22 | `feat(composeApp): apply the theme setting` | `:composeApp:jvmTest`, run desktop and Android once | SE | none |
+| C23 | `feat(composeApp): apply reduced motion and navigation transitions at the root` | `:composeApp:jvmTest` (transition test for reduced motion on and off), run desktop once | SE | none |
+| C24 | `feat(composeApp): save and restore the back stack` | `:composeApp:jvmTest`, `:core:navigation:jvmTest` | SE | none |
 | C25 | `fix(android): turn off platform backup` | `:androidApp:assembleDebug` | E | none |
 | C26 | `feat(demo): add sketch and candidate stores for the six gaps` | `:feature:demo:impl:jvmTest` | SE | none |
 | C27 | `feat(demo): add the gap demo screen and previews, remove the detail placeholder` | `:feature:demo:impl:jvmTest`, run desktop once | SE | none |
@@ -501,7 +502,7 @@ commit does not start without it.
 | C31 | `feat(ui): add effect collector` | `:core:ui:jvmTest` | E | gate (gap 6) |
 | C32 | `feat(testing): add store test helper` | `:core:testing:jvmTest` | E | gate |
 | C33 | `test(arch): add processor and store rules` | `:architecture-tests:test` | E | gate |
-| C34 | `feat(proof): turn the demo into the two-screen proof slice` | `:feature:demo:impl:jvmTest`, `:feature:demodetail:impl:jvmTest`, `:app:jvmTest`, `:androidApp:assembleDebug` | SE | gate |
+| C34 | `feat(proof): turn the demo into the two-screen proof slice` | `:feature:demo:impl:jvmTest`, `:feature:demodetail:impl:jvmTest`, `:composeApp:jvmTest`, `:androidApp:assembleDebug` | SE | gate |
 | C35 | `docs: update unverified list and architecture documents` | none (docs) | E | owner-approved edits |
 
 - C34 adds `feature:demodetail` with a complete screen (State, Reducer, Processor, previews),
@@ -516,7 +517,7 @@ commit does not start without it.
 |---|---|---|
 | D1 | Key-value storage | Decided: a `setting` table in Room behind `SettingsStore`. Reads are asynchronous; two values are needed at start. The logging switch: normal log lines wait in memory until it is known (ADR 0008). The theme: it starts as System and is applied when read (ADR 0007) |
 | D2 | Process-death strategy for screen State | Decided: nothing generic. Routes restore, State reloads from the database, text fields restore themselves and re-sync to State. Drafts in the database per feature when its plan asks |
-| D3 | Back stack save and restore | Decided: saved through saved state at the `:app` root and restored into the Navigator on start (C24). iOS and desktop start cold |
+| D3 | Back stack save and restore | Decided: saved through saved state at the `:composeApp` root and restored into the Navigator on start (C24). iOS and desktop start cold |
 | D4 | Screens with submission-ordered intents | Decided: per feature plan; default `Latest` for observe intents and `Ordered` per entity for writes |
 | D5 | `expect fun migrationTestHelper()` in `core:data` tests | Decided: allowed (ADR 0006, KMP-02) |
 | D6 | In-app theme setting | Decided: yes in P1. System, Light, Dark; default System. The setting screen belongs to Settings; the foundation reads the value and applies it when it arrives (C22) |
@@ -527,7 +528,7 @@ commit does not start without it.
 | D11 | Fonts | Decided: no font files now. One typography definition in `core:designsystem` uses the default font family; real fonts are plugged in there later |
 | D12 | Where tests run | Decided: common tests run on JVM and iOS, and never as Android tests. Tests of one platform's own code (Android, iOS, desktop) live in their own test source sets. Android host tests are on, because AGP warned about their absence (C03, never suppressed), but in their own source-set tree, so they hold Android-specific tests only |
 | D13 | Light and dark variants of multi-colour drawables | Decided: themed images work like colours. `core:designsystem` has an immutable image set (one drawable field per themed image) with a light and a dark instance, provided by the theme. A composable reads `AppTheme.images.<name>` and gets the variant of the app's active theme. Files are named `_light` and `_dark`; no drawable qualifiers. Single-colour icons stay tinted. A field is added only when its image exists |
-| D14 | Platform values in Koin | Decided: Koin scanning, no hand-written module. Annotated classes in the platform source sets of `:app`, found by a common `@ComponentScan`. That combination is not documented by Koin, so C11 proves it on JVM and Android. If it fails, the documented `expect class` module is the fallback; it needs a KMP-02 exception and goes back to the owner first |
+| D14 | Platform values in Koin | Decided: Koin scanning, no hand-written module. Annotated classes in the platform source sets of `:composeApp`, found by a common `@ComponentScan`. That combination is not documented by Koin, so C11 proves it on JVM and Android. If it fails, the documented `expect class` module is the fallback; it needs a KMP-02 exception and goes back to the owner first |
 | D15 | Previews | Decided: the parameter-provider pattern, one copy in `core:designsystem` (ADR 0007). Real Arabic text through the annotation's locale is tried in C19 and unproven |
 | D16 | A crash before the logging setting has loaded | Decided: it writes a redacted local record regardless. At the next launch, once the setting is known to be off, the record is deleted without a prompt; it is offered for reporting only if the setting is on. Residual: an opted-out user's crash record stays on the device until the next launch. Crashlytics is never active before consent, so never on a first run |
 
@@ -535,7 +536,7 @@ commit does not start without it.
 
 Applied on 2026-11-25 with the owner's answers:
 
-- `ARCHITECTURE_REFERENCES.md`: `core:common` added; "app module" defined as `:app`; `core:network`
+- `ARCHITECTURE_REFERENCES.md`: `core:common` added; "app module" defined as `:composeApp`; `core:network`
   marked deferred; key-value storage, state restoration and the open decisions updated.
 - `standards.md`: KMP-02 (migration test helper, scanned platform classes), KT-02 (`@OptIn`), TEST-01
   (where tests run), UI-07 (preview pattern), PROC-07 and UI-13 (hosted design drafts).
@@ -553,10 +554,10 @@ Still to do:
 
 ## 17. Design check
 
-- Patterns: Mediator (`:app` as the single map of features), Facade (design system, logger),
+- Patterns: Mediator (`:composeApp` as the single map of features), Facade (design system, logger),
   Strategy as function types (Reducer, intent policy), Memento (saved back stack). Rejected: plugin
   chains for the Store, a generic repository base, a rule engine for checks.
-- SOLID: dependency inversion carries the design (feature interfaces implemented in `:app`,
+- SOLID: dependency inversion carries the design (feature interfaces implemented in `:composeApp`,
   platform values behind interfaces); single responsibility is enforced by module boundaries rather
   than convention.
 - Clean Architecture: boundaries are Gradle modules checked by the build. No domain module and no

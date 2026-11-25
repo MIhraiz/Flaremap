@@ -31,24 +31,24 @@ Checked on 2026-11-25 (plugin documentation, release notes and issue tracker):
   every module that declares a definition (DI-01). `compileSafety` stays on and is never set in a
   module build file.
 - Each such module has one `@Module @ComponentScan` class for its own package.
-- `:app` lists every module class flat in one `@KoinApplication(modules = [...])` and starts it once
+- `:composeApp` lists every module class flat in one `@KoinApplication(modules = [...])` and starts it once
   per platform entry. No `@Configuration` discovery and no `includes`, because of the issues above.
-- `:app` declares at least one definition of its own (`AppNavigator`), which also avoids issue 142.
+- `:composeApp` declares at least one definition of its own (`AppNavigator`), which also avoids issue 142.
 - How a Processor gets its navigation: the Processor constructor takes `<Feature>Navigation`.
-  `:app` declares `@Single class App<Feature>Navigation(navigator: Navigator) : <Feature>Navigation`;
+  `:composeApp` declares `@Single class App<Feature>Navigation(navigator: Navigator) : <Feature>Navigation`;
   Koin binds a class to its supertypes. The feature module compiles without the binding; the graph
-  check runs when `:app` compiles.
+  check runs when `:composeApp` compiles.
 - ViewModels: `@KoinViewModel`, constructor injection, route arguments through `@InjectedParam`. The
   entry wrapper calls `koinViewModel()`; it is the only place in a feature that touches Koin (DI-02).
 - Platform values: `AppDirectories` and `BuildInfo` (interfaces in `core:common`) are each
-  implemented by an annotated class in every platform source set of `:app`. The `:app` module class
+  implemented by an annotated class in every platform source set of `:composeApp`. The `:composeApp` module class
   in common code carries the `@ComponentScan`; there is no hand-written module, no `expect`/`actual`
   (KMP-02) and no exception to DI-01.
-- This is the undocumented combination noted above. The commit that first starts Koin in `:app`
+- This is the undocumented combination noted above. The commit that first starts Koin in `:composeApp`
   proves it on JVM and Android with `BuildInfo`; iOS cannot be linked here.
 - On Android the classes take the `Context` from the graph. The Android entry point sets it with
   `androidContext()` from `koin-android` (approved by the owner, 2026-11-25).
-- `Dispatchers.*` appear only in the `core:common` DI file; the application scope is created in `:app` after the gate (ADR 0003, gap 4).
+- `Dispatchers.*` appear only in the `core:common` DI file; the application scope is created in `:composeApp` after the gate (ADR 0003, gap 4).
 
 ## Options rejected
 
@@ -61,7 +61,7 @@ Checked on 2026-11-25 (plugin documentation, release notes and issue tracker):
 
 - The first commit that applies the plugin is the Kotlin 2.4.21 proof. A failure stops the work and
   goes to the owner; there is no fallback in this plan.
-- The cross-module binding is proven only when `:app` first starts Koin with a feature. Until then
+- The cross-module binding is proven only when `:composeApp` first starts Koin with a feature. Until then
   it is in `docs/UNVERIFIED.md`.
 - Native linking cannot run on Windows, so the Kotlin/Native issues stay unverified until a Mac build.
 - If scanning does not find platform classes, the documented fallback is an `expect class` module.
@@ -74,7 +74,7 @@ Checked on 2026-11-25 (plugin documentation, release notes and issue tracker):
 - Patterns: Factory and Singleton come from the container; Abstract Factory for platform values is
   the per-platform implementation of `AppDirectories`. Service Locator is rejected outside
   composition roots (DI-02).
-- SOLID: dependency inversion across modules (interface in `api`, implementation in `:app`);
+- SOLID: dependency inversion across modules (interface in `api`, implementation in `:composeApp`);
   constructor injection keeps every class buildable with fakes.
-- Clean Architecture: the container is a detail of `:app` and of entry wrappers. No domain type is
+- Clean Architecture: the container is a detail of `:composeApp` and of entry wrappers. No domain type is
   introduced for DI.

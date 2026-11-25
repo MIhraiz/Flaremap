@@ -4,23 +4,22 @@ What has not been proven, and what proves it. Commit numbers refer to
 `docs/plans/2026-11-25-infrastructure.md`. Remove a line when its proof has run; add the result to
 the ADR if it changed a decision.
 
-Last updated: 2026-11-25 (C01 to C04 are done; their proven items are removed from this list).
+Last updated: 2026-11-25 (C01 to C05 are done; their proven items are removed from this list).
 
 ## Proven by a planned commit
 
 | Item | Proof |
 |---|---|
-| iOS targets compile to libraries on this Windows host with Compose, Navigation 3, Koin, Room and Kermit. Proven in C03 for `core:common` with `kotlinx-coroutines-core` only (both targets, klibs written, no Gradle property needed); C04 adds `kotlinx-coroutines-test` for `core:testing`, same result | each commit that adds the dependency |
-| `checkModuleRules` on real feature modules: MOD-01, MOD-02 and KMP-04 were proven in C03 with temporary modules and a temporary Compose plugin only; the MOD-02 Koin case has not run | C05 (Compose), C10 (features, Koin) |
-| Compose UI tests run on the JVM target with the v2 `runComposeUiTest` and the desktop runtime | C05 |
+| iOS targets compile to libraries on this Windows host with Compose, Navigation 3, Koin, Room and Kermit. Proven in C03 for `core:common` with `kotlinx-coroutines-core` only (both targets, klibs written, no Gradle property needed); C04 adds `kotlinx-coroutines-test` for `core:testing`, C05 Compose for `:composeApp`, same result | each commit that adds the dependency |
+| `checkModuleRules` on real feature modules: MOD-01 and MOD-02 were proven in C03 with temporary modules only (C05 repeated MOD-01 for `core` to `:composeApp`, and KMP-04 passes on the real Compose modules); the MOD-02 Koin case has not run | C10 (features, Koin) |
 | ktlint-cli 2.0.0-ALPHA-5 formats this project's Kotlin 2.4.21 code; its task works with the configuration cache | C06 |
 | Konsist 0.18.1 reads the multiplatform source sets; each rule in `standards.md` can be written | C07, C28, C33 |
 | Text-based Konsist assertions (`!!`, literals, left and right) work | C07, C28 |
 | Koin Compiler Plugin 1.2.3 works on Kotlin 2.4.21, at compile time and when Koin starts | C08 |
 | Navigation 3 runtime 1.2.2 routes with explicit serializer registration | C10 |
 | Navigation 3 UI 1.2.0 with runtime 1.2.2 and Compose 1.12.2; DI-owned back stack; entry-scoped ViewModels | C11 |
-| Koin binds an `:app` class to a feature interface and the graph check sees it | C11 |
-| A common `@ComponentScan` finds annotated classes in the platform source sets of `:app` (not documented by Koin); `androidContext()` supplies the `Context` | C11 (JVM and Android; iOS needs a Mac) |
+| Koin binds a `:composeApp` class to a feature interface and the graph check sees it | C11 |
+| A common `@ComponentScan` finds annotated classes in the platform source sets of `:composeApp` (not documented by Koin); `androidContext()` supplies the `Context` | C11 (JVM and Android; iOS needs a Mac) |
 | Escape as back on desktop | C11 (manual) |
 | detekt 2.0.0-alpha.6 runs with the Android multiplatform library plugin; which source sets get type resolution | C12 |
 | Room 3.0.3: plugin block name `room3`, KSP per target with the Android multiplatform library plugin | C13 |
@@ -47,14 +46,14 @@ Last updated: 2026-11-25 (C01 to C04 are done; their proven items are removed fr
 |---|---|
 | `checkBuildFile` and `checkCatalog` match text and names: an unlisted artifact or spelling passes, and a module that disables `checkBuildFile` itself is caught only by review | reviewer (BUILD-04) |
 | `checkBuildFile` reads one line at a time, so a forbidden pattern split across lines passes | reviewer (BUILD-01, BUILD-04, KMP-03, KT-02, MOD-03) |
-| The root `build.gradle.kts` is not scanned | reviewer (BUILD-01); C05 decides whether `rifq.checks` is applied there |
 | Dependencies that never enter the catalog (the Compose icon accessor, versionless two-part coordinates) | reviewer (TEST-01, UI-04, SEC-02) |
 | Extra or renamed targets in a module; `checkModuleRules` knows only `jvmRuntimeClasspath` and `runtimeClasspath` | reviewer (KMP-03, KMP-04) |
 
 ## Needs a Mac; no planned commit proves it
 
 - Linking the `Shared` framework and running the iOS app.
-- The Gradle path in the Xcode build phase after `:shared` becomes `:app`.
+- The Gradle path in the Xcode build phase, now `:composeApp:embedAndSignAppleFrameworkForXcode`.
+- Compose UI tests on the iOS simulator (they compile for iosArm64 on Windows).
 - iOS simulator tests, including the migration test and how it finds the schema directory.
 - KSP for iOS targets, if C13 shows it cannot run on Windows.
 - Koin at Kotlin/Native link time (the plugin's tracker has open reports about linking).
@@ -86,6 +85,6 @@ needing 9.5.0 (AGP release notes); Kotlin 2.4.21's documented Gradle and AGP ran
 
 - A public way to force the resource locale in a common preview, other than the annotation's
   locale parameter (tried in C19).
-- A multiplatform reduced-motion signal. `:app` reads it per platform; desktop has no source and
+- A multiplatform reduced-motion signal. `:composeApp` reads it per platform; desktop has no source and
   reports full motion.
 - Process-death restoration on iOS or desktop in Compose Multiplatform.

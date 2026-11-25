@@ -15,7 +15,7 @@ standards require feature `api`/`impl` modules, `core:*` modules, one module tha
 
 1. Keep `:shared` and split by package. Cheapest, but MOD-01 cannot be enforced by the build.
 2. One module per layer (`ui`, `data`). Rejected by `ARCHITECTURE_REFERENCES.md` ("Do not copy").
-3. Feature `api`/`impl` plus `core:*`, with a multiplatform `:app` as the composition root and thin
+3. Feature `api`/`impl` plus `core:*`, with a multiplatform `:composeApp` as the composition root and thin
    platform shells.
 
 ## Decision
@@ -34,12 +34,13 @@ Option 3.
 | `:core:testing` | Test dispatchers, Store test helper, fakes for `core:*` | `core:common`, `core:mvi`, `core:logging` |
 | `:feature:<x>:api` | Routes, `<Feature>Navigation`, contract types | `core:navigation` |
 | `:feature:<x>:impl` | Screen, ViewModel, Processor, Reducer, entry | own `api`, `core:*` |
-| `:app` | Koin application, `AppNavigator`, `App<Feature>Navigation`, `NavDisplay` host, iOS framework | everything above |
-| `:androidApp`, `:desktopApp`, `iosApp` | Platform entry point only | `:app` |
+| `:composeApp` | Koin application, `AppNavigator`, `App<Feature>Navigation`, `NavDisplay` host, iOS framework | everything above |
+| `:androidApp`, `:desktopApp`, `iosApp` | Platform entry point only | `:composeApp` |
 | `:architecture-tests` | Konsist tests (JVM) | none (reads sources) |
 
-- `:shared` is renamed to `:app`; the iOS framework keeps the name `Shared`, so Swift code is
-  unchanged and only the Gradle path in the Xcode build phase changes.
+- `:shared` is renamed to `:composeApp` (owner, 2026-11-25; this ADR first proposed `:app`). The iOS
+  framework keeps the name `Shared`, so Swift code is unchanged and only the Gradle path in the Xcode
+  build phase changes.
 - `core:common` is new relative to `ARCHITECTURE_REFERENCES.md`: dispatchers, the application scope
   and the sealed result are needed by `core:data` and `core:logging`, which must not depend on each
   other for them.
@@ -52,17 +53,18 @@ Convention plugins in `build-logic` (binary plugins, catalog read through `Versi
 
 | Plugin id | Applies | Used by |
 |---|---|---|
-| `rifq.checks` | `checkModuleRules`, `checkBuildFile`, `checkCatalog`, ktlint tasks, `checkDrawables` and `checkRoomSchema` where they apply; detekt after its trial | every module, including the two shells and `:architecture-tests` |
+| `rifq.checks` | `checkModuleRules`, `checkBuildFile`, `checkCatalog`, ktlint tasks, `checkDrawables` and `checkRoomSchema` where they apply; detekt after its trial | every module, including the two shells and `:architecture-tests`, and the root project |
 | `rifq.kmp.library` | Kotlin Multiplatform, Android KMP library, targets (android, iosArm64, iosSimulatorArm64, jvm), explicit API, JVM 11, test dependencies, `rifq.checks` | `core:common`, `core:mvi`, `core:navigation`, `core:logging`, `core:data`, `core:testing` |
-| `rifq.kmp.compose` | `rifq.kmp.library`, Compose plugins, runtime, foundation, ui, resources, preview tooling | `core:designsystem`, `core:ui` |
-| `rifq.app` | `rifq.kmp.compose`, the static iOS framework `Shared` (KMP-03); `rifq.koin` once it exists | `:app` |
+| `rifq.kmp.compose` | `rifq.kmp.library`, Compose plugins, runtime, foundation, ui, resources, preview tooling, the desktop main dispatcher (KMP-04), Compose UI test setup | `core:designsystem`, `core:ui` |
+| `rifq.composeApp` | `rifq.kmp.compose`, the static iOS framework `Shared` (KMP-03); `rifq.koin` once it exists | `:composeApp` |
 | `rifq.koin` | Koin Compiler Plugin, `koin-core`, `koin-annotations`, compile safety on | modules with definitions |
 | `rifq.room` | KSP, Room plugin, schema directory, compiler per target | `core:data` |
 | `rifq.feature.api` | `rifq.kmp.library`, serialization plugin, `core:navigation` | every `api` |
 | `rifq.feature.impl` | `rifq.kmp.compose`, `rifq.koin`, own `api`; other `core:*` project dependencies are declared by the module | every `impl` |
 
 `:androidApp`, `:desktopApp` and `:architecture-tests` keep plain build files (one of each exists)
-and apply `rifq.checks`.
+and apply `rifq.checks`. The root project applies it too; every module's compilation runs the check of
+the root build file, because the root compiles nothing.
 
 ## Consequences
 
@@ -70,7 +72,7 @@ and apply `rifq.checks`.
   build before compilation.
 - More modules mean more configuration time; the configuration cache (BUILD-02) covers it.
 - `ARCHITECTURE_REFERENCES.md` needs `core:common` added to its module list and "app module" defined
-  as `:app`.
+  as `:composeApp`.
 - The Xcode build phase edit cannot be run here; it is listed in `docs/UNVERIFIED.md`.
 
 ## Design check
@@ -78,6 +80,6 @@ and apply `rifq.checks`.
 - Patterns: none needed for the graph itself. Facade is the Kotlin `internal` modifier plus explicit
   API mode (MOD-03); Abstract Factory was rejected because DI already assembles modules.
 - SOLID: dependency inversion is the pressure point (features must not see each other); `api`
-  interfaces implemented in `:app` answer it. Interface segregation: one navigation interface per feature.
+  interfaces implemented in `:composeApp` answer it. Interface segregation: one navigation interface per feature.
 - Clean Architecture: boundaries are Gradle modules. No separate domain module: `core:data` exposes
   repository contracts and models, and a use case is added per feature only where its plan justifies it.
