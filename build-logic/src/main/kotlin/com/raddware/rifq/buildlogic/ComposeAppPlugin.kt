@@ -12,7 +12,7 @@ class ComposeAppPlugin : Plugin<Project> {
         target.extensions.configure(KotlinMultiplatformExtension::class.java) { kotlin ->
             kotlin.targets.withType(KotlinNativeTarget::class.java).configureEach { native ->
                 native.binaries.framework {
-                    baseName = "Shared"
+                    baseName = "ComposeApp"
                     isStatic = true
                 }
             }

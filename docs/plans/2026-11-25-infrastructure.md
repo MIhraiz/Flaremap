@@ -375,7 +375,7 @@ Can be proven here:
 
 Cannot be proven here, each listed in `UNVERIFIED.md` as "needs a Mac":
 
-- Linking the `Shared` framework, the Xcode build phase after the rename, running the app.
+- Linking the `ComposeApp` framework, the Xcode build phase after the rename, running the app.
 - iOS tests, including the migration test on the simulator.
 - Koin on Kotlin/Native at link time, the crash hook, file locations, fonts, swipe-back.
 

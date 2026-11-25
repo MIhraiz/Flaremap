@@ -52,7 +52,7 @@ Last updated: 2026-11-25 (C01 to C06 are done; their proven items are removed fr
 
 ## Needs a Mac; no planned commit proves it
 
-- Linking the `Shared` framework and running the iOS app.
+- Linking the `ComposeApp` framework and running the iOS app.
 - `ContentView.swift` calling `MainViewControllerKt.mainViewController()` (renamed in C06).
 - The Gradle path in the Xcode build phase, now `:composeApp:embedAndSignAppleFrameworkForXcode`.
 - Compose UI tests on the iOS simulator (they compile for iosArm64 on Windows).
