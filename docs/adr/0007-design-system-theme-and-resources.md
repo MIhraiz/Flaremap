@@ -120,7 +120,7 @@ Dark on a light system would see light illustrations on a dark screen.
   (allowed by the owner, D9).
 - Pipeline for a drawable: SVG that meets section 8.2, converted with Android Studio's Vector Asset
   tool, saved as `core/designsystem/src/commonMain/composeResources/drawable/ic_<name>.xml`, added
-  to `AppIcons`. `rifq.checks` fails on a drawable that contains `@` or `?` references or does not
+  to `AppIcons`. `flaremap.checks` fails on a drawable that contains `@` or `?` references or does not
   match the naming rule (UI-04).
 
 ## Options rejected

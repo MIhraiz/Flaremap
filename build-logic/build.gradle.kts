@@ -14,24 +14,24 @@ dependencies {
 gradlePlugin {
     plugins {
         register("checks") {
-            id = "rifq.checks"
-            implementationClass = "com.raddware.rifq.buildlogic.ChecksPlugin"
+            id = "flaremap.checks"
+            implementationClass = "com.raddware.flaremap.buildlogic.ChecksPlugin"
         }
         register("kmpLibrary") {
-            id = "rifq.kmp.library"
-            implementationClass = "com.raddware.rifq.buildlogic.KmpLibraryPlugin"
+            id = "flaremap.kmp.library"
+            implementationClass = "com.raddware.flaremap.buildlogic.KmpLibraryPlugin"
         }
         register("kmpCompose") {
-            id = "rifq.kmp.compose"
-            implementationClass = "com.raddware.rifq.buildlogic.KmpComposePlugin"
+            id = "flaremap.kmp.compose"
+            implementationClass = "com.raddware.flaremap.buildlogic.KmpComposePlugin"
         }
         register("koin") {
-            id = "rifq.koin"
-            implementationClass = "com.raddware.rifq.buildlogic.KoinPlugin"
+            id = "flaremap.koin"
+            implementationClass = "com.raddware.flaremap.buildlogic.KoinPlugin"
         }
         register("composeApp") {
-            id = "rifq.composeApp"
-            implementationClass = "com.raddware.rifq.buildlogic.ComposeAppPlugin"
+            id = "flaremap.composeApp"
+            implementationClass = "com.raddware.flaremap.buildlogic.ComposeAppPlugin"
         }
     }
 }

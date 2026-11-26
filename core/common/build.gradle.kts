@@ -1,6 +1,6 @@
 plugins {
-    id("rifq.kmp.library")
-    id("rifq.koin")
+    id("flaremap.kmp.library")
+    id("flaremap.koin")
 }
 
 kotlin {

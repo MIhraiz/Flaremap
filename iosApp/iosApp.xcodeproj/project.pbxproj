@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		4E49CC6ADE63877C7D1056E7 /* Rifq.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Rifq.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4E49CC6ADE63877C7D1056E7 /* Flaremap.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Flaremap.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -59,7 +59,7 @@
 		C4E15A2B425B8318201FD3E7 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				4E49CC6ADE63877C7D1056E7 /* Rifq.app */,
+				4E49CC6ADE63877C7D1056E7 /* Flaremap.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -87,7 +87,7 @@
 			packageProductDependencies = (
 			);
 			productName = iosApp;
-			productReference = 4E49CC6ADE63877C7D1056E7 /* Rifq.app */;
+			productReference = 4E49CC6ADE63877C7D1056E7 /* Flaremap.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */

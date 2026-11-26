@@ -1,6 +1,6 @@
 plugins {
     alias(libs.plugins.kotlinJvm)
-    id("rifq.checks")
+    id("flaremap.checks")
 }
 
 dependencies {

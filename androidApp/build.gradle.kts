@@ -3,7 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
-    id("rifq.checks")
+    id("flaremap.checks")
 }
 
 kotlin {
@@ -18,11 +18,11 @@ dependencies {
 }
 
 android {
-    namespace = "com.raddware.rifq"
+    namespace = "com.raddware.flaremap"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.raddware.rifq"
+        applicationId = "com.raddware.flaremap"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1

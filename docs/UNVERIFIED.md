@@ -4,7 +4,8 @@ What has not been proven, and what proves it. Commit numbers refer to
 `docs/plans/2026-11-25-infrastructure.md`. Remove a line when its proof has run; add the result to
 the ADR if it changed a decision.
 
-Last updated: 2026-11-25 (C01 to C09 are done; their proven items are removed from this list).
+Last updated: 2026-11-26 (C01 to C09 are done; their proven items are removed from this list. The
+rename to Flaremap added its Mac item).
 
 ## Proven by a planned commit
 
@@ -18,7 +19,7 @@ Last updated: 2026-11-25 (C01 to C09 are done; their proven items are removed fr
 | Koin Compiler Plugin 1.2.3 on Kotlin 2.4.21 beyond what C08 ran (all four targets compile, a JVM test starts Koin and resolves a definition). The plugin warns on every compilation that 2.4.21 is newer than its newest verified version and uses its 2.4.20 adapter; the warning stays until a newer plugin | C11 (ViewModels, several modules, Android start) |
 | DI-02 on production code that looks something up in Koin: so far only the `core:common` test does, and it is allowlisted. Seen to fail on planted `koin-core` 4.2.2 names (C08) | C10, C11 |
 | A missing definition fails only a compilation that starts Koin; a module that does not start it prints `[Koin] compile-safety validation skipped` and passes. Until C11 only the `core:common` test compilations (JVM, iOS) start it; `compileAndroidMain` was seen to fail with a temporary start in common code | C11 |
-| With `strictSafety` set and locked by `rifq.composeApp`: adding and removing an annotated class in a module that does not start Koin is picked up incrementally, and a missing definition fails the `:composeApp` compilation on an up-to-date and on a cached build; what the reruns cost | C11 |
+| With `strictSafety` set and locked by `flaremap.composeApp`: adding and removing an annotated class in a module that does not start Koin is picked up incrementally, and a missing definition fails the `:composeApp` compilation on an up-to-date and on a cached build; what the reruns cost | C11 |
 | Navigation 3 runtime 1.2.2 routes with explicit serializer registration | C10 |
 | `Navigator` behaviour: C09 shows only that an in-memory implementation can implement the interface, except the snapshot clause (`backStack` and `canGoBack` snapshot-backed), which nothing tests | C11 (`AppNavigator`, NAV-04) |
 | What `navigation3-runtime` changes in the app: nothing depends on `core:navigation` yet. Only dependency graphs were read, with a temporary dependency from `:composeApp` (plan, section 3). The approved lifecycle 2.11.0 artifacts are expected to overtake the 2.10.0 move | C11 |
@@ -63,7 +64,7 @@ Last updated: 2026-11-25 (C01 to C09 are done; their proven items are removed fr
 | `.java` files: Konsist reads Kotlin only, so no architecture rule sees them | reviewer |
 | DI-02 looks for a hand-kept list of names, read from the `koin-core` 4.2.2 sources (JVM and iOS), so a name left out passes; `koin-compose-viewmodel` and `koin-android` names are added when they arrive. An allowlisted file may use any of them, the definition DSL included | C10, C11 (reviewer) |
 | DI-01 in `checkModuleRules` finds the Koin annotation packages as text in the module's Kotlin files under `src`: a mention in a comment counts, a `typealias` of an annotation declared in another module does not | reviewer (DI-01) |
-| `checkBuildFile` finds a Koin compiler setting by the names `koinCompiler` and `KoinGradleExtension`; `compileSafety` is also locked by `rifq.koin`, and `strictSafety` by `rifq.composeApp` from C11 | reviewer (DI-01) |
+| `checkBuildFile` finds a Koin compiler setting by the names `koinCompiler` and `KoinGradleExtension`; `compileSafety` is also locked by `flaremap.koin`, and `strictSafety` by `flaremap.composeApp` from C11 | reviewer (DI-01) |
 | Without `strictSafety`, an up-to-date or cached JVM compilation of the `core:common` tests passed with a missing definition (seen in C08); the plugin detects a Koin start only in a target's own source set, not in a common one. It is not set outside `:composeApp`, so those tests keep the gap | reviewer (DI-01) |
 | An `impl` file on the MOD-03 allowlist may make any of its declarations public; allowlists name files | reviewer |
 | Gradle, not Konsist, decides when the architecture tests rerun: a Kotlin file in a directory named `build` inside `src`, at most three levels below the root, would not be a tracked input | reviewer |
@@ -74,6 +75,8 @@ Last updated: 2026-11-25 (C01 to C09 are done; their proven items are removed fr
 - Linking the `ComposeApp` framework and running the iOS app.
 - `ContentView.swift` calling `MainViewControllerKt.mainViewController()` (renamed in C06).
 - The Gradle path in the Xcode build phase, now `:composeApp:embedAndSignAppleFrameworkForXcode`.
+- The iOS app after the rename to Flaremap: Xcode builds `Flaremap.app` (`PRODUCT_NAME`), signs it
+  with the bundle id `com.raddware.flaremap.Flaremap$(TEAM_ID)`, and shows the name Flaremap.
 - Compose UI tests on the iOS simulator (they compile for iosArm64 on Windows).
 - iOS simulator tests, including the migration test and how it finds the schema directory.
 - KSP for iOS targets, if C13 shows it cannot run on Windows.

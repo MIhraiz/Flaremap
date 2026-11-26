@@ -1,6 +1,6 @@
 # Standards
 
-Rules for Rifq (Kotlin Multiplatform: Android, iOS, desktop JVM). Status: approved by the owner,
+Rules for Flaremap (Kotlin Multiplatform: Android, iOS, desktop JVM). Status: approved by the owner,
 2026-11-25; MVI-07 to MVI-12 are provisional. Reviews cite rule IDs; a finding without a rule ID is a suggestion.
 
 Order of authority: owner decisions, then `SPEC.md`, `DESIGN_SYSTEM.md` and
@@ -165,7 +165,7 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 
 | ID | Rule | Check | Src |
 |---|---|---|---|
-| TEST-01 | Tests use fakes, never a mocking library. Common tests live in `commonTest` and run on JVM and iOS, never as Android tests; a test of one platform's own code (Android, iOS or desktop) lives in that platform's test source set. Android host tests are switched on in `rifq.kmp.library` with their own source-set tree, so they hold Android-specific tests only. Any other test that cannot be common is a named exception in an ADR (known so far: the Konsist module); Room migration tests are common too. | M: no mocking artifact in the catalog; K: a test file is in `commonTest`, or in a platform test source set (`androidHostTest`, `androidDeviceTest`, `ios*Test`, `jvmTest`), or is a named exception; R: a test in a platform source set tests that platform's own code (`jvmTest` also holds the migration test helper's JVM actual). | A1 |
+| TEST-01 | Tests use fakes, never a mocking library. Common tests live in `commonTest` and run on JVM and iOS, never as Android tests; a test of one platform's own code (Android, iOS or desktop) lives in that platform's test source set. Android host tests are switched on in `flaremap.kmp.library` with their own source-set tree, so they hold Android-specific tests only. Any other test that cannot be common is a named exception in an ADR (known so far: the Konsist module); Room migration tests are common too. | M: no mocking artifact in the catalog; K: a test file is in `commonTest`, or in a platform test source set (`androidHostTest`, `androidDeviceTest`, `ios*Test`, `jvmTest`), or is a named exception; R: a test in a platform source set tests that platform's own code (`jvmTest` also holds the migration test helper's JVM actual). | A1 |
 | TEST-02 | Coroutine tests use `runTest` with a test dispatcher that shares one scheduler and is injected into the class under test; no real delays. | R: no `delay` on a real dispatcher and no `Dispatchers.IO` or `Dispatchers.Default` in tests. | A5 |
 
 ## BUILD: build

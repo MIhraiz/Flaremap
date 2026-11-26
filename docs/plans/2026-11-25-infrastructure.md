@@ -41,7 +41,7 @@ Still open:
 3. Closed: the owner accepted the Android version moves that `navigation3-runtime` brings (section 3, notes)
    on 2026-11-25: `androidx.lifecycle`, `navigationevent` and `navigationevent-compose`.
 4. Where the approved `kotlinx-serialization-core` 1.13.0 is declared: `core:navigation` or
-   `rifq.feature.api`. ADR 0004 says `core:navigation` depends on serialization core; C09 leaves it out
+   `flaremap.feature.api`. ADR 0004 says `core:navigation` depends on serialization core; C09 leaves it out
    because nothing there uses it yet (`navigation3-runtime` brings 1.7.3 transitively). Owner decision, before C10.
 
 ## 1. Blockers and contradictions found
@@ -89,7 +89,7 @@ flowchart TD
 ```
 
 `:composeApp` and every `impl` may use any `core:*`; only the edges that define the layering are drawn.
-Module contents and the convention plugins are in ADR 0001. Package root: `com.raddware.rifq`, then
+Module contents and the convention plugins are in ADR 0001. Package root: `com.raddware.flaremap`, then
 the module path (`core.mvi`, `feature.demo.impl`);
 `:composeApp` uses the package root itself.
 
@@ -98,7 +98,7 @@ Rules enforced by `checkModuleRules` (MOD-01, MOD-02, DI-01, BUILD-03):
 - `feature:x:impl` depends on `feature:x:api` and `core:*` only.
 - `feature:x:api` depends on `core:navigation` only and applies no Compose or Koin plugin.
 - `core:*` depends on `core:*` only; only `:composeApp` depends on an `impl`.
-- A module with Koin annotations applies `rifq.koin`; kapt is never applied.
+- A module with Koin annotations applies `flaremap.koin`; kapt is never applied.
 
 ## 3. Version catalog
 
@@ -362,7 +362,7 @@ See ADR 0009 and ADR 0003.
 
 ## 9. Static checks
 
-See ADR 0009. `rifq.checks` is applied by every convention plugin, and directly by `:androidApp`,
+See ADR 0009. `flaremap.checks` is applied by every convention plugin, and directly by `:androidApp`,
 `:desktopApp` and the root project (C05), and by `:architecture-tests` (C07), so no module is without it (BUILD-04).
 
 | Task | Rules | Added |
@@ -405,7 +405,7 @@ Each step leaves `:androidApp:assembleDebug` and `:desktopApp:compileKotlin` pas
    phase, README). In the same commit the generated sample is removed, because the checks that
    follow would fail on it: `App`, `Greeting`, `Platform` and its `expect`/`actual` (KMP-02), the
    sample drawable, the four generated tests (one common, three in platform source sets, TEST-01),
-   and the Material import (UI-02). `:composeApp` gets `rifq.composeApp`; the shells get `rifq.checks`. The root
+   and the Material import (UI-02). `:composeApp` gets `flaremap.composeApp`; the shells get `flaremap.checks`. The root
    composable becomes an empty surface built from foundation only, with one Compose UI test.
 5. C06 onward: nothing generated is left; every module is added under the checks.
 
@@ -517,7 +517,7 @@ commit does not start without it.
 | C34 | `feat(proof): turn the demo into the two-screen proof slice` | `:feature:demo:impl:jvmTest`, `:feature:demodetail:impl:jvmTest`, `:composeApp:jvmTest`, `:androidApp:assembleDebug` | SE | gate |
 | C35 | `docs: update unverified list and architecture documents` | none (docs) | E | owner-approved edits |
 
-- C11 applies `rifq.koin` in `rifq.composeApp`, which also sets and locks `strictSafety` (ADR 0005). It proves
+- C11 applies `flaremap.koin` in `flaremap.composeApp`, which also sets and locks `strictSafety` (ADR 0005). It proves
   that adding and removing an annotated class in a module that does not start Koin is picked up
   incrementally, and that a missing definition fails the `:composeApp` compilation on an up-to-date and on
   a cached build.

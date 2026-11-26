@@ -23,12 +23,12 @@ Checked on 2026-11-25:
 
 ## Decision
 
-Static checks, all registered by `rifq.checks` and never configured in a module build file:
+Static checks, all registered by `flaremap.checks` and never configured in a module build file:
 
 | Check | Task | Notes |
 |---|---|---|
 | Formatting | `ktlintCheck`, `ktlintFormat` | `JavaExec` on a resolvable configuration; inputs are the module's Kotlin files |
-| Module rules (MOD-01, MOD-02, DI-01, BUILD-03, KMP-04) | `checkModuleRules` | Compares declared project dependencies and applied plugins with the module's path, checks that the JVM target of a Compose module has the swing dispatcher, and reads the module's Kotlin files under `src` for Koin annotations, which need `rifq.koin` (DI-01); inputs are plain strings and files, so it is configuration-cache safe |
+| Module rules (MOD-01, MOD-02, DI-01, BUILD-03, KMP-04) | `checkModuleRules` | Compares declared project dependencies and applied plugins with the module's path, checks that the JVM target of a Compose module has the swing dispatcher, and reads the module's Kotlin files under `src` for Koin annotations, which need `flaremap.koin` (DI-01); inputs are plain strings and files, so it is configuration-cache safe |
 | Build files (BUILD-01, BUILD-04, DI-01, KMP-03, KT-02, MOD-03) | `checkBuildFile` | Text check for version literals, `allprojects`, `subprojects`, `afterEvaluate`, `dependsOn(`, `freeCompilerArgs`, Koin compiler settings, and any configuration or disabling of a check |
 | Catalog (TEST-01, UI-04, SEC-02) | `checkCatalog` | Fails on a mocking, icon, network or reporting artifact in the version catalog; the list of allowed network and reporting modules starts empty |
 | Room schema (DATA-03) | `checkRoomSchema` | Schema directory set and the current version's JSON present |
@@ -63,13 +63,13 @@ Tests:
   simulator on a Mac, never as Android tests. Tests of one platform's own code (Android, iOS, desktop) live in their
   own test source sets.
 - Android host tests are on, because AGP warns when `commonTest` exists without them.
-  `rifq.kmp.library` puts them in their own source-set tree (`hostTest`), so `androidHostTest` does
+  `flaremap.kmp.library` puts them in their own source-set tree (`hostTest`), so `androidHostTest` does
   not include `commonTest` but still sees the module's main code, internal included. The name must
   not be null: AGP 9.3.3 reads null as `test`, against its own KDoc. Compose UI tests and
   bundled-SQLite tests are common tests, so they never run there.
 - Coroutine tests use `runTest` and `TestAppDispatchers` from `core:testing`, one shared scheduler.
 - Compose tests use `runComposeUiTest`; its experimental opt-in is set for test compilations in
-  `rifq.kmp.compose`, which also adds the desktop runtime (`compose.desktop.currentOs`) to the JVM
+  `flaremap.kmp.compose`, which also adds the desktop runtime (`compose.desktop.currentOs`) to the JVM
   test classpath. One test proves this before any component is written.
 - No Turbine: flows are collected in `backgroundScope` into a list.
 - Verification is the narrowest task: `:<module>:jvmTest`, `:<module>:ktlintCheck`,

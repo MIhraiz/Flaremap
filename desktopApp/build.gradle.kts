@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.kotlinJvm)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
-    id("rifq.checks")
+    id("flaremap.checks")
 }
 
 dependencies {
@@ -16,11 +16,11 @@ dependencies {
 
 compose.desktop {
     application {
-        mainClass = "com.raddware.rifq.MainKt"
+        mainClass = "com.raddware.flaremap.MainKt"
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "com.raddware.rifq"
+            packageName = "com.raddware.flaremap"
             packageVersion = "1.0.0"
         }
     }

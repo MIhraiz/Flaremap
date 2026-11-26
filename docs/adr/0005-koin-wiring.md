@@ -27,7 +27,7 @@ Checked on 2026-11-25 (plugin documentation, release notes and issue tracker):
 
 ## Decision
 
-- `rifq.koin` applies the plugin and adds `koin-core` and `koin-annotations`. It is applied in
+- `flaremap.koin` applies the plugin and adds `koin-core` and `koin-annotations`. It is applied in
   every module that declares a definition (DI-01). `compileSafety` stays on and is never set in a
   module build file.
 - Each such module has one `@Module @ComponentScan` class for its own package.
@@ -43,7 +43,7 @@ Checked on 2026-11-25 (plugin documentation, release notes and issue tracker):
 - A test that starts Koin to check a module is an allowed composition root (DI-02): its file is on the
   allowlist, and it stops Koin again.
 - The owner wants the graph checked at compile time (2026-11-25). So `compileSafety` is on in every Koin
-  module, and `rifq.composeApp` sets and locks `strictSafety` from C11, because only `:composeApp` starts
+  module, and `flaremap.composeApp` sets and locks `strictSafety` from C11, because only `:composeApp` starts
   the full graph and an up-to-date or cached compilation could otherwise skip the check. The cost: the
   Kotlin compilations of `:composeApp` rerun on each build.
 - Platform values: `AppDirectories` and `BuildInfo` (interfaces in `core:common`) are each

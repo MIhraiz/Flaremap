@@ -41,6 +41,9 @@ Option 3.
 - `:shared` is renamed to `:composeApp` (owner, 2026-11-25; this ADR first proposed `:app`). The iOS
   framework is named `ComposeApp` (owner, 2026-11-25), so Swift imports `ComposeApp`, and the Gradle path in the Xcode
   build phase changes.
+- The project is renamed from Rifq to Flaremap, its final name (owner, 2026-11-26): package root
+  `com.raddware.flaremap`, plugin ids `flaremap.*`, the Android applicationId, the desktop packageName, the
+  iOS bundle id and PRODUCT_NAME. The iOS framework stays `ComposeApp`.
 - `core:common` is new relative to `ARCHITECTURE_REFERENCES.md`: dispatchers, the application scope
   and the sealed result are needed by `core:data` and `core:logging`, which must not depend on each
   other for them.
@@ -53,22 +56,22 @@ Convention plugins in `build-logic` (binary plugins, catalog read through `Versi
 
 | Plugin id | Applies | Used by |
 |---|---|---|
-| `rifq.checks` | `checkModuleRules`, `checkBuildFile`, `checkCatalog`, ktlint tasks, `checkDrawables` and `checkRoomSchema` where they apply; detekt after its trial | every module, including the two shells and `:architecture-tests`, and the root project |
-| `rifq.kmp.library` | Kotlin Multiplatform, Android KMP library, targets (android, iosArm64, iosSimulatorArm64, jvm), explicit API, JVM 11, test dependencies, `rifq.checks` | `core:common`, `core:mvi`, `core:navigation`, `core:logging`, `core:data`, `core:testing` |
-| `rifq.kmp.compose` | `rifq.kmp.library`, Compose plugins, runtime, foundation, ui, resources, preview tooling, the desktop main dispatcher (KMP-04), Compose UI test setup | `core:designsystem`, `core:ui` |
-| `rifq.composeApp` | `rifq.kmp.compose`, the static iOS framework `ComposeApp` (KMP-03); `rifq.koin` from C11 | `:composeApp` |
-| `rifq.koin` | Koin Compiler Plugin, `koin-core`, `koin-annotations`, compile safety on | modules with definitions |
-| `rifq.room` | KSP, Room plugin, schema directory, compiler per target | `core:data` |
-| `rifq.feature.api` | `rifq.kmp.library`, serialization plugin, `core:navigation` | every `api` |
-| `rifq.feature.impl` | `rifq.kmp.compose`, `rifq.koin`, own `api`; other `core:*` project dependencies are declared by the module | every `impl` |
+| `flaremap.checks` | `checkModuleRules`, `checkBuildFile`, `checkCatalog`, ktlint tasks, `checkDrawables` and `checkRoomSchema` where they apply; detekt after its trial | every module, including the two shells and `:architecture-tests`, and the root project |
+| `flaremap.kmp.library` | Kotlin Multiplatform, Android KMP library, targets (android, iosArm64, iosSimulatorArm64, jvm), explicit API, JVM 11, test dependencies, `flaremap.checks` | `core:common`, `core:mvi`, `core:navigation`, `core:logging`, `core:data`, `core:testing` |
+| `flaremap.kmp.compose` | `flaremap.kmp.library`, Compose plugins, runtime, foundation, ui, resources, preview tooling, the desktop main dispatcher (KMP-04), Compose UI test setup | `core:designsystem`, `core:ui` |
+| `flaremap.composeApp` | `flaremap.kmp.compose`, the static iOS framework `ComposeApp` (KMP-03); `flaremap.koin` from C11 | `:composeApp` |
+| `flaremap.koin` | Koin Compiler Plugin, `koin-core`, `koin-annotations`, compile safety on | modules with definitions |
+| `flaremap.room` | KSP, Room plugin, schema directory, compiler per target | `core:data` |
+| `flaremap.feature.api` | `flaremap.kmp.library`, serialization plugin, `core:navigation` | every `api` |
+| `flaremap.feature.impl` | `flaremap.kmp.compose`, `flaremap.koin`, own `api`; other `core:*` project dependencies are declared by the module | every `impl` |
 
 `:androidApp`, `:desktopApp` and `:architecture-tests` keep plain build files (one of each exists)
-and apply `rifq.checks`. The root project applies it too; every module's compilation runs the check of
+and apply `flaremap.checks`. The root project applies it too; every module's compilation runs the check of
 the root build file, because the root compiles nothing.
 
 ## Consequences
 
-- MOD-01 is checked by `rifq.checks` from declared project dependencies; a forbidden edge fails the
+- MOD-01 is checked by `flaremap.checks` from declared project dependencies; a forbidden edge fails the
   build before compilation.
 - More modules mean more configuration time; the configuration cache (BUILD-02) covers it.
 - `ARCHITECTURE_REFERENCES.md` needs `core:common` added to its module list and "app module" defined

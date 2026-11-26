@@ -1,4 +1,4 @@
-# Rifq
+# Flaremap
 
 Illness and diet tracker. Kotlin Multiplatform and Compose Multiplatform: Android, iOS and
 desktop (JVM), developed together.

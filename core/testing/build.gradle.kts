@@ -1,5 +1,5 @@
 plugins {
-    id("rifq.kmp.library")
+    id("flaremap.kmp.library")
 }
 
 kotlin {

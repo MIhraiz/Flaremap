@@ -1,4 +1,4 @@
-rootProject.name = "Rifq"
+rootProject.name = "Flaremap"
 
 pluginManagement {
     includeBuild("build-logic")

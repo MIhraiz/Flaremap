@@ -8,5 +8,5 @@ plugins {
     alias(libs.plugins.koinCompiler) apply false
     alias(libs.plugins.kotlinJvm) apply false
     alias(libs.plugins.kotlinMultiplatform) apply false
-    id("rifq.checks")
+    id("flaremap.checks")
 }

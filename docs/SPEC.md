@@ -414,7 +414,7 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 
 From v1, still open:
 
-- App icon. The name is Rifq for now.
+- App icon. The name is Flaremap.
 - Launch illness templates beyond the five listed.
 - Whether Coach ships on iOS in v1 or Android first.
 - Content ownership for templates and the knowledge base (G5).

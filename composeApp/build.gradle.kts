@@ -1,3 +1,3 @@
 plugins {
-    id("rifq.composeApp")
+    id("flaremap.composeApp")
 }
