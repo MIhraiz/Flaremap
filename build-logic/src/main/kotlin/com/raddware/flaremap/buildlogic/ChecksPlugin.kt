@@ -10,6 +10,7 @@ import org.gradle.api.attributes.LibraryElements
 import org.gradle.api.attributes.Usage
 import org.gradle.api.attributes.java.TargetJvmEnvironment
 import org.gradle.api.file.FileCollection
+import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.TaskProvider
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
@@ -30,18 +31,26 @@ class ChecksPlugin : Plugin<Project> {
             task.modulePath.set(target.path)
             task.buildFile.set(target.buildFile)
             task.nestedEditorConfigs.from(target.nestedEditorConfigs())
+            task.detektBaselines.from(target.fileTree(target.projectDir).include("detekt-baseline*.xml"))
+            task.detektOffSwitches.set(target.detektOffSwitches())
         }
         val catalog = tasks.register("checkCatalog", CheckCatalogTask::class.java) { task ->
             task.artifacts.set(target.provider { target.catalogArtifacts() })
         }
         val ktlintCheck = target.registerKtlint()
+        val detekt = target.registerDetekt()
         // The root has nothing to compile, so the modules run the check of its build file.
         val checks = listOf(moduleRules, buildFile, catalog, ":checkBuildFile")
+        // Without compilation in its graph, detekt would otherwise run before the checks that guard it.
+        detekt.configure { it.dependsOn(checks) }
 
         // A broken rule fails the build before compilation (ADR 0001).
         tasks.withType(KotlinCompilationTask::class.java).configureEach { it.dependsOn(checks) }
-        // Formatting stops `check`, not compilation. The root's own task covers its scripts and build-logic.
-        tasks.matching { it.name == "check" }.configureEach { it.dependsOn(checks + ktlintCheck + ":ktlintCheck") }
+        // Formatting and detekt stop `check`, not compilation; detekt needs the compiled classes.
+        // The root's own ktlint task covers its scripts and build-logic.
+        tasks.matching { it.name == "check" }.configureEach {
+            it.dependsOn(checks + ktlintCheck + detekt + ":ktlintCheck")
+        }
     }
 
     private fun Project.registerKtlint(): TaskProvider<KtlintCheckTask> {
@@ -77,6 +86,10 @@ class ChecksPlugin : Plugin<Project> {
             task.mustRunAfter(format)
         }
     }
+
+    private fun Project.detektOffSwitches(): Provider<List<String>> = DETEKT_OFF_SWITCHES
+        .map { name -> providers.gradleProperty(name).map { listOf("$name=$it") }.orElse(emptyList()) }
+        .reduce { all, next -> all.zip(next) { a, b -> a + b } }
 
     private inline fun <reified T : Named> Project.named(value: String): T = objects.named(T::class.java, value)
 

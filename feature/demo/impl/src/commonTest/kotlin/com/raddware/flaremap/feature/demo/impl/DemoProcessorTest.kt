@@ -26,9 +26,11 @@ class DemoProcessorTest {
     }
 
     @Test
-    fun nothingNavigatesUntilTheOutputIsCollected() {
-        processor.process(DemoIntent.Back)
+    fun nothingNavigatesUntilTheOutputIsCollected() = runTest {
+        val outputs = processor.process(DemoIntent.Back)
 
         assertEquals(emptyList(), navigation.calls)
+        assertEquals(emptyList(), outputs.toList())
+        assertEquals(listOf(FakeDemoNavigation.Call.Back), navigation.calls)
     }
 }

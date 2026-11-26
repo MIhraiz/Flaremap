@@ -9,6 +9,7 @@ dependencies {
     compileOnly(artifactOf(libs.plugins.androidMultiplatformLibrary))
     compileOnly(artifactOf(libs.plugins.composeMultiplatform))
     compileOnly(artifactOf(libs.plugins.koinCompiler))
+    compileOnly(artifactOf(libs.plugins.detekt))
 }
 
 gradlePlugin {

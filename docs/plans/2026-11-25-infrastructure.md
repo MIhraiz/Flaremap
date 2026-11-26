@@ -156,7 +156,7 @@ Ships = packaged in the app. Approvals are recorded in ADR 0002 before the commi
 | `io.insert-koin:koin-android` | 4.2.2 | `androidContext()` for annotated Android classes (D14); brings `appcompat` 1.7.1, `activity-ktx`, `fragment-ktx`, `lifecycle-viewmodel-ktx` | yes (Android) | Approved 2026-11-25 | C11 |
 | `org.jetbrains.androidx.navigation3:navigation3-ui` | 1.2.0 | `NavDisplay` | yes | Approved 2026-11-25 | C11 |
 | `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3` | 2.11.0 | ViewModel per entry (NAV-05) | yes | Approved 2026-11-25 | C11 |
-| `dev.detekt` | 2.0.0-alpha.6 | Static analysis (trial) | build-time | Approved | C12 |
+| `dev.detekt` | 2.0.0-alpha.6 | Static analysis; trial passed (ADR 0009) | build-time | Approved | C12 |
 | `io.nlopez.compose.rules:detekt` | 0.6.8 | Compose rules | build-time | Approved | C12 |
 | `com.pinterest.ktlint:ktlint-cli`, `io.nlopez.compose.rules:ktlint` | 1.8.0, 0.6.8 | Fallback if detekt fails | build-time | Approved as fallback only | C12 |
 | `com.google.devtools.ksp` | 2.3.14 | Room code generation | build-time | Approved 2026-11-25 | C13 |
@@ -178,6 +178,14 @@ Notes:
 - Transitive, shipped, not declared: `kotlinx-datetime` (0.7.x, from `material3` and `kermit-io`),
   `androidx.graphics:graphics-shapes` 1.1.0 (from `material3`), `window-core`, `navigationevent`.
   `okio` is test-only (from `room3-testing`).
+- detekt, measured in C12, build-time only, accepted by the owner on 2026-11-26: the plugin brings
+  `io.github.detekt.sarif4k:sarif4k` 0.6.0; the `detekt` configuration resolves about 25 `dev.detekt`
+  2.0.0-alpha.6 modules (`detekt-cli`, `detekt-core`, the rule sets, reports and the Kotlin analysis API),
+  `kotlin-compiler`, `kotlin-reflect`, `kotlin-stdlib`, `kotlin-script-runtime` and `kotlin-build-tools-api`
+  2.4.10, `kotlinx-coroutines-core` 1.8.0 to 1.9.0 and 1.10.2-intellij-1, `kotlinx-serialization-core` and
+  `kotlinx-serialization-json` 1.11.0, `poko-annotations` 0.23.1, `snakeyaml-engine` 2.10, `caffeine` 2.9.3 and
+  `org.jetbrains:annotations` 23.0.0; `detektPlugins` adds `io.nlopez.compose.rules:common-detekt` 0.6.8. They
+  run in an isolated class loader of the detekt task and never reach the app.
 - `navigation3-runtime` 1.2.2, measured in C09 with a temporary dependency from `:composeApp`: on JVM and
   iOS it adds only itself to the app. On Android it also moves the `androidx.lifecycle` artifacts from
   2.9.4 to 2.10.0 and, in `:androidApp`, `navigationevent` and `navigationevent-compose` from 1.0.0 to
@@ -307,6 +315,10 @@ Typed events, no free text. See ADR 0008.
 
 `AppDatabase` (internal), `SettingsStore` and `SettingKey`. See ADR 0006.
 
+The KT-02 allowlist entry for Room's database constructor file records the exact suppression ID it needs, and
+the KT-02 architecture test checks the annotation's arguments against it, not only the count, because detekt's
+`ForbiddenSuppress` matches exact names only (C12, ADR 0009).
+
 ### `core:testing` (C04, grows with each core module)
 
 `TestAppDispatchers(scheduler)` in C04; `RecordingLogger` in C14; the Store test helper in C32.
@@ -418,7 +430,7 @@ See ADR 0009. `flaremap.checks` is applied by every convention plugin, and direc
 | `checkCatalog` | TEST-01 (no mocking artifact), UI-04 (no icon artifact), SEC-02 (no network or reporting artifact) | C03 |
 | `ktlintCheck`, `ktlintFormat` | formatting | C06 |
 | Konsist tests | see ADR 0009 | C07, C28, C33 |
-| detekt | per the trial | C12 |
+| detekt (`detektAll`) | detekt and compose-rules; settings in `build-logic/detekt.yml` (ADR 0009) | C12 |
 | `checkRoomSchema` | DATA-03 (schema directory set, JSON for the current version present) | C13 |
 | `checkDrawables` | UI-04 (literal values, naming) | C19 |
 

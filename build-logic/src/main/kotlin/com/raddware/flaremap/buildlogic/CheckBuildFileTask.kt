@@ -3,6 +3,7 @@ package com.raddware.flaremap.buildlogic
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
@@ -42,6 +43,9 @@ private val FORBIDDEN_TEXT = listOf(
     ForbiddenText("BUILD-04", "check configuration", """\bJavaExec\b"""),
     ForbiddenText("BUILD-04", "changed task actions", """\b(actions|[gs]etActions)\b"""),
     ForbiddenText("BUILD-04", "moved sources", """\b(srcDirs?|setSrcDirs)\b"""),
+    // A check task reads its files from these; a module could empty them or point them elsewhere.
+    ForbiddenText("BUILD-04", "changed task sources", """\b(SourceTask|PatternFilterable|setSource)\b"""),
+    ForbiddenText("BUILD-04", "moved build directory", """\b(buildDir|buildDirectory)\b"""),
 )
 
 /**
@@ -59,6 +63,16 @@ private val MODULE_SERIALIZATION = Regex("""(?i)serialization""")
 /** The one way a module may name it: applying the convention plugin by id. */
 private val SERIALIZATION_CONVENTION_ID = Regex("""\bid\s*\(\s*"flaremap\.serialization"\s*\)""")
 
+/**
+ * The root build file may only put the detekt plugin on the classpath (`apply false`); a module build file may not
+ * name detekt at all, comments included, so none can configure, relax or turn it off (BUILD-04).
+ */
+private val ROOT_DETEKT = Regex("""(?i)^(?!.*\bapply\s+false\b).*detekt""")
+private val MODULE_DETEKT = Regex("""(?i)detekt""")
+
+private fun configuresDetekt(module: String, line: String): Boolean =
+    (if (module == ":") ROOT_DETEKT else MODULE_DETEKT).containsMatchIn(line)
+
 private fun declaresSerialization(module: String, line: String): Boolean = if (module == ":") {
     ROOT_SERIALIZATION.containsMatchIn(line)
 } else {
@@ -66,8 +80,8 @@ private fun declaresSerialization(module: String, line: String): Boolean = if (m
 }
 
 /**
- * BUILD-01, BUILD-04, BUILD-05, DI-01, KMP-03, KT-02 and MOD-03, from the text of the module's build file and any
- * `.editorconfig` below the root.
+ * BUILD-01, BUILD-04, BUILD-05, DI-01, KMP-03, KT-02 and MOD-03, from the text of the module's build file, any
+ * `.editorconfig` below the root, any detekt baseline in the module and the Gradle properties that turn detekt off.
  */
 @DisableCachingByDefault(because = "Reads a few small files; nothing to cache")
 abstract class CheckBuildFileTask : DefaultTask() {
@@ -82,6 +96,15 @@ abstract class CheckBuildFileTask : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val nestedEditorConfigs: ConfigurableFileCollection
+
+    /** Baselines the detekt plugin would read from the module directory; none may exist (KT-02). */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val detektBaselines: ConfigurableFileCollection
+
+    /** Those of [DETEKT_OFF_SWITCHES] that are set, with their values. */
+    @get:Input
+    abstract val detektOffSwitches: ListProperty<String>
 
     @TaskAction
     fun check() {
@@ -99,11 +122,20 @@ abstract class CheckBuildFileTask : DefaultTask() {
             } else {
                 emptyList()
             }
-            forbidden + serialization
+            val detekt = if (configuresDetekt(module, line)) {
+                listOf("BUILD-04: detekt configuration at $file:${index + 1}; detekt is set up by flaremap.checks only")
+            } else {
+                emptyList()
+            }
+            forbidden + serialization + detekt
         }
         val editorConfigs = nestedEditorConfigs.files
             .filter { it.exists() }
             .map { "BUILD-04: nested .editorconfig at $it" }
-        failOn((violations + editorConfigs).distinct())
+        val baselines = detektBaselines.files.map { "KT-02: detekt baseline at $it" }
+        val offSwitches = detektOffSwitches.get().map { switch ->
+            "BUILD-04: Gradle property $switch turns detekt tasks off in $module"
+        }
+        failOn((violations + editorConfigs + baselines + offSwitches).distinct())
     }
 }

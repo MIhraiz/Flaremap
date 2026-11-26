@@ -4,7 +4,9 @@ import com.lemonappdev.konsist.api.declaration.KoFunctionDeclaration
 import com.lemonappdev.konsist.api.provider.KoContainingDeclarationProvider
 import com.lemonappdev.konsist.api.provider.modifier.KoVisibilityModifierProvider
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
+private const val DETEKT_SETTINGS = "$BUILD_LOGIC/detekt.yml"
 private val SUPPRESSION = Regex("""\bSuppress(?:Warnings|Lint)?\b""")
 private val DISPATCHER_OR_CLOCK =
     Regex("""\bDispatchers\b|\bClock\s*\.\s*(?:System\b|\*)|\bkotlin\.time\.Clock\s+as\b""")
@@ -68,6 +70,22 @@ class KotlinRulesTest {
         val code = Sources.code.filterKeys { it !in ALLOWED_DISPATCHERS }
 
         assertNone(matches(code, DISPATCHER_OR_CLOCK).map { "KT-05: $it" })
+    }
+
+    @Test
+    fun `KT-05 detekt's InjectDispatcher excludes exactly the dispatcher allowlist`() {
+        val settings = Sources.text(DETEKT_SETTINGS).lines()
+        val excludes = settings
+            .dropWhile { it.trim() != "InjectDispatcher:" }
+            .drop(1)
+            .takeWhile { it.startsWith("    ") || it.isBlank() }
+            .dropWhile { it.trim() != "excludes:" }
+            .drop(1)
+            .takeWhile { it.trimStart().startsWith("- ") }
+            .map { it.trim().removePrefix("- ").trim('\'') }
+
+        val expected = ALLOWED_DISPATCHERS.map { "**/${it.path}" }.sorted()
+        assertEquals(expected, excludes.sorted(), "KT-05: InjectDispatcher excludes in $DETEKT_SETTINGS")
     }
 
     @Test

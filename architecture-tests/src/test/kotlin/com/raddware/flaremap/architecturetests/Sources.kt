@@ -43,6 +43,9 @@ internal object Sources {
 
     fun exists(path: String): Boolean = root.resolve(path).isFile
 
+    /** The text of a file that is not Kotlin, such as the detekt settings. */
+    fun text(path: String): String = root.resolve(path).readText().replace("\r\n", "\n")
+
     fun hasModule(directory: String): Boolean = directory in modules
 }
 

@@ -1,0 +1,47 @@
+# detekt settings for every module (ADR 0009). `flaremap.checks` applies them on top of detekt's own
+# defaults (`buildUponDefaultConfig`); no module can change or replace them (BUILD-04). Nothing here
+# switches a rule off.
+
+coroutines:
+  GlobalCoroutineUsage:
+    # KT-05.
+    active: true
+  InjectDispatcher:
+    # KT-05: dispatchers are allowed in DI files only. These are the files of ALLOWED_DISPATCHERS in
+    # :architecture-tests, one entry each, prefixed with `**/`; a KT-05 architecture test fails when the two differ.
+    excludes:
+      - '**/core/common/src/commonMain/kotlin/com/raddware/flaremap/core/common/CommonModule.kt'
+
+empty-blocks:
+  EmptyCatchBlock:
+    # KT-04: no exception name makes an empty catch acceptable.
+    allowedExceptionNameRegex: '$^'
+
+naming:
+  FunctionNaming:
+    # Owner decision (ADR 0009), as for ktlint: PascalCase only when annotated with @Composable.
+    ignoreAnnotated:
+      - 'Composable'
+
+style:
+  ForbiddenSuppress:
+    # KT-02: these rules cannot be suppressed by their exact name. Other spellings (`all`, a rule-set name,
+    # a `detekt:` prefix) pass this rule; the KT-02 architecture test fails on any `@Suppress` outside its
+    # allowlist, and review checks what an allowlisted file suppresses.
+    active: true
+    rules:
+      - 'ComposableParamOrder'
+      - 'EmptyCatchBlock'
+      - 'FunctionNaming'
+      - 'GlobalCoroutineUsage'
+      - 'InjectDispatcher'
+      - 'MagicNumber'
+      - 'ModifierMissing'
+      - 'ModifierNotUsedAtRoot'
+      - 'ModifierWithoutDefault'
+      - 'MultipleEmitters'
+      - 'MutableParams'
+      - 'MutableStateParam'
+      - 'UnsafeCallOnNullableType'
+      - 'ViewModelForwarding'
+      - 'ViewModelInjection'

@@ -75,6 +75,75 @@ Tests:
 - Verification is the narrowest task: `:<module>:jvmTest`, `:<module>:ktlintCheck`,
   `:architecture-tests:test`, never a root `build`.
 
+## detekt trial (C12, 2026-11-26)
+
+Result: the trial passes on Kotlin 2.4.21, AGP 9.3.3 and Gradle 9.5.1, and detekt is kept (owner, 2026-11-26).
+
+- `flaremap.checks` applies detekt's own Gradle plugin `dev.detekt` 2.0.0-alpha.6 and adds
+  `io.nlopez.compose.rules:detekt` 0.6.8 to `detektPlugins`. `detektAll` in each module runs every JVM and
+  Android compilation with type resolution (`detektMainJvm`, `detektTestJvm`, `detektMainAndroid`, ...;
+  these include `commonMain` and `commonTest`) and, without type resolution, each source set that no such
+  compilation reaches (the iOS ones). `check` depends on it; compilation does not.
+- Seen on planted files: compose-rules load and fire (`MutableParams`, `ModifierWithoutDefault`);
+  `UnsafeCallOnNullableType` fires in `commonMain`; in `iosMain` a `!!` is not reported (no type
+  resolution) while `EmptyCatchBlock` is.
+- Limits: compiler plugins do not run in detekt's analysis (`serializer()` of a `@Serializable` route is
+  unresolved; the task still passes, with a "compiler errors" warning); common and JVM code are analysed as
+  one module, so the generated Compose resource `expect`/`actual` pairs did not match. Generated code under
+  the build directory is therefore left out of the analysis (it stays on the classpath). Project `expect`
+  declarations will probably meet the same error.
+- Bypass guards: the extension's config is only `build-logic/detekt.yml` (a root `config/detekt/detekt.yml` is
+  not read), the baseline convention is removed and `ignoreFailures` is locked; `checkBuildFile` fails on any
+  mention of detekt in a module build file, in the root build file other than on an `apply false` line, on a
+  `detekt-baseline*.xml` in the module directory (KT-02), on the Gradle properties `detekt.android.disabled`,
+  `detekt.multiplatform.disabled` and `detekt-dry-run`, whether set with `-P` or in `gradle.properties`, and on
+  `SourceTask`, `PatternFilterable`, `setSource`, `buildDir` or `buildDirectory` in a build file, through which
+  a module could empty or move the files a check reads (BUILD-04). Each was seen to fail on a plant.
+  `detektAll` depends on the checks.
+- Settings (owner, 2026-11-26): `build-logic/detekt.yml`, the only detekt settings file, applied by
+  `flaremap.checks` on top of detekt's defaults (`buildUponDefaultConfig`), both locked. It switches nothing off:
+  `FunctionNaming` ignores `@Composable` functions (the ktlint decision); `GlobalCoroutineUsage` and
+  `ForbiddenSuppress` are on, the latter for the rules the standards name, matched by their exact text only
+  (`all`, a rule-set name or a `detekt:` prefix passes it; any `@Suppress` outside the KT-02 allowlist fails the
+  KT-02 architecture test); `EmptyCatchBlock` has no name allowance; `InjectDispatcher` excludes exactly the
+  files of `ALLOWED_DISPATCHERS`. A KT-05 architecture test compares the two lists, so a change to one fails
+  until the other follows; it was seen to fail on a planted extra entry.
+- Seen on planted files with the settings: a PascalCase `@Composable` passes `FunctionNaming`; `ForbiddenSuppress`,
+  `EmptyCatchBlock` (exception named `ignored`), `GlobalCoroutineUsage` and `InjectDispatcher` outside a DI
+  file each fail. `detektAll` passes on the real code in every module.
+- Build-time artifacts that detekt brings, accepted by the owner (2026-11-26): see the plan, section 3 notes.
+
+### Why iOS-only code gets no type resolution
+
+Proven on 2026-11-26 from the plugin's and detekt's 2.0.0-alpha.6 sources and from a planted `!!` in
+`composeApp/src/iosMain`:
+
+- Tasks: for each Kotlin source set the base plugin registers `detekt<SourceSet>SourceSet` with the source set's
+  files and nothing else (`DetektBasePlugin.registerSourceSetTasks`). Type-resolved tasks are registered only
+  for targets of platform type `jvm` and `androidJvm` (`DetektKmpJvmCompilations`), with the compilation's
+  classpath and JVM compiler options. Native and common metadata compilations get none. For iOS this leaves
+  `detektIosMainSourceSet`, `detektIosArm64MainSourceSet`, `detektIosSimulatorArm64MainSourceSet`,
+  `detektAppleMainSourceSet`, `detektNativeMainSourceSet` and their test counterparts.
+- Mode: the task passes `--classpath ... --analysis-mode full` only when its classpath is not empty, and
+  `--analysis-mode light` otherwise (`ClasspathArgument`). The planted run of `detektIosMainSourceSet` had no
+  `--classpath`, no `--jvm-target` and `--analysis-mode light`; the JVM task on demo code had `full`.
+- Rules: in light mode detekt drops every rule that implements `RequiresAnalysisApi` ("The core will only run
+  your Rule if it is running in FullAnalysis mode", `RequiresAnalysisApi.kt`; the check is in
+  `RuleDescriptor.getRules`) and logs "requires type resolution but it was run without it". The planted run
+  logged 52 active rules, among them `UnsafeCallOnNullableType` and `InjectDispatcher`, and the compose-rules
+  `ConditionHoist`, `InvalidReadOnlyComposable`, `MissingNonRestartableComposable`, `MissingReadOnlyComposable`,
+  `ModifierShouldBeForwardedToEveryBranch`, `StaleRememberUpdatedStateInRemember`, `UnnecessaryComposable`,
+  `UnnecessaryLaunchedEffect` and `VarsWithoutStateBacking`.
+- No supported fix in the approved tools: the plugin offers no native or metadata task with type resolution,
+  and detekt's standalone analysis takes a JVM classpath. iOS sources cannot be added to a JVM compilation
+  (they call `platform.*` APIs). Common code is covered, because every module has a JVM target whose
+  compilation includes `commonMain`.
+- Rules of the standards that detekt does not enforce on iOS-only code, and what does: KT-01 (`!!`) by the
+  KT-01 architecture test, which reads every source set; KT-05 (dispatchers) by the KT-05 architecture test.
+  Rules without type resolution (`ForbiddenSuppress`, `EmptyCatchBlock`, `GlobalCoroutineUsage`,
+  `MagicNumber`, `FunctionNaming` and the other compose-rules of MVI-14 and UI-08) do run there. The nine
+  compose-rules above are left to review on iOS-only composables.
+
 ## Options rejected
 
 - The ktlint or detekt Gradle plugins from third parties: not approved.

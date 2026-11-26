@@ -10,11 +10,11 @@ dependencies {
 
 tasks.test {
     // The tests read these instead of depending on the modules: the Kotlin files Konsist scans (everything
-    // outside build and hidden directories) and the build scripts.
+    // outside build and hidden directories), the build scripts and the settings files in build-logic.
     inputs
         .files(
             fileTree(rootDir) {
-                include("**/*.kt", "**/*.gradle.kts")
+                include("**/*.kt", "**/*.gradle.kts", "build-logic/*.yml")
                 exclude("**/.*/**", "**/node_modules/**", "build", "*/build", "*/*/build", "*/*/*/build")
             },
         )

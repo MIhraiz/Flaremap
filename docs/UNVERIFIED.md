@@ -4,7 +4,7 @@ What has not been proven, and what proves it. Commit numbers refer to
 `docs/plans/2026-11-25-infrastructure.md`. Remove a line when its proof has run; add the result to
 the ADR if it changed a decision.
 
-Last updated: 2026-11-26 (C01 to C11 are done; their proven items are removed from this list. The
+Last updated: 2026-11-26 (C01 to C12 are done; their proven items are removed from this list. The
 rename to Flaremap added its Mac item. C11's Android items moved to the table of items no
 planned commit proves; the owner's phone run showed only the start).
 
@@ -18,7 +18,8 @@ planned commit proves; the owner's phone run showed only the start).
 | DATA-01 to DATA-04, KT-06 (data functions) and SEC-01 (`LogEvent`) on real code: C07 had planted files only (KMP-02 runs on real platform classes from C11). Every allowlist but those of TEST-01, KT-05, DI-02 and MOD-03 is still empty | C13 (DATA, KT-06), C14 (SEC-01) |
 | Navigation 3 runtime 1.2.2 routes with explicit serializer registration: C10 shows only that the demo registration puts each route's serializer in a `SerializersModule`, by value and by serial name; no format has encoded or decoded a route (no format library is approved) | C24 (round trip of every route through the saved back stack) |
 | A NAV-01 rule over `NavKey` implementers must leave out the test keys in `core:navigation`, which are not `@Serializable` | C28 |
-| detekt 2.0.0-alpha.6 runs with the Android multiplatform library plugin; which source sets get type resolution | C12 |
+| detekt rules of the standards not yet seen to fire on a planted file: `MagicNumber` (UI-01), `ViewModelForwarding`, `ViewModelInjection` (MVI-14), `ModifierMissing`, `MutableStateParam`, `ComposableParamOrder`, `MultipleEmitters`, `ModifierNotUsedAtRoot` (UI-08). Seen in C12: `UnsafeCallOnNullableType`, `ForbiddenSuppress`, `EmptyCatchBlock`, `GlobalCoroutineUsage`, `InjectDispatcher`, `MutableParams`, `ModifierWithoutDefault` | C28 (UI and MVI rules), or the first screen that would break one |
+| detekt on project `expect`/`actual` declarations: generated ones failed to match because common and JVM code are analysed as one module | C13 (Room's `expect` database constructor) |
 | Room 3.0.3: plugin block name `room3`, KSP per target with the Android multiplatform library plugin | C13 |
 | Room builder without an Android `Context`; the name of the query-context setter | C13 |
 | The common migration test harness with a per-platform helper passes on the JVM target; the JVM helper (a JUnit rule) works when created by hand | C13 |
@@ -41,6 +42,10 @@ planned commit proves; the owner's phone run showed only the start).
 
 | Item | Who settles it |
 |---|---|
+| detekt runs no type-resolution rule on iOS-only source sets (light analysis, ADR 0009); KT-01 and KT-05 are covered there by the architecture tests, the nine type-resolution compose-rules only by review | reviewer |
+| detekt's `ForbiddenSuppress` matches a rule's exact name only: in a file on the KT-02 allowlist, `@Suppress("all")`, a rule-set name or a `detekt:` prefix passes both it and the architecture test, which checks only the number of suppressions | reviewer (KT-02); C13 narrows it for Room |
+| `checkBuildFile` cannot forbid `exclude(` in build files, because `:architecture-tests` needs it for its test inputs; a module could still filter a check task's sources through a task type or accessor that is not on the list | reviewer (BUILD-04) |
+| detekt does not see compiler-plugin output (serialization, Koin), so code that uses it is analysed with unresolved references | reviewer |
 | `checkBuildFile` and `checkCatalog` match text and names: an unlisted artifact or spelling passes, and a module that disables `checkBuildFile` itself is caught only by review | reviewer (BUILD-04) |
 | `checkBuildFile` reads one line at a time, so a forbidden pattern split across lines passes | reviewer (BUILD-01, BUILD-04, DI-01, KMP-03, KT-02, MOD-03) |
 | Dependencies that never enter the catalog (the Compose icon accessor, versionless two-part coordinates) | reviewer (TEST-01, UI-04, SEC-02) |
