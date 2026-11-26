@@ -47,9 +47,8 @@ Still open:
    name serialization without it; `checkBuildFile` fails a module build file that contains the word
    "serialization" other than in `id("flaremap.serialization")` (BUILD-05; ADR 0001, 0004, 0009). What
    these text checks miss is listed in `UNVERIFIED.md`.
-5. Open: the move of `atomicfu` from 0.28.0 to 0.32.1 on iOS, which `kotlinx-coroutines-core` 1.11.0
-   brings once the demo feature is in the app (measured in C10, section 3 notes). The owner has been
-   asked; no answer yet. Needed before C11.
+5. Closed: the owner accepted the move of `atomicfu` from 0.28.0 to 0.32.1 on iOS, which
+   `kotlinx-coroutines-core` 1.11.0 requires (2026-11-26).
 
 ## 1. Blockers and contradictions found
 
@@ -176,7 +175,7 @@ Notes:
   above: `koin-core`, `koin-annotations`, `koin-core-annotations` 4.2.2 and the three `stately` 2.1.0
   artifacts (all approved with Koin). Version moves besides the accepted ones: `kotlinx-coroutines` from
   1.9.0 to the approved 1.11.0 on Android and iOS, and on iOS `atomicfu` from 0.28.0 to 0.32.1 (brought
-  by `kotlinx-coroutines-core` 1.11.0). The `atomicfu` move is reported to the owner and not yet accepted (section 0, item 5).
+  by `kotlinx-coroutines-core` 1.11.0). The owner accepted the `atomicfu` move on 2026-11-26 (section 0, item 5).
 - Removed in C01 as unused: `appcompat`, `core-ktx`, `espresso-core`, `androidx.test.ext:junit`,
   `junit`. `androidx.test:runner` goes in C05 with the device-test setup. `minSdk` becomes 30.
 - Not added: Turbine, `kermit-test`, `koin-compose-navigation3`, Ktor, DataStore,
@@ -505,7 +504,7 @@ commit does not start without it.
 | C08 | `build(koin): add Koin convention plugin and core:common definitions` | `:core:common:jvmTest` (starts Koin, resolves a definition), its Android and iOS compile tasks | SE | none |
 | C09 | `feat(navigation): add navigator contract` | `:core:navigation:jvmTest` | SE | none |
 | C10 | `feat(demo): add feature plugins and placeholder demo feature` | `:feature:demo:impl:jvmTest` (Processor navigates through `FakeDemoNavigation`) | SE | none |
-| C11 | `feat(composeApp): add Koin application, navigator and navigation host (transitions off)` | `:composeApp:jvmTest` (also resolves the scanned `BuildInfo`), `:androidApp:assembleDebug`, run desktop and Android once; the `strictSafety` proofs below | SE | owner acceptance of `atomicfu` 0.32.1 on iOS (section 0, item 5) |
+| C11 | `feat(composeApp): add Koin application, navigator and navigation host (transitions off)` | `:composeApp:jvmTest` (also resolves the scanned `BuildInfo`), `:androidApp:assembleDebug`, run desktop and Android once; the `strictSafety` proofs below | SE | none |
 | C12 | `build(checks): add detekt with compose rules` | detekt tasks on `:composeApp` and `:feature:demo:impl` | SE | none |
 | C13 | `feat(data): add core:data with Room and the migration test harness` | `:core:data:jvmTest`, `:core:data:checkRoomSchema`, its Android and iOS compile tasks | SE | none |
 | C14 | `feat(logging): add core:logging with typed events and redaction tests` | `:core:logging:jvmTest` | SE | none |
