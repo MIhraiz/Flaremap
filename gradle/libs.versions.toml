@@ -5,11 +5,14 @@ android-minSdk = "30"
 android-targetSdk = "37"
 androidx-activity = "1.13.0"
 androidx-lifecycle = "2.11.0"
+androidx-room3 = "3.0.3"
+androidx-sqlite = "2.7.1"
 composeMultiplatform = "1.12.2"
 composeRules = "0.6.8"
 detekt = "2.0.0-alpha.6"
 koin = "4.2.2"
 koinCompiler = "1.2.3"
+ksp = "2.3.14"
 konsist = "0.18.1"
 kotlin = "2.4.21"
 kotlinx-coroutines = "1.11.0"
@@ -48,6 +51,10 @@ kotlinx-coroutinesSwing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-s
 kotlinx-coroutinesTest = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 kotlinx-serializationCore = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
 ktlint-cli = { module = "io.github.ktlint.core:ktlint-cli", version.ref = "ktlint" }
+androidx-room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "androidx-room3" }
+androidx-room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "androidx-room3" }
+androidx-room3-testing = { module = "androidx.room3:room3-testing", version.ref = "androidx-room3" }
+androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "androidx-sqlite" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
@@ -59,3 +66,5 @@ koinCompiler = { id = "io.insert-koin.compiler.plugin", version.ref = "koinCompi
 kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+room3 = { id = "androidx.room3", version.ref = "androidx-room3" }

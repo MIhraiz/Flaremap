@@ -31,8 +31,12 @@ private val FORBIDDEN_TEXT = listOf(
     ForbiddenText("KMP-03", "androidLibrary", """\bandroidLibrary\b"""),
     ForbiddenText("KT-02", "compiler argument", """\b(freeCompilerArgs|optIn|suppressWarnings)\b"""),
     ForbiddenText("KT-02", "baseline", """(?i)\bbaseline\b"""),
-    ForbiddenText("BUILD-04", "check configuration", """\b(checkModuleRules|checkBuildFile|checkCatalog)\b"""),
-    ForbiddenText("BUILD-04", "check configuration", """\bCheck(ModuleRules|BuildFile|Catalog)Task\b"""),
+    ForbiddenText(
+        "BUILD-04",
+        "check configuration",
+        """\b(checkModuleRules|checkBuildFile|checkCatalog|checkRoomSchema)\b""",
+    ),
+    ForbiddenText("BUILD-04", "check configuration", """\bCheck(ModuleRules|BuildFile|Catalog|RoomSchema)Task\b"""),
     ForbiddenText("DI-01", "Koin compiler setting", """(?<!plugins\.)\bkoinCompiler\b|\bKoinGradleExtension\b"""),
     ForbiddenText("BUILD-04", "disabled task", """\b(isEnabled|enabled)\s*(=|\.set\()\s*false"""),
     ForbiddenText("BUILD-04", "check configuration", """(?i)ktlint"""),
@@ -73,6 +77,21 @@ private val SERIALIZATION_CONVENTION_ID = Regex("""\bid\s*\(\s*"flaremap\.serial
 private val ROOT_DETEKT = Regex("""(?i)^(?!.*\bapply\s+false\b).*detekt""")
 private val MODULE_DETEKT = Regex("""(?i)detekt""")
 
+/**
+ * Room and KSP come only from `flaremap.room`, which sets the schema directory (DATA-03). The root build file may only
+ * put their plugins on the classpath (`apply false`); a module build file may name neither, in any case and comments
+ * included, other than in `id("flaremap.room")`.
+ */
+private val ROOT_ROOM = Regex("""(?i)^(?!.*\bapply\s+false\b).*(room|\bksp)""")
+private val MODULE_ROOM = Regex("""(?i)room|\bksp""")
+private val ROOM_CONVENTION_ID = Regex("""\bid\s*\(\s*"flaremap\.room"\s*\)""")
+
+private fun declaresRoom(module: String, line: String): Boolean = if (module == ":") {
+    ROOT_ROOM.containsMatchIn(line)
+} else {
+    MODULE_ROOM.containsMatchIn(line.replace(ROOM_CONVENTION_ID, ""))
+}
+
 private fun configuresDetekt(module: String, line: String): Boolean =
     (if (module == ":") ROOT_DETEKT else MODULE_DETEKT).containsMatchIn(line)
 
@@ -83,7 +102,7 @@ private fun declaresSerialization(module: String, line: String): Boolean = if (m
 }
 
 /**
- * BUILD-01, BUILD-04, BUILD-05, DI-01, KMP-03, KT-02 and MOD-03, from the text of the module's build file, any
+ * BUILD-01, BUILD-04, BUILD-05, DATA-03, DI-01, KMP-03, KT-02 and MOD-03, from the text of the module's build file, any
  * `.editorconfig` below the root, any detekt baseline in the module and the Gradle properties that turn detekt off.
  */
 @DisableCachingByDefault(because = "Reads a few small files; nothing to cache")
@@ -130,7 +149,14 @@ abstract class CheckBuildFileTask : DefaultTask() {
             } else {
                 emptyList()
             }
-            forbidden + serialization + detekt
+            val room = if (declaresRoom(module, line)) {
+                listOf(
+                    "DATA-03: $module declares Room or KSP by hand at $file:${index + 1}; apply flaremap.room instead",
+                )
+            } else {
+                emptyList()
+            }
+            forbidden + serialization + detekt + room
         }
         val editorConfigs = nestedEditorConfigs.files
             .filter { it.exists() }

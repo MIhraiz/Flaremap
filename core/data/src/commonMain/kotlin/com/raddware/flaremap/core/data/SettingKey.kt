@@ -1,0 +1,10 @@
+package com.raddware.flaremap.core.data
+
+/**
+ * One entry per stored setting; an entry is added with the feature that needs it (ADR 0006). [storedName] is the
+ * row key in the `setting` table and never changes, so an entry can be renamed without losing its value.
+ */
+public enum class SettingKey(internal val storedName: String) {
+    LoggingEnabled("logging_enabled"),
+    ThemeMode("theme_mode"),
+}

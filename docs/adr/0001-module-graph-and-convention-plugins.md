@@ -56,12 +56,12 @@ Convention plugins in `build-logic` (binary plugins, catalog read through `Versi
 
 | Plugin id | Applies | Used by |
 |---|---|---|
-| `flaremap.checks` | `checkModuleRules`, `checkBuildFile`, `checkCatalog`, ktlint tasks, `checkDrawables` and `checkRoomSchema` where they apply; detekt after its trial | every module, including the two shells and `:architecture-tests`, and the root project |
+| `flaremap.checks` | `checkModuleRules`, `checkBuildFile`, `checkCatalog`, ktlint tasks, `checkDrawables` where it applies; detekt after its trial | every module, including the two shells and `:architecture-tests`, and the root project |
 | `flaremap.kmp.library` | Kotlin Multiplatform, Android KMP library, targets (android, iosArm64, iosSimulatorArm64, jvm), explicit API, JVM 11, test dependencies, `flaremap.checks` | `core:common`, `core:mvi`, `core:navigation`, `core:logging`, `core:data`, `core:testing` |
 | `flaremap.kmp.compose` | `flaremap.kmp.library`, Compose plugins, runtime, foundation, ui, resources, preview tooling, the desktop main dispatcher (KMP-04), Compose UI test setup | `core:designsystem`, `core:ui` |
 | `flaremap.composeApp` | `flaremap.kmp.compose`, the static iOS framework `ComposeApp` (KMP-03); from C11 `flaremap.koin` with `strictSafety` set and locked (ADR 0005) | `:composeApp` |
 | `flaremap.koin` | Koin Compiler Plugin, `koin-core`, `koin-annotations`, compile safety on | modules with definitions |
-| `flaremap.room` | KSP, Room plugin, schema directory, compiler per target | `core:data` |
+| `flaremap.room` | KSP, Room plugin, schema directory, compiler per target, runtime and bundled SQLite, `room3-testing` for tests, and `checkRoomSchema`, run by `check` rather than before compilation, because KSP exports a new version's schema (C13) | `core:data` |
 | `flaremap.serialization` | Kotlin serialization compiler plugin and `kotlinx-serialization-core` as `api` in `commonMain`, always together (owner, 2026-11-26; BUILD-05) | every module that uses serialization: each `api` through `flaremap.feature.api`; `core:navigation` from C24; `:composeApp` through `flaremap.composeApp` from C24 |
 | `flaremap.feature.api` | `flaremap.kmp.library`, `flaremap.serialization`, `core:navigation` as `api` | every `api` |
 | `flaremap.architectureTests` | Kotlin JVM, `flaremap.checks`, Konsist and `kotlin-test-junit` for tests, and the files the tests read as inputs of `test` (so no module build file needs `exclude`, BUILD-04) | `:architecture-tests` |

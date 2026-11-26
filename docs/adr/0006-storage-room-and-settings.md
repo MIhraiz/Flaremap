@@ -3,8 +3,9 @@
 - Status: Accepted for Room 3.0.3 (`androidx.room3`), KSP, `BundledSQLiteDriver`, `commonMain`, one
   `expect` constructor file with one suppression, migration tests in common code. Proposed for the
   module shape. Accepted by the owner on 2026-11-25: key-value storage in a Room table (plan, D1)
-  and the test helper `expect` (plan, D5).
-- Date: 2026-11-25
+  and the test helper `expect` (plan, D5). Accepted by the owner on 2026-11-26: the builder `expect` (below,
+  "Amended in C13").
+- Date: 2026-11-25; amended 2026-11-26
 - Rules: DATA-01 to DATA-04, KMP-02, KT-02, TEST-01, ARCH-03, MVI-11.
 
 ## Context
@@ -27,11 +28,13 @@ module metadata):
 
 - `core:data` owns the database. `AppDatabase`, entities and DAOs are `internal` in `commonMain`;
   repositories and models are public and return `Outcome` or a `Flow` (ARCH-03, KT-06).
-- Builder: `setDriver(BundledSQLiteDriver())`, query context from `AppDispatchers.io`, file under
-  `AppDirectories.data`. Running writes that must finish on a longer-lived scope is gap 4 (MVI-11,
+- Builder: `setDriver(BundledSQLiteDriver())`, query context from `AppDispatchers.io`
+  (`setQueryCoroutineContext`), file under `AppDirectories.data`. Created through the builder `expect` described under
+  "Amended in C13". Running writes that must finish on a longer-lived scope is gap 4 (MVI-11,
   provisional); it is added after the gate, not in the first version of this module.
 - Schema export on, JSON committed under `core/data/schemas`, no destructive fallback (DATA-03).
-  `checkRoomSchema` fails when the directory is not set or the current version's JSON is missing.
+  `checkRoomSchema` fails when the schema directory does not exist, the current version's JSON is missing or a
+  database turns the export off.
 - Version 1 contains exactly one table (decision D1):
   - `setting(key TEXT PRIMARY KEY, value TEXT NOT NULL)` behind
 
@@ -51,10 +54,30 @@ module metadata):
   actuals for JVM and iOS. The Android actual would need a device and is not needed: common tests
   do not run as Android tests (ADR 0009, D12). Android is covered by running the same common code
   on the same bundled SQLite build.
-- The first proof at version 1 is "create from the exported schema, open with the current database,
-  validate". That proves the harness, not a migration. The first real migration test arrives with
-  the first version bump. The JVM helper is a JUnit rule; whether it works when created by hand
-  from a common test is part of the proof.
+- The proof at version 1 (C13) is "create version 1 from the exported schema and reopen it with its rows". That
+  proves the harness, not a migration, and it does not validate: the helper validates only when it migrates.
+  Opening the migrated file with the current database and validating it arrive with the first version bump and
+  its first migration test. The JVM helper is a JUnit rule; C13 shows it works when created by hand from a common
+  test, with the caller closing the connections.
+
+## Amended in C13 (owner, 2026-11-26)
+
+- Room 3.0.3 has no common builder: the common `Room` object declares only `MASTER_TABLE_NAME`, and
+  `RoomDatabase.Builder` has no common constructor. Every platform declares `Room.databaseBuilder<T>(name, factory)`
+  with the same signature, Android included without a `Context`. A common call to it passes every target
+  compilation and fails only `compileCommonMainKotlinMetadata`, which is therefore a C13 gate.
+- Decision (option A of three): a third `expect`, `internal expect fun appDatabaseBuilder(path: String):
+  RoomDatabase.Builder<AppDatabase>` in `commonMain`, with one-line actuals in `androidMain`, `jvmMain` and `iosMain`
+  calling that overload with an absolute path. It is on the KMP-02 allowlist. Rejected: a public `AppDatabase` built
+  by platform classes in `:composeApp` (they cannot name the `internal` database, and it would expose the entities),
+  and Koin-annotated platform classes in `core:data` (a KMP-02 exception as well, more code, and scanning outside
+  `:composeApp` unproven).
+- `RoomSettingsStore` turns `androidx.sqlite.SQLiteException`, the error type of the SQLite driver API that Room uses,
+  into `AppError.Storage`; any other exception is a programming error and is not caught. Its constructor is restricted
+  to the library group, so the failure test raises a genuine one through the bundled driver (invalid SQL on an
+  in-memory connection) inside a fake DAO.
+- `DataModule` (`@Module @ComponentScan`) provides the database and the DAO; `:composeApp` lists it from C15, when
+  `AppDirectories` has its platform classes. A `core:data` test application stands in for them.
 
 ## Options rejected
 
@@ -65,12 +88,12 @@ module metadata):
 
 ## Consequences
 
-- The KMP-02 allowlist holds the constructor file and the test helper; the KT-02 allowlist holds the
-  constructor file's one suppression.
+- The KMP-02 allowlist holds the constructor file, the builder file and the test helper; the KT-02 allowlist
+  holds the constructor file's one suppression.
 - Intel Macs cannot run the desktop app with the bundled driver.
-- Unproven until the Room commit: KSP on the Android multiplatform library plugin and on iOS targets
-  from a Windows host; the common no-`Context` builder on Android; how the iOS simulator test finds
-  the schema directory (needs a Mac).
+- C13 proves the compilation: KSP runs with the Android multiplatform library plugin and for both iOS targets on
+  a Windows host. Still unproven: Android's `Context`-free builder at run time, and how the iOS simulator test
+  finds the schema directory (needs a Mac).
 
 ## Design check
 

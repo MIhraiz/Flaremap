@@ -177,7 +177,12 @@ Notes:
 - `build-logic` compiles against the Gradle plugins above at the same versions; no extra approval.
 - Transitive, shipped, not declared: `kotlinx-datetime` (0.7.x, from `material3` and `kermit-io`),
   `androidx.graphics:graphics-shapes` 1.1.0 (from `material3`), `window-core`, `navigationevent`.
-  `okio` is test-only (from `room3-testing`).
+- Room, measured in C13 and accepted by the owner on 2026-11-26. Shipped (all targets): `room3-common` 3.0.3,
+  `androidx.sqlite:sqlite` and `sqlite-async` 2.7.1, `androidx.annotation:annotation` 1.9.1 and
+  `androidx.collection:collection` 1.5.0; on Android also `sqlite-framework` 2.7.1, `annotation-experimental` 1.5.0
+  and `org.jspecify:jspecify` 1.0.0; on iOS also `sqlite-framework` 2.7.1. Test only (from `room3-testing`):
+  `room3-migration` 3.0.3, `kotlinx-serialization-json` and `kotlinx-serialization-core` 1.8.1; on the JVM `junit`
+  4.13.2 and `hamcrest-core` 1.3; on iOS `okio` 3.17.0 and `kotlinx-serialization-json-okio` 1.8.1.
 - detekt, measured in C12, build-time only, accepted by the owner on 2026-11-26: the plugin brings
   `io.github.detekt.sarif4k:sarif4k` 0.6.0; the `detekt` configuration resolves about 25 `dev.detekt`
   2.0.0-alpha.6 modules (`detekt-cli`, `detekt-core`, the rule sets, reports and the Kotlin analysis API),
@@ -426,13 +431,13 @@ which also sets the test inputs so no module build file needs `exclude` (BUILD-0
 
 | Task | Rules | Added |
 |---|---|---|
-| `checkModuleRules` | MOD-01, MOD-02, DI-01, BUILD-03, BUILD-05, KMP-04 (JVM target of a Compose module has the swing dispatcher); reads the module sources for DI-01 and BUILD-05 | C03; DI-01 in C08; BUILD-05 in C10 |
-| `checkBuildFile` | BUILD-01, BUILD-04 (no check configuration or disabling in a module), BUILD-05 (no serialization plugin or library declared by hand), DI-01 (no Koin compiler setting in a build file), KMP-03, KT-02 | C03; DI-01 in C08; BUILD-05 in C10 |
+| `checkModuleRules` | MOD-01, MOD-02, DI-01, BUILD-03, BUILD-05, KMP-04 (JVM target of a Compose module has the swing dispatcher), DATA-03 (Room use or the KSP or Room plugin without `flaremap.room`); reads the module sources for DI-01, BUILD-05 and DATA-03 | C03; DI-01 in C08; BUILD-05 in C10; DATA-03 in C13 |
+| `checkBuildFile` | BUILD-01, BUILD-04 (no check configuration or disabling in a module), BUILD-05 (no serialization plugin or library declared by hand), DATA-03 (no Room or KSP declared by hand), DI-01 (no Koin compiler setting in a build file), KMP-03, KT-02 | C03; DI-01 in C08; BUILD-05 in C10; DATA-03 in C13 |
 | `checkCatalog` | TEST-01 (no mocking artifact), UI-04 (no icon artifact), SEC-02 (no network or reporting artifact) | C03 |
 | `ktlintCheck`, `ktlintFormat` | formatting | C06 |
 | Konsist tests | see ADR 0009 | C07, C28, C33 |
 | detekt (`detektAll`) | detekt and compose-rules; settings in `build-logic/detekt.yml` (ADR 0009) | C12 |
-| `checkRoomSchema` | DATA-03 (schema directory set, JSON for the current version present) | C13 |
+| `checkRoomSchema` | DATA-03 (schema directory exists, JSON for the current version of each `@Database` present, export not turned off); registered by `flaremap.room` and run by `check`, not before compilation, because KSP exports a new version's JSON | C13 |
 | `checkDrawables` | UI-04 (literal values, naming) | C19 |
 
 ## 10. iOS on a Windows machine
@@ -485,9 +490,10 @@ them are done by C13, before the logging, design-system and UI modules.
 | detekt alpha on this setup | C12 | Runs on modules with composables, with compose-rules | Do not commit it; wire the approved ktlint fallback; record in ADR 0009 |
 | Room 3 on all targets, common migration test harness | C13 | KSP runs per target; the harness test passes on JVM | Stop; escalate with the error |
 
-C13 proves the migration test harness (create version 1 from the exported schema, open, validate).
-It does not prove a migration, because version 1 has nothing to migrate from. The first real
-migration test comes with the first version bump.
+C13 proves the migration test harness (create version 1 from the exported schema and reopen it with its
+rows). It does not prove a migration, because version 1 has nothing to migrate from, and it does not
+validate, because the helper validates only when it migrates. Opening with the current database and
+validating come with the first version bump and its first real migration test.
 
 ## 13. The Store-gap demo
 
@@ -551,7 +557,7 @@ commit does not start without it.
 | C10 | `feat(demo): add feature plugins and placeholder demo feature` | `:feature:demo:impl:jvmTest` (Processor navigates through `FakeDemoNavigation`) | SE | none |
 | C11 | `feat(composeApp): add Koin application, navigator and navigation host (transitions off)` | `:composeApp:jvmTest` (also resolves the scanned `BuildInfo`), `:androidApp:assembleDebug`, run desktop and Android once; the `strictSafety` proofs below | SE | none |
 | C12 | `build(checks): add detekt with compose rules` | detekt tasks on `:composeApp` and `:feature:demo:impl` | SE | none |
-| C13 | `feat(data): add core:data with Room and the migration test harness` | `:core:data:jvmTest`, `:core:data:checkRoomSchema`, its Android and iOS compile tasks | SE | none |
+| C13 | `feat(data): add core:data with Room and the migration test harness` | `:core:data:jvmTest`, `:core:data:checkRoomSchema`, `:core:data:compileCommonMainKotlinMetadata` (a call that exists on every platform but not in common code passes the target compilations), its Android and iOS compile tasks | SE | none |
 | C14 | `feat(logging): add core:logging with typed events and redaction tests` | `:core:logging:jvmTest` | SE | none |
 | C15 | `feat(composeApp): wire storage and logging with platform values` | `:composeApp:jvmTest` (an opted-out start and a failed setting read both write nothing), `:androidApp:assembleDebug` | SE | none |
 | C16 | `feat(composeApp): add crash handler and early-crash record` | `:composeApp:jvmTest` | SE | none |

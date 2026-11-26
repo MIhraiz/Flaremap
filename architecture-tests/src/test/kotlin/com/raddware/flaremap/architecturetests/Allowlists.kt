@@ -1,7 +1,12 @@
 package com.raddware.flaremap.architecturetests
 
-/** KT-02. Room's database constructor file joins under ADR 0006. */
-internal val ALLOWED_SUPPRESSIONS = emptyList<Allowed>()
+private const val DATA_MAIN = "core/data/src/commonMain/kotlin/com/raddware/flaremap/core/data"
+
+/** KT-02: each file with the one diagnostic it may suppress. */
+internal val ALLOWED_SUPPRESSIONS = listOf(
+    // Room's database constructor: its actuals exist only in generated code.
+    AllowedSuppression("$DATA_MAIN/AppDatabaseConstructor.kt", adr = "0006", id = "KotlinNoActualForExpect"),
+)
 
 /** KT-03. */
 internal val ALLOWED_ANY = emptyList<Allowed>()
@@ -14,6 +19,7 @@ internal val ALLOWED_DISPATCHERS = listOf(
 /** DI-02: composition roots (a test that starts Koin is one) and entry wrappers. */
 internal val ALLOWED_KOIN_LOOKUPS = listOf(
     Allowed("core/common/src/commonTest/kotlin/com/raddware/flaremap/core/common/CommonModuleTest.kt", adr = "0005"),
+    Allowed("core/data/src/commonTest/kotlin/com/raddware/flaremap/core/data/DataModuleTest.kt", adr = "0005"),
     // The application and its start, once per platform entry, and the root that reads the navigator.
     Allowed("composeApp/src/commonMain/kotlin/com/raddware/flaremap/AppKoin.kt", adr = "0005"),
     Allowed("composeApp/src/androidMain/kotlin/com/raddware/flaremap/AndroidStart.kt", adr = "0005"),
@@ -31,8 +37,18 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
     ),
 )
 
-/** KMP-02. Room's database constructor and the migration test helper join under ADR 0006. */
-internal val ALLOWED_EXPECTS = emptyList<Allowed>()
+/** KMP-02. */
+internal val ALLOWED_EXPECTS = listOf(
+    // Room's database constructor, whose actuals Room generates per target.
+    Allowed("$DATA_MAIN/AppDatabaseConstructor.kt", adr = "0006"),
+    // Room's builder, declared per platform with one signature but not in common code (owner, 2026-11-26).
+    Allowed("$DATA_MAIN/AppDatabaseBuilder.kt", adr = "0006"),
+    // The migration test helper, whose constructor differs per platform (decision D5).
+    Allowed(
+        "core/data/src/commonTest/kotlin/com/raddware/flaremap/core/data/MigrationTestHelper.kt",
+        adr = "0006",
+    ),
+)
 
 /** MOD-03: files of an `impl` module with public declarations. Entry functions are listed under ADR 0004. */
 internal val ALLOWED_PUBLIC_IN_IMPL = listOf(
@@ -48,13 +64,16 @@ internal val ALLOWED_PUBLIC_IN_IMPL = listOf(
     ),
 )
 
-/** DATA-04: files with an entity that belongs to no person. The setting table joins under ADR 0006. */
-internal val ALLOWED_WITHOUT_PERSON = emptyList<Allowed>()
+/** DATA-04: files with an entity that belongs to no person. */
+internal val ALLOWED_WITHOUT_PERSON = listOf(
+    // The app-level setting table.
+    Allowed("$DATA_MAIN/SettingEntity.kt", adr = "0006"),
+)
 
 /** TEST-01: modules whose tests cannot be common. */
 internal val ALLOWED_TEST_MODULES = listOf(Allowed(ARCHITECTURE_TESTS, adr = "0009"))
 
-internal val ALLOWED_FILES: List<Allowed> = ALLOWED_SUPPRESSIONS + ALLOWED_ANY + ALLOWED_DISPATCHERS +
+internal val ALLOWED_FILES: List<Allowed> = ALLOWED_SUPPRESSIONS.map { it.file } + ALLOWED_ANY + ALLOWED_DISPATCHERS +
     ALLOWED_KOIN_LOOKUPS + ALLOWED_EXPECTS + ALLOWED_PUBLIC_IN_IMPL + ALLOWED_WITHOUT_PERSON
 
 internal operator fun List<Allowed>.contains(path: String): Boolean = any { it.path == path }

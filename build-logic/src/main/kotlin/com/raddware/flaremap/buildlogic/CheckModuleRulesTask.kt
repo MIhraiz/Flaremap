@@ -21,7 +21,11 @@ private const val SERIALIZATION_COMPILER = "org.jetbrains.kotlin.plugin.serializ
 private const val SERIALIZATION_CONVENTION = "flaremap.serialization"
 private val SERIALIZATION_PLUGINS = listOf(SERIALIZATION_COMPILER, SERIALIZATION_CONVENTION)
 
-internal val WATCHED_PLUGINS: List<String> = COMPOSE_PLUGINS + KOIN_PLUGINS + KAPT_PLUGINS + SERIALIZATION_PLUGINS
+private val ROOM_PLUGINS = listOf("com.google.devtools.ksp", "androidx.room3")
+private const val ROOM_CONVENTION = "flaremap.room"
+
+internal val WATCHED_PLUGINS: List<String> =
+    COMPOSE_PLUGINS + KOIN_PLUGINS + KAPT_PLUGINS + SERIALIZATION_PLUGINS + ROOM_PLUGINS + ROOM_CONVENTION
 
 private const val SWING_DISPATCHER = "org.jetbrains.kotlinx:kotlinx-coroutines-swing"
 
@@ -30,12 +34,15 @@ private val KOIN_ANNOTATION = Regex("""\borg\s*\.\s*koin\s*\.\s*(?:core|android)
 
 /** Plain text as well: the annotation, or anything from the library's packages. */
 private val SERIALIZATION_USE = Regex("""@\s*Serializable\b|\bkotlinx\s*\.\s*serialization\b""")
+
+/** Plain text as well: anything from Room's packages. */
+private val ROOM_USE = Regex("""\bandroidx\s*\.\s*room3?\b""")
 private val FEATURE_API = Regex(":feature:[^:]+:api")
 private val FEATURE_IMPL = Regex(":feature:[^:]+:impl")
 
 /**
- * MOD-01, MOD-02, DI-01, BUILD-03, BUILD-05 and KMP-04, from project dependencies, applied plugins, Koin
- * annotations and serialization use.
+ * MOD-01, MOD-02, DI-01, BUILD-03, BUILD-05, DATA-03 and KMP-04, from project dependencies, applied plugins, Koin
+ * annotations, serialization use and Room use.
  */
 @DisableCachingByDefault(because = "Reads small files and compares strings; nothing to cache")
 abstract class CheckModuleRulesTask : DefaultTask() {
@@ -52,7 +59,7 @@ abstract class CheckModuleRulesTask : DefaultTask() {
     @get:Input
     abstract val jvmRuntimeModules: MapProperty<String, List<String>>
 
-    /** Read for Koin annotations and serialization use. */
+    /** Read for Koin annotations, serialization use and Room use. */
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sources: ConfigurableFileCollection
@@ -84,6 +91,13 @@ abstract class CheckModuleRulesTask : DefaultTask() {
                     .forEach { file ->
                         add("BUILD-05: $module must apply $SERIALIZATION_CONVENTION for the serialization use in $file")
                     }
+            }
+            if (ROOM_CONVENTION !in plugins) {
+                plugins.filter { it in ROOM_PLUGINS }
+                    .forEach { add("DATA-03: $module must apply $ROOM_CONVENTION, not $it") }
+                sources.files
+                    .filter { ROOM_USE.containsMatchIn(it.readText()) }
+                    .forEach { add("DATA-03: $module must apply $ROOM_CONVENTION for the Room use in $it") }
             }
             plugins.filter { it in KAPT_PLUGINS }
                 .forEach { add("BUILD-03: $module must not apply $it") }

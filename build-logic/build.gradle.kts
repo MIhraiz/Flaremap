@@ -10,6 +10,8 @@ dependencies {
     compileOnly(artifactOf(libs.plugins.composeMultiplatform))
     compileOnly(artifactOf(libs.plugins.koinCompiler))
     compileOnly(artifactOf(libs.plugins.detekt))
+    compileOnly(artifactOf(libs.plugins.ksp))
+    compileOnly(artifactOf(libs.plugins.room3))
 }
 
 gradlePlugin {
@@ -29,6 +31,10 @@ gradlePlugin {
         register("koin") {
             id = "flaremap.koin"
             implementationClass = "com.raddware.flaremap.buildlogic.KoinPlugin"
+        }
+        register("room") {
+            id = "flaremap.room"
+            implementationClass = "com.raddware.flaremap.buildlogic.RoomPlugin"
         }
         register("serialization") {
             id = "flaremap.serialization"

@@ -6,23 +6,23 @@ the ADR if it changed a decision.
 
 Last updated: 2026-11-26 (C01 to C12 are done; their proven items are removed from this list. The
 rename to Flaremap added its Mac item. C11's Android items moved to the table of items no
-planned commit proves; the owner's phone run showed only the start).
+planned commit proves; the owner's phone run showed only the start. C13 is in progress: its spike
+items are updated below; the owner chose the builder `expect` on 2026-11-26, ADR 0006).
 
 ## Proven by a planned commit
 
 | Item | Proof |
 |---|---|
-| iOS targets compile to libraries on this Windows host with Compose, Navigation 3, Koin, Room and Kermit. Proven in C03 for `core:common` with `kotlinx-coroutines-core` only (both targets, klibs written, no Gradle property needed); C04 adds `kotlinx-coroutines-test` for `core:testing`, C05 Compose for `:composeApp`, C08 `koin-core` and `koin-annotations` with the Koin Compiler Plugin for `core:common` (test compilations, which hold a Koin start, included), C09 `navigation3-runtime` 1.2.2 for `core:navigation` (test compilations included), C10 the serialization compiler plugin and `kotlinx-serialization-core` 1.13.0 for `feature:demo:api` and Compose with Koin for `feature:demo:impl` (test compilations included), C11 `navigation3-ui`, `lifecycle-viewmodel-navigation3`, `koin-compose-viewmodel` and a Koin start for `:composeApp` (test compilations included), same result | each commit that adds the dependency |
+| iOS targets compile to libraries on this Windows host with Compose, Navigation 3, Koin, Room and Kermit. Proven in C03 for `core:common` with `kotlinx-coroutines-core` only (both targets, klibs written, no Gradle property needed); C04 adds `kotlinx-coroutines-test` for `core:testing`, C05 Compose for `:composeApp`, C08 `koin-core` and `koin-annotations` with the Koin Compiler Plugin for `core:common` (test compilations, which hold a Koin start, included), C09 `navigation3-runtime` 1.2.2 for `core:navigation` (test compilations included), C10 the serialization compiler plugin and `kotlinx-serialization-core` 1.13.0 for `feature:demo:api` and Compose with Koin for `feature:demo:impl` (test compilations included), C11 `navigation3-ui`, `lifecycle-viewmodel-navigation3`, `koin-compose-viewmodel` and a Koin start for `:composeApp` (test compilations included), C13 `room3-runtime` 3.0.3, `sqlite-bundled` 2.7.1 and `room3-testing` 3.0.3 with KSP run for each iOS target for `core:data` (test compilations included), same result | each commit that adds the dependency |
 | Each MVI, NAV and UI rule in `standards.md` can be written with Konsist. The first rules of ADR 0009 are written, and each was seen to fail on planted files (C07) | C28, C33 |
 | Text-based assertions on literals and on left and right work (`!!` does, C07) | C28 |
-| DATA-01 to DATA-04, KT-06 (data functions) and SEC-01 (`LogEvent`) on real code: C07 had planted files only (KMP-02 runs on real platform classes from C11). Every allowlist but those of TEST-01, KT-05, DI-02 and MOD-03 is still empty | C13 (DATA, KT-06), C14 (SEC-01) |
+| SEC-01 (`LogEvent`) on real code: C07 had planted files only. DATA-01 to DATA-04 and KT-06 (data functions) run on `core:data` from C13; the KT-02, KMP-02 and DATA-04 allowlists have their ADR 0006 entries; KT-03's is still empty | C14 (SEC-01) |
+| `DataModule`'s graph with the real `AppDirectories` platform classes: C13 checks it with a test application whose stand-in `AppDirectories` only builds the database, never opens it | C15 (`:composeApp` lists `DataModule`) |
+| Android's `Context`-free `Room.databaseBuilder(name)` with an absolute path under `AppDirectories.data`, at run time | a device run after C15 |
+| The migration harness validating a schema. C13 shows on the JVM that the common test with the per-platform helper (created by hand, connections closed by the caller) creates version 1 from the exported JSON and reopens it with its rows; reopening at the same version does not validate (a planted extra column passed), and the helper's file is never opened with a built `AppDatabase` (the `SettingsStore` tests open their own file through `appDatabaseBuilder`) | the first schema version bump (validation and opening the migrated file with the current database) |
 | Navigation 3 runtime 1.2.2 routes with explicit serializer registration: C10 shows only that the demo registration puts each route's serializer in a `SerializersModule`, by value and by serial name; no format has encoded or decoded a route (no format library is approved) | C24 (round trip of every route through the saved back stack) |
 | A NAV-01 rule over `NavKey` implementers must leave out the test keys in `core:navigation`, which are not `@Serializable` | C28 |
 | detekt rules of the standards not yet seen to fire on a planted file: `MagicNumber` (UI-01), `ViewModelForwarding`, `ViewModelInjection` (MVI-14), `ModifierMissing`, `MutableStateParam`, `ComposableParamOrder`, `MultipleEmitters`, `ModifierNotUsedAtRoot` (UI-08). Seen in C12: `UnsafeCallOnNullableType`, `ForbiddenSuppress`, `EmptyCatchBlock`, `GlobalCoroutineUsage`, `InjectDispatcher`, `MutableParams`, `ModifierWithoutDefault` | C28 (UI and MVI rules), or the first screen that would break one |
-| detekt on project `expect`/`actual` declarations: generated ones failed to match because common and JVM code are analysed as one module | C13 (Room's `expect` database constructor) |
-| Room 3.0.3: plugin block name `room3`, KSP per target with the Android multiplatform library plugin | C13 |
-| Room builder without an Android `Context`; the name of the query-context setter | C13 |
-| The common migration test harness with a per-platform helper passes on the JVM target; the JVM helper (a JUnit rule) works when created by hand | C13 |
 | `kermit-io` 2.2.0 works with `kotlinx-io-core` 0.9.3 | C14 |
 | Nothing with user text reaches the log, the crash marker or the issue address | C14, C16 (redaction tests) |
 | A start with logging switched off, or with an unreadable setting, writes no log lines | C15 |
@@ -43,7 +43,12 @@ planned commit proves; the owner's phone run showed only the start).
 | Item | Who settles it |
 |---|---|
 | detekt runs no type-resolution rule on iOS-only source sets (light analysis, ADR 0009); KT-01 and KT-05 are covered there by the architecture tests, the nine type-resolution compose-rules only by review | reviewer |
-| detekt's `ForbiddenSuppress` matches a rule's exact name only: in a file on the KT-02 allowlist, `@Suppress("all")`, a rule-set name or a `detekt:` prefix passes both it and the architecture test, which checks only the number of suppressions | reviewer (KT-02); C13 narrows it for Room |
+| detekt's `ForbiddenSuppress` matches a rule's exact name only. Since C13 the KT-02 architecture test requires the one suppression of an allowlisted file to be `@Suppress("<recorded id>")` directly on an `expect object` (seen to fail on `"all"` and on a second name); a future allowlist entry for another kind of declaration needs that test widened | reviewer (KT-02) |
+| detekt on `core:data` (C13, read with detekt's debug output switched on for one run in `build-logic` and reverted): `detektMainJvm`, `detektMainAndroid` and `detektTestJvm` each report 3 compiler errors, "expect and corresponding actual are declared in the same module" and "has no corresponding expected declaration", for `appDatabaseBuilder` and `migrationTestHelper`, because common and platform code are analysed as one module. Room's generated constructor actuals are left out as generated code, so the constructor `expect` reports nothing. The compilers accept all of them; type-resolution rules on these declarations may be less accurate | reviewer |
+| The `SettingsStore` tests write a new database file under the module's `build` directory on each JVM run (the common test cannot delete files); on iOS the relative path `build` is unproven | reviewer; iOS needs a Mac |
+| `checkBuildFile` finds Room and KSP in a module build file by the text "room" (any case) and the word start "ksp", one line at a time, other than in `id("flaremap.room")`; in the root build file only on lines without `apply false`. A split string, a helper defined elsewhere or a catalog alias without either text passes | reviewer (DATA-03) |
+| `checkModuleRules` finds Room use by the text `androidx.room` in the module's Kotlin files under `src`, comments included; Room reached only through another module's API is not found, and `:architecture-tests` must not spell that text | reviewer (DATA-03) |
+| `checkRoomSchema` checks that the JSON of the current version exists, not its content. Room's `copyRoomSchemas` task runs before the tests and rewrites `core/data/schemas` from the generated export when the two differ (it is `NO-SOURCE` or does nothing otherwise), so the harness always reads the current database's export and a committed JSON that differs shows only as a change in the working copy. The version is read from the `@Database` annotation's text (a non-literal version fails the check) | reviewer (DATA-03) |
 | A module could still filter a check task's sources through a task type or accessor that `checkBuildFile` does not list (it forbids `exclude(`, `exclude {`, `SourceTask`, `PatternFilterable` and `setSource`, but not, for example, `include(`, a `filter` on a file collection, or the `excludes` property, which `:androidApp` uses for its packaging) | reviewer (BUILD-04) |
 | detekt does not see compiler-plugin output (serialization, Koin), so code that uses it is analysed with unresolved references | reviewer |
 | `checkBuildFile` and `checkCatalog` match text and names: an unlisted artifact or spelling passes, and a module that disables `checkBuildFile` itself is caught only by review | reviewer (BUILD-04) |
@@ -86,8 +91,10 @@ planned commit proves; the owner's phone run showed only the start).
 - The iOS app after the rename to Flaremap: Xcode builds `Flaremap.app` (`PRODUCT_NAME`), signs it
   with the bundle id `com.raddware.flaremap.Flaremap$(TEAM_ID)`, and shows the name Flaremap.
 - Compose UI tests on the iOS simulator (they compile for iosArm64 on Windows).
-- iOS simulator tests, including the migration test and how it finds the schema directory.
-- KSP for iOS targets, if C13 shows it cannot run on Windows.
+- iOS simulator tests, including the migration test and how it finds the schema directory (the iOS
+  actual in `core:data` assumes `schemas` relative to the working directory, as on the JVM).
+- The bundled SQLite natives at iOS link and run time (C13 compiles `core:data` and its tests for both
+  iOS targets; nothing is linked).
 - Koin at Kotlin/Native link time (the plugin's tracker has open reports about linking).
 - The iOS unhandled-exception hook, log and database locations, Arabic glyphs in the default font.
 - Scanned platform classes in the iOS source set at run time (C11 compiles a test that resolves

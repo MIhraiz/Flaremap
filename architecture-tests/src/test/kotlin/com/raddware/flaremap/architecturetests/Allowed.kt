@@ -5,3 +5,8 @@ package com.raddware.flaremap.architecturetests
  * the file: `ScanTest` fails on an entry without its file.
  */
 internal class Allowed(val path: String, val adr: String)
+
+/** A file allowed one `@Suppress`, and the one diagnostic [id] that it may name (KT-02). */
+internal class AllowedSuppression(path: String, adr: String, val id: String) {
+    val file = Allowed(path, adr)
+}

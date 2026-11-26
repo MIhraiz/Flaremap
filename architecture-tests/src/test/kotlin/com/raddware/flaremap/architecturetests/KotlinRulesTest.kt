@@ -8,6 +8,10 @@ import kotlin.test.assertEquals
 
 private const val DETEKT_SETTINGS = "$BUILD_LOGIC/detekt.yml"
 private val SUPPRESSION = Regex("""\bSuppress(?:Warnings|Lint)?\b""")
+
+/** The one form an allowlisted suppression may take: a single plain name, directly on an `expect object`. */
+private val ALLOWED_SUPPRESSION_FORM =
+    Regex("""@Suppress\(\s*"(\w+)"\s*\)\s+(?:(?:internal|public)\s+)?expect\s+object\b""")
 private val DISPATCHER_OR_CLOCK =
     Regex("""\bDispatchers\b|\bClock\s*\.\s*(?:System\b|\*)|\bkotlin\.time\.Clock\s+as\b""")
 private val DATETIME_DUPLICATE = Regex("""\bkotlinx\s*\.\s*datetime\s*\.\s*(?:(?:Instant|Clock)\b|\*)""")
@@ -30,7 +34,8 @@ class KotlinRulesTest {
 
     @Test
     fun `KT-02 no suppression outside the allowlist`() {
-        val code = Sources.code.filterKeys { it !in ALLOWED_SUPPRESSIONS }
+        val allowed = ALLOWED_SUPPRESSIONS.map { it.file }
+        val code = Sources.code.filterKeys { it !in allowed }
 
         // Any mention, so that an import alias or a typealias is found as well.
         assertNone(matches(code, SUPPRESSION).map { "KT-02: $it" })
@@ -39,10 +44,37 @@ class KotlinRulesTest {
     @Test
     fun `KT-02 an allowlisted file has exactly one suppression`() {
         val counts = ALLOWED_SUPPRESSIONS.map { allowed ->
-            allowed.path to matches(Sources.code.filterKeys { it == allowed.path }, SUPPRESSION).size
+            allowed.file.path to matches(Sources.code.filterKeys { it == allowed.file.path }, SUPPRESSION).size
         }
 
         assertNone(counts.filter { (_, count) -> count != 1 }.map { (path, count) -> "KT-02: $path has $count" })
+    }
+
+    /**
+     * detekt's `ForbiddenSuppress` matches exact rule names only, so `all` or a rule-set name would pass it. The one
+     * allowed suppression must name exactly its recorded diagnostic, on the `expect` object it exists for.
+     */
+    @Test
+    fun `KT-02 an allowlisted suppression names only its recorded diagnostic on the expect object`() {
+        val violations = ALLOWED_SUPPRESSIONS.flatMap { allowed ->
+            // The raw text, because the code view blanks the argument; both views have the same positions.
+            val text = Sources.files.single { it.path == allowed.file.path }.ko.text
+            SUPPRESSION.findAll(codeOf(text)).mapNotNull { match ->
+                val annotation = ALLOWED_SUPPRESSION_FORM.matchAt(text, (match.range.first - 1).coerceAtLeast(0))
+                val line = text.take(match.range.first).count { it == '\n' } + 1
+                when {
+                    annotation == null ->
+                        "${allowed.file.path}:$line: not @Suppress(\"<id>\") on an expect object"
+
+                    annotation.groupValues[1] != allowed.id ->
+                        "${allowed.file.path}:$line: suppresses \"${annotation.groupValues[1]}\", not \"${allowed.id}\""
+
+                    else -> null
+                }
+            }.toList()
+        }
+
+        assertNone(violations.map { "KT-02: $it" })
     }
 
     @Test
