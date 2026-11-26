@@ -2,7 +2,10 @@ package com.raddware.flaremap.architecturetests
 
 import kotlin.test.Test
 
-/** What finds, starts or hands out Koin: read from `koin-core` 4.2.2; the other Koin artifacts add theirs. */
+/**
+ * What finds, starts or hands out Koin, read from the 4.2.2 sources of `koin-core`, of `koin-compose-viewmodel`
+ * with the `koin-compose` and `koin-core-viewmodel` it brings, and of `koin-android`.
+ */
 private val LOOKUP_NAMES = listOf(
     "Koin",
     "KoinApplication",
@@ -14,13 +17,14 @@ private val LOOKUP_NAMES = listOf(
     "getOrNull",
     "getAll",
     "startKoin\\w*",
+    "stopKoin",
     "koinApplication\\w*",
     "getKoin",
     "getKoinOrNull",
     "Scope",
     "getScopeOrNull",
     "getOrCreateScope",
-    "createScope",
+    "create\\w*Scope",
     "newScope",
     "new",
     "create",
@@ -40,6 +44,47 @@ private val LOOKUP_NAMES = listOf(
     "CoreResolver\\w*",
     "ResolutionContext",
     "ResolutionExtension",
+    // koin-compose
+    "KoinApplicationPreview",
+    "KoinIsolatedContext",
+    "KoinMultiplatformApplication",
+    "KoinScope",
+    "LocalKoin\\w*",
+    "currentKoinScope",
+    "rememberKoin\\w*",
+    "UnknownKoinContext",
+    "UnboundKoinScope",
+    "Composition\\w*Loader",
+    "ComposeContextWrapper",
+    // koin-core-viewmodel and koin-compose-viewmodel
+    "\\w*ViewModelFactory",
+    "(?:lazy)?[rR]esolveViewModel",
+    "getViewModelKey",
+    "viewModelScope",
+    "ViewModelScope\\w*",
+    "ScopeViewModel",
+    "defaultExtras",
+    "toExtras",
+    "emptyState",
+    "SavedStateDefinition",
+    "AndroidParametersHolder",
+    // koin-android
+    "android(?:Context|Application|Logger|FileProperties)",
+    "AndroidLogger",
+    "(?:setupKoin)?[fF]ragmentFactory",
+    "KoinFragmentFactory",
+    "KoinAndroidApplication",
+    "AndroidScopeComponent",
+    "(?:activity|activityRetained|fragment|service)Scope",
+    "destroyServiceScope",
+    "getKoinScope",
+    "[sS]cope(?:Activity|Fragment|Service|HandlerViewModel)",
+    "replace",
+    "RetainedScopeActivity",
+    "\\w*ScopeArchetype",
+    "get(?:Activity)?ViewModel",
+    "activityViewModel",
+    "viewModelForClass",
 )
 
 /** The DSL that declares definitions by hand; `module` and `scope` are package names as well. */
@@ -55,8 +100,9 @@ private val DEFINITION_NAMES = listOf(
     "single",
     "factory",
     "scoped",
-    "(?:single|factory|scoped)\\w*Of",
-    "build(?:Single|Factory|Scoped)",
+    "(?:single|factory|scoped|viewModel|fragment)\\w*Of",
+    "build(?:Single|Factory|Scoped|ViewModel)",
+    "fragment",
     "_?create\\w*Definition",
     "\\w+InstanceFactory",
     "Definition",

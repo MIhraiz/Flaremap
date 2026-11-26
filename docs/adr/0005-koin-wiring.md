@@ -3,6 +3,7 @@
 - Status: Accepted for Koin 4.2.2 with annotations through `io.insert-koin.compiler.plugin` 1.2.3 on
   Kotlin 2.4.21. Accepted for platform values by scanning, with no hand-written module (owner, plan D14).
   Proposed for the rest of the wiring. `koin-android` 4.2.2 approved by the owner on 2026-11-25.
+  Scanning of platform classes and `strictSafety` proven in C11 as far as this host allows (below).
 - Date: 2026-11-25
 - Rules: DI-01, DI-02, KT-05, KMP-02, NAV-02, MOD-03.
 
@@ -55,6 +56,66 @@ Checked on 2026-11-25 (plugin documentation, release notes and issue tracker):
 - On Android the classes take the `Context` from the graph. The Android entry point sets it with
   `androidContext()` from `koin-android` (approved by the owner, 2026-11-25).
 - `Dispatchers.*` appear only in the `core:common` DI file; the application scope is created in `:composeApp` after the gate (ADR 0003, gap 4).
+
+## Proven in C11
+
+- Scanning (D14): the common `@ComponentScan` on `AppModule` in `:composeApp` finds the class of
+  each platform source set. JVM: a `jvmTest` starts the application and resolves `BuildInfo` as
+  `DesktopBuildInfo`. Android: compiled and assembled; the generated module of the Android
+  compilation registers `AndroidBuildInfo`, bound to `BuildInfo`, with its `Context` taken from the
+  graph (read in the bytecode). On the owner's phone the app started and showed the demo screen; nothing
+  resolves `BuildInfo` yet, so `AndroidBuildInfo` has not been resolved at run time. iOS: main and
+  test compilations pass for both targets; nothing ran. The scan registers only `:composeApp`'s own
+  classes, not those of the listed modules.
+- The flat `@KoinApplication(modules = [AppModule, CommonModule, DemoModule])` starts from one
+  internal function, `startAppKoin`. Common code wraps it in one `startFlaremap()`, called by
+  desktop `main` before the first window and by the SwiftUI app's `init` (not run). Only Android has a platform file, `startFlaremap(context)` in
+  `AndroidStart.kt`, because it needs `androidContext()`; it is called from a new `FlaremapApplication`
+  (an `Application`, so a recreated activity does not start Koin twice). The plugin's `startKoin<T>()` must be compiled where the plugin is
+  applied, so the shells cannot call it themselves.
+- Cross-module binding: `AppDemoNavigation` (`:composeApp`) is bound to `DemoNavigation` and
+  `AppNavigator` to `Navigator`; a common test resolves both as single instances, and the desktop
+  app shows the demo entry, whose `@KoinViewModel` needs the Processor and so `DemoNavigation`.
+- The root composable reads the `Navigator` from the started Koin (`KoinPlatform`), so `App.kt` is a
+  composition root on the DI-02 allowlist; tests that start the graph use an isolated
+  `koinApplication<FlaremapKoinApplication>()` where they can.
+- `strictSafety`, set and locked by `flaremap.composeApp` (owner decision), with a planted
+  `@Factory` class in `feature:demo:impl` that needs a type nobody defines:
+  0. Baseline: on a build with no change, `feature:demo:impl` compilations are UP-TO-DATE and the
+     `:composeApp` ones run again; setting `strictSafety` in a module build file fails configuration
+     ("cannot be changed any further").
+  1. Added, then removed, with no clean and nothing changed in `:composeApp`: the `feature:demo:impl`
+     compilations ran incrementally ("Using Kotlin/JVM incremental compilation"), the JVM, Android and
+     iOS simulator compilations of `:composeApp` failed with `KOIN-D001 Missing dependency`, and after
+     the removal they passed. Shown with and without the build cache.
+  2. With the plant in place and both build directories deleted, the `feature:demo:impl`
+     compilations came FROM-CACHE and the three `:composeApp` compilations ran and failed the same
+     way. In a green build the `:composeApp` compilations never show UP-TO-DATE or FROM-CACHE.
+  3. Cost: every Kotlin compilation of `:composeApp` reruns on every build, main and test, each
+     target. With a warm daemon and no change: iosArm64 3.7 s, iosSimulatorArm64 3.6 s, their test
+     compilations 3.5 s and 3.4 s, Android 3.1 s, JVM 2.7 s, JVM test 2.3 s, common metadata 1.8 s
+     (about 24 s of task time, 9 s wall clock). `:androidApp:assembleDebug` and
+     `:desktopApp:compileKotlin` therefore recompile `:composeApp` each time. The configuration cache
+     is still reused. Other modules stay incremental.
+- `IosBuildInfo` reads `isDebug` from the `FlaremapDebugBuild` key of `Info.plist`, as it reads
+  `CFBundleShortVersionString`; Xcode fills the key from the `FLAREMAP_DEBUG_BUILD` build setting,
+  YES in the Debug configuration and NO in Release. Only YES is debug; a missing key or any other
+  value is not (an iOS test of the parsing compiles here). No experimental API, no opt-in (KT-02),
+  no Koin property, so the graph stays fully checked at compile time.
+- DI-02 names now include those of `koin-compose-viewmodel`, the `koin-compose` and
+  `koin-core-viewmodel` it brings, and `koin-android`, read from their 4.2.2 sources, and `stopKoin`
+  from `koin-core`, which was missing. Before they were added, the `androidContext` import and a
+  test's `stopKoin` passed unseen. Checked mechanically: an import of each of the 95 public top-level
+  names found in those four sources jars was planted, and every one but
+  `MissingAndroidContextException` (an error type, not a lookup) is reported. The name list is
+  still read from sources by hand, so a later Koin artifact needs the same check.
+- The spike end to end: a `jvmTest` starts the app as desktop `main` does (real graph, Swing main
+  dispatcher), clicks "Open detail" and "Back", and sees the detail and the start entry in turn; it
+  fails when `AppDemoNavigation.openDetail` does nothing.
+- Values that no document specified, assumed here for the owner to confirm (PROC-01): `platform` is
+  "Android", "Desktop" or "iOS"; `appVersion` is the Android version name, the `jpackage.app-version`
+  property on desktop and `CFBundleShortVersionString` on iOS, and an empty string where there is
+  none; desktop `isDebug` follows ADR 0003 as changed in C11.
 
 ## Options rejected
 

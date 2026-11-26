@@ -91,7 +91,12 @@ public abstract class StoreViewModel<S, I, P, E>(
 `StoreConfig(failFast: Boolean, onFailure: (StoreFailure) -> Unit)` is one object provided by
 `:composeApp`. `failFast` is `BuildInfo.isDebug`, which each platform entry supplies: the debuggable flag
 on Android, a system property set by the Gradle run task on desktop (absent in a packaged build),
-the debug-binary flag on iOS. `onFailure` writes a typed log event. The demo has a switch for
+the debug-binary flag on iOS. On iOS, C11 reads the `FlaremapDebugBuild` key of `Info.plist`, set from
+the Xcode build setting `FLAREMAP_DEBUG_BUILD` (YES in Debug, NO in Release), because the Kotlin
+debug-binary flag is an experimental API (KT-02). Changed in C11, for the owner to confirm: a module build file may not
+configure a `JavaExec` task (BUILD-04), so the run task sets nothing; desktop is a debug build when
+the packaged launcher's `jpackage.app-version` property is absent, which is also where
+`BuildInfo.appVersion` comes from. `onFailure` writes a typed log event. The demo has a switch for
 `failFast`, so the owner sees both behaviours of gap 2.
 
 Initial state and startup intents are constructor parameters (MVI-13). The Store scope is the

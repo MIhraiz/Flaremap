@@ -59,12 +59,12 @@ Convention plugins in `build-logic` (binary plugins, catalog read through `Versi
 | `flaremap.checks` | `checkModuleRules`, `checkBuildFile`, `checkCatalog`, ktlint tasks, `checkDrawables` and `checkRoomSchema` where they apply; detekt after its trial | every module, including the two shells and `:architecture-tests`, and the root project |
 | `flaremap.kmp.library` | Kotlin Multiplatform, Android KMP library, targets (android, iosArm64, iosSimulatorArm64, jvm), explicit API, JVM 11, test dependencies, `flaremap.checks` | `core:common`, `core:mvi`, `core:navigation`, `core:logging`, `core:data`, `core:testing` |
 | `flaremap.kmp.compose` | `flaremap.kmp.library`, Compose plugins, runtime, foundation, ui, resources, preview tooling, the desktop main dispatcher (KMP-04), Compose UI test setup | `core:designsystem`, `core:ui` |
-| `flaremap.composeApp` | `flaremap.kmp.compose`, the static iOS framework `ComposeApp` (KMP-03); `flaremap.koin` from C11 | `:composeApp` |
+| `flaremap.composeApp` | `flaremap.kmp.compose`, the static iOS framework `ComposeApp` (KMP-03); from C11 `flaremap.koin` with `strictSafety` set and locked (ADR 0005) | `:composeApp` |
 | `flaremap.koin` | Koin Compiler Plugin, `koin-core`, `koin-annotations`, compile safety on | modules with definitions |
 | `flaremap.room` | KSP, Room plugin, schema directory, compiler per target | `core:data` |
 | `flaremap.serialization` | Kotlin serialization compiler plugin and `kotlinx-serialization-core` as `api` in `commonMain`, always together (owner, 2026-11-26; BUILD-05) | every module that uses serialization: each `api` through `flaremap.feature.api`; `core:navigation` from C24; `:composeApp` through `flaremap.composeApp` from C24 |
 | `flaremap.feature.api` | `flaremap.kmp.library`, `flaremap.serialization`, `core:navigation` as `api` | every `api` |
-| `flaremap.feature.impl` | `flaremap.kmp.compose`, `flaremap.koin`, own `api`; other `core:*` project dependencies are declared by the module | every `impl` |
+| `flaremap.feature.impl` | `flaremap.kmp.compose`, `flaremap.koin`, own `api`, `lifecycle-viewmodel` and `koin-compose-viewmodel` (from C11); other `core:*` project dependencies are declared by the module | every `impl` |
 
 `:androidApp`, `:desktopApp` and `:architecture-tests` keep plain build files (one of each exists)
 and apply `flaremap.checks`. The root project applies it too; every module's compilation runs the check of

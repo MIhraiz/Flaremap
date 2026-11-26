@@ -20,17 +20,37 @@ internal val ALLOWED_DISPATCHERS = listOf(
 /** DI-02: composition roots (a test that starts Koin is one) and entry wrappers. */
 internal val ALLOWED_KOIN_LOOKUPS = listOf(
     Allowed("core/common/src/commonTest/kotlin/com/raddware/flaremap/core/common/CommonModuleTest.kt", adr = "0005"),
+    // The application and its start, once per platform entry, and the root that reads the navigator.
+    Allowed("composeApp/src/commonMain/kotlin/com/raddware/flaremap/AppKoin.kt", adr = "0005"),
+    Allowed("composeApp/src/androidMain/kotlin/com/raddware/flaremap/AndroidStart.kt", adr = "0005"),
+    Allowed("composeApp/src/commonMain/kotlin/com/raddware/flaremap/App.kt", adr = "0005"),
+    // Tests that start the application's graph.
+    Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/AppKoinTest.kt", adr = "0005"),
+    Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/AppTest.kt", adr = "0005"),
+    Allowed("composeApp/src/jvmTest/kotlin/com/raddware/flaremap/DesktopBuildInfoTest.kt", adr = "0005"),
+    Allowed("composeApp/src/jvmTest/kotlin/com/raddware/flaremap/DesktopAppTest.kt", adr = "0005"),
+    Allowed("composeApp/src/iosTest/kotlin/com/raddware/flaremap/IosBuildInfoTest.kt", adr = "0005"),
+    // The entry wrappers of the demo.
+    Allowed(
+        "feature/demo/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demo/impl/DemoEntries.kt",
+        adr = "0005",
+    ),
 )
 
 /** KMP-02. Room's database constructor and the migration test helper join under ADR 0006. */
 internal val ALLOWED_EXPECTS = emptyList<Allowed>()
 
-/** MOD-03: files of an `impl` module with public declarations. Entry functions join under ADR 0004. */
+/** MOD-03: files of an `impl` module with public declarations. Entry functions are listed under ADR 0004. */
 internal val ALLOWED_PUBLIC_IN_IMPL = listOf(
     // The Koin module class, which the `:composeApp` Koin application lists.
     Allowed(
         "feature/demo/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demo/impl/DemoModule.kt",
         adr = "0005",
+    ),
+    // The entry function, which the `:composeApp` host calls.
+    Allowed(
+        "feature/demo/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demo/impl/DemoEntries.kt",
+        adr = "0004",
     ),
 )
 

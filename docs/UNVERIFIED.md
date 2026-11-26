@@ -4,30 +4,20 @@ What has not been proven, and what proves it. Commit numbers refer to
 `docs/plans/2026-11-25-infrastructure.md`. Remove a line when its proof has run; add the result to
 the ADR if it changed a decision.
 
-Last updated: 2026-11-26 (C01 to C10 are done; their proven items are removed from this list. The
-rename to Flaremap added its Mac item).
+Last updated: 2026-11-26 (C01 to C11 are done; their proven items are removed from this list. The
+rename to Flaremap added its Mac item. C11's Android items moved to the table of items no
+planned commit proves; the owner's phone run showed only the start).
 
 ## Proven by a planned commit
 
 | Item | Proof |
 |---|---|
-| iOS targets compile to libraries on this Windows host with Compose, Navigation 3, Koin, Room and Kermit. Proven in C03 for `core:common` with `kotlinx-coroutines-core` only (both targets, klibs written, no Gradle property needed); C04 adds `kotlinx-coroutines-test` for `core:testing`, C05 Compose for `:composeApp`, C08 `koin-core` and `koin-annotations` with the Koin Compiler Plugin for `core:common` (test compilations, which hold a Koin start, included), C09 `navigation3-runtime` 1.2.2 for `core:navigation` (test compilations included), C10 the serialization compiler plugin and `kotlinx-serialization-core` 1.13.0 for `feature:demo:api` and Compose with Koin for `feature:demo:impl` (test compilations included), same result | each commit that adds the dependency |
+| iOS targets compile to libraries on this Windows host with Compose, Navigation 3, Koin, Room and Kermit. Proven in C03 for `core:common` with `kotlinx-coroutines-core` only (both targets, klibs written, no Gradle property needed); C04 adds `kotlinx-coroutines-test` for `core:testing`, C05 Compose for `:composeApp`, C08 `koin-core` and `koin-annotations` with the Koin Compiler Plugin for `core:common` (test compilations, which hold a Koin start, included), C09 `navigation3-runtime` 1.2.2 for `core:navigation` (test compilations included), C10 the serialization compiler plugin and `kotlinx-serialization-core` 1.13.0 for `feature:demo:api` and Compose with Koin for `feature:demo:impl` (test compilations included), C11 `navigation3-ui`, `lifecycle-viewmodel-navigation3`, `koin-compose-viewmodel` and a Koin start for `:composeApp` (test compilations included), same result | each commit that adds the dependency |
 | Each MVI, NAV and UI rule in `standards.md` can be written with Konsist. The first rules of ADR 0009 are written, and each was seen to fail on planted files (C07) | C28, C33 |
 | Text-based assertions on literals and on left and right work (`!!` does, C07) | C28 |
-| DATA-01 to DATA-04, KT-06 (data functions), KMP-02 (Koin definitions) and SEC-01 (`LogEvent`) on real code: C07 had planted files only. Every allowlist but those of TEST-01, KT-05, DI-02 and MOD-03 is still empty | C11 (KMP-02), C13 (DATA, KT-06), C14 (SEC-01) |
-| Koin Compiler Plugin 1.2.3 on Kotlin 2.4.21 beyond what C08 ran (all four targets compile, a JVM test starts Koin and resolves a definition). The plugin warns on every compilation that 2.4.21 is newer than its newest verified version and uses its 2.4.20 adapter; the warning stays until a newer plugin | C11 (ViewModels, several modules, Android start) |
-| DI-02 on production code that looks something up in Koin: so far only the `core:common` test does, and it is allowlisted. Seen to fail on planted `koin-core` 4.2.2 names (C08); C10 has no lookup | C11 |
-| A missing definition fails only a compilation that starts Koin; a module that does not start it prints `[Koin] compile-safety validation skipped` and passes. Until C11 only the `core:common` test compilations (JVM, iOS) start it; `compileAndroidMain` was seen to fail with a temporary start in common code | C11 |
-| With `strictSafety` set and locked by `flaremap.composeApp`: adding and removing an annotated class in a module that does not start Koin is picked up incrementally, and a missing definition fails the `:composeApp` compilation on an up-to-date and on a cached build; what the reruns cost | C11 |
+| DATA-01 to DATA-04, KT-06 (data functions) and SEC-01 (`LogEvent`) on real code: C07 had planted files only (KMP-02 runs on real platform classes from C11). Every allowlist but those of TEST-01, KT-05, DI-02 and MOD-03 is still empty | C13 (DATA, KT-06), C14 (SEC-01) |
 | Navigation 3 runtime 1.2.2 routes with explicit serializer registration: C10 shows only that the demo registration puts each route's serializer in a `SerializersModule`, by value and by serial name; no format has encoded or decoded a route (no format library is approved) | C24 (round trip of every route through the saved back stack) |
-| `Navigator` behaviour: C09 shows only that an in-memory implementation can implement the interface, except the snapshot clause (`backStack` and `canGoBack` snapshot-backed), which nothing tests | C11 (`AppNavigator`, NAV-04) |
-| What `navigation3-runtime` changes in the app: nothing depends on `core:navigation` yet. Only dependency graphs were read, with a temporary dependency from `:composeApp` (plan, section 3). The approved lifecycle 2.11.0 artifacts are expected to overtake the 2.10.0 move | C11 |
-| Whether the constraint of `navigation3-runtime` 1.2.2 raises androidx `navigation3-ui` to 1.2.2 on Android | C11 |
 | A NAV-01 rule over `NavKey` implementers must leave out the test keys in `core:navigation`, which are not `@Serializable` | C28 |
-| Navigation 3 UI 1.2.0 with runtime 1.2.2 and Compose 1.12.2; DI-owned back stack; entry-scoped ViewModels | C11 |
-| Koin binds a `:composeApp` class to a feature interface and the graph check sees it | C11 |
-| A common `@ComponentScan` finds annotated classes in the platform source sets of `:composeApp` (not documented by Koin); `androidContext()` supplies the `Context` | C11 (JVM and Android; iOS needs a Mac) |
-| Escape as back on desktop | C11 (manual) |
 | detekt 2.0.0-alpha.6 runs with the Android multiplatform library plugin; which source sets get type resolution | C12 |
 | Room 3.0.3: plugin block name `room3`, KSP per target with the Android multiplatform library plugin | C13 |
 | Room builder without an Android `Context`; the name of the query-context setter | C13 |
@@ -61,20 +51,32 @@ rename to Flaremap added its Mac item).
 | The text rules rest on the hand-written split of code from comments and strings (`CodeText`), which has five tests | reviewer |
 | Of the scripts, the text rules read only `build.gradle.kts` and `settings.gradle.kts` of the root, `build-logic` and each module; any other `.kts` file is not read | reviewer (KT-02) |
 | `.java` files: Konsist reads Kotlin only, so no architecture rule sees them | reviewer |
-| DI-02 looks for a hand-kept list of names, read from the `koin-core` 4.2.2 sources (JVM and iOS), so a name left out passes; `koin-compose-viewmodel` and `koin-android` names are added when they arrive. An allowlisted file may use any of them, the definition DSL included | C11 (reviewer) |
+| DI-02 looks for a hand-kept list of names, read from the 4.2.2 sources of `koin-core` (JVM and iOS), `koin-compose-viewmodel` with the `koin-compose` and `koin-core-viewmodel` it brings, and `koin-android` (C11), so a name left out passes, and so does a name of a Koin artifact added later until its names are added. An allowlisted file may use any of them, the definition DSL included | reviewer (DI-02) |
 | DI-01 in `checkModuleRules` finds the Koin annotation packages as text in the module's Kotlin files under `src`: a mention in a comment counts, a `typealias` of an annotation declared in another module does not | reviewer (DI-01) |
 | BUILD-05 in `checkModuleRules` finds `@Serializable` and `kotlinx.serialization` as text in the module's Kotlin files under `src`: a mention in a comment counts; a `typealias` of the annotation from another module, or serialization reached only through another module's API, does not. Every module is read, `:architecture-tests` included, so a rule there (such as NAV-01 in C28) must not spell either text literally | reviewer (BUILD-05) |
 | BUILD-05 in `checkBuildFile` reads one line at a time for the word "serialization" (any case) in a module build file: the word split across strings or lines (`"serial" + "ization"`), a `typealias` or helper defined elsewhere, and a catalog bundle or alias whose name avoids the word all pass. In the root build file only named spellings are found, and a line with `apply false` is skipped | reviewer (BUILD-05) |
-| `checkBuildFile` finds a Koin compiler setting by the names `koinCompiler` and `KoinGradleExtension`; `compileSafety` is also locked by `flaremap.koin`, and `strictSafety` by `flaremap.composeApp` from C11 | reviewer (DI-01) |
+| `checkBuildFile` finds a Koin compiler setting by the names `koinCompiler` and `KoinGradleExtension`; `compileSafety` is also locked by `flaremap.koin`, and `strictSafety` by `flaremap.composeApp` (C11) | reviewer (DI-01) |
 | Without `strictSafety`, an up-to-date or cached JVM compilation of the `core:common` tests passed with a missing definition (seen in C08); the plugin detects a Koin start only in a target's own source set, not in a common one. It is not set outside `:composeApp`, so those tests keep the gap | reviewer (DI-01) |
 | An `impl` file on the MOD-03 allowlist may make any of its declarations public; allowlists name files | reviewer |
 | Gradle, not Konsist, decides when the architecture tests rerun: a Kotlin file in a directory named `build` inside `src`, at most three levels below the root, would not be a tracked input | reviewer |
+| Koin Compiler Plugin 1.2.3 on Kotlin 2.4.21 on Android at run time beyond the start: C11 compiles and assembles the app with the plugin in several modules, `@KoinViewModel` included. On the owner's phone (Xiaomi, Android 16) the app started and showed the demo screen, so Koin started and resolved the start entry's `@KoinViewModel` with its Processor and `DemoNavigation`; nothing else was resolved there. The plugin warns on every compilation that 2.4.21 is newer than its newest verified version and uses its 2.4.20 adapter; the warning stays until a newer plugin | a device run after a commit that resolves more of the graph on Android |
+| Navigation 3 UI 1.2.0 (1.2.2 on Android) with runtime 1.2.2 and Compose 1.12.2, the DI-owned back stack and entry-scoped ViewModels: proven on the JVM by tests (one drives the started app through the detail and back) and by the owner's desktop run. On Android the owner's phone showed the start entry, which has an entry-scoped ViewModel. Opening the detail, going back, and clearing an entry's ViewModel were not observed on Android | the owner, by hand on a device |
+| On Android: `androidContext()` supplying the `Context`, `AndroidBuildInfo` resolving at run time (nothing in C11 resolves `BuildInfo`; its registration was read in the bytecode only), its debuggable flag and version name, and system back at the root leaving the app. That `FlaremapApplication` starts Koin follows from the owner's run, because the demo screen needs a started Koin | a device run after the first commit that resolves `BuildInfo` or a `Context` user on Android; system back by the owner, by hand |
+| Navigation transitions are off on Android and iOS: the library's desktop default has no transition, so the JVM test cannot fail when the specs are removed; on the iOS simulator it would | iOS simulator (needs a Mac); Android by eye on a device |
+| Escape as back on desktop: C11's desktop run only looked at the start screen and sent no input; opening the detail and going back is proven by a JVM test that clicks | the owner, by hand (`:desktopApp:run`) |
+| Desktop `BuildInfo`: a packaged app's launcher sets `jpackage.app-version`, so a packaged build is not a debug build and reports its version (ADR 0003); no package was built | the first packaged desktop build |
 
 ## Needs a Mac; no planned commit proves it
 
 - The architecture tests on another system than Windows (their paths are system-neutral by design only).
 - Linking the `ComposeApp` framework and running the iOS app.
 - `ContentView.swift` calling `MainViewControllerKt.mainViewController()` (renamed in C06).
+- `iOSApp.swift` starting Koin once in its `init` through `StartFlaremapKt.startFlaremap()` (C11),
+  the Swift name of the function being as written.
+- The iOS debug signal (C11): the `FLAREMAP_DEBUG_BUILD` setting (YES in the project's Debug
+  configuration, NO in Release, in `project.pbxproj`), its substitution into the `FlaremapDebugBuild`
+  key of `Info.plist` with `GENERATE_INFOPLIST_FILE = YES`, and `IosBuildInfo` reading it and the
+  version at run time.
 - The Gradle path in the Xcode build phase, now `:composeApp:embedAndSignAppleFrameworkForXcode`.
 - The iOS app after the rename to Flaremap: Xcode builds `Flaremap.app` (`PRODUCT_NAME`), signs it
   with the bundle id `com.raddware.flaremap.Flaremap$(TEAM_ID)`, and shows the name Flaremap.
@@ -83,7 +85,8 @@ rename to Flaremap added its Mac item).
 - KSP for iOS targets, if C13 shows it cannot run on Windows.
 - Koin at Kotlin/Native link time (the plugin's tracker has open reports about linking).
 - The iOS unhandled-exception hook, log and database locations, Arabic glyphs in the default font.
-- Scanned platform classes in the iOS source set.
+- Scanned platform classes in the iOS source set at run time (C11 compiles a test that resolves
+  `IosBuildInfo`; it cannot run here).
 - The iOS reduced-motion and debug-build signals.
 - Swipe-back driving the Navigator; right-to-left swipe-back.
 - State saving on iOS.

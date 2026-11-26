@@ -1,3 +1,23 @@
 plugins {
     id("flaremap.composeApp")
 }
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation(project(":core:common"))
+            implementation(project(":core:navigation"))
+            implementation(project(":feature:demo:api"))
+            implementation(project(":feature:demo:impl"))
+            implementation(libs.androidx.navigation3Ui)
+            implementation(libs.androidx.lifecycle.viewmodelNavigation3)
+        }
+        androidMain.dependencies {
+            implementation(libs.koin.android)
+        }
+        commonTest.dependencies {
+            implementation(project(":core:testing"))
+            implementation(libs.androidx.lifecycle.viewmodel)
+        }
+    }
+}

@@ -73,6 +73,30 @@ arrives. `checkModuleRules` fails a module whose sources name serialization with
 - `koin-compose-navigation3` is not used: every API in it is experimental, and two plain functions
   per feature do the same job.
 
+## Built in C11
+
+- `AppNavigator` holds the stack in a snapshot state list that starts at `DemoRoute`. Each
+  `navigate` and `goBack` hands one block to `AppDispatchers.main` with `dispatch`, so it needs no
+  coroutine scope (there is none before C30, KT-05); blocks run in call order. Tests: a call from the
+  io or default test dispatcher changes nothing until the main dispatcher runs it, and the main
+  dispatcher gets exactly one block per call (NAV-04); a mutation that applies the change at once
+  fails them. A host test shows the real `AppNavigator` driving `NavDisplay`, which proves the
+  snapshot clause.
+- The host, `AppNavHost`, passes the saveable-state and ViewModel-store entry decorators and turns
+  all three transition specs off (`EnterTransition.None togetherWith ExitTransition.None`). Tests:
+  an entry's ViewModel is cleared when the entry leaves the stack, and its saved state outlives an
+  entry shown on top of it. The library's desktop default already has no transition, so on the JVM
+  the transitions test cannot tell "off" from the default; its iOS default (500 ms) would fail it on
+  the simulator.
+- The demo's `impl` adds its entries through `EntryProviderScope<NavKey>.demoEntries()` (MOD-03
+  allowlist), whose entry wrappers call `koinViewModel()` (DI-02 allowlist).
+- Not done in C11: composing the routes into one serializers module. Nothing here needs it, because
+  the back stack is not saved, and the code would import `kotlinx.serialization`, which BUILD-05
+  allows in `:composeApp` only once `flaremap.composeApp` applies `flaremap.serialization` (C24,
+  ADR 0001). Raised with the owner.
+- On Android, the constraint of `navigation3-runtime` 1.2.2 raises androidx `navigation3-ui` from
+  1.2.0 to 1.2.2 under the approved JetBrains `navigation3-ui` 1.2.0.
+
 ## Options rejected
 
 - Back stack created in composition with `rememberNavBackStack`: a Processor could not reach it.

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="demo_title">عرض تجريبي</string>
+    <string name="demo_open_detail">افتح التفاصيل</string>
+    <string name="demo_detail_title">التفاصيل %1$s</string>
+    <string name="demo_back">رجوع</string>
+</resources>

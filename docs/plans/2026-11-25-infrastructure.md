@@ -49,6 +49,22 @@ Still open:
    these text checks miss is listed in `UNVERIFIED.md`.
 5. Closed: the owner accepted the move of `atomicfu` from 0.28.0 to 0.32.1 on iOS, which
    `kotlinx-coroutines-core` 1.11.0 requires (2026-11-26).
+6. Closed: the serializers module and `flaremap.serialization` on `:composeApp` come in C24, as this
+   plan and ADR 0001 say (the C11 brief was wrong).
+7. Closed: the owner accepted all transitive artifacts and version moves measured in C11 (section 3,
+   notes) on 2026-11-26.
+8. Decided (owner, 2026-11-26): option (b). Until then desktop `BuildInfo.isDebug` comes from the
+   absence of `jpackage.app-version` (ADR 0003). A small convention plugin for `:desktopApp` sets the
+   property on its run task, before the Store uses `failFast` (C29).
+9. Accepted (owner, 2026-11-26), time-boxed to C27: the demo placeholder screens break A11Y-01 (no
+   48dp tap targets before the design system, C19), MVI-14 (`DemoDetailScreen` takes a route value; no
+   State before the Store work) and UI-07 (no previews before C19). C27 removes the detail placeholder and
+   gives the demo screen State, design-system components and its four previews.
+10. Closed (owner, 2026-11-26): the owner ran the desktop app and the Android app on a phone (Xiaomi,
+   Android 16); both started and showed the demo screen. The owner accepts this as the C11 run, and accepts
+   the D14 spike on Android on that start plus the `AndroidBuildInfo` registration read in the bytecode;
+   `BuildInfo` itself has not been resolved on Android (`UNVERIFIED.md`). The placeholders got
+   `safeDrawingPadding()` after the first run drew under the status bar.
 
 ## 1. Blockers and contradictions found
 
@@ -176,6 +192,22 @@ Notes:
   artifacts (all approved with Koin). Version moves besides the accepted ones: `kotlinx-coroutines` from
   1.9.0 to the approved 1.11.0 on Android and iOS, and on iOS `atomicfu` from 0.28.0 to 0.32.1 (brought
   by `kotlinx-coroutines-core` 1.11.0). The owner accepted the `atomicfu` move on 2026-11-26 (section 0, item 5).
+- Measured in C11 (the first commit where the app depends on the demo, Koin, Navigation 3 UI and the
+  ViewModel artifacts), against the C10 head: on Android, androidx `navigation3-ui` resolves to 1.2.2
+  (raised from 1.2.0 by the `navigation3-runtime` 1.2.2 constraint), the androidx lifecycle
+  artifacts end at 2.11.0 (from 2.9.4) and `navigationevent` and `navigationevent-compose` at 1.1.1;
+  `kotlinx-coroutines` 1.11.0 and `kotlinx-serialization-core` 1.13.0 everywhere; Compose stays at
+  1.12.2. Not named by any approval so far: on JVM and iOS the JetBrains lifecycle artifacts move
+  from 2.9.6 to 2.11.0 and JetBrains `savedstate` and `savedstate-compose` from 1.3.6 to 1.4.0 (the
+  version approved for C24), on all three platforms. New artifacts besides the approved ones:
+  `koin-compose` and `koin-core-viewmodel` 4.2.2 (from `koin-compose-viewmodel`), the JetBrains
+  `lifecycle-viewmodel-compose` and `lifecycle-viewmodel-savedstate` 2.11.0, androidx
+  `lifecycle-viewmodel-navigation3` 2.11.0 (which the JetBrains one redirects to), and on Android
+  `fragment` 1.8.9, `lifecycle-livedata` and `lifecycle-livedata-core-ktx` 2.11.0, the JetBrains
+  `navigationevent-compose` 1.1.0, and with `appcompat` 1.7.1: `appcompat-resources` 1.7.1,
+  `cursoradapter`, `customview`, `drawerlayout`, `loader` and `viewpager` 1.0.0, `emoji2-views-helper`
+  1.4.0, `resourceinspection-annotation` 1.0.1, `vectordrawable` and `vectordrawable-animated` 1.1.0.
+  For the owner (section 0, item 7).
 - Removed in C01 as unused: `appcompat`, `core-ktx`, `espresso-core`, `androidx.test.ext:junit`,
   `junit`. `androidx.test:runner` goes in C05 with the device-test setup. `minSdk` becomes 30.
 - Not added: Turbine, `kermit-test`, `koin-compose-navigation3`, Ktor, DataStore,
@@ -534,7 +566,9 @@ commit does not start without it.
 - C11 applies `flaremap.koin` in `flaremap.composeApp`, which also sets and locks `strictSafety` (ADR 0005). It proves
   that adding and removing an annotated class in a module that does not start Koin is picked up
   incrementally, and that a missing definition fails the `:composeApp` compilation on an up-to-date and on
-  a cached build.
+  a cached build. Done: results and cost in ADR 0005. On Android the owner ran the app once
+  on a phone; it started and showed the demo screen (§0 item 10). And the demo screens are foundation-only placeholders
+  without the 48dp target of A11Y-01 until C27 replaces them with design-system components.
 - C24 applies `flaremap.serialization` to `core:navigation` for `NavigationSnapshot`. The `:composeApp`
   code that composes the routes into one serializers module imports `kotlinx.serialization`, so BUILD-05
   fails `:composeApp` until it applies `flaremap.serialization` as well; `flaremap.composeApp` applies it
