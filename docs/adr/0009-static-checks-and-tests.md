@@ -5,7 +5,7 @@
   `build-logic` `JavaExec` task, formatting only; module rules in `build-logic`; fakes, no mocks).
   Accepted for where tests run (owner, plan D12). Proposed for the wiring.
 - Date: 2026-11-25
-- Rules: BUILD-01 to BUILD-04, MOD-01, MOD-02, TEST-01, TEST-02, KT-02, PROC-05.
+- Rules: BUILD-01 to BUILD-05, MOD-01, MOD-02, TEST-01, TEST-02, KT-02, PROC-05.
 
 ## Context
 
@@ -28,8 +28,8 @@ Static checks, all registered by `flaremap.checks` and never configured in a mod
 | Check | Task | Notes |
 |---|---|---|
 | Formatting | `ktlintCheck`, `ktlintFormat` | `JavaExec` on a resolvable configuration; inputs are the module's Kotlin files |
-| Module rules (MOD-01, MOD-02, DI-01, BUILD-03, KMP-04) | `checkModuleRules` | Compares declared project dependencies and applied plugins with the module's path, checks that the JVM target of a Compose module has the swing dispatcher, and reads the module's Kotlin files under `src` for Koin annotations, which need `flaremap.koin` (DI-01); inputs are plain strings and files, so it is configuration-cache safe |
-| Build files (BUILD-01, BUILD-04, DI-01, KMP-03, KT-02, MOD-03) | `checkBuildFile` | Text check for version literals, `allprojects`, `subprojects`, `afterEvaluate`, `dependsOn(`, `freeCompilerArgs`, Koin compiler settings, and any configuration or disabling of a check |
+| Module rules (MOD-01, MOD-02, DI-01, BUILD-03, BUILD-05, KMP-04) | `checkModuleRules` | Compares declared project dependencies and applied plugins with the module's path, checks that the JVM target of a Compose module has the swing dispatcher, and reads the module's Kotlin files under `src` for Koin annotations, which need `flaremap.koin` (DI-01), and for `@Serializable` or `kotlinx.serialization`, which need `flaremap.serialization` (BUILD-05; owner, 2026-11-26); the Koin and serialization compiler plugins applied without their convention plugin fail as well; inputs are plain strings and files, so it is configuration-cache safe |
+| Build files (BUILD-01, BUILD-04, BUILD-05, DI-01, KMP-03, KT-02, MOD-03) | `checkBuildFile` | Text check for version literals, `allprojects`, `subprojects`, `afterEvaluate`, `dependsOn(`, `freeCompilerArgs`, Koin compiler settings, in a module build file any mention of "serialization" (any case, comments included) other than `id("flaremap.serialization")`, and in the root build file the serialization plugin or library except on an `apply false` line (the message names the module), and any configuration or disabling of a check |
 | Catalog (TEST-01, UI-04, SEC-02) | `checkCatalog` | Fails on a mocking, icon, network or reporting artifact in the version catalog; the list of allowed network and reporting modules starts empty |
 | Room schema (DATA-03) | `checkRoomSchema` | Schema directory set and the current version's JSON present |
 | Drawables (UI-04) | `checkDrawables` | Literal values and naming; only where `composeResources/drawable` exists |

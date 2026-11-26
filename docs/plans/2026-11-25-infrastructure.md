@@ -40,9 +40,16 @@ Still open:
 2. The six Store gaps, at the gate after C28.
 3. Closed: the owner accepted the Android version moves that `navigation3-runtime` brings (section 3, notes)
    on 2026-11-25: `androidx.lifecycle`, `navigationevent` and `navigationevent-compose`.
-4. Where the approved `kotlinx-serialization-core` 1.13.0 is declared: `core:navigation` or
-   `flaremap.feature.api`. ADR 0004 says `core:navigation` depends on serialization core; C09 leaves it out
-   because nothing there uses it yet (`navigation3-runtime` brings 1.7.3 transitively). Owner decision, before C10.
+4. Closed: where the approved `kotlinx-serialization-core` 1.13.0 is declared. Owner decision,
+   2026-11-26: a convention plugin `flaremap.serialization` applies the Kotlin serialization compiler
+   plugin and adds the library to `commonMain` as `api`, always together. `flaremap.feature.api` applies
+   it from C10; `core:navigation` applies it in C24. `checkModuleRules` fails a module whose sources
+   name serialization without it; `checkBuildFile` fails a module build file that contains the word
+   "serialization" other than in `id("flaremap.serialization")` (BUILD-05; ADR 0001, 0004, 0009). What
+   these text checks miss is listed in `UNVERIFIED.md`.
+5. Open: the move of `atomicfu` from 0.28.0 to 0.32.1 on iOS, which `kotlinx-coroutines-core` 1.11.0
+   brings once the demo feature is in the app (measured in C10, section 3 notes). The owner has been
+   asked; no answer yet. Needed before C11.
 
 ## 1. Blockers and contradictions found
 
@@ -93,12 +100,13 @@ Module contents and the convention plugins are in ADR 0001. Package root: `com.r
 the module path (`core.mvi`, `feature.demo.impl`);
 `:composeApp` uses the package root itself.
 
-Rules enforced by `checkModuleRules` (MOD-01, MOD-02, DI-01, BUILD-03):
+Rules enforced by `checkModuleRules` (MOD-01, MOD-02, DI-01, BUILD-03, BUILD-05):
 
 - `feature:x:impl` depends on `feature:x:api` and `core:*` only.
 - `feature:x:api` depends on `core:navigation` only and applies no Compose or Koin plugin.
 - `core:*` depends on `core:*` only; only `:composeApp` depends on an `impl`.
 - A module with Koin annotations applies `flaremap.koin`; kapt is never applied.
+- A module that uses `@Serializable` or `kotlinx.serialization` applies `flaremap.serialization`.
 
 ## 3. Version catalog
 
@@ -127,9 +135,9 @@ Ships = packaged in the app. Approvals are recorded in ADR 0002 before the commi
 | `androidx.navigation3:navigation3-runtime` | 1.2.2 | `NavKey`, entries | yes | Approved 2026-11-25 | C09 |
 | `org.jetbrains.kotlinx:kotlinx-serialization-core` | 1.13.0 | Route serialization | yes | Approved 2026-11-25 | C10 |
 | `org.jetbrains.kotlin.plugin.serialization` | 2.4.21 | `@Serializable` routes | build-time | Approved 2026-11-25 | C10 |
-| `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel` | 2.11.0 | ViewModel without Compose | yes | Approved 2026-11-25 | C10 |
+| `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel` | 2.11.0 | ViewModel without Compose | yes | Approved 2026-11-25 | C11 |
 | `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose`, `lifecycle-runtime-compose` | 2.11.0 | ViewModel, lifecycle | yes | In project | |
-| `io.insert-koin:koin-compose-viewmodel` | 4.2.2 | `koinViewModel`, `@KoinViewModel` support | yes | Approved 2026-11-25 | C10 |
+| `io.insert-koin:koin-compose-viewmodel` | 4.2.2 | `koinViewModel`, `@KoinViewModel` support | yes | Approved 2026-11-25 | C11 |
 | `io.insert-koin:koin-android` | 4.2.2 | `androidContext()` for annotated Android classes (D14); brings `appcompat` 1.7.1, `activity-ktx`, `fragment-ktx`, `lifecycle-viewmodel-ktx` | yes (Android) | Approved 2026-11-25 | C11 |
 | `org.jetbrains.androidx.navigation3:navigation3-ui` | 1.2.0 | `NavDisplay` | yes | Approved 2026-11-25 | C11 |
 | `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3` | 2.11.0 | ViewModel per entry (NAV-05) | yes | Approved 2026-11-25 | C11 |
@@ -162,6 +170,13 @@ Notes:
   approved lifecycle 2.11.0 artifacts are expected to overtake it (from metadata, unproven until C11).
   The owner accepted these moves on 2026-11-25 (section 0).
   The moves reach the app in C11.
+- The demo feature, measured in C10 with a temporary dependency from `:composeApp` (removed again), gives
+  `kotlinx-serialization-core` 1.13.0 on JVM, Android and both iOS targets, by conflict resolution over
+  the 1.7.3 that Compose and `navigation3-runtime` bring; nothing forces it. New in the app besides the
+  above: `koin-core`, `koin-annotations`, `koin-core-annotations` 4.2.2 and the three `stately` 2.1.0
+  artifacts (all approved with Koin). Version moves besides the accepted ones: `kotlinx-coroutines` from
+  1.9.0 to the approved 1.11.0 on Android and iOS, and on iOS `atomicfu` from 0.28.0 to 0.32.1 (brought
+  by `kotlinx-coroutines-core` 1.11.0). The `atomicfu` move is reported to the owner and not yet accepted (section 0, item 5).
 - Removed in C01 as unused: `appcompat`, `core-ktx`, `espresso-core`, `androidx.test.ext:junit`,
   `junit`. `androidx.test:runner` goes in C05 with the device-test setup. `minSdk` becomes 30.
 - Not added: Turbine, `kermit-test`, `koin-compose-navigation3`, Ktor, DataStore,
@@ -367,8 +382,8 @@ See ADR 0009. `flaremap.checks` is applied by every convention plugin, and direc
 
 | Task | Rules | Added |
 |---|---|---|
-| `checkModuleRules` | MOD-01, MOD-02, DI-01, BUILD-03, KMP-04 (JVM target of a Compose module has the swing dispatcher); reads the module sources for DI-01 | C03; DI-01 in C08 |
-| `checkBuildFile` | BUILD-01, BUILD-04 (no check configuration or disabling in a module), DI-01 (no Koin compiler setting in a build file), KMP-03, KT-02 | C03; DI-01 in C08 |
+| `checkModuleRules` | MOD-01, MOD-02, DI-01, BUILD-03, BUILD-05, KMP-04 (JVM target of a Compose module has the swing dispatcher); reads the module sources for DI-01 and BUILD-05 | C03; DI-01 in C08; BUILD-05 in C10 |
+| `checkBuildFile` | BUILD-01, BUILD-04 (no check configuration or disabling in a module), BUILD-05 (no serialization plugin or library declared by hand), DI-01 (no Koin compiler setting in a build file), KMP-03, KT-02 | C03; DI-01 in C08; BUILD-05 in C10 |
 | `checkCatalog` | TEST-01 (no mocking artifact), UI-04 (no icon artifact), SEC-02 (no network or reporting artifact) | C03 |
 | `ktlintCheck`, `ktlintFormat` | formatting | C06 |
 | Konsist tests | see ADR 0009 | C07, C28, C33 |
@@ -489,8 +504,8 @@ commit does not start without it.
 | C07 | `test(arch): add Konsist module and first rules` | `:architecture-tests:test` | SE | none |
 | C08 | `build(koin): add Koin convention plugin and core:common definitions` | `:core:common:jvmTest` (starts Koin, resolves a definition), its Android and iOS compile tasks | SE | none |
 | C09 | `feat(navigation): add navigator contract` | `:core:navigation:jvmTest` | SE | none |
-| C10 | `feat(demo): add feature plugins and placeholder demo feature` | `:feature:demo:impl:jvmTest` (Processor navigates through `FakeDemoNavigation`) | SE | owner decision: where `kotlinx-serialization-core` is declared (section 0) |
-| C11 | `feat(composeApp): add Koin application, navigator and navigation host (transitions off)` | `:composeApp:jvmTest` (also resolves the scanned `BuildInfo`), `:androidApp:assembleDebug`, run desktop and Android once; the `strictSafety` proofs below | SE | none |
+| C10 | `feat(demo): add feature plugins and placeholder demo feature` | `:feature:demo:impl:jvmTest` (Processor navigates through `FakeDemoNavigation`) | SE | none |
+| C11 | `feat(composeApp): add Koin application, navigator and navigation host (transitions off)` | `:composeApp:jvmTest` (also resolves the scanned `BuildInfo`), `:androidApp:assembleDebug`, run desktop and Android once; the `strictSafety` proofs below | SE | owner acceptance of `atomicfu` 0.32.1 on iOS (section 0, item 5) |
 | C12 | `build(checks): add detekt with compose rules` | detekt tasks on `:composeApp` and `:feature:demo:impl` | SE | none |
 | C13 | `feat(data): add core:data with Room and the migration test harness` | `:core:data:jvmTest`, `:core:data:checkRoomSchema`, its Android and iOS compile tasks | SE | none |
 | C14 | `feat(logging): add core:logging with typed events and redaction tests` | `:core:logging:jvmTest` | SE | none |
@@ -521,6 +536,10 @@ commit does not start without it.
   that adding and removing an annotated class in a module that does not start Koin is picked up
   incrementally, and that a missing definition fails the `:composeApp` compilation on an up-to-date and on
   a cached build.
+- C24 applies `flaremap.serialization` to `core:navigation` for `NavigationSnapshot`. The `:composeApp`
+  code that composes the routes into one serializers module imports `kotlinx.serialization`, so BUILD-05
+  fails `:composeApp` until it applies `flaremap.serialization` as well; `flaremap.composeApp` applies it
+  in C24 (ADR 0001).
 - C34 adds `feature:demodetail` with a complete screen (State, Reducer, Processor, previews),
   restores `openDetail`, navigates from the Processor through `DemoNavigation`, keeps `FakeDemoNavigation`, has the four previews per screen, and deletes the
   `sketch` and `candidate` packages.

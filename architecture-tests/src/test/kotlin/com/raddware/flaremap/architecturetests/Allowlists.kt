@@ -26,7 +26,13 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
 internal val ALLOWED_EXPECTS = emptyList<Allowed>()
 
 /** MOD-03: files of an `impl` module with public declarations. Entry functions join under ADR 0004. */
-internal val ALLOWED_PUBLIC_IN_IMPL = emptyList<Allowed>()
+internal val ALLOWED_PUBLIC_IN_IMPL = listOf(
+    // The Koin module class, which the `:composeApp` Koin application lists.
+    Allowed(
+        "feature/demo/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demo/impl/DemoModule.kt",
+        adr = "0005",
+    ),
+)
 
 /** DATA-04: files with an entity that belongs to no person. The setting table joins under ADR 0006. */
 internal val ALLOWED_WITHOUT_PERSON = emptyList<Allowed>()

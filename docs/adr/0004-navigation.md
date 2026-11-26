@@ -3,7 +3,7 @@
 - Status: Accepted for Navigation 3, one DI-provided `Navigator`, routes as classes, navigation only
   from the Processor through `<Feature>Navigation`. Proposed for the contract and the adaptive wiring. Back stack restore through saved state is accepted (plan, D3).
 - Date: 2026-11-25
-- Rules: NAV-01 to NAV-05, MVI-14, UI-02, UI-09, MOD-02.
+- Rules: NAV-01 to NAV-05, MVI-14, UI-02, UI-09, MOD-02, BUILD-05.
 
 ## Context
 
@@ -26,7 +26,7 @@ Constraints found:
 
 ## Decision
 
-`core:navigation` (no Compose plugin; depends on `navigation3-runtime` and serialization core):
+`core:navigation` (no Compose plugin; depends on `navigation3-runtime`):
 
 ```kotlin
 public interface Navigator {
@@ -41,6 +41,14 @@ public interface Navigator {
 public data class NavigationSnapshot(val stack: List<NavKey>)
 // Navigator gains: fun snapshot(): NavigationSnapshot; fun restore(snapshot: NavigationSnapshot)
 ```
+
+Serialization (owner, 2026-11-26): the compiler plugin and `kotlinx-serialization-core` 1.13.0 come
+together from the `flaremap.serialization` convention plugin, which adds the library to `commonMain`
+as `api` because each feature `api` exposes its types in its route registration function.
+`flaremap.feature.api` applies it; `core:navigation` applies it in C24, when `NavigationSnapshot`
+arrives. `checkModuleRules` fails a module whose sources name serialization without it, and
+`checkBuildFile` fails a module build file that mentions serialization other than by applying it
+(BUILD-05). These are text checks; what they miss is listed in `docs/UNVERIFIED.md`.
 
 - One back stack. At its root `canGoBack` is false, `goBack` does nothing and the platform handles
   back. Calls return nothing because they may be queued to the main dispatcher (NAV-04).

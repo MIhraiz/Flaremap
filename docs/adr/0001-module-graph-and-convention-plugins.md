@@ -3,7 +3,7 @@
 - Status: Accepted for the owner decisions (feature `api`/`impl`, `core:*`, `build-logic`, strict
   dependencies, no `core:network` yet). Proposed for the module list, names and plugin set.
 - Date: 2026-11-25
-- Rules: ARCH-01, MOD-01 to MOD-03, KMP-03, BUILD-01, BUILD-04, NAV-02, SEC-02, TEST-01.
+- Rules: ARCH-01, MOD-01 to MOD-03, KMP-03, BUILD-01, BUILD-04, BUILD-05, NAV-02, SEC-02, TEST-01.
 
 ## Context
 
@@ -26,7 +26,7 @@ Option 3.
 |---|---|---|
 | `:core:common` | `AppDispatchers`, `AppDirectories`, `BuildInfo`, `Outcome`; an application scope only after the gate in ADR 0003 | nothing |
 | `:core:mvi` | `ScreenPhase`, `ScreenError`, `Reducer`; `Output`, `Processor`, `Store`, `StoreViewModel` after the gate in ADR 0003 | nothing |
-| `:core:navigation` | `Navigator`, re-exported `NavKey`; `NavigationSnapshot` when restore is added (then it applies the serialization plugin) | nothing |
+| `:core:navigation` | `Navigator`, re-exported `NavKey`; `NavigationSnapshot` when restore is added (then it applies `flaremap.serialization`, C24) | nothing |
 | `:core:logging` | `AppLogger`, `LogArchive`, `CrashReport`; Kermit inside | `core:common` |
 | `:core:data` | Room database (internal), repositories and shared models (public) | `core:common`; `core:logging` from the first repository that logs |
 | `:core:designsystem` | Theme, tokens, motion wrapper, `App*` components, icons, fonts, preview harness, adaptive wrappers | nothing |
@@ -62,7 +62,8 @@ Convention plugins in `build-logic` (binary plugins, catalog read through `Versi
 | `flaremap.composeApp` | `flaremap.kmp.compose`, the static iOS framework `ComposeApp` (KMP-03); `flaremap.koin` from C11 | `:composeApp` |
 | `flaremap.koin` | Koin Compiler Plugin, `koin-core`, `koin-annotations`, compile safety on | modules with definitions |
 | `flaremap.room` | KSP, Room plugin, schema directory, compiler per target | `core:data` |
-| `flaremap.feature.api` | `flaremap.kmp.library`, serialization plugin, `core:navigation` | every `api` |
+| `flaremap.serialization` | Kotlin serialization compiler plugin and `kotlinx-serialization-core` as `api` in `commonMain`, always together (owner, 2026-11-26; BUILD-05) | every module that uses serialization: each `api` through `flaremap.feature.api`; `core:navigation` from C24; `:composeApp` through `flaremap.composeApp` from C24 |
+| `flaremap.feature.api` | `flaremap.kmp.library`, `flaremap.serialization`, `core:navigation` as `api` | every `api` |
 | `flaremap.feature.impl` | `flaremap.kmp.compose`, `flaremap.koin`, own `api`; other `core:*` project dependencies are declared by the module | every `impl` |
 
 `:androidApp`, `:desktopApp` and `:architecture-tests` keep plain build files (one of each exists)

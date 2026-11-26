@@ -17,17 +17,26 @@ private const val KOIN_COMPILER = "io.insert-koin.compiler.plugin"
 private const val KOIN_CONVENTION = "flaremap.koin"
 private val KOIN_PLUGINS = listOf(KOIN_COMPILER, KOIN_CONVENTION)
 private val KAPT_PLUGINS = listOf("org.jetbrains.kotlin.kapt", "com.android.legacy-kapt")
+private const val SERIALIZATION_COMPILER = "org.jetbrains.kotlin.plugin.serialization"
+private const val SERIALIZATION_CONVENTION = "flaremap.serialization"
+private val SERIALIZATION_PLUGINS = listOf(SERIALIZATION_COMPILER, SERIALIZATION_CONVENTION)
 
-internal val WATCHED_PLUGINS: List<String> = COMPOSE_PLUGINS + KOIN_PLUGINS + KAPT_PLUGINS
+internal val WATCHED_PLUGINS: List<String> = COMPOSE_PLUGINS + KOIN_PLUGINS + KAPT_PLUGINS + SERIALIZATION_PLUGINS
 
 private const val SWING_DISPATCHER = "org.jetbrains.kotlinx:kotlinx-coroutines-swing"
 
 /** Plain text, so a mention in a comment counts as well. */
 private val KOIN_ANNOTATION = Regex("""\borg\s*\.\s*koin\s*\.\s*(?:core|android)\s*\.\s*annotation\b""")
+
+/** Plain text as well: the annotation, or anything from the library's packages. */
+private val SERIALIZATION_USE = Regex("""@\s*Serializable\b|\bkotlinx\s*\.\s*serialization\b""")
 private val FEATURE_API = Regex(":feature:[^:]+:api")
 private val FEATURE_IMPL = Regex(":feature:[^:]+:impl")
 
-/** MOD-01, MOD-02, DI-01, BUILD-03 and KMP-04, from project dependencies, applied plugins and Koin annotations. */
+/**
+ * MOD-01, MOD-02, DI-01, BUILD-03, BUILD-05 and KMP-04, from project dependencies, applied plugins, Koin
+ * annotations and serialization use.
+ */
 @DisableCachingByDefault(because = "Reads small files and compares strings; nothing to cache")
 abstract class CheckModuleRulesTask : DefaultTask() {
     @get:Input
@@ -43,7 +52,7 @@ abstract class CheckModuleRulesTask : DefaultTask() {
     @get:Input
     abstract val jvmRuntimeModules: MapProperty<String, List<String>>
 
-    /** Read for Koin annotations. */
+    /** Read for Koin annotations and serialization use. */
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sources: ConfigurableFileCollection
@@ -65,6 +74,16 @@ abstract class CheckModuleRulesTask : DefaultTask() {
                 sources.files
                     .filter { KOIN_ANNOTATION.containsMatchIn(it.readText()) }
                     .forEach { add("DI-01: $module must apply $KOIN_CONVENTION for the Koin annotations in $it") }
+            }
+            if (SERIALIZATION_CONVENTION !in plugins) {
+                if (SERIALIZATION_COMPILER in plugins) {
+                    add("BUILD-05: $module must apply $SERIALIZATION_CONVENTION, not $SERIALIZATION_COMPILER")
+                }
+                sources.files
+                    .filter { SERIALIZATION_USE.containsMatchIn(it.readText()) }
+                    .forEach { file ->
+                        add("BUILD-05: $module must apply $SERIALIZATION_CONVENTION for the serialization use in $file")
+                    }
             }
             plugins.filter { it in KAPT_PLUGINS }
                 .forEach { add("BUILD-03: $module must not apply $it") }

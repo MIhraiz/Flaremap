@@ -176,6 +176,7 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 | BUILD-02 | The configuration cache is on and stays on. | C: enabled in `gradle.properties`; the build fails on cache problems. | GC |
 | BUILD-03 | Code generation uses KSP or a compiler plugin, never kapt. | M: the kapt plugin is not applied. | |
 | BUILD-04 | Static checks are wired through convention plugins so every module gets them, and no module disables or relaxes one. | M: check configuration only in `build-logic`, and for ktlint in the root `.editorconfig`. | |
+| BUILD-05 | The Kotlin serialization compiler plugin and `kotlinx-serialization-core` come only from `flaremap.serialization`, which applies both together, and every module that uses serialization applies it, so neither can be forgotten or drift from the other (owner, 2026-11-26). | M: `checkModuleRules` fails a module whose Kotlin files under `src` contain `@Serializable` or `kotlinx.serialization` (as text, comments included) without the convention plugin, or that applies the compiler plugin without it; `checkBuildFile` fails a module build-file line that contains "serialization" in any case, comments included, other than `id("flaremap.serialization")`; in the root build file only a line with `apply false` may name the plugin. | |
 
 ## SEC: privacy
 
@@ -189,7 +190,7 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 | Tool | Status | Rules |
 |---|---|---|
 | Kotlin compiler, Gradle | In use | MVI-01, MVI-04, MOD-03, UI-06, BUILD-02 |
-| Module-dependency check (`build-logic`) | Approved | ARCH-01, MOD-01, MOD-02, DI-01, KT-02, KMP-03, KMP-04, DATA-03, UI-04, TEST-01, BUILD-01, BUILD-03, BUILD-04, SEC-02 |
+| Module-dependency check (`build-logic`) | Approved | ARCH-01, MOD-01, MOD-02, DI-01, KT-02, KMP-03, KMP-04, DATA-03, UI-04, TEST-01, BUILD-01, BUILD-03, BUILD-04, BUILD-05, SEC-02 |
 | Konsist tests (JVM test module) | Approved: `com.lemonappdev:konsist:0.18.1` | MVI-01, MVI-04 to MVI-07, MVI-09, MVI-14, NAV-01 to NAV-03, MOD-03, DI-02, KT-01 to KT-03, KT-05 to KT-07, KMP-01, KMP-02, DATA-01 to DATA-04, UI-01 to UI-03, UI-05 to UI-07, TEST-01, SEC-01 |
 | detekt with compose-rules | Approved: `dev.detekt` 2.0.0-alpha.6 and `io.nlopez.compose.rules:detekt:0.6.8`, trialled first in Phase 4; if it fails, ktlint 1.8.0 with compose-rules | KT-01, KT-02, KT-04, KT-05, MVI-14, UI-01, UI-08 (each has a Konsist or reviewer gate meanwhile) |
 | ktlint | Approved: `io.github.ktlint.core:ktlint-cli:2.0.0-ALPHA-5`, run by a `build-logic` task | formatting |

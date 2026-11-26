@@ -27,6 +27,7 @@ class ChecksPlugin : Plugin<Project> {
             task.sources.from(target.fileTree("src").include("**/*.kt"))
         }
         val buildFile = tasks.register("checkBuildFile", CheckBuildFileTask::class.java) { task ->
+            task.modulePath.set(target.path)
             task.buildFile.set(target.buildFile)
             task.nestedEditorConfigs.from(target.nestedEditorConfigs())
         }

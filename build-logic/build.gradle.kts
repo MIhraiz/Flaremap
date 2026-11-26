@@ -29,6 +29,18 @@ gradlePlugin {
             id = "flaremap.koin"
             implementationClass = "com.raddware.flaremap.buildlogic.KoinPlugin"
         }
+        register("serialization") {
+            id = "flaremap.serialization"
+            implementationClass = "com.raddware.flaremap.buildlogic.SerializationPlugin"
+        }
+        register("featureApi") {
+            id = "flaremap.feature.api"
+            implementationClass = "com.raddware.flaremap.buildlogic.FeatureApiPlugin"
+        }
+        register("featureImpl") {
+            id = "flaremap.feature.impl"
+            implementationClass = "com.raddware.flaremap.buildlogic.FeatureImplPlugin"
+        }
         register("composeApp") {
             id = "flaremap.composeApp"
             implementationClass = "com.raddware.flaremap.buildlogic.ComposeAppPlugin"
