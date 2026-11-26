@@ -38,7 +38,8 @@ Still open:
 
 1. **D10** (report repository name): pending; gates nothing here.
 2. The six Store gaps, at the gate after C28.
-3. The Android version moves that `navigation3-runtime` brings (section 3, notes): owner review, before C11.
+3. Closed: the owner accepted the Android version moves that `navigation3-runtime` brings (section 3, notes)
+   on 2026-11-25: `androidx.lifecycle`, `navigationevent` and `navigationevent-compose`.
 4. Where the approved `kotlinx-serialization-core` 1.13.0 is declared: `core:navigation` or
    `rifq.feature.api`. ADR 0004 says `core:navigation` depends on serialization core; C09 leaves it out
    because nothing there uses it yet (`navigation3-runtime` brings 1.7.3 transitively). Owner decision, before C10.
@@ -159,7 +160,7 @@ Notes:
   2.9.4 to 2.10.0 and, in `:androidApp`, `navigationevent` and `navigationevent-compose` from 1.0.0 to
   1.1.1. Compose stays at 1.12.2. The lifecycle move is measured with `navigation3-runtime` alone; the
   approved lifecycle 2.11.0 artifacts are expected to overtake it (from metadata, unproven until C11).
-  So the open owner question is mainly `navigationevent` and `navigationevent-compose` on Android.
+  The owner accepted these moves on 2026-11-25 (section 0).
   The moves reach the app in C11.
 - Removed in C01 as unused: `appcompat`, `core-ktx`, `espresso-core`, `androidx.test.ext:junit`,
   `junit`. `androidx.test:runner` goes in C05 with the device-test setup. `minSdk` becomes 30.
@@ -489,7 +490,7 @@ commit does not start without it.
 | C08 | `build(koin): add Koin convention plugin and core:common definitions` | `:core:common:jvmTest` (starts Koin, resolves a definition), its Android and iOS compile tasks | SE | none |
 | C09 | `feat(navigation): add navigator contract` | `:core:navigation:jvmTest` | SE | none |
 | C10 | `feat(demo): add feature plugins and placeholder demo feature` | `:feature:demo:impl:jvmTest` (Processor navigates through `FakeDemoNavigation`) | SE | owner decision: where `kotlinx-serialization-core` is declared (section 0) |
-| C11 | `feat(composeApp): add Koin application, navigator and navigation host (transitions off)` | `:composeApp:jvmTest` (also resolves the scanned `BuildInfo`), `:androidApp:assembleDebug`, run desktop and Android once; the `strictSafety` proofs below | SE | owner review of the Android version moves (section 0) |
+| C11 | `feat(composeApp): add Koin application, navigator and navigation host (transitions off)` | `:composeApp:jvmTest` (also resolves the scanned `BuildInfo`), `:androidApp:assembleDebug`, run desktop and Android once; the `strictSafety` proofs below | SE | none |
 | C12 | `build(checks): add detekt with compose rules` | detekt tasks on `:composeApp` and `:feature:demo:impl` | SE | none |
 | C13 | `feat(data): add core:data with Room and the migration test harness` | `:core:data:jvmTest`, `:core:data:checkRoomSchema`, its Android and iOS compile tasks | SE | none |
 | C14 | `feat(logging): add core:logging with typed events and redaction tests` | `:core:logging:jvmTest` | SE | none |
