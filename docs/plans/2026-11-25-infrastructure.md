@@ -421,7 +421,8 @@ See ADR 0009 and ADR 0003.
 ## 9. Static checks
 
 See ADR 0009. `flaremap.checks` is applied by every convention plugin, and directly by `:androidApp`,
-`:desktopApp` and the root project (C05), and by `:architecture-tests` (C07), so no module is without it (BUILD-04).
+`:desktopApp` and the root project (C05), and by `:architecture-tests` (C07) through `flaremap.architectureTests`,
+which also sets the test inputs so no module build file needs `exclude` (BUILD-04); no module is without it.
 
 | Task | Rules | Added |
 |---|---|---|

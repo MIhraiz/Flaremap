@@ -64,10 +64,11 @@ Convention plugins in `build-logic` (binary plugins, catalog read through `Versi
 | `flaremap.room` | KSP, Room plugin, schema directory, compiler per target | `core:data` |
 | `flaremap.serialization` | Kotlin serialization compiler plugin and `kotlinx-serialization-core` as `api` in `commonMain`, always together (owner, 2026-11-26; BUILD-05) | every module that uses serialization: each `api` through `flaremap.feature.api`; `core:navigation` from C24; `:composeApp` through `flaremap.composeApp` from C24 |
 | `flaremap.feature.api` | `flaremap.kmp.library`, `flaremap.serialization`, `core:navigation` as `api` | every `api` |
+| `flaremap.architectureTests` | Kotlin JVM, `flaremap.checks`, Konsist and `kotlin-test-junit` for tests, and the files the tests read as inputs of `test` (so no module build file needs `exclude`, BUILD-04) | `:architecture-tests` |
 | `flaremap.feature.impl` | `flaremap.kmp.compose`, `flaremap.koin`, own `api`, `lifecycle-viewmodel` and `koin-compose-viewmodel` (from C11); other `core:*` project dependencies are declared by the module | every `impl` |
 
-`:androidApp`, `:desktopApp` and `:architecture-tests` keep plain build files (one of each exists)
-and apply `flaremap.checks`. The root project applies it too; every module's compilation runs the check of
+`:androidApp` and `:desktopApp` keep plain build files (one of each exists) and apply `flaremap.checks`;
+`:architecture-tests` applies `flaremap.architectureTests`, which applies it. The root project applies it too; every module's compilation runs the check of
 the root build file, because the root compiles nothing.
 
 ## Consequences

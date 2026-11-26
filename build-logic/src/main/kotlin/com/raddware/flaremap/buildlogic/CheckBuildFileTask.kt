@@ -45,6 +45,9 @@ private val FORBIDDEN_TEXT = listOf(
     ForbiddenText("BUILD-04", "moved sources", """\b(srcDirs?|setSrcDirs)\b"""),
     // A check task reads its files from these; a module could empty them or point them elsewhere.
     ForbiddenText("BUILD-04", "changed task sources", """\b(SourceTask|PatternFilterable|setSource)\b"""),
+    // A filter could leave files out of a check task; the test inputs that need one are set in
+    // flaremap.architectureTests.
+    ForbiddenText("BUILD-04", "excluded files", """\bexclude\s*[({]"""),
     ForbiddenText("BUILD-04", "moved build directory", """\b(buildDir|buildDirectory)\b"""),
 )
 

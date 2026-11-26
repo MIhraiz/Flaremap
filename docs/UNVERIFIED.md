@@ -44,7 +44,7 @@ planned commit proves; the owner's phone run showed only the start).
 |---|---|
 | detekt runs no type-resolution rule on iOS-only source sets (light analysis, ADR 0009); KT-01 and KT-05 are covered there by the architecture tests, the nine type-resolution compose-rules only by review | reviewer |
 | detekt's `ForbiddenSuppress` matches a rule's exact name only: in a file on the KT-02 allowlist, `@Suppress("all")`, a rule-set name or a `detekt:` prefix passes both it and the architecture test, which checks only the number of suppressions | reviewer (KT-02); C13 narrows it for Room |
-| `checkBuildFile` cannot forbid `exclude(` in build files, because `:architecture-tests` needs it for its test inputs; a module could still filter a check task's sources through a task type or accessor that is not on the list | reviewer (BUILD-04) |
+| A module could still filter a check task's sources through a task type or accessor that `checkBuildFile` does not list (it forbids `exclude(`, `exclude {`, `SourceTask`, `PatternFilterable` and `setSource`, but not, for example, `include(`, a `filter` on a file collection, or the `excludes` property, which `:androidApp` uses for its packaging) | reviewer (BUILD-04) |
 | detekt does not see compiler-plugin output (serialization, Koin), so code that uses it is analysed with unresolved references | reviewer |
 | `checkBuildFile` and `checkCatalog` match text and names: an unlisted artifact or spelling passes, and a module that disables `checkBuildFile` itself is caught only by review | reviewer (BUILD-04) |
 | `checkBuildFile` reads one line at a time, so a forbidden pattern split across lines passes | reviewer (BUILD-01, BUILD-04, DI-01, KMP-03, KT-02, MOD-03) |

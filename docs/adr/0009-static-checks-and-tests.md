@@ -97,8 +97,10 @@ Result: the trial passes on Kotlin 2.4.21, AGP 9.3.3 and Gradle 9.5.1, and detek
   mention of detekt in a module build file, in the root build file other than on an `apply false` line, on a
   `detekt-baseline*.xml` in the module directory (KT-02), on the Gradle properties `detekt.android.disabled`,
   `detekt.multiplatform.disabled` and `detekt-dry-run`, whether set with `-P` or in `gradle.properties`, and on
-  `SourceTask`, `PatternFilterable`, `setSource`, `buildDir` or `buildDirectory` in a build file, through which
-  a module could empty or move the files a check reads (BUILD-04). Each was seen to fail on a plant.
+  `SourceTask`, `PatternFilterable`, `setSource`, `exclude(`, `exclude {`, `buildDir` or
+  `buildDirectory` in a build file, through which a module could empty, filter or move the files a check reads
+  (BUILD-04). The test inputs of `:architecture-tests`, which need an exclude filter, are set by
+  `flaremap.architectureTests`. Each was seen to fail on a plant.
   `detektAll` depends on the checks.
 - Settings (owner, 2026-11-26): `build-logic/detekt.yml`, the only detekt settings file, applied by
   `flaremap.checks` on top of detekt's defaults (`buildUponDefaultConfig`), both locked. It switches nothing off:

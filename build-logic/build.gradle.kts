@@ -42,6 +42,10 @@ gradlePlugin {
             id = "flaremap.feature.impl"
             implementationClass = "com.raddware.flaremap.buildlogic.FeatureImplPlugin"
         }
+        register("architectureTests") {
+            id = "flaremap.architectureTests"
+            implementationClass = "com.raddware.flaremap.buildlogic.ArchitectureTestsPlugin"
+        }
         register("composeApp") {
             id = "flaremap.composeApp"
             implementationClass = "com.raddware.flaremap.buildlogic.ComposeAppPlugin"
