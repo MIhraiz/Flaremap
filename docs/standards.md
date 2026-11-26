@@ -149,6 +149,7 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 | UI-12 | User input is kept when a save fails and when the screen is recreated (rotation, window resize); the field holds its own text, filled from State once when content first loads, and one shared debounce constant copies it to State. State stores the text unmodified (trimming and normalizing happen on save), and submit, including the keyboard action, is disabled (shown as disabled or loading, and ignoring taps) while any field differs from State or State is invalid. | T: "failed save keeps input", "submit disabled until typed text reaches State"; R: debounce only in the shared text field. | |
 | UI-13 | A screen matches its approved design exactly and lists deviations; with no design, the layout and states are proposed as a draft (local, or hosted under PROC-07) and approved before coding. The brief asks for motion where it improves the screen and suits it, without overdoing it, and reduced motion still applies (A11Y-06). | R: design reference in `docs/designs/` and deviation list in the plan. | |
 | UI-14 | Copy is 1 to 3 word labels and one-line insights, and never uses guilt, failure or loss wording about missed logging. | R: string-resource diff. | |
+| UI-15 | A container that holds text or other scalable content never gets a fixed height; its height comes from its content plus padding, and where a minimum is needed (touch targets, list rows) it uses a minimum height. Fixed sizes are only for content that does not scale: icons, images, avatars, dividers and indicators. | R: the 200% preview (UI-07); K (partial) from C28. | |
 
 ## A11Y: accessibility
 
@@ -195,7 +196,7 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 | detekt with compose-rules | Approved: `dev.detekt` 2.0.0-alpha.6 and `io.nlopez.compose.rules:detekt:0.6.8`. In use from C12: `detektAll`, settings in `build-logic/detekt.yml` (ADR 0009); iOS-only source sets run without type resolution | KT-01, KT-02, KT-04, KT-05, MVI-14, UI-01, UI-08 (each has a Konsist or reviewer gate meanwhile) |
 | ktlint | Approved: `io.github.ktlint.core:ktlint-cli:2.0.0-ALPHA-5`, run by a `build-logic` task | formatting |
 | Tests (`commonTest`, harness in `core:mvi`) | In use | ARCH-02 to ARCH-04, MVI-02, MVI-03, MVI-06 to MVI-08, MVI-10 to MVI-13, NAV-04, NAV-05, KMP-04, UI-11, UI-12, A11Y-01 to A11Y-03, A11Y-06 |
-| Reviewer only | | PROC-01 to PROC-09, TEST-02, UI-09, UI-10, UI-13, UI-14, A11Y-04, A11Y-05 |
+| Reviewer only | | PROC-01 to PROC-09, TEST-02, UI-09, UI-10, UI-13 to UI-15, A11Y-04, A11Y-05 |
 
 Not verified yet, and recorded in `docs/UNVERIFIED.md` when the tools are wired: every Konsist
 assertion above is a proposal that has not been written or run; text-based assertions (`!!`,
