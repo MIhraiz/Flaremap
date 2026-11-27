@@ -4,10 +4,10 @@ What has not been proven, and what proves it. Commit numbers refer to
 `docs/plans/2026-11-25-infrastructure.md`. Remove a line when its proof has run; add the result to
 the ADR if it changed a decision.
 
-Last updated: 2026-11-26 (C01 to C12 are done; their proven items are removed from this list. The
+Last updated: 2026-11-27 (C01 to C13 are done; their proven items are removed from this list. The
 rename to Flaremap added its Mac item. C11's Android items moved to the table of items no
-planned commit proves; the owner's phone run showed only the start. C13 is in progress: its spike
-items are updated below; the owner chose the builder `expect` on 2026-11-26, ADR 0006).
+planned commit proves; the owner's phone run showed only the start. The owner chose C13's builder
+`expect` on 2026-11-26, ADR 0006. B01 added the launcher icon's by-eye row).
 
 ## Proven by a planned commit
 
@@ -75,6 +75,7 @@ items are updated below; the owner chose the builder `expect` on 2026-11-26, ADR
 | Navigation transitions are off on Android and iOS: the library's desktop default has no transition, so the JVM test cannot fail when the specs are removed; on the iOS simulator it would | iOS simulator (needs a Mac); Android by eye on a device |
 | Escape as back on desktop: C11's desktop run only looked at the start screen and sent no input; opening the detail and going back is proven by a JVM test that clicks | the owner, by hand (`:desktopApp:run`) |
 | Desktop `BuildInfo`: a packaged app's launcher sets `jpackage.app-version`, so a packaged build is not a debug build and reports its version (ADR 0003); no package was built | the first packaged desktop build |
+| Flaremap launcher icon on Android (B01): the round and squircle masks, the themed (monochrome) icon on Android 13 and newer, and that the generated robot icon is gone; `assembleDebug` only proves the XML compiles | the owner, by eye on a device |
 
 ## Needs a Mac; no planned commit proves it
 
