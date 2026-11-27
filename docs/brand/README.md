@@ -9,7 +9,6 @@ This folder holds the master artwork and the usage rules. Nothing here ships in 
 | Path | What it is |
 |---|---|
 | `svg/` | Vector masters, the source of truth. `mark`, `horizontal`, `stacked` and `wordmark`, each in five colourways: default (light surface), `-dark`, `-on-brand`, `-mono-black`, `-mono-white`. Plus `app-icon.svg` (default, teal), `app-icon-light.svg` and `app-icon-dark.svg`. |
-| `png/` | Raster logo for places that cannot show SVG: `mark-512.png`, `mark-dark-512.png` (512 x 512), `horizontal.png`, `horizontal-dark.png` (1065 x 256). |
 | `play-store/icon-512.png` | Store listing icon, 512 x 512. |
 | `desktop/flaremap-1024.png` | Plated app icon, 1024 x 1024, for deriving desktop icon sizes. |
 
