@@ -8,7 +8,8 @@ Last updated: 2026-11-27 (C01 to C13 are done; their proven items are removed fr
 rename to Flaremap added its Mac item. C11's Android items moved to the table of items no
 planned commit proves; the owner's phone run showed only the start. The owner chose C13's builder
 `expect` on 2026-11-26, ADR 0006. B01 added the launcher icon's by-eye row.
-B02 added the iOS icon set's Mac items).
+B02 added the iOS icon set's Mac items. B03 added the desktop icons' by-eye and Linux rows and
+their Mac item, and proved half of the desktop `BuildInfo` row).
 
 ## Proven by a planned commit
 
@@ -75,8 +76,10 @@ B02 added the iOS icon set's Mac items).
 | On Android: `androidContext()` supplying the `Context`, `AndroidBuildInfo` resolving at run time (nothing in C11 resolves `BuildInfo`; its registration was read in the bytecode only), its debuggable flag and version name, and system back at the root leaving the app. That `FlaremapApplication` starts Koin follows from the owner's run, because the demo screen needs a started Koin | a device run after the first commit that resolves `BuildInfo` or a `Context` user on Android; system back by the owner, by hand |
 | Navigation transitions are off on Android and iOS: the library's desktop default has no transition, so the JVM test cannot fail when the specs are removed; on the iOS simulator it would | iOS simulator (needs a Mac); Android by eye on a device |
 | Escape as back on desktop: C11's desktop run only looked at the start screen and sent no input; opening the detail and going back is proven by a JVM test that clicks | the owner, by hand (`:desktopApp:run`) |
-| Desktop `BuildInfo`: a packaged app's launcher sets `jpackage.app-version`, so a packaged build is not a debug build and reports its version (ADR 0003); no package was built | the first packaged desktop build |
+| Desktop `BuildInfo`: a packaged app's launcher sets `jpackage.app-version`, so a packaged build is not a debug build and reports its version (ADR 0003). B03's `createDistributable` proves the launcher sets it (`-Djpackage.app-version=1.0.0` in the app image's `.cfg`); that the packaged app reads it at run time and reports itself as non-debug with its version is unproven | the owner, by hand, running the app image |
 | Flaremap launcher icon on Android (B01): the round and squircle masks, the themed (monochrome) icon on Android 13 and newer, and that the generated robot icon is gone; `assembleDebug` only proves the XML compiles | the owner, by eye on a device |
+| Flaremap desktop icons on Windows (B03): the window icon in the title bar and task bar, and the Skia call that decodes `flaremap-512.png` from the classpath (compiled, never run); the icon of the `.exe` in the app image as Explorer shows it. `createDistributable` built the app image with the project's JDK and the `.exe` holds all seven images of the Pillow-written `.ico` (16 to 256, read from the file); no installer (`packageMsi`) was built | the owner, by eye (`:desktopApp:run` and the app image) |
+| Flaremap desktop icons on Linux (B03): the PNG as the `.deb` package icon and the window icon on a Linux desktop | the first Linux package build |
 
 ## Needs a Mac; no planned commit proves it
 
@@ -106,6 +109,8 @@ B02 added the iOS icon set's Mac items).
 - State saving on iOS.
 - The Flaremap iOS app icon set (B02): that Xcode accepts `AppIcon.appiconset`, the dark and tinted
   appearances on a device, and whether the newest iOS icon format is wanted (the pack README mentions it).
+- The Flaremap desktop icons on macOS (B03): the `.icns` (eight PNG images, 32 to 1024, read from the
+  file) in a packaged app, and the Dock icon, which comes only from it.
 
 ## From research, not re-checked by the author
 

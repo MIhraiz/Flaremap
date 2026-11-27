@@ -22,6 +22,16 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "com.raddware.flaremap"
             packageVersion = "1.0.0"
+
+            windows {
+                iconFile.set(project.file("packaging/flaremap.ico"))
+            }
+            macOS {
+                iconFile.set(project.file("packaging/flaremap.icns"))
+            }
+            linux {
+                iconFile.set(project.file("src/main/resources/flaremap-512.png"))
+            }
         }
     }
 }
