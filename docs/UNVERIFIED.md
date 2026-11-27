@@ -7,7 +7,8 @@ the ADR if it changed a decision.
 Last updated: 2026-11-27 (C01 to C13 are done; their proven items are removed from this list. The
 rename to Flaremap added its Mac item. C11's Android items moved to the table of items no
 planned commit proves; the owner's phone run showed only the start. The owner chose C13's builder
-`expect` on 2026-11-26, ADR 0006. B01 added the launcher icon's by-eye row).
+`expect` on 2026-11-26, ADR 0006. B01 added the launcher icon's by-eye row.
+B02 added the iOS icon set's Mac items).
 
 ## Proven by a planned commit
 
@@ -103,6 +104,8 @@ planned commit proves; the owner's phone run showed only the start. The owner ch
 - The iOS reduced-motion and debug-build signals.
 - Swipe-back driving the Navigator; right-to-left swipe-back.
 - State saving on iOS.
+- The Flaremap iOS app icon set (B02): that Xcode accepts `AppIcon.appiconset`, the dark and tinted
+  appearances on a device, and whether the newest iOS icon format is wanted (the pack README mentions it).
 
 ## From research, not re-checked by the author
 
