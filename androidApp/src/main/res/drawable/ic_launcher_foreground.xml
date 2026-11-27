@@ -6,17 +6,17 @@
     android:viewportHeight="108">
     <path
         android:pathData="M30.62 46.61 A15.98 15.98 0 1 1 62.59 46.61 A15.98 15.98 0 1 1 30.62 46.61 Z"
-        android:strokeColor="#F8F5EE"
+        android:strokeColor="#2C6B66"
         android:strokeWidth="5.14" />
     <path
         android:pathData="M59.74 59.74 L72.3 72.3"
-        android:strokeColor="#F8F5EE"
+        android:strokeColor="#2C6B66"
         android:strokeWidth="6.28"
         android:strokeLineCap="round" />
     <path
         android:pathData="M46.61 38.04 L48.57 41.86 L52.66 40.55 L51.35 44.64 L55.17 46.61 L51.35 48.57 L52.66 52.66 L48.57 51.35 L46.61 55.17 L44.64 51.35 L40.55 52.66 L41.86 48.57 L38.04 46.61 L41.86 44.64 L40.55 40.55 L44.64 41.86 Z"
-        android:fillColor="#F0C685"
-        android:strokeColor="#F0C685"
+        android:fillColor="#CB683C"
+        android:strokeColor="#CB683C"
         android:strokeWidth="1.14"
         android:strokeLineJoin="round" />
 </vector>

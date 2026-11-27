@@ -8,9 +8,9 @@ This folder holds the master artwork and the usage rules. Nothing here ships in 
 
 | Path | What it is |
 |---|---|
-| `svg/` | Vector masters, the source of truth. `mark`, `horizontal`, `stacked` and `wordmark`, each in five colourways: default (light surface), `-dark`, `-on-brand`, `-mono-black`, `-mono-white`. Plus `app-icon.svg` (default, teal), `app-icon-light.svg` and `app-icon-dark.svg`. |
-| `play-store/icon-512.png` | Store listing icon, 512 x 512. |
-| `desktop/flaremap-1024.png` | Plated app icon, 1024 x 1024, for deriving desktop icon sizes. |
+| `svg/` | Vector masters, the source of truth. `mark`, `horizontal`, `stacked` and `wordmark`, each in five colourways: default (light surface), `-dark`, `-on-brand`, `-mono-black`, `-mono-white`. Plus the app icon masters `app-icon-light.svg`, `app-icon-brand.svg` and `app-icon-dark.svg`, and `app-icon.svg`, a copy of the current default (light). |
+| `play-store/icon-512.png` | Store listing icon, 512 x 512, light version. |
+| `desktop/flaremap-1024.png` | Plated app icon, 1024 x 1024, light version, for deriving desktop icon sizes. |
 
 The wordmark is outlines, not text, so no font file is needed to display it.
 
@@ -58,9 +58,21 @@ Which screens show a logo is decided in those features' own plans, not here.
 
 ### App icon
 
-- The default icon is the paper-coloured lens with an amber star on primary teal `#2C6B66`.
+- The app icon is the light version on Android, iOS and desktop: a teal lens `#2C6B66` with a `#CB683C` star on paper `#F8F5EE` (owner, 2026-11-27). The brand (teal background) and dark versions are kept only as SVG masters; see "App icon variants".
 - Android adaptive icon: 108dp layers. The mark's enclosing circle has a 29dp radius, inside the 33dp safe-zone radius.
 - Android splash: 288dp canvas with the mark inside the 192dp circle.
+
+### App icon variants
+
+The pack has the app icon in three versions. The app uses `light`. Only the SVG masters of the other two are kept here (`svg/app-icon-brand.svg`, `svg/app-icon-dark.svg`).
+
+| Variant | Background | Lens | Star |
+|---|---|---|---|
+| `light` (in use) | `#F8F5EE` | `#2C6B66` | `#CB683C` |
+| `brand` | `#2C6B66` | `#F8F5EE` | `#F0C685` |
+| `dark` | `#14130F` | `#7ED3C9` | `#EE9E63` |
+
+The iOS dark and tinted appearances (`AppIcon-dark.png`, `AppIcon-tinted.png`) are the same for every variant: the dark one has a transparent background and the system supplies the dark plate; the tinted one is greyscale on black.
 
 ### Do not
 
