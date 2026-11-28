@@ -4,9 +4,11 @@
   local log that is on by default with a Settings switch, a crash leading to a previewed GitHub
   issue, no Firebase now and none on desktop. Proposed for the contract. Open: the report repository
   name (`ARCHITECTURE_REFERENCES.md`, open decision 5). Accepted on 2026-11-25: an early crash is
-  recorded locally regardless of the setting (plan, D16).
-- Date: 2026-11-25
-- Rules: SEC-01, SEC-02, ARCH-02, ARCH-03, KT-03, KT-04, KT-05.
+  recorded locally regardless of the setting (plan, D16). Amended by the owner on 2026-11-28 (below,
+  "Amended in C14"): exception messages are kept with emails and numbers masked, `CrashRecorder` is
+  added and `issueUrl` moves to its own class.
+- Date: 2026-11-25; amended 2026-11-28
+- Rules: SEC-01, SEC-02, ARCH-02, ARCH-03, ARCH-04, KT-02, KT-03, KT-04, KT-05, KT-07.
 
 ## Context
 
@@ -17,7 +19,10 @@ Checked on 2026-11-25 (Kermit documentation, published sources and module metada
   drops messages on an IO failure and has no flush or close.
 - A `Logger` can be built from a config with explicit writers; no global logger is required.
 - Kermit has no generic uncaught-exception hook.
-- `kermit-io` brings `kotlinx-io-core` 0.8.0 and `kotlinx-datetime` 0.7.0 into the app.
+- `kermit-io` brings `kotlinx-io-core` 0.8.0 and `kotlinx-datetime` 0.7.0 into the app. Measured in
+  C14: with the approved `kotlinx-io-core` 0.9.3 declared, it resolves to 0.9.3 on JVM, Android and
+  iOS, and the real writer writes on the JVM; rolling to a second file is not exercised (see the plan,
+  section 3 notes).
 - `kermit-test` is experimental.
 
 ## Decision
@@ -45,20 +50,38 @@ public interface LogArchive {
 public interface CrashReports {
     public suspend fun pending(): Outcome<CrashReport?>   // the last run's crash, if any
     public suspend fun dismiss(): Outcome<Unit>
+}
+
+public interface CrashRecorder {                            // called by the crash handler (C16)
+    public fun record(throwable: Throwable): Outcome<Unit>
+}
+
+public interface ThrowableFrames {                          // implemented per platform in :composeApp
+    public fun of(throwable: Throwable): List<String>
+}
+
+public class CrashIssueLink(repository: String) {           // not in Koin until D10
     public fun issueUrl(report: CrashReport): String
 }
 ```
 
+As built in C14; the first version of this block had `issueUrl` in `CrashReports` and no
+`CrashRecorder` or `ThrowableFrames`.
+
 - `LogTag` is an enum of fixed areas (`App`, `Navigation`, `Data`, `Store`), extended when a module
-  needs one. `CrashReport` is a data class: time, exception type, stack frames, app version and
-  platform name. Neither can carry free text from the user.
+  needs one. `CrashReport` is a data class: time, app version, platform name and a list of
+  `ExceptionRecord` (type, masked message, stack frames), the throwable first and then its causes.
+  `LogTag` carries no text; the only text a `CrashReport` takes from outside the app's code is
+  exception messages, masked (amended 2026-11-28).
 - Kermit types appear only inside `core:logging` (SEC-01).
-- Redaction is structural: there is no `String` parameter anywhere in the logging API. An event is
-  an enum constant declared by the calling module (a Konsist rule requires every `LogEvent`
-  implementer to be an enum), the only value is a numeric id, and a `Throwable` and each of its
-  causes are written as class name and stack frames, never the message.
-- Redaction tests feed marker strings through exception messages, cause messages and every other
-  input, then assert they are absent from the log file, the crash marker and the issue address.
+- Redaction is structural for what callers write: there is no `String` parameter anywhere in the
+  logging API. An event is an enum constant declared by the calling module (a Konsist rule requires
+  every `LogEvent` implementer to be an enum) and the only value is a numeric id. A `Throwable` and
+  each of its causes are written as class name, message with emails and numbers masked, and stack
+  frames (amended 2026-11-28; the first decision dropped the message).
+- Redaction tests feed marker emails and numbers through exception and cause messages, then assert
+  they are absent from the log file, the crash marker, the report text and the issue address, and
+  that the masked message is present.
 - The rolling writer keeps a few small files under `AppDirectories.logs`.
 - The crash handler is installed by `:composeApp` in each platform source set. It writes the crash
   synchronously to its own marker file, because the rolling writer cannot be flushed. On the next
@@ -96,12 +119,92 @@ public interface CrashReports {
 - A reporting SDK added later is never active before consent, so never on a first run.
 - Tests: an early-crash record is written while the state is unknown, including after a failed
   read; it is deleted unseen when the setting is off and offered when it is on; none is written
-  when the setting is known to be off; it contains no exception message.
+  when the setting is known to be off; its messages are masked.
+
+## Amended in C14 (owner, 2026-11-28)
+
+Exception messages:
+
+- Logs and crash records keep exception messages, and every message goes through a masker before
+  it is written. Only messages are masked: the frames, the ids, the times, the app version and the
+  platform are not, so line numbers stay. The report text masks the messages again, so a
+  `CrashReport` built anywhere shows none.
+- Why, in the owner's words (Q2, 2026-11-28): "I'm not sure we will have user data logged anyway
+  so lets just keep them? and mask only emails, numbers and names".
+- Patterns, applied in this order (`MessageMasker`), to each message after it is cut to 2000
+  characters (with a "[message truncated]" note):
+  1. Email: each `@` with at least one character other than whitespace, `@`, `<` and `>` directly
+     before and after it; that whole run on both sides becomes `<email>`. Deliberately broad:
+     `name@host`, `Type@1f2e` and touching punctuation are masked too. Found by a linear scan from
+     each `@`, not a regular expression, because the expression backtracked badly on one long token
+     (seconds at 50 000 characters) and the masker runs on the crash path.
+  2. Number: each run of characters in a Unicode number category (decimal digits of every script
+     in the Basic Multilingual Plane, ASCII and Arabic-Indic included, letter numbers such as Roman
+     numerals, and other numbers such as superscripts and fractions) becomes `<number>`. Digits
+     outside that plane, such as the mathematical bold digits, are written as surrogate pairs and are
+     not masked: common Kotlin has no code-point category API. Read character by character with the
+     standard library's character categories, not with `\d`, whose meaning differs between
+     platforms. Separators stay: `72.5` becomes `<number>.<number>`.
+
+  Neither replacement contains a character that either pattern matches, so masking twice gives the
+  same text (tested).
+- Names: the owner asked for names to be masked too. Pattern masking cannot deliver that: a name
+  has no form that sets it apart from any other word in a message (a pattern for capitalised words
+  would also mask type names, and miss names written in lower case or in Arabic). Names are therefore
+  kept; the owner accepted the gap (Q2, 2026-11-28). A reviewer item in `UNVERIFIED.md` covers it,
+  and a test pins that a name in a message is kept.
+- Options rejected (Q2, 2026-11-28): frames only (the first decision) and scrubbing everything.
+  Free text written by callers stays rejected, as below.
+
+Contract and behaviour as built (assumptions this ADR did not settle are marked for the owner,
+PROC-01):
+
+- `CrashRecorder.record(throwable)` is new and public: it writes the record synchronously when the
+  state is unknown, unreadable or on, and returns `Outcome.Failure(AppError.Storage)` instead of
+  throwing on a file-system failure. `issueUrl` moved to `CrashIssueLink`, which takes the
+  repository (`owner/name`, checked) in its constructor and is not a Koin definition until D10 is
+  decided; it is covered by tests only.
+- `ThrowableFrames` is the platform seam for stack frames (KMP-02), because common Kotlin has no
+  frames API. The platform classes are in `:composeApp` from C15; C14 tests use a fake. On iOS,
+  `Throwable.getStackTrace()` needs `kotlin.experimental.ExperimentalNativeApi`. The owner approved
+  `-opt-in=kotlin.experimental.ExperimentalNativeApi` on 2026-11-28 for the iOS compilations of
+  `flaremap.composeApp` only, set in that convention plugin (KT-02 allows compiler-argument opt-ins
+  only in convention plugins); it is added in C15, where the iOS class is written.
+- Kermit is given formatted text only, never a `Throwable`: its writer appends
+  `throwable.stackTraceToString()`, which holds every message unmasked (a planted change that
+  passed the throwable failed the redaction test).
+- Thread safety: the state is one immutable value swapped with `MutableStateFlow`'s atomic
+  updates (`kotlinx-coroutines-core`, already a dependency). The standard library's common atomics
+  need `ExperimentalAtomicApi` on Kotlin 2.4.21 (KT-02), and common Kotlin has no lock.
+- Kermit's writer, its thread and the logs directory are created on the first line that passes
+  the gate, so a run that never switches logging on touches no file (tested for unknown,
+  unreadable and off). If the directory cannot be created, the sink drops every line for the run
+  instead of throwing, so logging never makes a caller fail (ARCH-03); the crash recorder then
+  returns `AppError.Storage`.
+- `LogArchive.read()` returns `app-2.log`, `app-1.log` and `app.log` in that order (oldest line
+  first). `clear()` truncates each file instead of deleting it: Kermit keeps the current file open in
+  append mode and never closes it, so on Windows it cannot be deleted while the writer lives. A test
+  clears under a live writer on this host and sees the next line start the file with no gap.
+- Files: rolling at 256 KiB, three files kept (below 1 MiB); the crash marker is `crash.txt` under
+  `AppDirectories.logs`, written to `crash.tmp` and moved over it, so a newer crash replaces the
+  older one whole. The marker is a fixed, line-based `key value` format with escaped line breaks,
+  written by hand because no serialization format is approved. A marker that does not parse makes
+  `pending()` return `AppError.Invalid`; it stays until `dismiss()` (ARCH-04).
+- Assumptions for the owner: `setEnabled` may move between on and off at any time, also after an
+  unreadable setting; `settingUnreadable()` after the choice is known changes nothing; `pending()`
+  waits until the choice is decided; a line logged while the buffer is being written may reach
+  the file before older buffered lines; after `setEnabled(false)` returns, a line can still reach
+  the file from a call that had already seen the state on, or from a buffer flush still in
+  progress; a line is built (messages masked) only when the state is unknown or on; buffered lines get Kermit's timestamp when they are
+  written, not when they were logged; only the cause chain is recorded, at most 10 throwables
+  and 64 frames each, without suppressed exceptions; the issue address is at most 6000
+  characters, cut between characters with a "[report truncated]" note.
 
 ## Options rejected
 
 - A global `Logger`: breaks constructor injection (DI-02).
-- Free-text log messages, with or without pattern-based scrubbing: cannot be shown to be complete.
+- Free-text log messages from callers, with or without pattern-based scrubbing: cannot be shown to
+  be complete. (Exception messages are a different input, kept and masked since 2026-11-28.)
 - Crashlytics or any SDK now: decided against; it comes later in its own module.
 
 ## Consequences
@@ -112,13 +215,19 @@ public interface CrashReports {
   default and the function is covered by tests only.
 - A crash inside the rolling writer's queue can lose the last lines; the marker file holds the
   stack regardless.
-- Unverified until a Mac build: the iOS unhandled-exception hook.
+- When Kermit's writer fails to write or roll a file, Kermit itself prints the IO exception and the
+  file path to the console (`println`, `printStackTrace`); `core:logging` cannot stop it. A reviewer
+  item in `UNVERIFIED.md`.
+- Unverified until a Mac build: the iOS unhandled-exception hook, the iOS link of Kermit and
+  `kotlinx-io`, and the masker's character categories and email pattern on Kotlin/Native.
 
 ## Design check
 
-- Patterns: Facade over Kermit; Adapter for each platform crash hook. Chain of Responsibility
-  (writer lists) is Kermit's own and is not re-exposed.
-- SOLID: interface segregation (four small interfaces by consumer: features log, Settings reads and
-  toggles, the root checks for a crash); dependency inversion keeps Kermit replaceable.
+- Patterns: Facade over Kermit; Adapter for each platform crash hook; State for the logging switch,
+  held as one immutable value. Chain of Responsibility (writer lists) is Kermit's own and is not
+  re-exposed.
+- SOLID: interface segregation (small interfaces by consumer: features log, Settings reads and
+  toggles, the root checks for a crash, the crash handler records one, each platform gives frames);
+  dependency inversion keeps Kermit replaceable.
 - Clean Architecture: the logger is a boundary so that a reporting SDK can later sit behind it
   without touching features. No domain type beyond `CrashReport` and `LogTag`.

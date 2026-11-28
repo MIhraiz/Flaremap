@@ -20,6 +20,10 @@ internal val ALLOWED_DISPATCHERS = listOf(
 internal val ALLOWED_KOIN_LOOKUPS = listOf(
     Allowed("core/common/src/commonTest/kotlin/com/raddware/flaremap/core/common/CommonModuleTest.kt", adr = "0005"),
     Allowed("core/data/src/commonTest/kotlin/com/raddware/flaremap/core/data/DataModuleTest.kt", adr = "0005"),
+    Allowed(
+        "core/logging/src/commonTest/kotlin/com/raddware/flaremap/core/logging/LoggingModuleTest.kt",
+        adr = "0005",
+    ),
     // The application and its start, once per platform entry, and the root that reads the navigator.
     Allowed("composeApp/src/commonMain/kotlin/com/raddware/flaremap/AppKoin.kt", adr = "0005"),
     Allowed("composeApp/src/androidMain/kotlin/com/raddware/flaremap/AndroidStart.kt", adr = "0005"),

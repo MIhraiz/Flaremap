@@ -164,7 +164,7 @@ Ships = packaged in the app. Approvals are recorded in ADR 0002 before the commi
 | `androidx.room3:room3-testing` | 3.0.3 | Migration tests | test only | Approved 2026-11-25 | C13 |
 | `androidx.sqlite:sqlite-bundled` | 2.7.1 | `BundledSQLiteDriver` | yes | Approved 2026-11-25 | C13 |
 | `co.touchlab:kermit`, `kermit-io` | 2.2.0 | Logging | yes | Approved | C14 |
-| `org.jetbrains.kotlinx:kotlinx-io-core` | 0.9.3 | Reading the log, writing the crash marker | yes | Approved 2026-11-25; `kermit-io` was built on 0.8.0, C14 proves the pair, fallback 0.8.2 | C14 |
+| `org.jetbrains.kotlinx:kotlinx-io-core` | 0.9.3 | Reading the log, writing the crash marker | yes | Approved 2026-11-25; `kermit-io` was built on 0.8.0; C14 proved the pair (0.9.3 resolves on every target and the writer writes on the JVM), so the fallback 0.8.2 is not needed | C14 |
 | `org.jetbrains.compose.material3:material3` | 1.12.0-alpha03 | Material 3 Expressive | yes | Approved | (in project) |
 | `org.jetbrains.compose.material3.adaptive:adaptive` | 1.3.0 | Window size class | yes | Approved 2026-11-25 | C20 |
 | `org.jetbrains.compose.material3.adaptive:adaptive-navigation3` | 1.3.0 | List-detail scenes | yes | Approved 2026-11-25 | C20 |
@@ -221,6 +221,11 @@ Notes:
   `cursoradapter`, `customview`, `drawerlayout`, `loader` and `viewpager` 1.0.0, `emoji2-views-helper`
   1.4.0, `resourceinspection-annotation` 1.0.1, `vectordrawable` and `vectordrawable-animated` 1.1.0.
   For the owner (section 0, item 7).
+- Measured in C14 (`core:logging` with `kermit`, `kermit-io` 2.2.0 and `kotlinx-io-core` 0.9.3): `kermit-io`
+  asks for `kotlinx-io-core` 0.8.0 and gets 0.9.3 on JVM, Android and iosArm64. New in the app: `kermit-core`
+  2.2.0 and `kotlinx-io-bytestring` 0.9.3 (from `kotlinx-io-core`; approved by the owner on 2026-11-28). Already
+  listed or approved: `kotlinx-datetime` 0.7.0 and the three `stately` 2.1.0 artifacts. `kotlinx-coroutines`
+  stays 1.11.0 and iOS `atomicfu` 0.32.1; nothing from androidx comes with it on Android.
 - Removed in C01 as unused: `appcompat`, `core-ktx`, `espresso-core`, `androidx.test.ext:junit`,
   `junit`. `androidx.test:runner` goes in C05 with the device-test setup. `minSdk` becomes 30.
 - Not added: Turbine, `kermit-test`, `koin-compose-navigation3`, Ktor, DataStore,
@@ -255,7 +260,8 @@ public sealed interface AppError {
 }
 ```
 
-`kotlin.time.Clock` is provided by the DI file (KT-05, KT-07). `NotAvailable` is the common answer
+`kotlin.time.Clock` is provided by the DI file (KT-05, KT-07): `Clock.System` as a `@Single` in `CommonModule`,
+added in C14 with its first user. `NotAvailable` is the common answer
 for a missing platform capability (ARCH-02). There is no application scope yet: it is the fix for
 gap 4 and arrives after the gate (C30).
 
@@ -314,7 +320,14 @@ public fun DebouncedTextField(
 
 ### `core:logging` (C14)
 
-Typed events, no free text. See ADR 0008.
+Typed events, no free text from callers; exception messages kept with emails and numbers masked (owner,
+2026-11-28). See ADR 0008, which lists the contract as built. C14 holds all of the module's logic: `AppLogger`
+behind the three-state `LogControl` gate (unknown with a 200-entry buffer, unreadable, on, off), `LogArchive`,
+`CrashReport` and its redacted text, the synchronous crash marker written and read with `kotlinx-io`,
+`CrashRecorder.record(throwable)` (writes only while the state is unknown, unreadable or on), `CrashReports`
+(`pending()`, `dismiss()`, D16), the masker, `ThrowableFrames` (stack frames per platform, implemented in
+`:composeApp` from C15) and `CrashIssueLink` (the issue address; repository in the constructor, not in Koin
+until D10, tests only). `LoggingModule` provides the definitions; `:composeApp` lists it from C15.
 
 ### `core:data` (C13)
 
@@ -409,8 +422,10 @@ See ADR 0009 and ADR 0003.
   font scale and in right-to-left (A11Y-05, UI-05).
 - `core:ui`: one test per phase of `ScreenStateLayout` (MVI-03), the same at 200% font scale and
   right-to-left, "submit disabled until typed text reaches State" and "failed save keeps input" (UI-12).
-- `core:logging` and `:composeApp`: redaction tests; an early-crash record is deleted unseen when the
-  setting is off and offered when it is on (ADR 0008).
+- `core:logging` (C14): the masker; redaction tests through the real Kermit writer, the crash marker, the
+  report text and the issue address; one test per row of the state table; the crash record of D16 (written
+  while unknown or unreadable, none when off, deleted unseen when off, kept when unreadable, offered when on).
+  `:composeApp` (C16): the platform crash hooks end to end, with the same redaction checks (ADR 0008).
 - `:composeApp`: the theme starts as System; a failed read stays System; a stored or changed value is
   applied when it arrives.
 - `:composeApp`: Navigator called from a non-main test dispatcher (NAV-04); Koin resolves a feature's
@@ -558,7 +573,7 @@ commit does not start without it.
 | C11 | `feat(composeApp): add Koin application, navigator and navigation host (transitions off)` | `:composeApp:jvmTest` (also resolves the scanned `BuildInfo`), `:androidApp:assembleDebug`, run desktop and Android once; the `strictSafety` proofs below | SE | none |
 | C12 | `build(checks): add detekt with compose rules` | detekt tasks on `:composeApp` and `:feature:demo:impl` | SE | none |
 | C13 | `feat(data): add core:data with Room and the migration test harness` | `:core:data:jvmTest`, `:core:data:checkRoomSchema`, `:core:data:compileCommonMainKotlinMetadata` (a call that exists on every platform but not in common code passes the target compilations), its Android and iOS compile tasks | SE | none |
-| C14 | `feat(logging): add core:logging with typed events and redaction tests` | `:core:logging:jvmTest` | SE | none |
+| C14 | `feat(logging): add core:logging with typed events and redaction tests` | `:core:logging:jvmTest`, `:core:logging:compileCommonMainKotlinMetadata`, its Android and iOS compile tasks (main and test); `:core:common:jvmTest` and `:core:testing:jvmTest` (`Clock` and `RecordingLogger`) | SE | none |
 | C15 | `feat(composeApp): wire storage and logging with platform values` | `:composeApp:jvmTest` (an opted-out start and a failed setting read both write nothing), `:androidApp:assembleDebug` | SE | none |
 | C16 | `feat(composeApp): add crash handler and early-crash record` | `:composeApp:jvmTest` | SE | none |
 | C17 | `feat(mvi): add screen phase, screen error and reducer` | `:core:mvi:jvmTest` | SE | none |
@@ -588,6 +603,12 @@ commit does not start without it.
   a cached build. Done: results and cost in ADR 0005. On Android the owner ran the app once
   on a phone; it started and showed the demo screen (§0 item 10). And the demo screens are foundation-only placeholders
   without the 48dp target of A11Y-01 until C27 replaces them with design-system components.
+- C14 builds all of `core:logging`'s logic, including the crash record and `CrashRecorder` (owner, 2026-11-28).
+  C15 lists `LoggingModule` in `:composeApp`, adds the `ThrowableFrames` platform classes (JVM and Android from
+  `Throwable.stackTrace`; iOS from `getStackTrace()`, with `-opt-in=kotlin.experimental.ExperimentalNativeApi` set
+  for the iOS compilations of `flaremap.composeApp` only, approved by the owner on 2026-11-28, KT-02) and drives
+  `LogControl` from the stored setting. C16 adds only the platform crash hooks, which call `CrashRecorder`, and
+  their end-to-end tests in `:composeApp`.
 - C24 applies `flaremap.serialization` to `core:navigation` for `NavigationSnapshot`. The `:composeApp`
   code that composes the routes into one serializers module imports `kotlinx.serialization`, so BUILD-05
   fails `:composeApp` until it applies `flaremap.serialization` as well; `flaremap.composeApp` applies it

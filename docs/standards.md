@@ -183,7 +183,7 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 
 | ID | Rule | Check | Src |
 |---|---|---|---|
-| SEC-01 | Logs, exception messages, diagnostic output and commits carry no secrets, health data, names or notes, only ids and types. | K: Kermit imports only in `core:logging`, and no `println` or platform log call outside it; R: logged arguments; diff. | |
+| SEC-01 | Logs, diagnostic output and commits carry no secrets, health data, names or notes from callers, only ids and types; exception messages are written only through the `core:logging` masker (ADR 0008: emails and numbers masked; names cannot be masked by pattern and are a review item). | K: Kermit imports only in `core:logging`, and no `println` or platform log call outside it; T: redaction tests in `core:logging`; R: logged arguments; diff. | |
 | SEC-02 | Nothing leaves the device unless the user opts in; network code exists only in `core:network` once a feature needs it, and a reporting SDK only in its own module once the owner approves one. | M: no network or reporting artifact outside those modules. | |
 
 ## Tool coverage

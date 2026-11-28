@@ -11,11 +11,13 @@ composeMultiplatform = "1.12.2"
 composeRules = "0.6.8"
 detekt = "2.0.0-alpha.6"
 koin = "4.2.2"
+kermit = "2.2.0"
 koinCompiler = "1.2.3"
 ksp = "2.3.14"
 konsist = "0.18.1"
 kotlin = "2.4.21"
 kotlinx-coroutines = "1.11.0"
+kotlinx-io = "0.9.3"
 kotlinx-serialization = "1.13.0"
 ktlint = "2.0.0-ALPHA-5"
 material3 = "1.12.0-alpha03"
@@ -23,6 +25,8 @@ navigation3Runtime = "1.2.2"
 navigation3Ui = "1.2.0"
 
 [libraries]
+kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
+kermit-io = { module = "co.touchlab:kermit-io", version.ref = "kermit" }
 koin-annotations = { module = "io.insert-koin:koin-annotations", version.ref = "koin" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
@@ -49,6 +53,7 @@ compose-uiToolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-previ
 kotlinx-coroutinesCore = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutinesSwing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutinesTest = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
+kotlinx-ioCore = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
 kotlinx-serializationCore = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
 ktlint-cli = { module = "io.github.ktlint.core:ktlint-cli", version.ref = "ktlint" }
 androidx-room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "androidx-room3" }

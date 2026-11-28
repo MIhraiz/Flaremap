@@ -4,32 +4,33 @@ What has not been proven, and what proves it. Commit numbers refer to
 `docs/plans/2026-11-25-infrastructure.md`. Remove a line when its proof has run; add the result to
 the ADR if it changed a decision.
 
-Last updated: 2026-11-27 (C01 to C13 are done; their proven items are removed from this list. The
+Last updated: 2026-11-28 (C01 to C14 are done; their proven items are removed from this list. The
 rename to Flaremap added its Mac item. C11's Android items moved to the table of items no
 planned commit proves; the owner's phone run showed only the start. The owner chose C13's builder
 `expect` on 2026-11-26, ADR 0006. B01 added the launcher icon's by-eye row.
 B02 added the iOS icon set's Mac items. B03 added the desktop icons' by-eye and Linux rows and
 their Mac item, and proved half of the desktop `BuildInfo` row. The owner chose the light app icon
-variant for every platform on 2026-11-27; the icon rows now name it).
+variant for every platform on 2026-11-27; the icon rows now name it). 2026-11-28: C14 proved
+`kermit-io` with `kotlinx-io-core` 0.9.3 and SEC-01's `LogEvent` rule on real code; its iOS link
+moved to the Mac list; the redaction and early-crash rows now name what C14 proves and what C16
+still must; the masker and Kermit added reviewer and Mac items; after review the masker scans emails linearly and cuts messages at 2000 characters.
 
 ## Proven by a planned commit
 
 | Item | Proof |
 |---|---|
-| iOS targets compile to libraries on this Windows host with Compose, Navigation 3, Koin, Room and Kermit. Proven in C03 for `core:common` with `kotlinx-coroutines-core` only (both targets, klibs written, no Gradle property needed); C04 adds `kotlinx-coroutines-test` for `core:testing`, C05 Compose for `:composeApp`, C08 `koin-core` and `koin-annotations` with the Koin Compiler Plugin for `core:common` (test compilations, which hold a Koin start, included), C09 `navigation3-runtime` 1.2.2 for `core:navigation` (test compilations included), C10 the serialization compiler plugin and `kotlinx-serialization-core` 1.13.0 for `feature:demo:api` and Compose with Koin for `feature:demo:impl` (test compilations included), C11 `navigation3-ui`, `lifecycle-viewmodel-navigation3`, `koin-compose-viewmodel` and a Koin start for `:composeApp` (test compilations included), C13 `room3-runtime` 3.0.3, `sqlite-bundled` 2.7.1 and `room3-testing` 3.0.3 with KSP run for each iOS target for `core:data` (test compilations included), same result | each commit that adds the dependency |
+| iOS targets compile to libraries on this Windows host with Compose, Navigation 3, Koin, Room and Kermit. Proven in C03 for `core:common` with `kotlinx-coroutines-core` only (both targets, klibs written, no Gradle property needed); C04 adds `kotlinx-coroutines-test` for `core:testing`, C05 Compose for `:composeApp`, C08 `koin-core` and `koin-annotations` with the Koin Compiler Plugin for `core:common` (test compilations, which hold a Koin start, included), C09 `navigation3-runtime` 1.2.2 for `core:navigation` (test compilations included), C10 the serialization compiler plugin and `kotlinx-serialization-core` 1.13.0 for `feature:demo:api` and Compose with Koin for `feature:demo:impl` (test compilations included), C11 `navigation3-ui`, `lifecycle-viewmodel-navigation3`, `koin-compose-viewmodel` and a Koin start for `:composeApp` (test compilations included), C13 `room3-runtime` 3.0.3, `sqlite-bundled` 2.7.1 and `room3-testing` 3.0.3 with KSP run for each iOS target for `core:data` (test compilations included), C14 `kermit`, `kermit-io` 2.2.0 and `kotlinx-io-core` 0.9.3 for `core:logging` (test compilations included), same result | each commit that adds the dependency |
 | Each MVI, NAV and UI rule in `standards.md` can be written with Konsist. The first rules of ADR 0009 are written, and each was seen to fail on planted files (C07) | C28, C33 |
 | Text-based assertions on literals and on left and right work (`!!` does, C07) | C28 |
-| SEC-01 (`LogEvent`) on real code: C07 had planted files only. DATA-01 to DATA-04 and KT-06 (data functions) run on `core:data` from C13; the KT-02, KMP-02 and DATA-04 allowlists have their ADR 0006 entries; KT-03's is still empty | C14 (SEC-01) |
 | `DataModule`'s graph with the real `AppDirectories` platform classes: C13 checks it with a test application whose stand-in `AppDirectories` only builds the database, never opens it | C15 (`:composeApp` lists `DataModule`) |
 | Android's `Context`-free `Room.databaseBuilder(name)` with an absolute path under `AppDirectories.data`, at run time | a device run after C15 |
 | The migration harness validating a schema. C13 shows on the JVM that the common test with the per-platform helper (created by hand, connections closed by the caller) creates version 1 from the exported JSON and reopens it with its rows; reopening at the same version does not validate (a planted extra column passed), and the helper's file is never opened with a built `AppDatabase` (the `SettingsStore` tests open their own file through `appDatabaseBuilder`) | the first schema version bump (validation and opening the migrated file with the current database) |
 | Navigation 3 runtime 1.2.2 routes with explicit serializer registration: C10 shows only that the demo registration puts each route's serializer in a `SerializersModule`, by value and by serial name; no format has encoded or decoded a route (no format library is approved) | C24 (round trip of every route through the saved back stack) |
 | A NAV-01 rule over `NavKey` implementers must leave out the test keys in `core:navigation`, which are not `@Serializable` | C28 |
 | detekt rules of the standards not yet seen to fire on a planted file: `MagicNumber` (UI-01), `ViewModelForwarding`, `ViewModelInjection` (MVI-14), `ModifierMissing`, `MutableStateParam`, `ComposableParamOrder`, `MultipleEmitters`, `ModifierNotUsedAtRoot` (UI-08). Seen in C12: `UnsafeCallOnNullableType`, `ForbiddenSuppress`, `EmptyCatchBlock`, `GlobalCoroutineUsage`, `InjectDispatcher`, `MutableParams`, `ModifierWithoutDefault` | C28 (UI and MVI rules), or the first screen that would break one |
-| `kermit-io` 2.2.0 works with `kotlinx-io-core` 0.9.3 | C14 |
-| Nothing with user text reaches the log, the crash marker or the issue address | C14, C16 (redaction tests) |
+| Emails and numbers in exception messages reach neither the log, the crash marker, the report text nor the issue address: proven in `core:logging` on the JVM through the real Kermit writer (C14); not yet through the platform crash hooks and frames | C16 (redaction tests in `:composeApp`) |
 | A start with logging switched off, or with an unreadable setting, writes no log lines | C15 |
-| An early-crash record is written while the setting is unknown or unreadable, deleted unseen when it is off and offered when it is on | C16 |
+| An early-crash record is written while the setting is unknown or unreadable, deleted unseen when it is off and offered when it is on: proven in `core:logging` with `CrashRecorder` called by a test (C14); not yet from an uncaught exception at a real start | C16 |
 | The theme starts as System, a failed read stays System, and a stored or changed value is applied when it arrives | C22 |
 | Navigation transitions follow reduced motion | C23 |
 | `material3` 1.12.0-alpha03 offers `MaterialExpressiveTheme`, the Expressive shape tokens and motion scheme in common code | C18 |
@@ -81,6 +82,14 @@ variant for every platform on 2026-11-27; the icon rows now name it).
 | Flaremap launcher icon on Android (B01, light variant: teal lens and star on paper): the round and squircle masks, that the pale plate stays distinct on light and dark home screens, the themed (monochrome) icon on Android 13 and newer, and that the generated robot icon is gone; `assembleDebug` only proves the XML compiles | the owner, by eye on a device |
 | Flaremap desktop icons on Windows (B03, light variant): the window icon in the title bar and task bar, and the Skia call that decodes `flaremap-512.png` from the classpath (compiled, never run); the icon of the `.exe` in the app image as Explorer shows it. `createDistributable` built the app image with the project's JDK and the `.exe` holds all seven images of the Pillow-written `.ico` (16 to 256, read from the file); no installer (`packageMsi`) was built | the owner, by eye (`:desktopApp:run` and the app image) |
 | Flaremap desktop icons on Linux (B03, light variant): the PNG as the `.deb` package icon and the window icon on a Linux desktop | the first Linux package build |
+| Names, and other words a user typed, are kept in exception messages: the owner asked for emails, numbers and names to be masked, but no pattern finds a name, so only emails and numbers are; the owner accepted the gap (Q2, 2026-11-28; ADR 0008). Also: a message is cut to 2000 characters before masking. Also missed: numbers written as words, digits outside the Basic Multilingual Plane (surrogate pairs, such as mathematical bold digits), an `@` with a space beside it, values that are neither (a food, a symptom). A message that may carry such text is a review finding, as is any new logging path that writes a message without the masker | reviewer (SEC-01) |
+| When Kermit's rolling writer fails to write or roll a file, Kermit itself prints the IO exception (its message) and the file path with `println` and `printStackTrace` (read in the 2.2.0 bytecode); `core:logging` cannot stop it, and the SEC-01 architecture rule does not see library code | reviewer (SEC-01) |
+| `LogGate` under concurrent callers: its state is swapped with `MutableStateFlow`'s documented atomic updates, but no test runs callers on several threads; a line logged while the buffer is written may come before older buffered lines (ADR 0008) | reviewer |
+| Rolling to a second log file (`app-1.log`) at 256 KiB, and `LogArchive.read()` across rolled files written by Kermit itself; C14 reads files it wrote by hand for the order | reviewer |
+| Clearing the log truncates each file; C14 shows on the JVM on Windows that the next line of a live writer starts the file again with no gap. Android and iOS (append-mode semantics) are unproven | a device run after C15; iOS needs a Mac |
+| The issue address is at most 6000 characters; whether each platform's way of opening an address (C16 or the Settings screen) accepts that length is unknown | the commit that opens the address |
+| A logs directory that cannot be created (a file in its place): on the JVM the sink drops every line and the crash recorder returns a storage failure, without throwing (C14 test). Other failures of the directory (permissions, a full disk) and the same case on Android and iOS are not exercised | reviewer; iOS needs a Mac |
+| The `core:logging` tests leave files under `core/logging/build` on Windows: Kermit's writer thread keeps its file open, so the test cannot delete it; a clean removes them | reviewer |
 
 ## Needs a Mac; no planned commit proves it
 
@@ -99,6 +108,11 @@ variant for every platform on 2026-11-27; the icon rows now name it).
 - Compose UI tests on the iOS simulator (they compile for iosArm64 on Windows).
 - iOS simulator tests, including the migration test and how it finds the schema directory (the iOS
   actual in `core:data` assumes `schemas` relative to the working directory, as on the JVM).
+- Kermit (`kermit`, `kermit-io` 2.2.0) and `kotlinx-io-core` 0.9.3 at iOS link and run time (C14 compiles
+  `core:logging` and its tests for both iOS targets; nothing is linked), the rolling writer and the crash
+  marker under the iOS logs directory.
+- The masker on Kotlin/Native: the standard library's character categories for digits of other scripts,
+  letter numbers and other numbers, and the email regex (the common tests pass on the JVM only).
 - The bundled SQLite natives at iOS link and run time (C13 compiles `core:data` and its tests for both
   iOS targets; nothing is linked).
 - Koin at Kotlin/Native link time (the plugin's tracker has open reports about linking).
@@ -120,7 +134,9 @@ writing the plan.
 
 - Koin Compiler Plugin issue numbers 133, 142, 146, 149 and 152, and their current state.
 - detekt release-note wording about Kotlin 2.4.10 and AGP 9.3.1; compose-rules 0.6.8 compatibility row.
-- Kermit `RollingFileLogWriter` behaviour (no flush, drops on IO failure).
+- Kermit `RollingFileLogWriter` behaviour (no flush, drops on IO failure). Read in the 2.2.0 bytecode in
+  C14: it flushes after each batch from its queue, never closes the current file, and prints the
+  exception on a write or roll failure; dropping on failure was not re-checked.
 - `sqlite-bundled` native list (no Intel macOS).
 - Compose Multiplatform: theme qualifiers follow the system theme; `LocalSystemTheme` deprecation.
   (No longer load-bearing: themed images come from the theme, not from qualifiers.)
