@@ -25,11 +25,11 @@ each one after watching it fail and then pass. Nothing may be built on an undeci
 Invariant surface (the only MVI code in `core:*` before the gate):
 
 ```kotlin
-public sealed class ScreenPhase {
-    public data object Loading : ScreenPhase()
-    public data object Empty : ScreenPhase()
-    public data class Error(val error: ScreenError) : ScreenPhase()
-    public data class Content(val isRefreshing: Boolean = false) : ScreenPhase()
+public sealed interface ScreenPhase {
+    public data object Loading : ScreenPhase
+    public data object Empty : ScreenPhase
+    public data class Error(val error: ScreenError) : ScreenPhase
+    public data class Content(val isRefreshing: Boolean = false) : ScreenPhase
 }
 
 public sealed interface ScreenError {
@@ -41,6 +41,10 @@ public fun interface Reducer<S, in P> {
     public fun reduce(state: S, partial: P): S
 }
 ```
+
+Changed in C17 by the owner's decision of 2026-11-28: `ScreenPhase` is a sealed interface, not a sealed
+class, because detekt's default `AbstractClassCanBeInterface` rejects a sealed class without a concrete
+member and no check may be relaxed (BUILD-04). Exhaustive `when` behaves the same.
 
 `Output` is not here: it contains `Effect`, and how effects are delivered is gap 6. The scope for
 writes that must finish is gap 4 and is also absent from `core:*` until the gate.

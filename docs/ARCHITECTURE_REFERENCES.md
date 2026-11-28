@@ -86,7 +86,8 @@ flowchart TD
 Rules:
 
 - **State** is one immutable data class per screen with a `phase: ScreenPhase` field that starts
-  as `Loading`. `ScreenPhase` is one shared sealed class, `Loading`, `Empty`, `Error` (carrying a
+  as `Loading`. `ScreenPhase` is one shared sealed interface (owner, 2026-11-28, C17: detekt's
+  `AbstractClassCanBeInterface` rejects a sealed class; same behaviour) of `Loading`, `Empty`, `Error` (carrying a
   non-null `ScreenError`; offline is a `ScreenError`) and `Content` (carrying `isRefreshing`).
   Other fields have defaults. A shared composable renders the phases with default slots; a screen
   overrides only what it needs and passes `onRetry = { onIntent(...) }`. `Error` is used only when

@@ -17,7 +17,7 @@ Working title. Every feature has a short spec and a done-when check. Phases: **P
 - Every insight carries a confidence level and a minimum-data gate. Association is never presented as causation.
 - Not medical advice and no diagnosis.
 - Minimal text: labels of 1–3 words, one-line insights, icon + color + number first.
-- Presentation is MVI, not MVVM: each screen has a Store with a Processor and a Reducer, as defined in `ARCHITECTURE_REFERENCES.md`. Each State is a data class with a `phase: ScreenPhase` field, a sealed class: Loading (always the start), Empty, Error (with a non-null `ScreenError`; offline is one) and Content (with `isRefreshing`). (Changed from v1; revised 2026-11-24.)
+- Presentation is MVI, not MVVM: each screen has a Store with a Processor and a Reducer, as defined in `ARCHITECTURE_REFERENCES.md`. Each State is a data class with a `phase: ScreenPhase` field, a sealed interface (owner, 2026-11-28, C17): Loading (always the start), Empty, Error (with a non-null `ScreenError`; offline is one) and Content (with `isRefreshing`). (Changed from v1; revised 2026-11-24.)
 - Built with Kotlin Multiplatform and Compose Multiplatform. Every feature targets every platform; Android, iOS and desktop are developed together (revised 2026-11-24). See [Platforms and form factors](#platforms-and-form-factors). (New.)
 - Navigation uses Navigation 3: one Navigator, routes as classes, and navigation called from the Processor through a per-feature interface. (New.)
 - Visual design follows Material 3 Expressive with a floating navigation bar, using the original palette and tokens, as specified in `DESIGN_SYSTEM.md`. (New.)

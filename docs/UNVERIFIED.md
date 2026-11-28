@@ -18,6 +18,8 @@ C15 proved on the JVM that a start with logging off or an unreadable setting wri
 compiled `DataModule` and `LoggingModule` against the real platform classes; their run on Android and
 iOS, the directory locations and the iOS frames moved to the tables below. 2026-11-29: the owner kept
 iOS data in backup; the Mac item now asks for the backup and restore to be seen.
+C17 compiled `ScreenPhase`, `ScreenError` and `Reducer` on every local target; the owner chose
+`ScreenPhase` as a sealed interface the same day (ADR 0003).
 
 ## Proven by a planned commit
 
