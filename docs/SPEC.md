@@ -432,6 +432,7 @@ Added:
 - Platform specifics listed under Platforms and form factors.
 - Technical choices listed in `ARCHITECTURE_REFERENCES.md`: the name of the GitHub report repository. (Key-value storage and the process-death strategy were decided on 2026-11-25.)
 - Theme and font customization by users (their own fonts, design systems or themes): a future possibility, not built now.
+- Privacy policy: it must state that on Android app data moves to a new phone through Android's device-to-device transfer and is never sent to a cloud backup (owner, 2026-11-28; C25 of the infrastructure plan).
 - Online backup: needed, designed after P1 is finished. It revisits the "no accounts" decision.
 - Privacy policy: it must say that on iOS the app's data is included in the user's iCloud and computer backups
   (owner, 2026-11-29: "Keep in backup"), while Android leaves it out of platform backup.

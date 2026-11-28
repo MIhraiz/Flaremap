@@ -82,10 +82,14 @@ Still open:
    Loading, Empty, Error, Content. `DESIGN_SYSTEM.md` section 2 says phones first, then desktop;
    `SPEC.md` says all three together. `DESIGN_SYSTEM.md` names specific design and coding tools,
    against PROC-09.
-6. The generated manifest has `allowBackup="true"`, which copies health data to the platform backup
-   (SEC-02, I1). Decided: `false` (D8). iOS differs (owner, 2026-11-29, "Keep in backup"): Application Support
-   stays in the backup so the data moves to a new iPhone, which puts it into the user's iCloud or computer
-   backup (Apple-encrypted); iOS cannot separate a device move from those backups (ADR 0005).
+6. The generated manifest has `allowBackup="true"` with no rules, which copies health data to the
+   platform's cloud backup (SEC-02, I1). Decided (D8, owner, 2026-11-28): "When users transfer their
+   phones they need their data with them so I'll respect that however we need to have this written
+   in the privacy policy." No cloud backup; device-to-device transfer stays on. `allowBackup="false"`
+   would also disable the transfer on some devices, so C25 keeps it `true` and sets the rules.
+   iOS differs (owner, 2026-11-29, "Keep in backup"): Application Support stays in the backup so
+   the data moves to a new iPhone, which puts it into the user's iCloud or computer backup
+   (Apple-encrypted); iOS cannot separate a device move from those backups (ADR 0005).
 7. NAV-03 lets only a Processor navigate, but the navigation shell belongs to no feature. Not in
    this plan; the first P1 feature plan must answer it.
 
@@ -586,7 +590,7 @@ commit does not start without it.
 | C22 | `feat(composeApp): apply the theme setting` | `:composeApp:jvmTest`, run desktop and Android once | SE | none |
 | C23 | `feat(composeApp): apply reduced motion and navigation transitions at the root` | `:composeApp:jvmTest` (transition test for reduced motion on and off), run desktop once | SE | none |
 | C24 | `feat(composeApp): save and restore the back stack` | `:composeApp:jvmTest`, `:core:navigation:jvmTest` | SE | none |
-| C25 | `fix(android): turn off platform backup` | `:androidApp:assembleDebug` | E | none |
+| C25 | `fix(android): turn off cloud backup and keep device transfer` | `:androidApp:assembleDebug` | E | none |
 | C26 | `feat(demo): add sketch and candidate stores for the six gaps` | `:feature:demo:impl:jvmTest` | SE | none |
 | C27 | `feat(demo): add the gap demo screen and previews, remove the detail placeholder` | `:feature:demo:impl:jvmTest`, run desktop once | SE | none |
 | C28 | `test(arch): add MVI, navigation and UI rules` | `:architecture-tests:test` | E | none |
@@ -632,7 +636,7 @@ commit does not start without it.
 | D5 | `expect fun migrationTestHelper()` in `core:data` tests | Decided: allowed (ADR 0006, KMP-02) |
 | D6 | In-app theme setting | Decided: yes in P1. System, Light, Dark; default System. The setting screen belongs to Settings; the foundation reads the value and applies it when it arrives (C22) |
 | D7 | AGP | Decided: 9.3.3 |
-| D8 | `allowBackup` | Decided: `false` (C25). iOS: kept in backup (owner, 2026-11-29, "Keep in backup"; ADR 0005), because iOS cannot separate a move to a new iPhone from iCloud and computer backups |
+| D8 | `allowBackup` | Decided (owner, 2026-11-28): no cloud backup, device-to-device transfer on, because users moving to a new phone need their data and the privacy policy says so. `allowBackup="true"`, `dataExtractionRules` (Android 12 and newer: cloud-backup excludes every domain, device-transfer includes every domain) and `fullBackupContent` (Android 11: includes require `deviceToDeviceTransfer`) (C25). iOS: kept in backup (owner, 2026-11-29, "Keep in backup"; ADR 0005), because iOS cannot separate a move to a new iPhone from iCloud and computer backups |
 | D9 | `@OptIn` at a use site | Decided: allowed inside `core:designsystem` and tests |
 | D10 | GitHub repository for crash reports | Agreed in principle; the name is pending. Gates nothing in this plan |
 | D11 | Fonts | Decided: no font files now. One typography definition in `core:designsystem` uses the default font family; real fonts are plugged in there later |
