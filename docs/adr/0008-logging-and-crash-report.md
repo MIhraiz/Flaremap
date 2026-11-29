@@ -228,6 +228,54 @@ PROC-01):
   Android activity recreated), which reads the setting again, so an unreadable setting can become on or off within one
   process, as `LogGate` allows.
 
+## Done in C16
+
+- `CrashHook` (internal, `:composeApp` common code) has one scanned class per platform source set, each an adapter
+  over the platform's hook that takes `CrashRecorder` in its constructor (KMP-02, DI-02): `DesktopCrashHook` and
+  `AndroidCrashHook` set the default uncaught-exception handler of the process's threads, `IosCrashHook` sets
+  Kotlin/Native's unhandled-exception hook. `startAppKoin` installs it straight after `startKoin`, so the three
+  entries (desktop `main`, Android `FlaremapApplication`, the iOS app's `init`) get it without a change of their own.
+- Each handler records synchronously and then, in a `finally`, hands the crash on to the handler set before it; on
+  Android that is the platform's, which shows the crash and ends the process. There is no `catch`: a storage failure
+  comes back as `Outcome.Failure` and is dropped, because the process is ending and the record is the only report; an
+  exception thrown inside the recorder (a programming error) still reaches the previous handler, then leaves the
+  handler; on Android and iOS the previous handler has ended the process by then, on the JVM the thread ends with it
+  (what the JVM writes about it to the process's own standard error is unverified; Gradle captured nothing). This
+  departs from "never throw from the handler". Having no `catch` is a choice, not a KT-04 constraint (KT-04 allows a
+  broad catch that rethrows `CancellationException`): it lets `Error`s through as well, and nothing is swallowed. The
+  alternative, catching and adding the recorder's exception to the crash as suppressed, is left to the owner.
+- iOS: with no hook set before, the hook ends the app with `terminateWithUnhandledException`, as the standard library
+  recommends for hooks that end the app, because a set hook is "in full control of how to process an unhandled
+  exception and proceed further" (its documentation), so ending the app is left to it. `setUnhandledExceptionHook`,
+  `getUnhandledExceptionHook` and `terminateWithUnhandledException` need only `ExperimentalNativeApi`, already opted
+  in for this module's iOS source sets (C15); both iOS targets and the shared iOS metadata compile, nothing is linked
+  or run.
+- Since the crash recorder needs `BuildInfo`, every start now resolves it, with the frames, the logs path and the
+  logging gate. Nothing is created on disk until a crash is recorded or a log line is admitted.
+- Tests (`DesktopCrashHookTest`, `jvmTest`): the started test application (`TestDirectories`, never the user's
+  directories), its hook installed through the same `installCrashHook`, and a real uncaught exception on a thread of
+  its own, with a test handler set before the hook and the original restored afterwards. An exception and its cause
+  carrying an email and a number are recorded while the choice is unknown, after a failed read and with logging on;
+  the marker exists when the previous handler is called and holds the masked messages and neither value. In the same
+  run (a second process cannot see the first one's test directory), a record written while unknown is deleted unseen
+  once the setting is off and kept, unoffered, while it cannot be read. Once logging is on, `pending()` offers the
+  report with the platform `Desktop`, both types and a first frame in the test class with its line number, and neither
+  the report text nor the issue address holds either value. With logging off nothing is written; a logs directory that
+  cannot be made and a recorder that throws still hand the crash on, once. Planted, each reverted: not recording
+  failed the three record tests; not handing on failed all six tests written by then; handing on before recording
+  failed the three record tests; recording without the `finally` failed the throwing-recorder test; recording while
+  off failed the off test; keeping the record when off and deleting it when unreadable each failed its next-run test;
+  an `installCrashHook` that does not install failed the three record tests; desktop frames that carry the message
+  failed the three record tests.
+- Assumptions for the owner (PROC-01): a crash while Koin starts, or on Android before `Application.onCreate`, is not
+  recorded, because the recorder does not exist yet. On a plain desktop JVM no handler is set before the hook, so the
+  JVM's own "Exception in thread" trace on the console no longer appears; the app cannot print it itself without
+  writing unmasked messages (SEC-01), so it stays silent (recommended; the record is there), while Android and
+  iOS still hand the crash to the platform's own reporting. An exception on the desktop's event thread is recorded,
+  and AWT keeps the thread, so the window may stay open after the record. The start's own call of `installCrashHook`
+  has no test, because it starts the graph over the user's real directories; it is a reviewer item in
+  `UNVERIFIED.md`.
+
 ## Options rejected
 
 - A global `Logger`: breaks constructor injection (DI-02).

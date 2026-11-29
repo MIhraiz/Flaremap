@@ -7,7 +7,9 @@ import kotlin.test.Test
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-/** The iOS classes for the directories and the stack frames; nothing here reads or creates a directory. */
+/**
+ * The iOS classes for the directories, the stack frames and the crash hook; nothing here reads or creates a directory.
+ */
 class IosPlatformValuesTest {
     @Test
     fun theApplicationFindsTheIosClassesByScanning() {
@@ -15,6 +17,7 @@ class IosPlatformValuesTest {
 
         assertIs<IosAppDirectories>(koin.get<AppDirectories>())
         assertIs<IosThrowableFrames>(koin.get<ThrowableFrames>())
+        assertIs<IosCrashHook>(koin.get<CrashHook>())
     }
 
     @Test

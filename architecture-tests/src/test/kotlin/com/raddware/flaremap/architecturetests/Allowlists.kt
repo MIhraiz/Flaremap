@@ -37,6 +37,7 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/LoggingSwitchTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/AppLoggingStartTest.kt", adr = "0005"),
     Allowed("composeApp/src/jvmTest/kotlin/com/raddware/flaremap/DesktopPlatformValuesTest.kt", adr = "0005"),
+    Allowed("composeApp/src/jvmTest/kotlin/com/raddware/flaremap/DesktopCrashHookTest.kt", adr = "0005"),
     Allowed("composeApp/src/iosTest/kotlin/com/raddware/flaremap/IosPlatformValuesTest.kt", adr = "0005"),
     // The module that puts test directories in place of the platform class, for the tests above.
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/TestDirectories.kt", adr = "0005"),
