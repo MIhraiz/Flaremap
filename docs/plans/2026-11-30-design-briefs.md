@@ -1,0 +1,60 @@
+# Plan: design briefs for the P1 screens
+
+- Date: 2026-11-30.
+- Requested by the owner, 2026-11-29 ("lets tell it to design the feature screens"), for the
+  hosted design tool used for screen drafts (PROC-07); the owner runs each brief and approves the
+  results (UI-13).
+- Type: documentation only. No code, no build files.
+
+## Scope
+
+One self-contained brief per P1 feature area, which the owner pastes into the design tool, plus a
+README for the set. Each brief restates the product context, the screens and all their states, the
+layout rules, the tokens and components, motion with its reduced-motion form, the icons it owns,
+what not to design, its open questions, and the deliverables and acceptance. The design-system
+reference block is copied into every brief.
+
+Out of scope: Coach and every later-phase feature; answering the open questions (they go to the
+owner); producing the designs.
+
+## The set
+
+In `docs/designs/briefs/`, in run order:
+
+1. `2026-11-29-icons.md`: the starter icon set and the icon file rules (written separately).
+2. `2026-11-29-foundation.md`: tokens and shared components.
+3. `2026-11-29-app-shell.md`: navigation, Today top bar, person switcher (C3), date range (C4).
+4. `2026-11-29-illness-profiles.md`: A2, all metric inputs, E1 region input, E7 capture.
+5. `2026-11-29-context-trackers.md`: B4.
+6. `2026-11-29-check-in.md`: B1, E2 create and stop.
+7. `2026-11-29-onboarding-people.md`: A3, A1.
+8. `2026-11-29-meals.md`: B2.
+9. `2026-11-29-sleep.md`: B3.
+10. `2026-11-29-treatments.md`: B5.
+11. `2026-11-29-flare-mode.md`: B6, D3, D8 threshold.
+12. `2026-11-29-today.md`: C1, D2 top suspect, D10 insight line.
+13. `2026-11-29-illness-detail.md`: C2, D8, E7 Photos tab.
+14. `2026-11-29-analytics.md`: D1.
+15. `2026-11-29-reminders.md`: B10.
+16. `2026-11-29-settings.md`: H4, I1, I3, crash reporting.
+17. `2026-11-29-gap-demo.md`: optional, the temporary demo screen (C27).
+
+H3, J3 and J4 are written into every brief. Each shared component and icon has one owning brief,
+and owners run before the briefs that reuse them.
+
+## Where results go
+
+Each design export goes in `docs/designs/<area>/` (the icon set in `docs/designs/icons/`): frames
+named `<screen>-<state>-<theme>[-rtl|-200]`, `icons/svg/` and `icons/xml/` with a preview sheet, a
+deviation list, a question list, and the spoken labels and chart summaries.
+
+## Approval
+
+Requested by the owner, 2026-11-29 ("lets tell it to design the feature screens"); the owner runs
+each brief and approves the results (UI-13). The owner answers each export's questions. The approved export in `docs/designs/<area>/` is the reference the screen is built against, and its deviation
+list moves into that feature's plan. Questions that change behaviour are recorded as owner answers
+(PROC-01) before the screen is built.
+
+## Design check
+
+None needed: documentation only, no code structure is introduced.
