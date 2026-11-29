@@ -200,6 +200,34 @@ PROC-01):
   and 64 frames each, without suppressed exceptions; the issue address is at most 6000
   characters, cut between characters with a "[report truncated]" note.
 
+## Wired in C15
+
+- `:composeApp` lists `LoggingModule` and `DataModule`, so the compile-time graph check covers both on every
+  target. `ThrowableFrames` has one scanned class per platform source set: JVM and Android give
+  `StackTraceElement.toString()` per frame, iOS gives `Throwable.getStackTrace()`. The approved
+  `-opt-in=kotlin.experimental.ExperimentalNativeApi` is set by `flaremap.composeApp` on the iOS source sets of that
+  module only, as `languageSettings.optIn`, not on the targets, because the shared `iosMain` metadata compilation needs
+  it too (removing it fails both; KT-02 allows compiler-argument opt-ins in convention plugins only).
+- `LoggingSwitch` drives `LogControl` from `SettingKey.LoggingEnabled`: not set or `true` is on, `false` is off, and a
+  failed read or any other stored text is `settingUnreadable()`. It collects the setting's flow, so a later change
+  is applied; after a failure the flow ends and nothing changes until the effect starts again.
+- It runs in a `LaunchedEffect` of `App()`, because there is no application scope before C30 (KT-05). Until the root
+  is composed the state is unknown, so lines wait in the bounded buffer.
+- Tests (`LoggingSwitchTest`, `:composeApp` common tests, run on the JVM): the real logging graph over a new test
+  directory and a fake `SettingsStore`; a line is logged before and after the read, and the logs directory, which the
+  sink creates synchronously on the first admitted line, must not exist for off, a failed read, an unknown text, and
+  off followed by a failure; it must exist for on and for not set. On followed by a failure keeps writing: a line
+  logged after the failure reaches the file (planted: a failure mapped to off failed it). Planted: mapping off, the failure and the unknown
+  text to on failed four tests; mapping on and not set to off failed the other two.
+- The start itself (`AppLoggingStartTest`): the started app over test directories and the real Room store, with the
+  choice awaited through `CrashReports.pending()`; with the setting never stored a line creates the logs directory,
+  with `false` stored first it does not. Planted: removing the `LaunchedEffect` failed both.
+- Assumptions for the owner (PROC-01): the stored texts `true` and `false`; an unknown text treated as unreadable
+  (ARCH-04); the switch running while the root is shown, so an Android process that never shows an activity stays
+  unknown (lines buffered, a crash recorded); and the effect starting again when the root is composed again (an
+  Android activity recreated), which reads the setting again, so an unreadable setting can become on or off within one
+  process, as `LogGate` allows.
+
 ## Options rejected
 
 - A global `Logger`: breaks constructor injection (DI-02).

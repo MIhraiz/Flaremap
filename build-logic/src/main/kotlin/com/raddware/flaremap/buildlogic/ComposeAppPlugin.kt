@@ -24,6 +24,11 @@ class ComposeAppPlugin : Plugin<Project> {
                     isStatic = true
                 }
             }
+            // `Throwable.getStackTrace()` for the iOS crash frames; iOS source sets of this module only (owner,
+            // 2026-11-28; ADR 0008, KT-02). The source sets, not the targets, so the shared iOS metadata compiles too.
+            kotlin.sourceSets.matching { it.name.startsWith("ios") }.configureEach {
+                it.languageSettings.optIn("kotlin.experimental.ExperimentalNativeApi")
+            }
         }
     }
 }

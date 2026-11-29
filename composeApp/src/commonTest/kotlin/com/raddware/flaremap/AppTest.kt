@@ -12,17 +12,19 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import com.raddware.flaremap.core.common.AppDirectories
 import org.koin.core.context.stopKoin
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
-/** The root as the platform entries show it, with the application's Koin started. */
+/** The root as the platform entries show it, with the application's Koin started over test directories. */
 class AppTest {
     @BeforeTest
     fun start() {
-        startAppKoin()
+        assertIs<TestDirectories>(startTestApp().get<AppDirectories>())
     }
 
     @AfterTest

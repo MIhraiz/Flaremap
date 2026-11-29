@@ -4,7 +4,7 @@ What has not been proven, and what proves it. Commit numbers refer to
 `docs/plans/2026-11-25-infrastructure.md`. Remove a line when its proof has run; add the result to
 the ADR if it changed a decision.
 
-Last updated: 2026-11-28 (C01 to C14 are done; their proven items are removed from this list. The
+Last updated: 2026-11-29 (C01 to C15 are done; their proven items are removed from this list. The
 rename to Flaremap added its Mac item. C11's Android items moved to the table of items no
 planned commit proves; the owner's phone run showed only the start. The owner chose C13's builder
 `expect` on 2026-11-26, ADR 0006. B01 added the launcher icon's by-eye row.
@@ -14,6 +14,10 @@ variant for every platform on 2026-11-27; the icon rows now name it). 2026-11-28
 `kermit-io` with `kotlinx-io-core` 0.9.3 and SEC-01's `LogEvent` rule on real code; its iOS link
 moved to the Mac list; the redaction and early-crash rows now name what C14 proves and what C16
 still must; the masker and Kermit added reviewer and Mac items; after review the masker scans emails linearly and cuts messages at 2000 characters.
+C15 proved on the JVM that a start with logging off or an unreadable setting writes no log line, and
+compiled `DataModule` and `LoggingModule` against the real platform classes; their run on Android and
+iOS, the directory locations and the iOS frames moved to the tables below. 2026-11-29: the owner kept
+iOS data in backup; the Mac item now asks for the backup and restore to be seen.
 
 ## Proven by a planned commit
 
@@ -22,14 +26,11 @@ still must; the masker and Kermit added reviewer and Mac items; after review the
 | iOS targets compile to libraries on this Windows host with Compose, Navigation 3, Koin, Room and Kermit. Proven in C03 for `core:common` with `kotlinx-coroutines-core` only (both targets, klibs written, no Gradle property needed); C04 adds `kotlinx-coroutines-test` for `core:testing`, C05 Compose for `:composeApp`, C08 `koin-core` and `koin-annotations` with the Koin Compiler Plugin for `core:common` (test compilations, which hold a Koin start, included), C09 `navigation3-runtime` 1.2.2 for `core:navigation` (test compilations included), C10 the serialization compiler plugin and `kotlinx-serialization-core` 1.13.0 for `feature:demo:api` and Compose with Koin for `feature:demo:impl` (test compilations included), C11 `navigation3-ui`, `lifecycle-viewmodel-navigation3`, `koin-compose-viewmodel` and a Koin start for `:composeApp` (test compilations included), C13 `room3-runtime` 3.0.3, `sqlite-bundled` 2.7.1 and `room3-testing` 3.0.3 with KSP run for each iOS target for `core:data` (test compilations included), C14 `kermit`, `kermit-io` 2.2.0 and `kotlinx-io-core` 0.9.3 for `core:logging` (test compilations included), same result | each commit that adds the dependency |
 | Each MVI, NAV and UI rule in `standards.md` can be written with Konsist. The first rules of ADR 0009 are written, and each was seen to fail on planted files (C07) | C28, C33 |
 | Text-based assertions on literals and on left and right work (`!!` does, C07) | C28 |
-| `DataModule`'s graph with the real `AppDirectories` platform classes: C13 checks it with a test application whose stand-in `AppDirectories` only builds the database, never opens it | C15 (`:composeApp` lists `DataModule`) |
-| Android's `Context`-free `Room.databaseBuilder(name)` with an absolute path under `AppDirectories.data`, at run time | a device run after C15 |
 | The migration harness validating a schema. C13 shows on the JVM that the common test with the per-platform helper (created by hand, connections closed by the caller) creates version 1 from the exported JSON and reopens it with its rows; reopening at the same version does not validate (a planted extra column passed), and the helper's file is never opened with a built `AppDatabase` (the `SettingsStore` tests open their own file through `appDatabaseBuilder`) | the first schema version bump (validation and opening the migrated file with the current database) |
 | Navigation 3 runtime 1.2.2 routes with explicit serializer registration: C10 shows only that the demo registration puts each route's serializer in a `SerializersModule`, by value and by serial name; no format has encoded or decoded a route (no format library is approved) | C24 (round trip of every route through the saved back stack) |
 | A NAV-01 rule over `NavKey` implementers must leave out the test keys in `core:navigation`, which are not `@Serializable` | C28 |
 | detekt rules of the standards not yet seen to fire on a planted file: `MagicNumber` (UI-01), `ViewModelForwarding`, `ViewModelInjection` (MVI-14), `ModifierMissing`, `MutableStateParam`, `ComposableParamOrder`, `MultipleEmitters`, `ModifierNotUsedAtRoot` (UI-08). Seen in C12: `UnsafeCallOnNullableType`, `ForbiddenSuppress`, `EmptyCatchBlock`, `GlobalCoroutineUsage`, `InjectDispatcher`, `MutableParams`, `ModifierWithoutDefault` | C28 (UI and MVI rules), or the first screen that would break one |
 | Emails and numbers in exception messages reach neither the log, the crash marker, the report text nor the issue address: proven in `core:logging` on the JVM through the real Kermit writer (C14); not yet through the platform crash hooks and frames | C16 (redaction tests in `:composeApp`) |
-| A start with logging switched off, or with an unreadable setting, writes no log lines | C15 |
 | An early-crash record is written while the setting is unknown or unreadable, deleted unseen when it is off and offered when it is on: proven in `core:logging` with `CrashRecorder` called by a test (C14); not yet from an uncaught exception at a real start | C16 |
 | The theme starts as System, a failed read stays System, and a stored or changed value is applied when it arrives | C22 |
 | Navigation transitions follow reduced motion | C23 |
@@ -75,7 +76,12 @@ still must; the masker and Kermit added reviewer and Mac items; after review the
 | Gradle, not Konsist, decides when the architecture tests rerun: a Kotlin file in a directory named `build` inside `src`, at most three levels below the root, would not be a tracked input | reviewer |
 | Koin Compiler Plugin 1.2.3 on Kotlin 2.4.21 on Android at run time beyond the start: C11 compiles and assembles the app with the plugin in several modules, `@KoinViewModel` included. On the owner's phone (Xiaomi, Android 16) the app started and showed the demo screen, so Koin started and resolved the start entry's `@KoinViewModel` with its Processor and `DemoNavigation`; nothing else was resolved there. The plugin warns on every compilation that 2.4.21 is newer than its newest verified version and uses its 2.4.20 adapter; the warning stays until a newer plugin | a device run after a commit that resolves more of the graph on Android |
 | Navigation 3 UI 1.2.0 (1.2.2 on Android) with runtime 1.2.2 and Compose 1.12.2, the DI-owned back stack and entry-scoped ViewModels: proven on the JVM by tests (one drives the started app through the detail and back) and by the owner's desktop run. On Android the owner's phone showed the start entry, which has an entry-scoped ViewModel. Opening the detail, going back, and clearing an entry's ViewModel were not observed on Android | the owner, by hand on a device |
-| On Android: `androidContext()` supplying the `Context`, `AndroidBuildInfo` resolving at run time (nothing in C11 resolves `BuildInfo`; its registration was read in the bytecode only), its debuggable flag and version name, and system back at the root leaving the app. That `FlaremapApplication` starts Koin follows from the owner's run, because the demo screen needs a started Koin | a device run after the first commit that resolves `BuildInfo` or a `Context` user on Android; system back by the owner, by hand |
+| On Android: `androidContext()` supplying the `Context`, `AndroidBuildInfo` resolving at run time (nothing in C11 resolves `BuildInfo`; its registration was read in the bytecode only), its debuggable flag and version name, and system back at the root leaving the app. That `FlaremapApplication` starts Koin follows from the owner's run, because the demo screen needs a started Koin. Since C15 the root resolves a `Context` user at every start (the logging switch needs the settings store, the database and `AndroidAppDirectories`), and still nothing resolves `BuildInfo` (the crash recorder that needs it is resolved from C16); none of this was run | a device run after C15; system back by the owner, by hand |
+| `DataModule` and `LoggingModule` with the real platform classes: C15 checks the graph at compile time on every target (a missing platform class fails it) and runs the real Room settings store and logging graph on the JVM, but only over test directories; the real desktop location was never opened by a test or a run | a run of the desktop app and a device run after C15; iOS needs a Mac |
+| Android's `Context`-free `Room.databaseBuilder(name)` with an absolute path under `AppDirectories.data` (`filesDir/data`, created by `AndroidAppDirectories` when first read), at run time; on the JVM Room created a missing parent directory itself, on Android that is unknown | a device run after C15 |
+| A start with logging off, or with an unreadable setting, writes no log line: proven on the JVM with the real logging graph and a fake settings store (C15); with the real store a failed read is a `SQLiteException` turned into `AppError.Storage` (C13 test), but no start was run with a database that fails to open, and nothing ran on Android or iOS | a device run; iOS needs a Mac |
+| The directory locations assumed in C15 (ADR 0005): Android `filesDir`, desktop `%LOCALAPPDATA%\Flaremap` on Windows, `~/Library/Application Support/Flaremap` on macOS and `$XDG_DATA_HOME/flaremap` or `~/.local/share/flaremap` elsewhere (only the path function is tested, on Windows), iOS `Library/Application Support` | the owner (choice); runs on each platform |
+| The logging switch runs in the root's composition, so a process that never composes `App()` (an Android process started without an activity) keeps the choice unknown: lines stay in the 200-entry buffer and a crash is recorded | the owner; C30 (application scope) |
 | Navigation transitions are off on Android and iOS: the library's desktop default has no transition, so the JVM test cannot fail when the specs are removed; on the iOS simulator it would | iOS simulator (needs a Mac); Android by eye on a device |
 | Escape as back on desktop: C11's desktop run only looked at the start screen and sent no input; opening the detail and going back is proven by a JVM test that clicks | the owner, by hand (`:desktopApp:run`) |
 | Desktop `BuildInfo`: a packaged app's launcher sets `jpackage.app-version`, so a packaged build is not a debug build and reports its version (ADR 0003). B03's `createDistributable` proves the launcher sets it (`-Djpackage.app-version=1.0.0` in the app image's `.cfg`); that the packaged app reads it at run time and reports itself as non-debug with its version is unproven | the owner, by hand, running the app image |
@@ -89,6 +95,7 @@ still must; the masker and Kermit added reviewer and Mac items; after review the
 | Clearing the log truncates each file; C14 shows on the JVM on Windows that the next line of a live writer starts the file again with no gap. Android and iOS (append-mode semantics) are unproven | a device run after C15; iOS needs a Mac |
 | The issue address is at most 6000 characters; whether each platform's way of opening an address (C16 or the Settings screen) accepts that length is unknown | the commit that opens the address |
 | A logs directory that cannot be created (a file in its place): on the JVM the sink drops every line and the crash recorder returns a storage failure, without throwing (C14 test). Other failures of the directory (permissions, a full disk) and the same case on Android and iOS are not exercised | reviewer; iOS needs a Mac |
+| The `:composeApp` tests (C15) leave a test directory per started app under `composeApp/build` on each JVM run, with an open database and, where logging was on, an open log file; a clean removes them | reviewer |
 | The `core:logging` tests leave files under `core/logging/build` on Windows: Kermit's writer thread keeps its file open, so the test cannot delete it; a clean removes them | reviewer |
 
 ## Needs a Mac; no planned commit proves it
@@ -117,6 +124,15 @@ still must; the masker and Kermit added reviewer and Mac items; after review the
   iOS targets; nothing is linked).
 - Koin at Kotlin/Native link time (the plugin's tracker has open reports about linking).
 - The iOS unhandled-exception hook, log and database locations, Arabic glyphs in the default font.
+- `IosAppDirectories` at run time (C15): `NSSearchPathForDirectoriesInDomains` giving Application
+  Support, the two `posix.mkdir` calls creating it and `data`, and that its contents are backed up
+  and restored (iCloud backup, a computer backup and a move to a new iPhone), as the owner chose on
+  2026-11-29 (ADR 0005).
+- `IosThrowableFrames` (C15): what `Throwable.getStackTrace()` gives in a release build (symbol
+  names, line numbers); the iOS test that resolves it by scanning only compiles here.
+- The `:composeApp` common tests on iOS: their test directories are the relative path `build/`, as in
+  `core:data` and `core:logging`, and the test application's `AppDirectories` replacing
+  `IosAppDirectories` at run time (proven on the JVM only).
 - Scanned platform classes in the iOS source set at run time (C11 compiles a test that resolves
   `IosBuildInfo`; it cannot run here).
 - The iOS reduced-motion and debug-build signals.

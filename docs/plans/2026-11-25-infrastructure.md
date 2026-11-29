@@ -83,7 +83,9 @@ Still open:
    `SPEC.md` says all three together. `DESIGN_SYSTEM.md` names specific design and coding tools,
    against PROC-09.
 6. The generated manifest has `allowBackup="true"`, which copies health data to the platform backup
-   (SEC-02, I1). Decided: `false` (D8).
+   (SEC-02, I1). Decided: `false` (D8). iOS differs (owner, 2026-11-29, "Keep in backup"): Application Support
+   stays in the backup so the data moves to a new iPhone, which puts it into the user's iCloud or computer
+   backup (Apple-encrypted); iOS cannot separate a device move from those backups (ADR 0005).
 7. NAV-03 lets only a Processor navigate, but the navigation shell belongs to no feature. Not in
    this plan; the first P1 feature plan must answer it.
 
@@ -630,7 +632,7 @@ commit does not start without it.
 | D5 | `expect fun migrationTestHelper()` in `core:data` tests | Decided: allowed (ADR 0006, KMP-02) |
 | D6 | In-app theme setting | Decided: yes in P1. System, Light, Dark; default System. The setting screen belongs to Settings; the foundation reads the value and applies it when it arrives (C22) |
 | D7 | AGP | Decided: 9.3.3 |
-| D8 | `allowBackup` | Decided: `false` (C25) |
+| D8 | `allowBackup` | Decided: `false` (C25). iOS: kept in backup (owner, 2026-11-29, "Keep in backup"; ADR 0005), because iOS cannot separate a move to a new iPhone from iCloud and computer backups |
 | D9 | `@OptIn` at a use site | Decided: allowed inside `core:designsystem` and tests |
 | D10 | GitHub repository for crash reports | Agreed in principle; the name is pending. Gates nothing in this plan |
 | D11 | Fonts | Decided: no font files now. One typography definition in `core:designsystem` uses the default font family; real fonts are plugged in there later |

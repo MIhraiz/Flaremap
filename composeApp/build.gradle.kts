@@ -6,6 +6,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":core:common"))
+            implementation(project(":core:data"))
+            implementation(project(":core:logging"))
             implementation(project(":core:navigation"))
             implementation(project(":feature:demo:api"))
             implementation(project(":feature:demo:impl"))
@@ -18,6 +20,7 @@ kotlin {
         commonTest.dependencies {
             implementation(project(":core:testing"))
             implementation(libs.androidx.lifecycle.viewmodel)
+            implementation(libs.kotlinx.ioCore)
         }
     }
 }

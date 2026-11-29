@@ -117,6 +117,34 @@ Checked on 2026-11-25 (plugin documentation, release notes and issue tracker):
   property on desktop and `CFBundleShortVersionString` on iOS, and an empty string where there is
   none; desktop `isDebug` follows ADR 0003 as changed in C11.
 
+## Done in C15
+
+- The application lists `DataModule` and `LoggingModule`. `AppDirectories` and `ThrowableFrames` each have a scanned
+  class in every platform source set (`Android*`, `Desktop*`, `Ios*`). Removing the `@Single` of the desktop
+  directories class failed the JVM compilation, and that of the Android frames class the Android compilation, with
+  `KOIN-D001 Missing dependency`. A `jvmTest` and an iOS test (compiled only) resolve the scanned classes. The Android
+  directories class takes the `Context` through `androidContext()`, like `AndroidBuildInfo`.
+- Tests that start the application's graph use annotations only (DI-01; owner, 2026-11-29: "No, annotations
+  only"). `TestFlaremapKoinApplication` in `:composeApp` `commonTest` lists the application's modules and then
+  `TestDirectoriesModule`, whose `@Single` gives a new test `AppDirectories` per start. Loaded last, it replaces the
+  scanned platform class (Koin's default override); compile safety and `strictSafety` accept the second definition.
+  Each test checks that the replacement took before anything reads a directory, so no test opens the user's real app
+  directory. An architecture test (DI-01) keeps the test application's list equal to the application's plus the test
+  module. Planted: listing the test module first failed the four started-app tests and the architecture test; an
+  extra module in the test list failed the architecture test.
+- Directory locations, assumed for the owner to confirm (PROC-01): Android `filesDir/data` and `filesDir/logs`;
+  desktop `%LOCALAPPDATA%\Flaremap` on Windows (local, not roaming, so a roaming profile does not copy health data),
+  `~/Library/Application Support/Flaremap` on macOS, `$XDG_DATA_HOME/flaremap` or `~/.local/share/flaremap`
+  elsewhere, each with `data` and `logs` below it; iOS `Library/Application Support/data` and `logs`. `data` is
+  created when first read (best effort; a failure shows as the database failing to open, `AppError.Storage`), `logs`
+  only by the logger. On the JVM, Room also created a missing parent of the database file. If iOS names no
+  Application Support directory, its usual place under the home directory is used, so building the graph never
+  throws; a directory that cannot be made shows as the database failing to open.
+- Backup (owner, 2026-11-29): iOS keeps Application Support in the backup, "Keep in backup", so the data moves to a
+  new iPhone; it goes into the user's iCloud or computer backup, which Apple encrypts. Android turns platform backup
+  off (D8, C25). The platforms differ because Android can block cloud backup, while iOS cannot keep data in a
+  device-to-device move and out of iCloud and computer backups at once.
+
 ## Options rejected
 
 - The KSP processor: deprecated, and decided against.

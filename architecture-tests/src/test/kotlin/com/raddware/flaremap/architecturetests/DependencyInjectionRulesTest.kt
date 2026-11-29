@@ -1,6 +1,9 @@
 package com.raddware.flaremap.architecturetests
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /**
  * What finds, starts or hands out Koin, read from the 4.2.2 sources of `koin-core`, of `koin-compose-viewmodel`
@@ -132,4 +135,24 @@ class DependencyInjectionRulesTest {
 
         assertNone(matches(files.code(), KOIN_LOOKUP).map { "DI-02: $it" })
     }
+
+    @Test
+    fun `DI-01 the test application lists the application's modules, then only the test directories`() {
+        val application = modulesOf(Sources.text(APP_KOIN), "FlaremapKoinApplication")
+        val test = modulesOf(Sources.text(TEST_APP_KOIN), "TestFlaremapKoinApplication")
+
+        assertEquals(application + "TestDirectoriesModule", test, "DI-01: $TEST_APP_KOIN")
+    }
+
+    /** The module class names in the `@KoinApplication` annotation directly before `class <name>`. */
+    private fun modulesOf(text: String, name: String): List<String> {
+        val annotation = Regex("""@KoinApplication\(\s*modules\s*=\s*\[([^\]]*)]\s*,?\s*\)\s*internal class $name\b""")
+        val list = assertNotNull(annotation.find(text), "no @KoinApplication on $name").groupValues[1]
+        val modules = Regex("""(\w+)::class""").findAll(list).map { it.groupValues[1] }.toList()
+        assertTrue(modules.isNotEmpty(), "no modules on $name")
+        return modules
+    }
 }
+
+private const val APP_KOIN = "composeApp/src/commonMain/kotlin/com/raddware/flaremap/AppKoin.kt"
+private const val TEST_APP_KOIN = "composeApp/src/commonTest/kotlin/com/raddware/flaremap/TestDirectories.kt"

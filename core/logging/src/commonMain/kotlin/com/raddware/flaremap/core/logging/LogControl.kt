@@ -8,6 +8,9 @@ public interface LogControl {
     /** The stored choice is known. Callable again whenever it changes. */
     public fun setEnabled(enabled: Boolean)
 
-    /** The read failed while the choice is unknown; it stays unknown for this run. Ignored once the choice is known. */
+    /**
+     * The read failed while the choice is unknown; it stays unknown until a later read gives it ([setEnabled]).
+     * Ignored once the choice is known.
+     */
     public fun settingUnreadable()
 }

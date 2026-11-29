@@ -1,5 +1,6 @@
 package com.raddware.flaremap
 
+import com.raddware.flaremap.core.common.AppDirectories
 import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.navigation.Navigator
 import com.raddware.flaremap.feature.demo.api.DemoNavigation
@@ -9,9 +10,12 @@ import kotlin.test.Test
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 
-/** The application's graph in an isolated Koin application, so nothing global is started. */
+/**
+ * The application's graph in an isolated Koin application, so nothing global is started, over test directories so
+ * nothing touches the user's app directory.
+ */
 class AppKoinTest {
-    private val koin: Koin = koinApplication<FlaremapKoinApplication>().koin
+    private val koin: Koin = koinApplication<TestFlaremapKoinApplication>().koin
 
     @Test
     fun theNavigatorIsOneAppNavigator() {
@@ -32,5 +36,11 @@ class AppKoinTest {
     @Test
     fun theCoreModulesAreListed() {
         assertSame(koin.get<AppDispatchers>(), koin.get<AppDispatchers>())
+    }
+
+    @Test
+    fun theLoggingSwitchResolvesOverTheStorageAndLoggingModules() {
+        assertIs<TestDirectories>(koin.get<AppDirectories>())
+        assertSame(koin.get<LoggingSwitch>(), koin.get<LoggingSwitch>())
     }
 }

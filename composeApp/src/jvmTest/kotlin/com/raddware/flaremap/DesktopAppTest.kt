@@ -9,12 +9,15 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import com.raddware.flaremap.core.common.AppDirectories
 import org.koin.core.context.stopKoin
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertIs
 
 /**
- * The desktop app as `main` starts it: the real graph and the Swing main dispatcher (KMP-04). The demo's
+ * The desktop app as `main` starts it: the real graph, over test directories instead of the user's, and the Swing
+ * main dispatcher (KMP-04). The root follows the stored logging setting from the real Room database. The demo's
  * Processor navigates through `DemoNavigation`, which `:composeApp` implements over `AppNavigator`.
  */
 class DesktopAppTest {
@@ -25,7 +28,7 @@ class DesktopAppTest {
 
     @Test
     fun theDemoOpensItsDetailAndGoesBackThroughTheAppNavigation() = runComposeUiTest {
-        startFlaremap()
+        assertIs<TestDirectories>(startTestApp().get<AppDirectories>())
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
         }
