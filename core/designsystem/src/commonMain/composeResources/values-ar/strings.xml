@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="preview_action">حفظ</string>
+    <string name="preview_field">الاسم</string>
+    <string name="preview_value">آدا</string>
+    <string name="preview_switch">التذكيرات</string>
+    <string name="preview_loading">جارٍ التحميل</string>
+</resources>

@@ -56,7 +56,7 @@ Convention plugins in `build-logic` (binary plugins, catalog read through `Versi
 
 | Plugin id | Applies | Used by |
 |---|---|---|
-| `flaremap.checks` | `checkModuleRules`, `checkBuildFile`, `checkCatalog`, ktlint tasks, `checkDrawables` where it applies; detekt after its trial | every module, including the two shells and `:architecture-tests`, and the root project |
+| `flaremap.checks` | `checkModuleRules`, `checkBuildFile`, `checkCatalog`, ktlint tasks, `checkDrawables` (passes where a module has no drawable); detekt after its trial | every module, including the two shells and `:architecture-tests`, and the root project |
 | `flaremap.kmp.library` | Kotlin Multiplatform, Android KMP library, targets (android, iosArm64, iosSimulatorArm64, jvm), explicit API, JVM 11, test dependencies, `flaremap.checks` | `core:common`, `core:mvi`, `core:navigation`, `core:logging`, `core:data`, `core:testing` |
 | `flaremap.kmp.compose` | `flaremap.kmp.library`, Compose plugins, runtime, foundation, ui, resources, preview tooling, the desktop main dispatcher (KMP-04), Compose UI test setup | `core:designsystem`, `core:ui` |
 | `flaremap.composeApp` | `flaremap.kmp.compose`, the static iOS framework `ComposeApp` (KMP-03); from C11 `flaremap.koin` with `strictSafety` set and locked (ADR 0005) | `:composeApp` |

@@ -34,9 +34,13 @@ private val FORBIDDEN_TEXT = listOf(
     ForbiddenText(
         "BUILD-04",
         "check configuration",
-        """\b(checkModuleRules|checkBuildFile|checkCatalog|checkRoomSchema)\b""",
+        """\b(checkModuleRules|checkBuildFile|checkCatalog|checkRoomSchema|checkDrawables)\b""",
     ),
-    ForbiddenText("BUILD-04", "check configuration", """\bCheck(ModuleRules|BuildFile|Catalog|RoomSchema)Task\b"""),
+    ForbiddenText(
+        "BUILD-04",
+        "check configuration",
+        """\bCheck(ModuleRules|BuildFile|Catalog|RoomSchema|Drawables)Task\b""",
+    ),
     ForbiddenText("DI-01", "Koin compiler setting", """(?<!plugins\.)\bkoinCompiler\b|\bKoinGradleExtension\b"""),
     ForbiddenText("BUILD-04", "disabled task", """\b(isEnabled|enabled)\s*(=|\.set\()\s*false"""),
     ForbiddenText("BUILD-04", "check configuration", """(?i)ktlint"""),

@@ -346,6 +346,10 @@ project's 4dp grid and 48dp target rule. Section 14 lists each change.
 - Signature moments: the severity shape morphs when the band changes and its colour steps on
   every value; the FAB morphs into the check-in sheet; saving plays one confirm morph.
 - Reduced motion: no morphs, no spatial springs; cross-fade only. Flare mode also reduces motion.
+- Loading (owner, 2026-11-29, "Expressive + pulse"): the indeterminate progress indicator is
+  Material's Expressive loading indicator, a shape morph, with full motion. With reduced motion it
+  is a still `primary` circle whose opacity pulses (from 35% to full and back, 900 ms each way), so
+  nothing moves in space.
 - Haptics (phones only): a light tick on each severity value, a confirm on save.
 - Design briefs: a brief for a screen asks for motion where it improves the screen and suits it,
   without overdoing it. Every animation still needs its reduced-motion form.
@@ -449,7 +453,9 @@ it exists (owner decision, 2026-11-25).
 | `ic_camera` | Photo | no |
 | `ic_filter` | Overlays, filters | no |
 | `ic_info` | Information | no |
-| `ic_warning` | Seek-care card | no |
+| `ic_warning` | Seek-care card; screen error state (proposed in C19, pending the owner's approval of the icon designs) | no |
+| `ic_retry` | Try again, in the screen error and offline states (proposed in C19, pending the owner's approval of the icon designs) | no |
+| `ic_offline` | No connection, in the offline state (proposed in C19, pending the owner's approval of the icon designs) | no |
 
 ## 9. Navigation shell
 
@@ -543,6 +549,7 @@ Navigation 3 scenes (the list-detail and supporting-pane strategies in `adaptive
 | Coach surfaces | `tertiaryContainer` bubbles and chips; "data used" chips outlined; a "generated" label on model text |
 | Seek-care card | `errorContainer` / `onErrorContainer`, static text, never styled as Coach output |
 | Empty state | One shape and one action; no guilt copy |
+| Progress indicator | Indeterminate, 48dp, `primary`; Expressive loading indicator, or the opacity pulse with reduced motion (section 7) |
 
 Every screen defines loading, empty, error and offline states. This app is local-first, so
 "offline" only changes the features that fetch: weather (E5) and model download (G1).

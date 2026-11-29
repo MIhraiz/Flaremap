@@ -30,6 +30,8 @@ the previous handler; within the same run, not a second process, it is deleted u
 off and kept unoffered while it cannot be read. The Android and iOS hooks only compile, so their rows
 moved to the tables below; with real frames the issue address ends inside the first exception, so a cause
 never reaches it (reviewer row).
+2026-11-29: C19 added rows for the previews (moved to the owner), `AppIcon` mirroring and `checkDrawables` on
+real icons, which wait for the owner's icon delivery.
 
 ## Proven by a planned commit
 
@@ -44,10 +46,11 @@ never reaches it (reviewer row).
 | detekt rules of the standards not yet seen to fire on a planted file: `MagicNumber` (UI-01), `ViewModelForwarding`, `ViewModelInjection` (MVI-14), `ModifierMissing`, `MutableStateParam`, `ComposableParamOrder`, `MultipleEmitters`, `ModifierNotUsedAtRoot` (UI-08). Seen in C12: `UnsafeCallOnNullableType`, `ForbiddenSuppress`, `EmptyCatchBlock`, `GlobalCoroutineUsage`, `InjectDispatcher`, `MutableParams`, `ModifierWithoutDefault` | C28 (UI and MVI rules), or the first screen that would break one |
 | The theme starts as System, a failed read stays System, and a stored or changed value is applied when it arrives | C22 |
 | Navigation transitions follow reduced motion | C23 |
-| `PreviewParameterProvider` previews render from common code; a preview with the annotation's Arabic locale shows Arabic strings | C19 |
+| `AppIcon` mirrors directional icons right to left: C19 tests it with a painter drawn in the test, because no icon exists yet. The real icons, their mirroring and their tint in both themes are unproven | the commit that adds the icons from `docs/designs/briefs/2026-11-29-icons.md` |
+| `checkDrawables` on real icons: C19 saw it pass a valid vector and a themed pair and fail a qualifier directory, a bad name, a raster file, a non-vector root, a resource reference and a lone `_light` file, all planted and removed; no drawable is in the project yet | the icon commit |
 | `currentWindowAdaptiveInfoV2` (or its current name) and the width breakpoints; the type of Navigation 3 entry metadata (KT-03); the list-detail scene strategy and its opt-in | C20 |
 | Saving and restoring the back stack through saved state | C24 |
-| Reduced motion reaches Material components through the theme's motion scheme (C18 test). A Material component that animates with its own spec instead of the scheme would still move; each component wrapper needs its own reduced-motion check | C19 and each later component |
+| Reduced motion reaches Material components through the theme's motion scheme (C18 test). C19 proves it for the first components that move in space: the `AppSwitch` thumb and the `AppTextField` label are at their end a few frames after a toggle or a focus with reduced motion, and still moving with full motion (both read Material's fast spatial spec from the scheme, seen in the 1.12.0-alpha03 sources). `AppButton` and `AppScaffold` have no spatial animation of their own. A later component whose Material part animates with its own spec instead of the scheme would still move; each new component wrapper needs the same test | each later component |
 | Every proposed contract signature in the plan and ADRs | the commit that adds it |
 | Themed images through `AppTheme.images` follow the app theme | the first themed image (not in this plan) |
 | The six gap fixes | C26 and C27 (demo), C29 to C31 (final) |
@@ -114,7 +117,9 @@ never reaches it (reviewer row).
 | The `:composeApp` tests (C15) leave a test directory per started app under `composeApp/build` on each JVM run, with an open database and, where logging was on, an open log file; a clean removes them | reviewer |
 | The `core:logging` tests leave files under `core/logging/build` on Windows: Kermit's writer thread keeps its file open, so the test cannot delete it; a clean removes them | reviewer |
 | Colour pairs that no document names are not in the C18 contrast test, and two of them fail: `secondary` as text on `surfaceContainerHighest` (light, 4.3:1) and `outline` on `surfaceVariant` (dark, 2.9:1). A screen that uses one of them needs its contrast checked and the pair added to the test | reviewer (A11Y-02) |
+| detekt's `ignoreAnnotated: Preview` on `UnusedPrivateFunction` matches the annotation's simple name only, so an unused private function annotated with any other annotation called `Preview` passes (C19) | reviewer (UI-07) |
 | detekt's `CompositionLocalAllowlist` matches names only: the six theme locals of `core:designsystem` are allowed by name in `build-logic/detekt.yml`, so a composition local with one of those names elsewhere passes | reviewer |
+| `PreviewParameterProvider` previews render from common code, and a preview with the annotation's Arabic locale shows Arabic strings: C19 compiles the providers, `AppPreview` and two previews in `core:designsystem` (one per variant, and `ComponentsArabicPreview` with the annotation's `ar` locale) on every target and tests the variants on the JVM; no preview was rendered (no IDE run), and the Arabic strings in `values-ar` were never seen in one | the owner, in the IDE preview |
 
 ## Needs a Mac; no planned commit proves it
 

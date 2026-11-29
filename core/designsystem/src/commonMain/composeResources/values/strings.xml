@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sample text for the design system's own previews only. -->
+    <string name="preview_action">Save</string>
+    <string name="preview_field">Name</string>
+    <string name="preview_value">Ada</string>
+    <string name="preview_switch">Reminders</string>
+    <string name="preview_loading">Loading</string>
+</resources>

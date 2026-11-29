@@ -30,6 +30,10 @@ naming:
       - 'Composable'
 
 style:
+  UnusedPrivateFunction:
+    # UI-07: previews are private and called only by the preview tooling, never by code.
+    ignoreAnnotated:
+      - 'Preview'
   ForbiddenSuppress:
     # KT-02: these rules cannot be suppressed by their exact name. Other spellings (`all`, a rule-set name,
     # a `detekt:` prefix) pass this rule; the KT-02 architecture test fails on any `@Suppress` outside its

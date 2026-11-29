@@ -609,6 +609,12 @@ commit does not start without it.
   a cached build. Done: results and cost in ADR 0005. On Android the owner ran the app once
   on a phone; it started and showed the demo screen (§0 item 10). And the demo screens are foundation-only placeholders
   without the 48dp target of A11Y-01 until C27 replaces them with design-system components.
+- C19 lands without real icons (owner, 2026-11-29): the components, the preview providers and `AppPreview`, an
+  empty `AppIcons` and `checkDrawables`, plant-tested on temporary drawables that were removed. The owner makes the
+  icons from the brief `docs/designs/briefs/2026-11-29-icons.md`; they land in a later commit with their export in
+  `docs/designs/icons/` and a mirroring test on the real directional icons. Until then `AppIcon` mirroring is
+  tested with a painter drawn in the test. The progress indicator is "Expressive + pulse" (owner, 2026-11-29;
+  `DESIGN_SYSTEM.md` section 7).
 - C14 builds all of `core:logging`'s logic, including the crash record and `CrashRecorder` (owner, 2026-11-28).
   C15 lists `LoggingModule` in `:composeApp`, adds the `ThrowableFrames` platform classes (JVM and Android from
   `Throwable.stackTrace`; iOS from `getStackTrace()`, with `-opt-in=kotlin.experimental.ExperimentalNativeApi` set
@@ -643,7 +649,7 @@ commit does not start without it.
 | D12 | Where tests run | Decided: common tests run on JVM and iOS, and never as Android tests. Tests of one platform's own code (Android, iOS, desktop) live in their own test source sets. Android host tests are on, because AGP warned about their absence (C03, never suppressed), but in their own source-set tree, so they hold Android-specific tests only |
 | D13 | Light and dark variants of multi-colour drawables | Decided: themed images work like colours. `core:designsystem` has an immutable image set (one drawable field per themed image) with a light and a dark instance, provided by the theme. A composable reads `AppTheme.images.<name>` and gets the variant of the app's active theme. Files are named `_light` and `_dark`; no drawable qualifiers. Single-colour icons stay tinted. A field is added only when its image exists |
 | D14 | Platform values in Koin | Decided: Koin scanning, no hand-written module. Annotated classes in the platform source sets of `:composeApp`, found by a common `@ComponentScan`. That combination is not documented by Koin, so C11 proves it on JVM and Android. If it fails, the documented `expect class` module is the fallback; it needs a KMP-02 exception and goes back to the owner first |
-| D15 | Previews | Decided: the parameter-provider pattern, one copy in `core:designsystem` (ADR 0007). Real Arabic text through the annotation's locale is tried in C19 and unproven |
+| D15 | Previews | Decided: the parameter-provider pattern, one copy in `core:designsystem` (ADR 0007). C19 adds one preview with the annotation's Arabic locale (`ComponentsArabicPreview`); no preview can be rendered here, so whether it shows the Arabic strings is an owner check in `UNVERIFIED.md` |
 | D16 | A crash before the logging setting has loaded | Decided: it writes a redacted local record regardless. At the next launch, once the setting is known to be off, the record is deleted without a prompt; it is offered for reporting only if the setting is on. Residual: an opted-out user's crash record stays on the device until the next launch. Crashlytics is never active before consent, so never on a first run |
 
 ## 16. Edits in other documents

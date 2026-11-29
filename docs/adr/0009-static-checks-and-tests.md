@@ -33,7 +33,7 @@ Static checks, all registered by `flaremap.checks` except `checkRoomSchema`, whi
 | Build files (BUILD-01, BUILD-04, BUILD-05, DI-01, KMP-03, KT-02, MOD-03) | `checkBuildFile` | Text check for version literals, `allprojects`, `subprojects`, `afterEvaluate`, `dependsOn(`, `freeCompilerArgs`, Koin compiler settings, in a module build file any mention of "serialization" (any case, comments included) other than `id("flaremap.serialization")`, and in the root build file the serialization plugin or library except on an `apply false` line (the message names the module), and any configuration or disabling of a check |
 | Catalog (TEST-01, UI-04, SEC-02) | `checkCatalog` | Fails on a mocking, icon, network or reporting artifact in the version catalog; the list of allowed network and reporting modules starts empty |
 | Room schema (DATA-03) | `checkRoomSchema` | Registered by `flaremap.room`, run by `check`: the schema directory exists, the current version's JSON of each `@Database` is present, and no database turns the export off. `checkBuildFile` and `checkModuleRules` keep Room and KSP inside `flaremap.room` (C13) |
-| Drawables (UI-04) | `checkDrawables` | Literal values and naming; only where `composeResources/drawable` exists |
+| Drawables (UI-04) | `checkDrawables` | Every module, before compilation (C19): each file under `src/<source set>/composeResources/drawable*` is vector XML (`<vector>` root) in a directory named exactly `drawable`, named `ic_<name>` or as a themed pair `<name>_light` and `<name>_dark` with both present (an `ic_` name is never a pair, so `ic_x_light` needs no twin), parsed as XML with namespaces, with no attribute value starting with `@` or `?` (single or double quotes, on any line) and no `android:autoMirrored` or `android:tint`. Seen to fail on each, planted |
 | detekt | per its plugin | Added only if the trial passes on a KMP module with composables, on all source sets it supports |
 
 - ktlint is configured only in the root `.editorconfig`; `checkBuildFile` fails on one below it. Owner
@@ -115,7 +115,10 @@ Result: the trial passes on Kotlin 2.4.21, AGP 9.3.3 and Gradle 9.5.1, and detek
   `core:designsystem` by name (C18, ADR 0007), because a theme cannot provide its tokens without
   composition locals and the rule flags every new one. It switches nothing off: any other name still fails
   (seen on a plant), and since the list matches names only, a local with one of those names elsewhere
-  passes (`UNVERIFIED.md`).
+  passes (`UNVERIFIED.md`). `UnusedPrivateFunction` ignores functions annotated `@Preview` (C19), because UI-07
+  makes previews private and only the preview tooling calls them; an unused private function without it
+  still fails (seen on a plant). detekt matches the annotation by its simple name, so any annotation called
+  `Preview` passes too (`UNVERIFIED.md`).
 - Seen on planted files with the settings: a PascalCase `@Composable` passes `FunctionNaming`; `ForbiddenSuppress`,
   `EmptyCatchBlock` (exception named `ignored`), `GlobalCoroutineUsage` and `InjectDispatcher` outside a DI
   file each fail. `detektAll` passes on the real code in every module.
