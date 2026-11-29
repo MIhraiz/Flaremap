@@ -58,10 +58,14 @@ Dark on a light system would see light illustrations on a dark screen.
   )
   ```
 
-  `ThemeSpec` is one immutable value holding every token: light and dark colour schemes, severity,
-  sleep and accent colours, typography, shapes and spacing. The project's spec is its default
-  instance. That is the whole of the abstraction: it keeps user-chosen themes or fonts possible
-  later without building anything for them now.
+  `ThemeSpec` is one immutable value holding every token. As built in C18 it holds project types
+  only: `light` and `dark` are each an `AppPalette` (`AppColors` with all 48 Material roles, the
+  fixed ones included; `SeverityColors`; `SleepColors`; `IllnessAccents`, the seven `AccentColors`),
+  plus `AppTypography`, `AppShapes` (the section 5.1 corners, `full` included) and `AppSpacing`. The
+  project's spec, `AppThemeSpec`, is its default instance. That is the whole of the abstraction: it
+  keeps user-chosen themes or fonts possible later without building anything for them now.
+  `material3` is an `implementation` dependency of this module, so no other module sees a Material
+  type; the theme converts the project types to Material's internally (UI-02).
 
   `ThemeMode` is `System`, `Light` or `Dark`. `:composeApp` reads it from the stored setting and resolves
   `darkTheme`. The read is asynchronous, so the theme starts as `System`; `:composeApp` collects the
@@ -70,13 +74,21 @@ Dark on a light system would see light illustrations on a dark screen.
   listener (owner, 2026-11-25). Accepted cost: a brief flash at cold start when the saved choice
   differs from the system; revisit if it is noticeable on a device.
 
-  It installs `MaterialExpressiveTheme` with the light or dark scheme, typography and shapes, and
-  provides `LocalSeverityColors`, `LocalSleepColors`, `LocalAccentColors`, `LocalSpacing`,
-  `LocalIsDarkTheme` and `LocalReducedMotion`. Dynamic colour is never used.
+  It installs `MaterialExpressiveTheme` with the light or dark scheme, typography, shapes and the
+  `AppMotion` motion scheme, and provides six internal composition locals (as built in C18):
+  `LocalAppPalette`, `LocalAppTypography`, `LocalAppShapes`, `LocalSpacing`, `LocalIsDarkTheme` and
+  `LocalReducedMotion`. Code reads them only through the `AppTheme` object (`colors`, `severity`,
+  `sleep`, `accents`, `typography`, `shapes`, `spacing`, `isDarkTheme`, `motion`). detekt allows
+  exactly these names (ADR 0009). Dynamic colour is never used.
 - Tokens are the tables in `DESIGN_SYSTEM.md` sections 3 to 6, copied once; raw `Color`, `dp` and
   `sp` literals exist only in this module (UI-01).
 - Motion: every animation goes through `AppMotion`, which reads `LocalReducedMotion` and replaces
-  morphs and spatial springs with a cross-fade (A11Y-06). It ships with the tokens, before the
+  morphs and spatial springs with a cross-fade (A11Y-06). As built in C18: `AppMotion.Full` and
+  `AppMotion.Reduced` give `spatial(speed)` and `effects(speed)` specs, `MotionSpeed` being `Fast`,
+  `Default` or `Slow`. Full motion uses Material's expressive springs for spatial movement and the
+  standard scheme for colour and opacity; reduced motion makes spatial specs `snap()` and keeps the
+  standard colour and opacity specs. The same rule is the motion scheme Material components get.
+  Transitions for navigation come with C23. It ships with the tokens, before the
   progress indicator, and has a test for both settings. The navigation host has its transitions
   switched off until `AppMotion` exists and is then wired to it, with its own test (plan, C11 and C23).
   `:composeApp` reads the platform's reduced-motion setting and passes it to `AppTheme`.

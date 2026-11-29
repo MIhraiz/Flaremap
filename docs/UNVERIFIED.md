@@ -20,12 +20,16 @@ iOS, the directory locations and the iOS frames moved to the tables below. 2026-
 iOS data in backup; the Mac item now asks for the backup and restore to be seen.
 C17 compiled `ScreenPhase`, `ScreenError` and `Reducer` on every local target; the owner chose
 `ScreenPhase` as a sealed interface the same day (ADR 0003).
+2026-11-28: C18 proved `material3` 1.12.0-alpha03's `MaterialExpressiveTheme`, Expressive shape scale
+and motion schemes in common code (no opt-in needed) and added reviewer items for the contrast pairs
+no document names, the composition-local allowlist and Material motion outside the motion scheme.
+2026-11-29: the owner darkened light Mustard; the C18 contrast test now checks every accent on every surface tier.
 
 ## Proven by a planned commit
 
 | Item | Proof |
 |---|---|
-| iOS targets compile to libraries on this Windows host with Compose, Navigation 3, Koin, Room and Kermit. Proven in C03 for `core:common` with `kotlinx-coroutines-core` only (both targets, klibs written, no Gradle property needed); C04 adds `kotlinx-coroutines-test` for `core:testing`, C05 Compose for `:composeApp`, C08 `koin-core` and `koin-annotations` with the Koin Compiler Plugin for `core:common` (test compilations, which hold a Koin start, included), C09 `navigation3-runtime` 1.2.2 for `core:navigation` (test compilations included), C10 the serialization compiler plugin and `kotlinx-serialization-core` 1.13.0 for `feature:demo:api` and Compose with Koin for `feature:demo:impl` (test compilations included), C11 `navigation3-ui`, `lifecycle-viewmodel-navigation3`, `koin-compose-viewmodel` and a Koin start for `:composeApp` (test compilations included), C13 `room3-runtime` 3.0.3, `sqlite-bundled` 2.7.1 and `room3-testing` 3.0.3 with KSP run for each iOS target for `core:data` (test compilations included), C14 `kermit`, `kermit-io` 2.2.0 and `kotlinx-io-core` 0.9.3 for `core:logging` (test compilations included), same result | each commit that adds the dependency |
+| iOS targets compile to libraries on this Windows host with Compose, Navigation 3, Koin, Room and Kermit. Proven in C03 for `core:common` with `kotlinx-coroutines-core` only (both targets, klibs written, no Gradle property needed); C04 adds `kotlinx-coroutines-test` for `core:testing`, C05 Compose for `:composeApp`, C08 `koin-core` and `koin-annotations` with the Koin Compiler Plugin for `core:common` (test compilations, which hold a Koin start, included), C09 `navigation3-runtime` 1.2.2 for `core:navigation` (test compilations included), C10 the serialization compiler plugin and `kotlinx-serialization-core` 1.13.0 for `feature:demo:api` and Compose with Koin for `feature:demo:impl` (test compilations included), C11 `navigation3-ui`, `lifecycle-viewmodel-navigation3`, `koin-compose-viewmodel` and a Koin start for `:composeApp` (test compilations included), C13 `room3-runtime` 3.0.3, `sqlite-bundled` 2.7.1 and `room3-testing` 3.0.3 with KSP run for each iOS target for `core:data` (test compilations included), C14 `kermit`, `kermit-io` 2.2.0 and `kotlinx-io-core` 0.9.3 for `core:logging` (test compilations included), C18 `material3` 1.12.0-alpha03 for `core:designsystem` (test compilations included), same result | each commit that adds the dependency |
 | Each MVI, NAV and UI rule in `standards.md` can be written with Konsist. The first rules of ADR 0009 are written, and each was seen to fail on planted files (C07) | C28, C33 |
 | Text-based assertions on literals and on left and right work (`!!` does, C07) | C28 |
 | The migration harness validating a schema. C13 shows on the JVM that the common test with the per-platform helper (created by hand, connections closed by the caller) creates version 1 from the exported JSON and reopens it with its rows; reopening at the same version does not validate (a planted extra column passed), and the helper's file is never opened with a built `AppDatabase` (the `SettingsStore` tests open their own file through `appDatabaseBuilder`) | the first schema version bump (validation and opening the migrated file with the current database) |
@@ -36,10 +40,10 @@ C17 compiled `ScreenPhase`, `ScreenError` and `Reducer` on every local target; t
 | An early-crash record is written while the setting is unknown or unreadable, deleted unseen when it is off and offered when it is on: proven in `core:logging` with `CrashRecorder` called by a test (C14); not yet from an uncaught exception at a real start | C16 |
 | The theme starts as System, a failed read stays System, and a stored or changed value is applied when it arrives | C22 |
 | Navigation transitions follow reduced motion | C23 |
-| `material3` 1.12.0-alpha03 offers `MaterialExpressiveTheme`, the Expressive shape tokens and motion scheme in common code | C18 |
 | `PreviewParameterProvider` previews render from common code; a preview with the annotation's Arabic locale shows Arabic strings | C19 |
 | `currentWindowAdaptiveInfoV2` (or its current name) and the width breakpoints; the type of Navigation 3 entry metadata (KT-03); the list-detail scene strategy and its opt-in | C20 |
 | Saving and restoring the back stack through saved state | C24 |
+| Reduced motion reaches Material components through the theme's motion scheme (C18 test). A Material component that animates with its own spec instead of the scheme would still move; each component wrapper needs its own reduced-motion check | C19 and each later component |
 | Every proposed contract signature in the plan and ADRs | the commit that adds it |
 | Themed images through `AppTheme.images` follow the app theme | the first themed image (not in this plan) |
 | The six gap fixes | C26 and C27 (demo), C29 to C31 (final) |
@@ -100,6 +104,8 @@ C17 compiled `ScreenPhase`, `ScreenError` and `Reducer` on every local target; t
 | A logs directory that cannot be created (a file in its place): on the JVM the sink drops every line and the crash recorder returns a storage failure, without throwing (C14 test). Other failures of the directory (permissions, a full disk) and the same case on Android and iOS are not exercised | reviewer; iOS needs a Mac |
 | The `:composeApp` tests (C15) leave a test directory per started app under `composeApp/build` on each JVM run, with an open database and, where logging was on, an open log file; a clean removes them | reviewer |
 | The `core:logging` tests leave files under `core/logging/build` on Windows: Kermit's writer thread keeps its file open, so the test cannot delete it; a clean removes them | reviewer |
+| Colour pairs that no document names are not in the C18 contrast test, and two of them fail: `secondary` as text on `surfaceContainerHighest` (light, 4.3:1) and `outline` on `surfaceVariant` (dark, 2.9:1). A screen that uses one of them needs its contrast checked and the pair added to the test | reviewer (A11Y-02) |
+| detekt's `CompositionLocalAllowlist` matches names only: the six theme locals of `core:designsystem` are allowed by name in `build-logic/detekt.yml`, so a composition local with one of those names elsewhere passes | reviewer |
 
 ## Needs a Mac; no planned commit proves it
 

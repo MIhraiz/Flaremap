@@ -7,7 +7,8 @@ components in Compose Multiplatform.
 - Source: `theme-prototypes.html` (palette and tokens, Today, Check-in, Illness detail, light and
   dark).
 - Status: revision 2, 2026-11-23. The original colours and tokens are kept. Values marked "added"
-  fill gaps the prototype does not cover; nothing original was replaced.
+  fill gaps the prototype does not cover; nothing original was replaced except the light Mustard
+  accent, darkened by the owner on 2026-11-29 (section 3.6).
 - 161 colour pairs were checked by script and all pass: text at 4.5:1 or better, large text
   and meaningful graphics at 3:1 or better.
 - Companion files: `SPEC.md` (features), `ARCHITECTURE_REFERENCES.md` (code architecture).
@@ -198,7 +199,8 @@ ending on the original primary.
 
 ### 3.6 Illness accents
 
-The seven original accents, unchanged. The container pairs are added, for labelled chips.
+The seven original accents, unchanged except light Mustard (below). The container pairs are added,
+for labelled chips.
 
 | Name | Light | Light container | On light container | Dark | Dark container | On dark container |
 |---|---|---|---|---|---|---|
@@ -207,9 +209,12 @@ The seven original accents, unchanged. The container pairs are added, for labell
 | Violet | `#7A5BB0` | `#EBDDFB` | `#2D1D47` | `#C2A6F2` | `#4A3B63` | `#EBDDFB` |
 | Blue | `#3F6FB5` | `#D7E3FC` | `#09264A` | `#8FB5F0` | `#2D4365` | `#D7E3FC` |
 | Rose | `#B8527A` | `#FFD9E3` | `#421728` | `#F0A3C0` | `#623444` | `#FFD9E3` |
-| Mustard | `#A07612` | `#F8DFB6` | `#332300` | `#E3C25C` | `#553E0A` | `#F8DFB6` |
+| Mustard | `#9C7312` | `#F8DFB6` | `#332300` | `#E3C25C` | `#553E0A` | `#F8DFB6` |
 | Sea green | `#3E8068` | `#CBE9DA` | `#002C1F` | `#8ED3B5` | `#154B39` | `#CBE9DA` |
 
+- Light Mustard changed (owner, 2026-11-29): `#A07612` became `#9C7312`, the same hue made
+  slightly darker, because the original reached only 2.9:1 on `surfaceDim`; it now passes 3:1 on
+  every surface tier.
 - Accents are for graphics: shapes, sparklines, headers. They pass 3:1 on every surface. Do not
   set body text in an accent; use the container pair.
 - Terracotta and Mustard sit close to the severity ramp, Violet to the Coach colour and Sea green
@@ -717,7 +722,8 @@ val LocalSleepColors = staticCompositionLocalOf { LightSleep }
 
 ## 14. Deviations from the prototype
 
-Colours: nothing original was changed or removed. These are additions and clarifications.
+Colours: nothing original was removed, and only light Mustard (row 15) was changed. The rest are
+additions and clarifications.
 
 | # | Prototype | This document | Why |
 |---|---|---|---|
@@ -735,8 +741,9 @@ Colours: nothing original was changed or removed. These are additions and clarif
 | 12 | Corner radii 9 and 14px | 8dp and `full` | Shape scale tokens |
 | 13 | Type sizes 26, 15 and 13px | 24, 14 and 12sp | Type scale roles |
 | 14 | Icons drawn inline in the mockups | Same style, delivered as named SVG assets | Drawable pipeline |
+| 15 | Light Mustard accent `#A07612` | `#9C7312`, same hue, slightly darker (owner, 2026-11-29) | It was 2.9:1 on `surfaceDim`; 3:1 is needed on every surface |
 
-Rows 9 to 13 are the only visual changes to existing elements, and each is a few pixels. Say so
+Rows 9 to 13 and 15 are the only visual changes to existing elements, and each is small. Say so
 if those should also follow the prototype exactly.
 
 ## 15. Open decisions

@@ -111,6 +111,11 @@ Result: the trial passes on Kotlin 2.4.21, AGP 9.3.3 and Gradle 9.5.1, and detek
   KT-02 architecture test); `EmptyCatchBlock` has no name allowance; `InjectDispatcher` excludes exactly the
   files of `ALLOWED_DISPATCHERS`. A KT-05 architecture test compares the two lists, so a change to one fails
   until the other follows; it was seen to fail on a planted extra entry.
+  compose-rules' `CompositionLocalAllowlist` (under `Compose:`) allows the six internal theme locals of
+  `core:designsystem` by name (C18, ADR 0007), because a theme cannot provide its tokens without
+  composition locals and the rule flags every new one. It switches nothing off: any other name still fails
+  (seen on a plant), and since the list matches names only, a local with one of those names elsewhere
+  passes (`UNVERIFIED.md`).
 - Seen on planted files with the settings: a PascalCase `@Composable` passes `FunctionNaming`; `ForbiddenSuppress`,
   `EmptyCatchBlock` (exception named `ignored`), `GlobalCoroutineUsage` and `InjectDispatcher` outside a DI
   file each fail. `detektAll` passes on the real code in every module.

@@ -1,0 +1,37 @@
+package com.raddware.flaremap.core.designsystem
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/**
+ * Spacing and size tokens on the 4dp grid (`DESIGN_SYSTEM.md` section 6). Steps are named by grid
+ * units, so [x3] is 3 x 4dp = 12dp.
+ */
+@Immutable
+public data class AppSpacing(
+    val x1: Dp,
+    val x2: Dp,
+    val x3: Dp,
+    val x4: Dp,
+    val x5: Dp,
+    val x6: Dp,
+    val x8: Dp,
+    val x12: Dp,
+    val cardPadding: Dp,
+    /** The smallest touch target of any interactive element, however small it looks (A11Y-01). */
+    val minTouchTarget: Dp,
+)
+
+internal val DefaultSpacing = AppSpacing(
+    x1 = 4.dp,
+    x2 = 8.dp,
+    x3 = 12.dp,
+    x4 = 16.dp,
+    x5 = 20.dp,
+    x6 = 24.dp,
+    x8 = 32.dp,
+    x12 = 48.dp,
+    cardPadding = 16.dp,
+    minTouchTarget = 48.dp,
+)
