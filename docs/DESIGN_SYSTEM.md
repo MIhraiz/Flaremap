@@ -9,8 +9,11 @@ components in Compose Multiplatform.
 - Status: revision 2, 2026-11-23. The original colours and tokens are kept. Values marked "added"
   fill gaps the prototype does not cover; nothing original was replaced except the light Mustard
   accent, darkened by the owner on 2026-11-29 (section 3.6).
-- 161 colour pairs were checked by script and all pass: text at 4.5:1 or better, large text
-  and meaningful graphics at 3:1 or better.
+- Contrast is proven by `ContrastTest` in `core:designsystem` (C18), which reads the theme's own
+  tokens in both themes: every pair that sections 3.2 to 3.7 name passes, text at 4.5:1 or better,
+  large text and meaningful graphics at 3:1 or better. Two pairs that no section names fail
+  (`secondary` as text on `surfaceContainerHighest` in light, `outline` on `surfaceVariant` in
+  dark); they are recorded in `UNVERIFIED.md` and need a check before a screen uses them.
 - Companion files: `SPEC.md` (features), `ARCHITECTURE_REFERENCES.md` (code architecture).
 - [Section 14](#14-deviations-from-the-prototype) lists every place this document departs from the
   prototype.
@@ -556,7 +559,8 @@ Every screen defines loading, empty, error and offline states. This app is local
 
 ## 12. Accessibility and right-to-left
 
-- Text contrast 4.5:1, large text and meaningful graphics 3:1; all verified for this palette.
+- Text contrast 4.5:1, large text and meaningful graphics 3:1; every pair sections 3.2 to 3.7
+  name is verified by the contrast test (see the note at the top of this document).
 - Never colour alone: severity has shape and number, sleep has a glyph and a word, selection has a
   ring or pill, status dots have labels.
 - 48dp touch targets; content descriptions on icon-only controls; charts carry a text summary.
