@@ -135,6 +135,34 @@ Dark on a light system would see light illustrations on a dark screen.
   to `AppIcons`. `flaremap.checks` fails on a drawable that contains `@` or `?` references or does not
   match the naming rule (UI-04).
 
+## Applied in C22
+
+- `:composeApp` depends on `core:designsystem`. `ThemeSetting` (scanned, a single) maps `SettingKey.ThemeMode` to a
+  `ThemeMode` and remembers the last mode it gave, in a private `MutableStateFlow` (thread-safe). `FlaremapTheme`
+  collects it, starting from that last mode, and passes `mode.isDark(isSystemInDarkTheme())` to `AppTheme` as
+  `darkTheme`; `App()` wraps the navigation host in it. No first-frame hold, as decided. The single outlives an
+  Android activity, so a recreated root (rotation, resize) starts in the mode already shown: the flash the owner
+  accepted happens at cold start only, before the first read.
+- Tests (`ThemeSettingTest`, `:composeApp` common tests, run on the JVM; the live fake ends after a failure, as the
+  real store does): each stored text and its mode; the theme is System before the read, then follows a stored light
+  and dark; a failed read at start stays System; a failed read after a mode keeps that mode; a root composed again
+  after a stored dark mode is dark on its first frame. Planted, each reverted: light and dark swapped failed four
+  tests; a failure mapped to System failed two and to Dark two; starting as Light failed the start test; ignoring the
+  mode when the system is dark failed it too; starting a recreated root from System, and not remembering the last
+  mode, each failed the recreation test. That `App()` uses `FlaremapTheme` has no test: nothing below the root reads
+  the theme yet.
+- Assumptions for the owner (PROC-01):
+  - The stored texts are `system`, `light` and `dark`, written by the Settings screen when it is built; not set, or
+    any other text (`Dark` included), is System (ARCH-04).
+  - A failed read keeps the mode shown, and the store's flow then ends: the theme follows no change until the setting
+    is read again, when the root is composed again (an Android activity recreated, or the next start), as the logging
+    switch does after a failed read.
+  - The stored-text constants, the theme's (`THEME_*`) and the logging switch's (`LOGGING_*`), live in `:composeApp`
+    for now. When the Settings feature is built they move beside `SettingKey` in `core:data`, because a feature
+    `impl` cannot depend on `:composeApp` (MOD-01); the mapping to `ThemeMode` stays in `:composeApp`.
+  - The demo screens use `BasicText` and paint no background, so the theme has no visible effect until
+    design-system components replace them (C27): a run of the app shows no difference between Light and Dark yet.
+
 ## Options rejected
 
 - The documented environment override: needs `expect`/`actual`, an internal opt-in and a deprecated API.

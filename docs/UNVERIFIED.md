@@ -4,7 +4,7 @@ What has not been proven, and what proves it. Commit numbers refer to
 `docs/plans/2026-11-25-infrastructure.md`. Remove a line when its proof has run; add the result to
 the ADR if it changed a decision.
 
-Last updated: 2026-11-29 (C25 added its backup row. C01 to C17 are done; their proven items are removed from this list. The
+Last updated: 2026-11-30 (C25 added its backup row. C01 to C18 are done; their proven items are removed from this list. The
 rename to Flaremap added its Mac item. C11's Android items moved to the table of items no
 planned commit proves; the owner's phone run showed only the start. The owner chose C13's builder
 `expect` on 2026-11-26, ADR 0006. B01 added the launcher icon's by-eye row.
@@ -32,6 +32,8 @@ moved to the tables below; with real frames the issue address ends inside the fi
 never reaches it (reviewer row).
 2026-11-29: C19 added rows for the previews (moved to the owner), `AppIcon` mirroring and `checkDrawables` on
 real icons, which wait for the owner's icon delivery.
+C22 proved on the JVM that the theme starts as System, follows a stored or changed mode, stays put on a failed
+read, and starts a root composed again in the last mode; seeing it on a device moved to the table below.
 
 ## Proven by a planned commit
 
@@ -44,7 +46,6 @@ real icons, which wait for the owner's icon delivery.
 | Navigation 3 runtime 1.2.2 routes with explicit serializer registration: C10 shows only that the demo registration puts each route's serializer in a `SerializersModule`, by value and by serial name; no format has encoded or decoded a route (no format library is approved) | C24 (round trip of every route through the saved back stack) |
 | A NAV-01 rule over `NavKey` implementers must leave out the test keys in `core:navigation`, which are not `@Serializable` | C28 |
 | detekt rules of the standards not yet seen to fire on a planted file: `MagicNumber` (UI-01), `ViewModelForwarding`, `ViewModelInjection` (MVI-14), `ModifierMissing`, `MutableStateParam`, `ComposableParamOrder`, `MultipleEmitters`, `ModifierNotUsedAtRoot` (UI-08). Seen in C12: `UnsafeCallOnNullableType`, `ForbiddenSuppress`, `EmptyCatchBlock`, `GlobalCoroutineUsage`, `InjectDispatcher`, `MutableParams`, `ModifierWithoutDefault` | C28 (UI and MVI rules), or the first screen that would break one |
-| The theme starts as System, a failed read stays System, and a stored or changed value is applied when it arrives | C22 |
 | Navigation transitions follow reduced motion | C23 |
 | `AppIcon` mirrors directional icons right to left: C19 tests it with a painter drawn in the test, because no icon exists yet. The real icons, their mirroring and their tint in both themes are unproven | the commit that adds the icons from `docs/designs/briefs/2026-11-29-icons.md` |
 | `checkDrawables` on real icons: C19 saw it pass a valid vector and a themed pair and fail a qualifier directory, a bad name, a raster file, a non-vector root, a resource reference and a lone `_light` file, all planted and removed; no drawable is in the project yet | the icon commit |
@@ -99,6 +100,8 @@ real icons, which wait for the owner's icon delivery.
 | Desktop crashes in the window (C16): an exception in composition or an event reaches the AWT event thread, which passes it to the default handler (so it is recorded) and keeps running, so the app may stay open after the record; the window may be unusable. If the recorder throws there, the exception leaves the event loop: that event thread dies, the hook runs again as it exits, and AWT starts a new event thread. Not run | the owner, by hand |
 | Desktop console output of a crash (C16): with the crash hook set and no handler before it (a plain JVM), the JVM no longer prints "Exception in thread" with the trace to the console, and the app cannot print it itself without writing unmasked messages (SEC-01). Owner decision (ADR 0008, C16): recommended to keep it so | the owner |
 | `startAppKoin` installing the crash hook (C16): no test calls it, because it starts the graph over the user's real directories; the tests install the hook on the test application through the same `installCrashHook` | reviewer |
+| The theme setting on a device (C22): the stored mode applied at start, the brief flash at cold start only when it differs from the system (accepted by the owner; revisit if noticeable), and an Android activity recreated (rotation, resize) starting in the last mode without a flash (proven on the JVM by composing the root again). Nothing on the demo screens reads the theme (`BasicText`, no background), so Light and Dark look the same until C27's design-system components; `isSystemInDarkTheme()` on each platform is not run | the owner, after C27 |
+| `App()` wrapping the root in `FlaremapTheme` (C22): no test can see the theme from outside the root until a screen reads it | reviewer; C27 |
 | Navigation transitions are off on Android and iOS: the library's desktop default has no transition, so the JVM test cannot fail when the specs are removed; on the iOS simulator it would | iOS simulator (needs a Mac); Android by eye on a device |
 | Escape as back on desktop: C11's desktop run only looked at the start screen and sent no input; opening the detail and going back is proven by a JVM test that clicks | the owner, by hand (`:desktopApp:run`) |
 | Desktop `BuildInfo`: a packaged app's launcher sets `jpackage.app-version`, so a packaged build is not a debug build and reports its version (ADR 0003). B03's `createDistributable` proves the launcher sets it (`-Djpackage.app-version=1.0.0` in the app image's `.cfg`); that the packaged app reads it at run time and reports itself as non-debug with its version is unproven | the owner, by hand, running the app image |
