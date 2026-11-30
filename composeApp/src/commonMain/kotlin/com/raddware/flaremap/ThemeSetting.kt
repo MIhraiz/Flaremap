@@ -61,14 +61,26 @@ internal fun themeModeOf(text: String?): ThemeMode = when (text) {
  * ([ThemeMode.System] at cold start) and changes when the stored mode arrives or changes; there is no first-frame hold
  * (owner, 2026-11-25; ADR 0007). After a failed read it keeps its mode and follows no change until it is composed
  * again.
+ *
+ * Motion is reduced as [motion]'s mode and the device's preference say (`DESIGN_SYSTEM.md` section 7), the same way:
+ * it starts with the values last in use (full motion at cold start) and follows each change of either.
  */
 @Composable
 internal fun FlaremapTheme(
     setting: ThemeSetting,
+    motion: MotionSetting,
     systemIsDark: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
     val modes = remember(setting) { setting.modes() }
     val mode by modes.collectAsState(setting.lastMode)
-    AppTheme(darkTheme = mode.isDark(systemIsDark), content = content)
+    val motionModes = remember(motion) { motion.modes() }
+    val motionMode by motionModes.collectAsState(motion.lastMode)
+    val deviceValues = remember(motion) { motion.deviceAsksForReducedMotion() }
+    val deviceAsksForReducedMotion by deviceValues.collectAsState(motion.lastDeviceValue)
+    AppTheme(
+        darkTheme = mode.isDark(systemIsDark),
+        reducedMotion = motionMode.isReduced(deviceAsksForReducedMotion),
+        content = content,
+    )
 }

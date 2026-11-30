@@ -7,4 +7,5 @@ package com.raddware.flaremap.core.data
 public enum class SettingKey(internal val storedName: String) {
     LoggingEnabled("logging_enabled"),
     ThemeMode("theme_mode"),
+    MotionMode("motion_mode"),
 }

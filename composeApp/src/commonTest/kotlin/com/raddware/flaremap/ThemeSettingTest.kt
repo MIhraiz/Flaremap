@@ -58,7 +58,7 @@ class ThemeSettingTest {
         val store = LiveSettingsStore()
         var dark = false
         setContent {
-            FlaremapTheme(ThemeSetting(store), systemIsDark = true) {
+            FlaremapTheme(ThemeSetting(store), fullMotionSetting(), systemIsDark = true) {
                 val isDark = AppTheme.isDarkTheme
                 SideEffect { dark = isDark }
             }
@@ -79,7 +79,7 @@ class ThemeSettingTest {
         val store = LiveSettingsStore()
         var dark = true
         setContent {
-            FlaremapTheme(ThemeSetting(store), systemIsDark = false) {
+            FlaremapTheme(ThemeSetting(store), fullMotionSetting(), systemIsDark = false) {
                 val isDark = AppTheme.isDarkTheme
                 SideEffect { dark = isDark }
             }
@@ -96,7 +96,7 @@ class ThemeSettingTest {
         val store = LiveSettingsStore()
         var dark = false
         setContent {
-            FlaremapTheme(ThemeSetting(store), systemIsDark = false) {
+            FlaremapTheme(ThemeSetting(store), fullMotionSetting(), systemIsDark = false) {
                 val isDark = AppTheme.isDarkTheme
                 SideEffect { dark = isDark }
             }
@@ -119,7 +119,7 @@ class ThemeSettingTest {
         setContent {
             key(generation) {
                 val shown = generation
-                FlaremapTheme(setting, systemIsDark = false) {
+                FlaremapTheme(setting, fullMotionSetting(), systemIsDark = false) {
                     val isDark = AppTheme.isDarkTheme
                     SideEffect {
                         firstFrames.getOrPut(shown) { isDark }

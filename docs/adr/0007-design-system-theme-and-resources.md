@@ -175,6 +175,43 @@ Dark on a light system would see light illustrations on a dark screen.
   - The demo screens use `BasicText` and paint no background, so the theme has no visible effect until
     design-system components replace them (C27): a run of the app shows no difference between Light and Dark yet.
 
+## Applied in C23
+
+- Owner, 2026-11-30: reduced motion comes from an app setting, Motion = System, Reduced or Full, default System
+  (SPEC H4, `DESIGN_SYSTEM.md` section 7). It is reduced when the setting is Reduced, or System and the device asks
+  for reduced motion. Flare mode is not built; `MotionMode.isReduced` is where it joins as one more reason.
+- `SettingKey.MotionMode` (`motion_mode`) in `core:data`, stored texts `system`, `reduced`, `full` (`MOTION_*`, in
+  `:composeApp` beside the theme's for now); not set or any other text is System (ARCH-04). `MotionSetting`
+  (scanned, a single) reads it as `ThemeSetting` reads the theme and remembers the last mode and the last device
+  value, so a recreated root starts with the motion in use.
+- The device value is `SystemReducedMotion` in `:composeApp` common code, one scanned class per platform source set
+  (KMP-02), each a live flow without repeats: Android `Settings.Global.ANIMATOR_DURATION_SCALE == 0` through a
+  `ContentObserver`; iOS `UIAccessibilityIsReduceMotionEnabled()` and its change notification (no opt-in needed;
+  compiled for both iOS targets); desktop through the JDK's foreign function API (ADR 0002): Windows
+  `SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION)`, macOS
+  `NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion` through `objc_msgSend`, Linux KDE's
+  `kdeglobals` `[KDE] AnimationDurationFactor == 0` or GNOME's settings through libgio
+  (`org.gnome.desktop.a11y.interface reduced-motion` where the key exists, else `org.gnome.desktop.interface
+  enable-animations`; the schema, the key and the value's type are checked first, because GLib ends the process
+  otherwise). The desktop reads again every 3 seconds, when an app window becomes active, and on Linux when
+  `kdeglobals` changes (a watch on its directory). A failed read is no preference, logged once as an event named
+  after the exception's type (`DesktopMotionEvent.Unreadable*`), never the exception itself, whose message can hold
+  a path under the home directory (SEC-01); no native call is made before the value is collected, and the reads run
+  on the io dispatcher.
+- `FlaremapTheme` takes the `MotionSetting` and passes `motionMode.isReduced(device)` to `AppTheme` as
+  `reducedMotion`. The mode and the device value are collected apart, so a failed read of the setting keeps its mode
+  and still follows the device. At cold start the first frames have full motion until the values arrive; nothing
+  moves before the first navigation, so this is not expected to be visible.
+- Tests: `MotionSettingTest` (each stored text; a failed read; the effective value for each mode and device value;
+  the theme following the device in System and the stored mode overriding it; a failed read still following the
+  device; a recreated root starting reduced) and `DesktopSystemReducedMotionTest` (reads at once, every interval and
+  on each reread, giving only changes, in virtual time; a read failing with an unexpected exception ending with no
+  preference, reported; the `kdeglobals` parser; the reader for each system name;
+  the real read on the machine running the test, with no failure logged). Planted, each reverted: ignoring the device
+  failed two theme tests; `full` read as System failed three; not remembering the last mode failed the recreation
+  test; repeats not removed failed the timing test; a wrong Windows library name failed the real-read test, and
+  gave no preference, not a crash; rethrowing after an unexpected failure failed the fallback test.
+
 ## Options rejected
 
 - The documented environment override: needs `expect`/`actual`, an internal opt-in and a deprecated API.

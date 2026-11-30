@@ -2,9 +2,15 @@ package com.raddware.flaremap.buildlogic
 
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.tasks.testing.Test
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 import org.koin.compiler.plugin.KoinGradleExtension
+
+/** The desktop target's test task; the Android and iOS tasks keep JVM 11 and the daemon's JDK. */
+private const val DESKTOP_TEST_TASK = "jvmTest"
 
 class ComposeAppPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -30,5 +36,32 @@ class ComposeAppPlugin : Plugin<Project> {
                 it.languageSettings.optIn("kotlin.experimental.ExperimentalNativeApi")
             }
         }
+        configureDesktopJdk(target)
+    }
+
+    /**
+     * The desktop target of this module compiles and tests on the [DesktopJdk] (owner, 2026-11-30; ADR 0002), because
+     * its reduced-motion reader uses `java.lang.foreign`, final since JDK 22. Its bytecode target follows, so the
+     * library it publishes asks for that JDK and `:desktopApp` runs on it. Android and iOS are unchanged.
+     */
+    private fun configureDesktopJdk(target: Project) {
+        val version = DesktopJdk.version(target)
+        val launcher = DesktopJdk.launcher(target)
+        target.extensions.configure(KotlinMultiplatformExtension::class.java) { kotlin ->
+            kotlin.jvm {
+                compilerOptions.jvmTarget.set(JvmTarget.fromTarget(version.toString()))
+                compilations.configureEach { compilation ->
+                    compilation.compileTaskProvider.configure { task ->
+                        (task as KotlinJvmCompile).kotlinJavaToolchain.toolchain.use(launcher)
+                    }
+                }
+            }
+        }
+        target.tasks.withType(Test::class.java)
+            .matching { it.name == DESKTOP_TEST_TASK }
+            .configureEach { test ->
+                test.javaLauncher.set(launcher)
+                test.jvmArgs(DesktopJdk.NATIVE_ACCESS_ARGUMENT)
+            }
     }
 }

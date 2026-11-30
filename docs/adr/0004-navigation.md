@@ -105,6 +105,22 @@ arrives. `checkModuleRules` fails a module whose sources name serialization with
 - On Android, the constraint of `navigation3-runtime` 1.2.2 raises androidx `navigation3-ui` from
   1.2.0 to 1.2.2 under the approved JetBrains `navigation3-ui` 1.2.0.
 
+## Built in C23
+
+- The host's three transition specs follow `AppTheme.motion` (owner, 2026-11-30; A11Y-06). Full motion is a
+  full-width push on `spatial(MotionSpeed.Default)`: forward, the new screen enters from the end edge while the old
+  one leaves past the start edge; pop and predictive back reverse it; start and end follow the layout direction
+  (UI-05). Reduced motion is a cross-fade on `effects(MotionSpeed.Default)` both ways, a branch of its own, because a
+  push whose movement snaps leaves no animation at all. How reduced motion is decided is in ADR 0007 (C23).
+- Tests (`AppNavHostTest`, with the clock paused a few frames into the change): with full motion the new screen is
+  between its place and a full width towards the end and the old one towards the start, reversed going back and in
+  right-to-left; with reduced motion both are shown in place; each ends with only the new screen, in place. Test
+  entries fill the window, as screens do. C11's "transitions off" test is replaced by these, because the behaviour it
+  pinned is the one C23 changes. Planted, each reverted: the branches swapped failed all four; ignoring the layout
+  direction failed the right-to-left test; back the same as forward failed the back test; no transition at all with
+  reduced motion failed the cross-fade test (the old screen is gone after about 4 frames without a transition, about
+  14 with the fade; the tests look at 8).
+
 ## Options rejected
 
 - Back stack created in composition with `rememberNavBackStack`: a Processor could not reach it.

@@ -59,15 +59,18 @@ Convention plugins in `build-logic` (binary plugins, catalog read through `Versi
 | `flaremap.checks` | `checkModuleRules`, `checkBuildFile`, `checkCatalog`, ktlint tasks, `checkDrawables` (passes where a module has no drawable); detekt after its trial | every module, including the two shells and `:architecture-tests`, and the root project |
 | `flaremap.kmp.library` | Kotlin Multiplatform, Android KMP library, targets (android, iosArm64, iosSimulatorArm64, jvm), explicit API, JVM 11, test dependencies, `flaremap.checks` | `core:common`, `core:mvi`, `core:navigation`, `core:logging`, `core:data`, `core:testing` |
 | `flaremap.kmp.compose` | `flaremap.kmp.library`, Compose plugins, runtime, foundation, ui, resources, preview tooling, the desktop main dispatcher (KMP-04), Compose UI test setup | `core:designsystem`, `core:ui` |
-| `flaremap.composeApp` | `flaremap.kmp.compose`, the static iOS framework `ComposeApp` (KMP-03); from C11 `flaremap.koin` with `strictSafety` set and locked (ADR 0005) | `:composeApp` |
+| `flaremap.composeApp` | `flaremap.kmp.compose`, the static iOS framework `ComposeApp` (KMP-03); from C11 `flaremap.koin` with `strictSafety` set and locked (ADR 0005); from C23 the desktop target alone built and tested on the desktop JDK (the JetBrains Runtime 25, bytecode 25, `jvmTest` with native access; ADR 0002) | `:composeApp` |
 | `flaremap.koin` | Koin Compiler Plugin, `koin-core`, `koin-annotations`, compile safety on | modules with definitions |
 | `flaremap.room` | KSP, Room plugin, schema directory, compiler per target, runtime and bundled SQLite, `room3-testing` for tests, and `checkRoomSchema`, run by `check` rather than before compilation, because KSP exports a new version's schema (C13) | `core:data` |
 | `flaremap.serialization` | Kotlin serialization compiler plugin and `kotlinx-serialization-core` as `api` in `commonMain`, always together (owner, 2026-11-26; BUILD-05) | every module that uses serialization: each `api` through `flaremap.feature.api`; `core:navigation` from C24; `:composeApp` through `flaremap.composeApp` from C24 |
 | `flaremap.feature.api` | `flaremap.kmp.library`, `flaremap.serialization`, `core:navigation` as `api` | every `api` |
 | `flaremap.architectureTests` | Kotlin JVM, `flaremap.checks`, Konsist and `kotlin-test-junit` for tests, and the files the tests read as inputs of `test` (so no module build file needs `exclude`, BUILD-04) | `:architecture-tests` |
 | `flaremap.feature.impl` | `flaremap.kmp.compose`, `flaremap.koin`, own `api`, `lifecycle-viewmodel` and `koin-compose-viewmodel` (from C11); other `core:*` project dependencies are declared by the module | every `impl` |
+| `flaremap.desktopApp` | Kotlin JVM, the Compose plugins, `flaremap.checks`, and the desktop JDK (from C23: the JetBrains Runtime 25 as the Kotlin toolchain, Compose's `javaHome` for run and packaging, the launcher of the Hot Reload run tasks, and `--enable-native-access=ALL-UNNAMED` for each; ADR 0002). The JDK is defined once, in `DesktopJdk`, which `flaremap.composeApp` uses too (plan, section 0 item 8) | `:desktopApp` |
 
-`:androidApp` and `:desktopApp` keep plain build files (one of each exists) and apply `flaremap.checks`;
+`:androidApp` keeps a plain build file and applies `flaremap.checks`; from C23 `:desktopApp` applies
+`flaremap.desktopApp`, which applies it, and its build file holds only its dependencies and its application (main
+class, distributions);
 `:architecture-tests` applies `flaremap.architectureTests`, which applies it. The root project applies it too; every module's compilation runs the check of
 the root build file, because the root compiles nothing.
 

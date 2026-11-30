@@ -9,6 +9,8 @@ androidx-room3 = "3.0.3"
 androidx-sqlite = "2.7.1"
 composeMultiplatform = "1.12.2"
 composeRules = "0.6.8"
+# The JetBrains Runtime, vendor pinned in build-logic DesktopJdk, used by flaremap.composeApp and flaremap.desktopApp (owner, 2026-11-30; ADR 0002).
+desktop-jdk = "25"
 detekt = "2.0.0-alpha.6"
 koin = "4.2.2"
 kermit = "2.2.0"

@@ -44,6 +44,7 @@ Other points:
   for 1.10.0. All resolve to 1.12.2.
 - JVM: bytecode target 11 for app modules (as generated); `:architecture-tests` and the ktlint task
   need 17 or newer and run on the daemon toolchain (21).
+- Desktop JDK 25 (owner, 2026-11-30): see the section below.
 - If the Koin plugin fails on Kotlin 2.4.21, work stops and the owner is asked. Kotlin is not
   downgraded on anyone else's judgement.
 
@@ -81,6 +82,7 @@ table, before the commit that uses it.
 | `kotlinx-io-core` | 0.9.3 | Owner, 2026-11-25 | yes |
 | `adaptive`, `adaptive-navigation3` | 1.3.0 | Owner, 2026-11-25 | yes |
 | `savedstate-compose` | 1.4.0 | Owner, 2026-11-25 | yes |
+| Desktop JDK, a Gradle toolchain (`desktop-jdk` in the catalog, vendor JetBrains), resolved by the existing foojay resolver: JBR 25.0.5.1 b635.102 | 25 (LTS) | Owner, 2026-11-30 | yes, desktop only: the packaged runtime image |
 
 Approved by the owner on 2026-11-25: `io.insert-koin:koin-android` 4.2.2 (ships on Android; ADR 0005).
 
@@ -110,6 +112,38 @@ its standard text. The four licence files ship next to the fonts in
 and licence (OFL condition 2). No file was converted, subset or renamed inside; only the file names
 changed, to resource-name form. They are resources, not libraries, so PROC-04's catalog does not
 change.
+
+## Desktop JDK 25 (owner, 2026-11-30; C23)
+
+The desktop reads the system's reduced-motion setting through `java.lang.foreign`, final since JDK 22, without a
+library (owner choice; ADR 0007, C23). JDK 21, the daemon's, has it only as a preview.
+
+- Scope: `flaremap.composeApp` sets the desktop (`jvm`) target of `:composeApp` alone to bytecode 25 and compiles each
+  of its compilations and runs `jvmTest` on a JDK 25 toolchain, with `--enable-native-access=ALL-UNNAMED`.
+  `:desktopApp` uses the same toolchain (`jvmToolchain`), runs and packages on it (`javaHome`) and passes the same
+  flag (`jvmArgs`); the JDK version comes from the catalog (BUILD-01). The Android target stays on 11 (class files
+  checked: major version 55) and the iOS targets are unchanged; every other module keeps target 11 and the daemon's
+  JDK. The class stays in `:composeApp`'s desktop source set, as KMP-02 requires; no rule changed.
+- Vendor (owner, 2026-11-30): the JetBrains Runtime. Both toolchain specs pin `JvmVendorSpec.JETBRAINS`; the
+  foojay resolver provisioned `jbrsdk_jcef-25-JetBrains-25.0.5.1-windows-x64-b635.102` (JBRSDK 25.0.5.1+1, build
+  b635.102, the JCEF variant the resolver offers). It ships `jmods`, unlike the first try with an unpinned vendor
+  (Temurin 25.0.5.1, none, JEP 493), which broke Compose's ProGuard step of the release build ("can't find
+  superclass java.lang.Object"). With the JBR no ProGuard setting or added tool is needed.
+- Measured on Windows (`createDistributable`, the debug image; the release image after it): the runtime image was
+  Zulu 21.0.11, 75 MB, on `main`; Temurin 25.0.5.1, 77 MB, unpinned; and is JBR 25.0.5.1 b635.102, 87 MB, now, with
+  the same modules (`java.base java.datatransfer java.xml java.prefs java.desktop java.logging jdk.crypto.ec`; JCEF is
+  not in the image). The whole debug app image went from 132 MB to 143 MB. `createReleaseDistributable` passes (no
+  ProGuard warning; runtime 87 MB, app 38 MB). Both launchers' `.cfg` have `--enable-native-access=ALL-UNNAMED`.
+  Neither image was started.
+- One definition (review, 2026-11-30): `DesktopJdk` in `build-logic` holds the vendor, the catalog version and the
+  native-access flag; `flaremap.composeApp` and `flaremap.desktopApp` both use it (ADR 0001).
+- Hot reload (`:desktopApp:hotRun`, `hotDev`): Compose Hot Reload, bundled with the Compose Gradle plugin, sets its
+  tasks' launcher only as a convention (read in `hot-reload-gradle-plugin` 1.2.0), to a JetBrains Runtime it
+  provisions itself; that one would not run the desktop target's bytecode 25. `flaremap.desktopApp` sets the launcher
+  of these tasks to the desktop JDK and adds the native-access flag. Seen without starting anything, by printing the
+  tasks' launchers at configuration time: `hotRun`, `hotDev` and `run` all resolve to JetBrains 25.0.5.1+1-b635.102
+  with `--enable-native-access=ALL-UNNAMED`. That hot reload's class redefinition works on this JBR is unverified.
+- A JDK 25 toolchain is downloaded on the first build of a machine that has none.
 
 ## Consequences
 

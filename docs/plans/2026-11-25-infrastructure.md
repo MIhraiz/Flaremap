@@ -55,7 +55,9 @@ Still open:
    notes) on 2026-11-26.
 8. Decided (owner, 2026-11-26): option (b). Until then desktop `BuildInfo.isDebug` comes from the
    absence of `jpackage.app-version` (ADR 0003). A small convention plugin for `:desktopApp` sets the
-   property on its run task, before the Store uses `failFast` (C29).
+   property on its run task, before the Store uses `failFast` (C29). C23 created it as `flaremap.desktopApp`
+   (review, 2026-11-30) for the desktop JDK only (ADR 0001, ADR 0002); the run-task property is not set yet, because
+   `DesktopBuildInfo` still reads the absence of `jpackage.app-version` and would ignore it; it is still due before C29.
 9. Accepted (owner, 2026-11-26), time-boxed to C27: the demo placeholder screens break A11Y-01 (no
    48dp tap targets before the design system, C19), MVI-14 (`DemoDetailScreen` takes a route value; no
    State before the Store work) and UI-07 (no previews before C19). C27 removes the detail placeholder and
@@ -397,7 +399,8 @@ desktop JVM, iosArm64 and iosSimulatorArm64, and Navigation 3 is stable.
 - Transitions: C11 turns `NavDisplay` transitions off explicitly, because `AppMotion` does not exist
   yet and the library default would animate regardless of reduced motion. C23 wires them to
   `AppMotion`, with a test that reduced motion gives a cross-fade and full motion gives the
-  spatial transition (A11Y-06).
+  spatial transition (A11Y-06). Done in C23 (owner, 2026-11-30): a full-width push with full motion, a
+  cross-fade with reduced, both ways; ADR 0004.
 
 ## 7. Theme scaffolding
 
@@ -416,6 +419,9 @@ See ADR 0007.
   system; revisit if it is noticeable on a device.
 - Motion: `AppMotion` is part of C18, before the progress indicator (C19). Navigation has no
   transitions from C11 until C23 connects them to `AppMotion`. `:composeApp` reads reduced motion per platform and passes it to `AppTheme`.
+  C23 (owner, 2026-11-30): reduced is the Motion setting (System, Reduced, Full; default System) with the device's
+  value under System; the desktop reads it through the JDK's foreign function API, so the desktop target and app
+  run on JDK 25 (ADR 0002, ADR 0007).
 - Right-to-left: start and end only (UI-05); layout direction comes from the locale; directional
   icons mirror in code; strings have `values-ar` from the first string.
 - Previews: parameter providers give light, dark, 200% font and right-to-left for a screen's primary

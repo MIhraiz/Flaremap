@@ -56,6 +56,10 @@ gradlePlugin {
             id = "flaremap.composeApp"
             implementationClass = "com.raddware.flaremap.buildlogic.ComposeAppPlugin"
         }
+        register("desktopApp") {
+            id = "flaremap.desktopApp"
+            implementationClass = "com.raddware.flaremap.buildlogic.DesktopAppPlugin"
+        }
     }
 }
 
