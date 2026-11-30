@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="430dp"
+    android:viewportWidth="200"
+    android:viewportHeight="430">
+    <path
+        android:name="back_head"
+        android:pathData="M81 32a19 23 0 1 0 38 0a19 23 0 1 0 -38 0Z"
+        android:fillColor="#FFEAE5DC"
+        android:strokeColor="#FF7B7769"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:name="back_neck"
+        android:pathData="M89 61A4 4 0 0 1 93 57L107 57A4 4 0 0 1 111 61L111 68A4 4 0 0 1 107 72L93 72A4 4 0 0 1 89 68Z"
+        android:fillColor="#FFEAE5DC"
+        android:strokeColor="#FF7B7769"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:name="back_upper_back"
+        android:pathData="M77 83A9 9 0 0 1 86 74L114 74A9 9 0 0 1 123 83L123 119A9 9 0 0 1 114 128L86 128A9 9 0 0 1 77 119Z"
+        android:fillColor="#FFEAE5DC"
+        android:strokeColor="#FF7B7769"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:name="back_lower_back"
+        android:pathData="M77 139A9 9 0 0 1 86 130L114 130A9 9 0 0 1 123 139L123 165A9 9 0 0 1 114 174L86 174A9 9 0 0 1 77 165Z"
+        android:fillColor="#FFEAE5DC"
+        android:strokeColor="#FF7B7769"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:name="back_buttocks"
+        android:pathData="M75 187A11 11 0 0 1 86 176L114 176A11 11 0 0 1 125 187L125 199A11 11 0 0 1 114 210L86 210A11 11 0 0 1 75 199Z"
+        android:fillColor="#FFEAE5DC"
+        android:strokeColor="#FF7B7769"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:name="back_left_shoulder"
+        android:pathData="M41 86A12 12 0 0 1 53 74L63 74A12 12 0 0 1 75 86L75 92A12 12 0 0 1 63 104L53 104A12 12 0 0 1 41 92Z"
+        android:fillColor="#FFEAE5DC"
+        android:strokeColor="#FF7B7769"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:name="back_right_shoulder"
+        android:pathData="M125 86A12 12 0 0 1 137 74L147 74A12 12 0 0 1 159 86L159 92A12 12 0 0 1 147 104L137 104A12 12 0 0 1 125 92Z"
+        android:fillColor="#FFEAE5DC"
+        android:strokeColor="#FF7B7769"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:name="back_left_upper_arm"
+        android:pathData="M39 117A11 11 0 0 1 50 106L54 106A11 11 0 0 1 65 117L65 157A11 11 0 0 1 54 168L50 168A11 11 0 0 1 39 157Z"
+        android:fillColor="#FFEAE5DC"
+        android:strokeColor="#FF7B7769"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:name="back_right_upper_arm"
+        android:pathData="M135 117A11 11 0 0 1 146 106L150 106A11 11 0 0 1 161 117L161 157A11 11 0 0 1 150 168L146 168A11 11 0 0 1 135 157Z"
+        android:fillColor="#FFEAE5DC"
+        android:strokeColor="#FF7B7769"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:name="back_left_forearm"
+        android:pathData="M33 180A10 10 0 0 1 43 170L47 170A10 10 0 0 1 57 180L57 222A10 10 0 0 1 47 232L43 232A10 10 0 0 1 33 222Z"
+        android:fillColor="#FFEAE5DC"
+        android:strokeColor="#FF7B7769"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:name="back_right_forearm"
+        android:pathData="M143 180A10 10 0 0 1 153 170L157 170A10 10 0 0 1 167 180L167 222A10 10 0 0 1 157 232L153 232A10 10 0 0 1 143 222Z"
+        android:fillColor="#FFEAE5DC"
+        android:strokeColor="#FF7B7769"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:name="back_left_hand"
+        android:pathData="M29 243A9 9 0 0 1 38 234L42 234A9 9 0 0 1 51 243L51 255A9 9 0 0 1 42 264L38 264A9 9 0 0 1 29 255Z"
+        android:fillColor="#FFEAE5DC"
+        android:strokeColor="#FF7B7769"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:name="back_right_hand"
+        android:pathData="M149 243A9 9 0 0 1 158 234L162 234A9 9 0 0 1 171 243L171 255A9 9 0 0 1 162 264L158 264A9 9 0 0 1 149 255Z"
+        android:fillColor="#FFEAE5DC"
+        android:strokeColor="#FF7B7769"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:name="back_left_thigh"
+        android:pathData="M75 222A10 10 0 0 1 85 212L89 212A10 10 0 0 1 99 222L99 286A10 10 0 0 1 89 296L85 296A10 10 0 0 1 75 286Z"
+        android:fillColor="#FFEAE5DC"
+        android:strokeColor="#FF7B7769"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:name="back_right_thigh"
+        android:pathData="M101 222A10 10 0 0 1 111 212L115 212A10 10 0 0 1 125 222L125 286A10 10 0 0 1 115 296L111 296A10 10 0 0 1 101 286Z"
+        android:fillColor="#FFEAE5DC"
+        android:strokeColor="#FF7B7769"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:name="back_left_lower_leg"
+        android:pathData="M77 307A9 9 0 0 1 86 298L88 298A9 9 0 0 1 97 307L97 381A9 9 0 0 1 88 390L86 390A9 9 0 0 1 77 381Z"
+        android:fillColor="#FFEAE5DC"
+        android:strokeColor="#FF7B7769"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:name="back_right_lower_leg"
+        android:pathData="M103 307A9 9 0 0 1 112 298L114 298A9 9 0 0 1 123 307L123 381A9 9 0 0 1 114 390L112 390A9 9 0 0 1 103 381Z"
+        android:fillColor="#FFEAE5DC"
+        android:strokeColor="#FF7B7769"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:name="back_left_foot"
+        android:pathData="M71 401A9 9 0 0 1 80 392L89 392A9 9 0 0 1 98 401L98 405A9 9 0 0 1 89 414L80 414A9 9 0 0 1 71 405Z"
+        android:fillColor="#FFEAE5DC"
+        android:strokeColor="#FF7B7769"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:name="back_right_foot"
+        android:pathData="M102 401A9 9 0 0 1 111 392L120 392A9 9 0 0 1 129 401L129 405A9 9 0 0 1 120 414L111 414A9 9 0 0 1 102 405Z"
+        android:fillColor="#FFEAE5DC"
+        android:strokeColor="#FF7B7769"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+</vector>
