@@ -13,6 +13,49 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import flaremap.core.designsystem.generated.resources.Res
+import flaremap.core.designsystem.generated.resources.ic_add
+import flaremap.core.designsystem.generated.resources.ic_alcohol
+import flaremap.core.designsystem.generated.resources.ic_archive
+import flaremap.core.designsystem.generated.resources.ic_back
+import flaremap.core.designsystem.generated.resources.ic_caffeine
+import flaremap.core.designsystem.generated.resources.ic_calendar
+import flaremap.core.designsystem.generated.resources.ic_camera
+import flaremap.core.designsystem.generated.resources.ic_check
+import flaremap.core.designsystem.generated.resources.ic_close
+import flaremap.core.designsystem.generated.resources.ic_coach
+import flaremap.core.designsystem.generated.resources.ic_coach_filled
+import flaremap.core.designsystem.generated.resources.ic_date_range
+import flaremap.core.designsystem.generated.resources.ic_delete
+import flaremap.core.designsystem.generated.resources.ic_drink
+import flaremap.core.designsystem.generated.resources.ic_edit
+import flaremap.core.designsystem.generated.resources.ic_exercise
+import flaremap.core.designsystem.generated.resources.ic_export
+import flaremap.core.designsystem.generated.resources.ic_filter
+import flaremap.core.designsystem.generated.resources.ic_flare
+import flaremap.core.designsystem.generated.resources.ic_forward
+import flaremap.core.designsystem.generated.resources.ic_illnesses
+import flaremap.core.designsystem.generated.resources.ic_illnesses_filled
+import flaremap.core.designsystem.generated.resources.ic_info
+import flaremap.core.designsystem.generated.resources.ic_insights
+import flaremap.core.designsystem.generated.resources.ic_insights_filled
+import flaremap.core.designsystem.generated.resources.ic_lock
+import flaremap.core.designsystem.generated.resources.ic_meal
+import flaremap.core.designsystem.generated.resources.ic_medication
+import flaremap.core.designsystem.generated.resources.ic_more
+import flaremap.core.designsystem.generated.resources.ic_note
+import flaremap.core.designsystem.generated.resources.ic_offline
+import flaremap.core.designsystem.generated.resources.ic_people
+import flaremap.core.designsystem.generated.resources.ic_person
+import flaremap.core.designsystem.generated.resources.ic_reminder
+import flaremap.core.designsystem.generated.resources.ic_retry
+import flaremap.core.designsystem.generated.resources.ic_settings
+import flaremap.core.designsystem.generated.resources.ic_sleep
+import flaremap.core.designsystem.generated.resources.ic_stress
+import flaremap.core.designsystem.generated.resources.ic_today
+import flaremap.core.designsystem.generated.resources.ic_today_filled
+import flaremap.core.designsystem.generated.resources.ic_warning
+import flaremap.core.designsystem.generated.resources.ic_water
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -30,10 +73,105 @@ public class AppIconSource internal constructor(
 )
 
 /**
- * The project's icons, one [AppIconSource] each. Empty until the icon SVGs are delivered
- * (`docs/designs/briefs/2026-11-29-icons.md`); an icon is added only when its drawable exists.
+ * The project's icons, one [AppIconSource] each, named after their drawable without the `ic_` prefix
+ * (`ic_date_range` is [DateRange]). The masters and the preview sheet are in `docs/designs/icons/`; an icon is added
+ * only when its drawable exists. The active colour of an icon is a theme decision, not part of the files.
  */
-public object AppIcons
+public object AppIcons {
+    // The first set (`docs/designs/briefs/2026-11-29-icons.md`, section 2.1).
+    public val Back: AppIconSource = AppIconSource(Res.drawable.ic_back, mirrorsInRtl = true)
+    public val Forward: AppIconSource = AppIconSource(Res.drawable.ic_forward, mirrorsInRtl = true)
+    public val Close: AppIconSource = AppIconSource(Res.drawable.ic_close, mirrorsInRtl = false)
+    public val Check: AppIconSource = AppIconSource(Res.drawable.ic_check, mirrorsInRtl = false)
+    public val Add: AppIconSource = AppIconSource(Res.drawable.ic_add, mirrorsInRtl = false)
+    public val More: AppIconSource = AppIconSource(Res.drawable.ic_more, mirrorsInRtl = false)
+    public val Settings: AppIconSource = AppIconSource(Res.drawable.ic_settings, mirrorsInRtl = false)
+    public val Info: AppIconSource = AppIconSource(Res.drawable.ic_info, mirrorsInRtl = false)
+    public val Warning: AppIconSource = AppIconSource(Res.drawable.ic_warning, mirrorsInRtl = false)
+    public val Retry: AppIconSource = AppIconSource(Res.drawable.ic_retry, mirrorsInRtl = false)
+    public val Offline: AppIconSource = AppIconSource(Res.drawable.ic_offline, mirrorsInRtl = false)
+
+    // The rest of the starter inventory (section 2.2).
+    public val Today: AppIconSource = AppIconSource(Res.drawable.ic_today, mirrorsInRtl = false)
+    public val Illnesses: AppIconSource = AppIconSource(Res.drawable.ic_illnesses, mirrorsInRtl = false)
+    public val Insights: AppIconSource = AppIconSource(Res.drawable.ic_insights, mirrorsInRtl = false)
+    public val Coach: AppIconSource = AppIconSource(Res.drawable.ic_coach, mirrorsInRtl = true)
+    public val Edit: AppIconSource = AppIconSource(Res.drawable.ic_edit, mirrorsInRtl = false)
+    public val Delete: AppIconSource = AppIconSource(Res.drawable.ic_delete, mirrorsInRtl = false)
+    public val Calendar: AppIconSource = AppIconSource(Res.drawable.ic_calendar, mirrorsInRtl = false)
+    public val DateRange: AppIconSource = AppIconSource(Res.drawable.ic_date_range, mirrorsInRtl = false)
+    public val Person: AppIconSource = AppIconSource(Res.drawable.ic_person, mirrorsInRtl = false)
+    public val People: AppIconSource = AppIconSource(Res.drawable.ic_people, mirrorsInRtl = false)
+    public val Meal: AppIconSource = AppIconSource(Res.drawable.ic_meal, mirrorsInRtl = false)
+    public val Drink: AppIconSource = AppIconSource(Res.drawable.ic_drink, mirrorsInRtl = false)
+    public val Sleep: AppIconSource = AppIconSource(Res.drawable.ic_sleep, mirrorsInRtl = false)
+    public val Medication: AppIconSource = AppIconSource(Res.drawable.ic_medication, mirrorsInRtl = false)
+    public val Flare: AppIconSource = AppIconSource(Res.drawable.ic_flare, mirrorsInRtl = false)
+    public val Stress: AppIconSource = AppIconSource(Res.drawable.ic_stress, mirrorsInRtl = false)
+    public val Exercise: AppIconSource = AppIconSource(Res.drawable.ic_exercise, mirrorsInRtl = true)
+    public val Caffeine: AppIconSource = AppIconSource(Res.drawable.ic_caffeine, mirrorsInRtl = false)
+    public val Alcohol: AppIconSource = AppIconSource(Res.drawable.ic_alcohol, mirrorsInRtl = false)
+    public val Water: AppIconSource = AppIconSource(Res.drawable.ic_water, mirrorsInRtl = false)
+    public val Note: AppIconSource = AppIconSource(Res.drawable.ic_note, mirrorsInRtl = false)
+    public val Reminder: AppIconSource = AppIconSource(Res.drawable.ic_reminder, mirrorsInRtl = false)
+    public val Lock: AppIconSource = AppIconSource(Res.drawable.ic_lock, mirrorsInRtl = false)
+    public val Export: AppIconSource = AppIconSource(Res.drawable.ic_export, mirrorsInRtl = false)
+    public val Archive: AppIconSource = AppIconSource(Res.drawable.ic_archive, mirrorsInRtl = false)
+    public val Camera: AppIconSource = AppIconSource(Res.drawable.ic_camera, mirrorsInRtl = false)
+    public val Filter: AppIconSource = AppIconSource(Res.drawable.ic_filter, mirrorsInRtl = false)
+
+    // Filled variants, for the active navigation item only (`DESIGN_SYSTEM.md` section 8.1).
+    public val TodayFilled: AppIconSource = AppIconSource(Res.drawable.ic_today_filled, mirrorsInRtl = false)
+    public val IllnessesFilled: AppIconSource = AppIconSource(Res.drawable.ic_illnesses_filled, mirrorsInRtl = false)
+    public val InsightsFilled: AppIconSource = AppIconSource(Res.drawable.ic_insights_filled, mirrorsInRtl = false)
+    public val CoachFilled: AppIconSource = AppIconSource(Res.drawable.ic_coach_filled, mirrorsInRtl = true)
+
+    /** Every icon above, once, so a test can hold the set against the drawables. */
+    internal val all: List<AppIconSource> = listOf(
+        Back,
+        Forward,
+        Close,
+        Check,
+        Add,
+        More,
+        Settings,
+        Info,
+        Warning,
+        Retry,
+        Offline,
+        Today,
+        Illnesses,
+        Insights,
+        Coach,
+        Edit,
+        Delete,
+        Calendar,
+        DateRange,
+        Person,
+        People,
+        Meal,
+        Drink,
+        Sleep,
+        Medication,
+        Flare,
+        Stress,
+        Exercise,
+        Caffeine,
+        Alcohol,
+        Water,
+        Note,
+        Reminder,
+        Lock,
+        Export,
+        Archive,
+        Camera,
+        Filter,
+        TodayFilled,
+        IllnessesFilled,
+        InsightsFilled,
+        CoachFilled,
+    )
+}
 
 /**
  * An icon tinted with [tint], or with the content colour of its surface. An icon that only decorates gets a

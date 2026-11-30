@@ -421,6 +421,15 @@ it exists (owner decision, 2026-11-25).
 
 ### 8.6 Starter inventory
 
+The owner approved importing the first icon set on 2026-11-30: all 42 icons below. The vector
+drawables live only in `core/designsystem/src/commonMain/composeResources/drawable/`, and `AppIcons`
+holds one entry per drawable. `docs/designs/icons/` holds the SVG masters (`svg/`), the preview
+sheet (`preview.png`, `preview@2x.png`) and the designer's hand-off notes (`HANDOFF.md`).
+
+Open owner decision: the colour of an active or selected icon. The preview sheet shows `primary`
+teal as briefed; the owner finds the dark teal weak and is weighing an orange (two variants were
+shown). The icon files do not change either way: the colour is a theme token, applied in code.
+
 | Name | Used for | Mirrors in RTL |
 |---|---|---|
 | `ic_today` | Today destination | no |
@@ -458,9 +467,13 @@ it exists (owner decision, 2026-11-25).
 | `ic_camera` | Photo | no |
 | `ic_filter` | Overlays, filters | no |
 | `ic_info` | Information | no |
-| `ic_warning` | Seek-care card; screen error state (proposed in C19, pending the owner's approval of the icon designs) | no |
-| `ic_retry` | Try again, in the screen error and offline states (proposed in C19, pending the owner's approval of the icon designs) | no |
-| `ic_offline` | No connection, in the offline state (proposed in C19, pending the owner's approval of the icon designs) | no |
+| `ic_warning` | Seek-care card; screen error state (owner, 2026-11-30) | no |
+| `ic_retry` | Try again, in the screen error and offline states (owner, 2026-11-30) | no |
+| `ic_offline` | No connection, in the offline state (owner, 2026-11-30) | no |
+| `ic_today_filled` | Today, active navigation item | no |
+| `ic_illnesses_filled` | Illnesses, active navigation item | no |
+| `ic_insights_filled` | Insights, active navigation item | no |
+| `ic_coach_filled` | Coach, active navigation item | yes |
 
 ## 9. Navigation shell
 

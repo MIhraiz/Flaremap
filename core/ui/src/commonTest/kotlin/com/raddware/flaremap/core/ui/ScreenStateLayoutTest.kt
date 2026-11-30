@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import com.raddware.flaremap.core.designsystem.AppButton
+import com.raddware.flaremap.core.designsystem.AppIcons
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
@@ -36,6 +37,7 @@ import flaremap.core.ui.generated.resources.screen_retry
 import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -156,6 +158,7 @@ class ScreenStateLayoutTest {
 
         onNodeWithText(t.unexpected).assertExists()
         onNodeWithText(t.offline).assertDoesNotExist()
+        assertIconAboveMessage(t.unexpected)
         onNodeWithText(t.retry).performClick()
 
         assertEquals(1, retries)
@@ -171,9 +174,16 @@ class ScreenStateLayoutTest {
 
         onNodeWithText(t.offline).assertExists()
         onNodeWithText(t.unexpected).assertDoesNotExist()
+        assertIconAboveMessage(t.offline)
         onNodeWithText(t.retry).performClick()
 
         assertEquals(1, retries)
+    }
+
+    @Test
+    fun theOfflineStateShowsTheOfflineIconAndAnyOtherErrorTheWarning() {
+        assertSame(AppIcons.Offline, ScreenError.Offline.icon())
+        assertSame(AppIcons.Warning, ScreenError.Unexpected.icon())
     }
 
     @Test
@@ -267,6 +277,13 @@ class ScreenStateLayoutTest {
         waitForIdle()
         val empty = onNodeWithText(t.empty).getBoundsInRoot()
         assertTrue(empty.top > layout.top + ItemSize, "The empty line is in the middle, not at the top")
+    }
+
+    /** Asserts that the default error slot's icon has a size and sits above [message]. */
+    private fun ComposeUiTest.assertIconAboveMessage(message: String) {
+        val icon = onNodeWithTag(ERROR_ICON_TAG, useUnmergedTree = true).getBoundsInRoot()
+        assertTrue(icon.height > 0.dp, "The error icon has no size")
+        assertTrue(icon.bottom <= onNodeWithText(message).getBoundsInRoot().top, "The icon sits above the message")
     }
 
     /** Advances the clock by [duration], rounded up to whole frames, running each frame on the way. */

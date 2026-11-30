@@ -135,7 +135,9 @@ Dark on a light system would see light illustrations on a dark screen.
 - Experimental Material APIs are opted into with `@OptIn` at the use site inside this module only
   (allowed by the owner, D9).
 - Pipeline for a drawable: SVG that meets section 8.2, converted with Android Studio's Vector Asset
-  tool, saved as `core/designsystem/src/commonMain/composeResources/drawable/ic_<name>.xml`, added
+  Studio or an equivalent converter (as `DESIGN_SYSTEM.md` section 8.4 allows; the first icon set,
+  2026-11-30, was converted by the designer's script and checked by a comparison of every path, fill,
+  fill rule, stroke width, cap and join against its SVG, which found no difference), saved as `core/designsystem/src/commonMain/composeResources/drawable/ic_<name>.xml`, added
   to `AppIcons`. `flaremap.checks` fails on a drawable that contains `@` or `?` references or does not
   match the naming rule (UI-04).
 

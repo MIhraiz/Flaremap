@@ -1,5 +1,6 @@
 # Line endings and binary files, the same on every machine.
 *.svg text eol=lf
+*.xml text eol=lf
 *.png binary
 *.ico binary
 *.icns binary

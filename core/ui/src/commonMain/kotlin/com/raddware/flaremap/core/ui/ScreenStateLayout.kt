@@ -15,8 +15,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import com.raddware.flaremap.core.designsystem.AppButton
+import com.raddware.flaremap.core.designsystem.AppIcon
+import com.raddware.flaremap.core.designsystem.AppIconSource
+import com.raddware.flaremap.core.designsystem.AppIcons
 import com.raddware.flaremap.core.designsystem.AppProgressIndicator
 import com.raddware.flaremap.core.designsystem.AppText
 import com.raddware.flaremap.core.designsystem.AppTheme
@@ -36,6 +40,9 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /** How long a screen stays [ScreenPhase.Loading] before the loading slot appears, so a fast load shows nothing. */
 public val LoadingIndicatorDelay: Duration = 300.milliseconds
+
+/** The test tag of the default error slot's icon. */
+internal const val ERROR_ICON_TAG: String = "screenErrorIcon"
 
 /**
  * The slots of [ScreenStateLayout] for the phases other than content. A screen overrides only the ones it needs
@@ -113,7 +120,10 @@ internal fun DefaultEmpty(modifier: Modifier = Modifier) {
     StateMessage(text = stringResource(Res.string.screen_empty), modifier = modifier)
 }
 
-/** What went wrong, in words, with a way to try again. The warning and offline icons wait for their drawables. */
+/**
+ * What went wrong, as an icon over words, with a way to try again. The icon only decorates, because the message says
+ * the same (A11Y-03); the retry button stays text only until `AppButton` takes an icon.
+ */
 @Composable
 internal fun DefaultError(error: ScreenError, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     Column(
@@ -121,9 +131,21 @@ internal fun DefaultError(error: ScreenError, onRetry: () -> Unit, modifier: Mod
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x4),
     ) {
+        AppIcon(
+            icon = error.icon(),
+            contentDescription = null,
+            modifier = Modifier.testTag(ERROR_ICON_TAG),
+            tint = AppTheme.colors.onSurfaceVariant,
+        )
         StateMessage(text = stringResource(error.message()))
         AppButton(text = stringResource(Res.string.screen_retry), onClick = onRetry)
     }
+}
+
+/** `ic_offline` for the offline state, `ic_warning` for any other error (`DESIGN_SYSTEM.md` section 8.6). */
+internal fun ScreenError.icon(): AppIconSource = when (this) {
+    ScreenError.Offline -> AppIcons.Offline
+    ScreenError.Unexpected -> AppIcons.Warning
 }
 
 private fun ScreenError.message(): StringResource = when (this) {

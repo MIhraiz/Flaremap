@@ -1,10 +1,6 @@
 package com.raddware.flaremap.core.designsystem
 
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -18,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -25,14 +22,11 @@ import kotlin.test.assertTrue
 private const val ICON_TAG = "icon"
 private const val LOADING = "Loading"
 
-/** Paints only the left half, so a mirrored drawing shows on the right. */
-private object LeftHalf : Painter() {
-    override val intrinsicSize: Size = Size(24f, 24f)
+/** How far from the centre an icon's ink must sit for its side to count, as a share of its width. */
+private const val OFF_CENTRE = 0.03f
 
-    override fun DrawScope.onDraw() {
-        drawRect(Color.Black, size = Size(size.width / 2, size.height))
-    }
-}
+/** How close two ink centres must be to count as the same, as a share of the width. */
+private const val SAME_PLACE = 0.01f
 
 /** A11Y-03 and A11Y-06 for the progress indicator; UI-05 mirroring for icons. */
 class IndicatorAndIconTest {
@@ -80,37 +74,38 @@ class IndicatorAndIconTest {
 
     @Test
     fun aDirectionalIconMirrorsRightToLeftAndAnOtherIconDoesNot() {
-        assertEquals(PaintedSide.Left, paintedSide(mirrorsInRtl = true, LayoutDirection.Ltr))
-        assertEquals(PaintedSide.Right, paintedSide(mirrorsInRtl = true, LayoutDirection.Rtl))
-        assertEquals(PaintedSide.Left, paintedSide(mirrorsInRtl = false, LayoutDirection.Rtl))
+        // ic_back points to the start: its arrowhead puts its ink left of centre left to right.
+        val backLtr = inkCentre(AppIcons.Back, LayoutDirection.Ltr)
+        val backRtl = inkCentre(AppIcons.Back, LayoutDirection.Rtl)
+        assertTrue(backLtr < 0.5f - OFF_CENTRE, "ic_back left to right has its ink at $backLtr of the width")
+        assertEquals(1f - backLtr, backRtl, SAME_PLACE, "ic_back right to left is not the mirror image")
+
+        // A moon never mirrors (brief, section 3); its crescent is lopsided, so a flip would move its ink.
+        val sleepLtr = inkCentre(AppIcons.Sleep, LayoutDirection.Ltr)
+        val sleepRtl = inkCentre(AppIcons.Sleep, LayoutDirection.Rtl)
+        assertTrue(abs(sleepLtr - 0.5f) > OFF_CENTRE, "ic_sleep has its ink at $sleepLtr, too central to tell")
+        assertEquals(sleepLtr, sleepRtl, SAME_PLACE, "ic_sleep moved right to left")
     }
 
     @Test
     fun anIconCarriesItsDescription() = runComposeUiTest {
         setContent {
-            Themed { AppIcon(LeftHalf, mirrorsInRtl = false, contentDescription = "Back", Modifier.testTag(ICON_TAG)) }
+            Themed { AppIcon(AppIcons.Back, contentDescription = "Back", Modifier.testTag(ICON_TAG)) }
         }
 
         onNodeWithTag(ICON_TAG).assertContentDescriptionEquals("Back")
     }
 
-    private enum class PaintedSide { Left, Right }
-
-    private fun paintedSide(mirrorsInRtl: Boolean, direction: LayoutDirection): PaintedSide {
-        var side = PaintedSide.Left
+    /** The horizontal centre of [icon]'s ink in [direction], as a share of its width from the left edge. */
+    private fun inkCentre(icon: AppIconSource, direction: LayoutDirection): Float {
+        var centre = Float.NaN
         runComposeUiTest {
             setContent {
-                Themed(direction = direction) {
-                    AppIcon(LeftHalf, mirrorsInRtl, contentDescription = null, Modifier.testTag(ICON_TAG))
-                }
+                Themed(direction = direction) { AppIcon(icon, contentDescription = null, Modifier.testTag(ICON_TAG)) }
             }
-            val pixels = onNodeWithTag(ICON_TAG).captureToImage().toPixelMap()
-            val row = pixels.height / 2
-            val left = pixels[pixels.width / 4, row].alpha
-            val right = pixels[pixels.width * 3 / 4, row].alpha
-            side = if (left > right) PaintedSide.Left else PaintedSide.Right
+            centre = onNodeWithTag(ICON_TAG).captureToImage().toPixelMap().inkCentreX()
         }
-        return side
+        return centre
     }
 
     private fun androidx.compose.ui.test.SemanticsNodeInteraction.centreAlpha(): Float {

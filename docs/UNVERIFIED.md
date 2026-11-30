@@ -38,6 +38,10 @@ C22 proved on the JVM that the theme starts as System, follows a stored or chang
 read, and starts a root composed again in the last mode; seeing it on a device moved to the table below.
 C21 added `core:ui` and proved its layout and text field on the JVM; their run on Android and iOS, the
 icons of the empty, error and offline states, and right-to-left moved to the tables below.
+2026-11-30: the icon commit added the owner-approved set of 42 icons. `checkDrawables` passed on all of them, and
+`AppIcon` mirroring is proven on the JVM with `ic_back` (flips) and `ic_sleep` (does not), and the tint (given or the content
+colour) in the light and dark themes, so both C19 rows are removed; the icons on
+a device and on iOS moved to the tables below, and the screen states' row now names what is left.
 
 ## Proven by a planned commit
 
@@ -51,8 +55,6 @@ icons of the empty, error and offline states, and right-to-left moved to the tab
 | A NAV-01 rule over `NavKey` implementers must leave out the test keys in `core:navigation`, which are not `@Serializable` | C28 |
 | detekt rules of the standards not yet seen to fire on a planted file: `MagicNumber` (UI-01), `ViewModelForwarding`, `ViewModelInjection` (MVI-14), `ModifierMissing`, `MutableStateParam`, `ComposableParamOrder`, `MultipleEmitters`, `ModifierNotUsedAtRoot` (UI-08). Seen in C12: `UnsafeCallOnNullableType`, `ForbiddenSuppress`, `EmptyCatchBlock`, `GlobalCoroutineUsage`, `InjectDispatcher`, `MutableParams`, `ModifierWithoutDefault` | C28 (UI and MVI rules), or the first screen that would break one |
 | Navigation transitions follow reduced motion | C23 |
-| `AppIcon` mirrors directional icons right to left: C19 tests it with a painter drawn in the test, because no icon exists yet. The real icons, their mirroring and their tint in both themes are unproven | the commit that adds the icons from `docs/designs/briefs/2026-11-29-icons.md` |
-| `checkDrawables` on real icons: C19 saw it pass a valid vector and a themed pair and fail a qualifier directory, a bad name, a raster file, a non-vector root, a resource reference and a lone `_light` file, all planted and removed; no drawable is in the project yet | the icon commit |
 | Saving and restoring the back stack through saved state | C24 |
 | Reduced motion reaches Material components through the theme's motion scheme (C18 test). C19 proves it for the first components that move in space: the `AppSwitch` thumb and the `AppTextField` label are at their end a few frames after a toggle or a focus with reduced motion, and still moving with full motion (both read Material's fast spatial spec from the scheme, seen in the 1.12.0-alpha03 sources). `AppButton` and `AppScaffold` have no spatial animation of their own. A later component whose Material part animates with its own spec instead of the scheme would still move; each new component wrapper needs the same test | each later component |
 | Every proposed contract signature in the plan and ADRs | the commit that adds it |
@@ -106,8 +108,9 @@ icons of the empty, error and offline states, and right-to-left moved to the tab
 | The theme setting on a device (C22): the stored mode applied at start, the brief flash at cold start only when it differs from the system (accepted by the owner; revisit if noticeable), and an Android activity recreated (rotation, resize) starting in the last mode without a flash (proven on the JVM by composing the root again). Nothing on the demo screens reads the theme (`BasicText`, no background), so Light and Dark look the same until C27's design-system components; `isSystemInDarkTheme()` on each platform is not run | the owner, after C27 |
 | `App()` wrapping the root in `FlaremapTheme` (C22): no test can see the theme from outside the root until a screen reads it | reviewer; C27 |
 | `core:ui` (C21) on Android and iOS: the screen-state layout and the debounced text field run only in JVM tests; on a device the keyboard's Done action, text kept across an Android activity recreated (rotation) within the debounce, and the loading delay | a device run with the first screen that uses them; iOS needs a Mac |
-| The screen states' icons and empty-state shape (C21): the error, offline and empty states are text only until `ic_warning`, `ic_retry`, `ic_offline` and the empty-state art are approved; right-to-left is untested until then, because the centred text has nothing directional | the commit that adds the icons |
+| The screen states' icons and empty-state shape (C21): since the icon commit the error state shows `ic_warning` and the offline state `ic_offline` above the message (JVM test: the icon for each error, laid out above the message); the retry button is still text only, because `AppButton` takes no icon yet, so `ic_retry` is unused; the empty state is text only until its art is approved. The arrangement (icon above the message, `x4` apart, 24dp, `onSurfaceVariant`) is provisional until the foundation design (step 2) is approved. Right to left needs nothing more for these: none of the three icons mirrors | the commit that gives `AppButton` an icon; the foundation design (step 2); the empty-state art |
 | The Arabic default strings of `core:ui` (C21) are unreviewed | the owner |
+| The icon set on Android (icon commit): the 42 drawables load, paint and keep `ic_coach_filled`'s knocked-out lines on the JVM, and `ic_back` mirrors right to left while `ic_sleep` stays put, but no icon has been seen on a device: Android's own vector renderer, the 0.01-long dots of `ic_info` and `ic_warning`, the `_filled` variants, and the tint and mirroring by eye. The drawables were written by the designer's script from the SVG path strings, not by Vector Asset Studio (`docs/designs/icons/HANDOFF.md`); a script compared every path, fill, fill rule, stroke width, cap and join with its SVG and found no difference | the owner, by eye on a device |
 | Navigation transitions are off on Android and iOS: the library's desktop default has no transition, so the JVM test cannot fail when the specs are removed; on the iOS simulator it would | iOS simulator (needs a Mac); Android by eye on a device |
 | Escape as back on desktop: C11's desktop run only looked at the start screen and sent no input; opening the detail and going back is proven by a JVM test that clicks | the owner, by hand (`:desktopApp:run`) |
 | Desktop `BuildInfo`: a packaged app's launcher sets `jpackage.app-version`, so a packaged build is not a debug build and reports its version (ADR 0003). B03's `createDistributable` proves the launcher sets it (`-Djpackage.app-version=1.0.0` in the app image's `.cfg`); that the packaged app reads it at run time and reports itself as non-debug with its version is unproven | the owner, by hand, running the app image |
@@ -180,6 +183,9 @@ icons of the empty, error and offline states, and right-to-left moved to the tab
   dark and tinted appearances on a device, and whether the newest iOS icon format is wanted (the pack README mentions it).
 - The Flaremap desktop icons on macOS (B03, light variant): the `.icns` (eight PNG images, 32 to
   1024, read from the file) in a packaged app, and the Dock icon, which comes only from it.
+- The icon set on iOS (icon commit): the drawables load and paint, `ic_coach_filled`'s even-odd fill,
+  the dots of `ic_info` and `ic_warning`, and mirroring right to left; `core:designsystem`'s tests only
+  compile for iOS here.
 
 ## From research, not re-checked by the author
 
