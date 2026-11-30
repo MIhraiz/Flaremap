@@ -48,9 +48,15 @@ import flaremap.core.designsystem.generated.resources.ic_offline
 import flaremap.core.designsystem.generated.resources.ic_people
 import flaremap.core.designsystem.generated.resources.ic_person
 import flaremap.core.designsystem.generated.resources.ic_reminder
+import flaremap.core.designsystem.generated.resources.ic_remove
 import flaremap.core.designsystem.generated.resources.ic_retry
 import flaremap.core.designsystem.generated.resources.ic_settings
 import flaremap.core.designsystem.generated.resources.ic_sleep
+import flaremap.core.designsystem.generated.resources.ic_sleep_quality_1
+import flaremap.core.designsystem.generated.resources.ic_sleep_quality_2
+import flaremap.core.designsystem.generated.resources.ic_sleep_quality_3
+import flaremap.core.designsystem.generated.resources.ic_sleep_quality_4
+import flaremap.core.designsystem.generated.resources.ic_sleep_quality_5
 import flaremap.core.designsystem.generated.resources.ic_stress
 import flaremap.core.designsystem.generated.resources.ic_today
 import flaremap.core.designsystem.generated.resources.ic_today_filled
@@ -81,8 +87,9 @@ public class AppIconSource internal constructor(
 
 /**
  * The project's icons, one [AppIconSource] each, named after their drawable without the `ic_` prefix
- * (`ic_date_range` is [DateRange]). The masters and the preview sheet are in `docs/designs/icons/`; an icon is added
- * only when its drawable exists. The active colour of an icon is a theme decision, not part of the files.
+ * (`ic_date_range` is [DateRange]). The masters and the preview sheets are in `docs/designs/icons/` and
+ * `docs/designs/foundation/icons/`; an icon is added only when its drawable exists. The active colour of an icon is a
+ * theme role (`onPrimaryContainer` on an active item), not part of the files.
  */
 public object AppIcons {
     // The first set (`docs/designs/briefs/2026-11-29-icons.md`, section 2.1).
@@ -133,6 +140,15 @@ public object AppIcons {
     public val InsightsFilled: AppIconSource = AppIconSource(Res.drawable.ic_insights_filled, mirrorsInRtl = false)
     public val CoachFilled: AppIconSource = AppIconSource(Res.drawable.ic_coach_filled, mirrorsInRtl = true)
 
+    // Component icons (`docs/designs/briefs/2026-11-29-foundation.md`, part 6). The moons are the lit part only, drawn
+    // over a `surface` disc with a `primary` outline and tinted with the sleep colours (`DESIGN_SYSTEM.md` 3.5, 8.4).
+    public val Remove: AppIconSource = AppIconSource(Res.drawable.ic_remove, mirrorsInRtl = false)
+    public val SleepQuality1: AppIconSource = AppIconSource(Res.drawable.ic_sleep_quality_1, mirrorsInRtl = false)
+    public val SleepQuality2: AppIconSource = AppIconSource(Res.drawable.ic_sleep_quality_2, mirrorsInRtl = false)
+    public val SleepQuality3: AppIconSource = AppIconSource(Res.drawable.ic_sleep_quality_3, mirrorsInRtl = false)
+    public val SleepQuality4: AppIconSource = AppIconSource(Res.drawable.ic_sleep_quality_4, mirrorsInRtl = false)
+    public val SleepQuality5: AppIconSource = AppIconSource(Res.drawable.ic_sleep_quality_5, mirrorsInRtl = false)
+
     /** Every icon above, once, so a test can hold the set against the drawables. */
     internal val all: List<AppIconSource> = listOf(
         Back,
@@ -177,6 +193,12 @@ public object AppIcons {
         IllnessesFilled,
         InsightsFilled,
         CoachFilled,
+        Remove,
+        SleepQuality1,
+        SleepQuality2,
+        SleepQuality3,
+        SleepQuality4,
+        SleepQuality5,
     )
 }
 

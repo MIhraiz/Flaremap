@@ -72,6 +72,7 @@ Unverified from the same change (not owner tests):
   default-font first frame before a font loads, Alexandria's weight instance from its variable file
   on each platform, and the Arabic families in an `ar` locale have not been seen.
 - `withWesternDigits()` is proven on strings; no platform formatter uses it yet, because none exists.
+- The six component icons passed `checkDrawables` and paint on the JVM; they were not seen on a device.
 
 ## Proven by a planned commit
 
