@@ -9,8 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import flaremap.core.designsystem.generated.resources.Res
@@ -59,8 +59,15 @@ import flaremap.core.designsystem.generated.resources.ic_water
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-/** The size of an icon on its 24 x 24 grid (`DESIGN_SYSTEM.md` section 8.1). */
-private val IconSize = 24.dp
+/**
+ * How large an icon is drawn. The artwork is on a 24 x 24 grid (`DESIGN_SYSTEM.md` section 8.1) and scales: [Small]
+ * (18dp) marks a selected chip or segment, [Default] (24dp) is every other icon, [Large] (48dp) heads a screen state.
+ */
+public enum class AppIconSize(internal val dp: Dp) {
+    Small(18.dp),
+    Default(24.dp),
+    Large(48.dp),
+}
 
 /**
  * One single-colour icon of [AppIcons]. [mirrorsInRtl] is the "Mirrors in RTL" column of section 8.6;
@@ -174,7 +181,7 @@ public object AppIcons {
 }
 
 /**
- * An icon tinted with [tint], or with the content colour of its surface. An icon that only decorates gets a
+ * An icon tinted with [tint], or with the content colour of its surface, at [size]. An icon that only decorates gets a
  * null [contentDescription]; an icon that is the only content of a control needs one (A11Y-03).
  */
 @Composable
@@ -183,30 +190,14 @@ public fun AppIcon(
     contentDescription: String?,
     modifier: Modifier = Modifier,
     tint: Color = Color.Unspecified,
+    size: AppIconSize = AppIconSize.Default,
 ) {
-    AppIcon(
-        painter = painterResource(icon.resource),
-        mirrorsInRtl = icon.mirrorsInRtl,
-        contentDescription = contentDescription,
-        modifier = modifier,
-        tint = tint,
-    )
-}
-
-@Composable
-internal fun AppIcon(
-    painter: Painter,
-    mirrorsInRtl: Boolean,
-    contentDescription: String?,
-    modifier: Modifier = Modifier,
-    tint: Color = Color.Unspecified,
-) {
-    val mirrored = mirrorsInRtl && LocalLayoutDirection.current == LayoutDirection.Rtl
+    val mirrored = icon.mirrorsInRtl && LocalLayoutDirection.current == LayoutDirection.Rtl
     Icon(
-        painter = painter,
+        painter = painterResource(icon.resource),
         contentDescription = contentDescription,
         modifier = modifier
-            .size(IconSize)
+            .size(size.dp)
             .graphicsLayer { if (mirrored) scaleX = -1f },
         tint = if (tint.isSpecified) tint else LocalContentColor.current,
     )

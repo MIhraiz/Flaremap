@@ -3,6 +3,7 @@ package com.raddware.flaremap.core.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,6 +20,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import com.raddware.flaremap.core.designsystem.AppButton
 import com.raddware.flaremap.core.designsystem.AppIcon
+import com.raddware.flaremap.core.designsystem.AppIconSize
 import com.raddware.flaremap.core.designsystem.AppIconSource
 import com.raddware.flaremap.core.designsystem.AppIcons
 import com.raddware.flaremap.core.designsystem.AppProgressIndicator
@@ -112,33 +114,30 @@ internal fun DefaultLoading(modifier: Modifier = Modifier) {
 }
 
 /**
- * One calm line; no guilt copy (UI-14). The design's shape and action wait for the empty-state art and for the screen
- * that knows its action (`DESIGN_SYSTEM.md` section 11).
+ * The placeholder picture and one calm line; no guilt copy (UI-14). It has no action, because only the screen knows
+ * it: a screen passes its own [EmptyState] with its action as the empty slot (`DESIGN_SYSTEM.md` section 11).
  */
 @Composable
 internal fun DefaultEmpty(modifier: Modifier = Modifier) {
-    StateMessage(text = stringResource(Res.string.screen_empty), modifier = modifier)
+    EmptyState(message = stringResource(Res.string.screen_empty), modifier = modifier)
 }
 
 /**
- * What went wrong, as an icon over words, with a way to try again. The icon only decorates, because the message says
- * the same (A11Y-03); the retry button stays text only until `AppButton` takes an icon.
+ * What went wrong, as a large icon over words, with a way to try again (foundation design). The icon only decorates,
+ * because the message says the same (A11Y-03).
  */
 @Composable
 internal fun DefaultError(error: ScreenError, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(AppTheme.spacing.x4),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x4),
-    ) {
+    StateColumn(modifier) {
         AppIcon(
             icon = error.icon(),
             contentDescription = null,
             modifier = Modifier.testTag(ERROR_ICON_TAG),
             tint = AppTheme.colors.onSurfaceVariant,
+            size = AppIconSize.Large,
         )
         StateMessage(text = stringResource(error.message()))
-        AppButton(text = stringResource(Res.string.screen_retry), onClick = onRetry)
+        AppButton(text = stringResource(Res.string.screen_retry), onClick = onRetry, leadingIcon = AppIcons.Retry)
     }
 }
 
@@ -153,11 +152,24 @@ private fun ScreenError.message(): StringResource = when (this) {
     ScreenError.Unexpected -> Res.string.screen_error_unexpected
 }
 
+/** A state's picture or icon, message and action, centred, 24dp from the edges and 16dp apart. */
 @Composable
-private fun StateMessage(text: String, modifier: Modifier = Modifier) {
+internal fun StateColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(AppTheme.spacing.x6),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x4),
+        content = content,
+    )
+}
+
+/** A state's one line, in `titleMedium` (foundation design). */
+@Composable
+internal fun StateMessage(text: String, modifier: Modifier = Modifier) {
     AppText(
         text = text,
-        modifier = modifier.fillMaxWidth().padding(horizontal = AppTheme.spacing.x4),
-        style = AppTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
+        modifier = modifier.fillMaxWidth(),
+        style = AppTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
+        color = AppTheme.colors.onSurface,
     )
 }

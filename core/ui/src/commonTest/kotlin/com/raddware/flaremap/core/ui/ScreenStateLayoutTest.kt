@@ -14,7 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import com.raddware.flaremap.core.designsystem.AppButton
 import com.raddware.flaremap.core.designsystem.AppIcons
 import com.raddware.flaremap.core.designsystem.AppTheme
@@ -146,6 +149,42 @@ class ScreenStateLayoutTest {
         waitForIdle()
         onNodeWithTag(SLOT).assertExists()
         onNodeWithText(t.empty).assertDoesNotExist()
+    }
+
+    @Test
+    fun theDefaultEmptyStateHasNoActionOfItsOwn() = runComposeUiTest {
+        val t = texts()
+        setContent { Themed { ScreenStateLayout(ScreenPhase.Empty, onRetry = {}) {} } }
+
+        onNodeWithText(t.empty).assertExists()
+        onAllNodes(hasClickAction()).assertCountEquals(0)
+    }
+
+    @Test
+    fun aScreensEmptyStateShowsItsPictureItsLineAndItsOneAction() = runComposeUiTest {
+        var taps = 0
+        setContent {
+            Themed {
+                val slots = ScreenStateSlots(
+                    empty = {
+                        EmptyState(
+                            message = "No entries yet",
+                            action = EmptyStateAction("Log first entry", onClick = { taps++ }, icon = AppIcons.Add),
+                            picture = { Tagged(SLOT, Modifier.size(ItemSize)) },
+                        )
+                    },
+                )
+                ScreenStateLayout(ScreenPhase.Empty, onRetry = {}, slots = slots) {}
+            }
+        }
+        val picture = onNodeWithTag(SLOT).getBoundsInRoot()
+        val line = onNodeWithText("No entries yet").getBoundsInRoot()
+        val action = onNodeWithText("Log first entry").getBoundsInRoot()
+
+        assertTrue(picture.bottom <= line.top && line.bottom <= action.top, "Picture, then the line, then the action")
+        onAllNodes(hasClickAction()).assertCountEquals(1)
+        onNodeWithText("Log first entry").performClick()
+        assertEquals(1, taps)
     }
 
     @Test
@@ -282,7 +321,9 @@ class ScreenStateLayoutTest {
     /** Asserts that the default error slot's icon has a size and sits above [message]. */
     private fun ComposeUiTest.assertIconAboveMessage(message: String) {
         val icon = onNodeWithTag(ERROR_ICON_TAG, useUnmergedTree = true).getBoundsInRoot()
-        assertTrue(icon.height > 0.dp, "The error icon has no size")
+        // The large icon of the foundation design.
+        assertEquals(48.dp, icon.height)
+        assertEquals(48.dp, icon.width)
         assertTrue(icon.bottom <= onNodeWithText(message).getBoundsInRoot().top, "The icon sits above the message")
     }
 

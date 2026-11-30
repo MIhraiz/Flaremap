@@ -12,4 +12,6 @@ public data class AppTextFieldOptions(
     val singleLine: Boolean = true,
     val keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     val keyboardActions: KeyboardActions = KeyboardActions.Default,
+    /** What is wrong with the text, shown under the field; set, it makes the field an error as [isError] does. */
+    val errorMessage: String? = null,
 )
