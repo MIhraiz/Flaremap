@@ -19,6 +19,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.designsystem.AppPaneRole
 import com.raddware.flaremap.core.designsystem.AppTheme
+import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
 import kotlin.test.Test
 
@@ -108,6 +109,13 @@ private class TwoRouteNavigator : Navigator {
 
     override fun goBack() {
         if (canGoBack) stack.removeAt(stack.lastIndex)
+    }
+
+    override fun snapshot(): NavigationSnapshot = NavigationSnapshot(stack.toList())
+
+    override fun restore(snapshot: NavigationSnapshot) {
+        stack.clear()
+        stack.addAll(snapshot.stack)
     }
 }
 

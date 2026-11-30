@@ -16,6 +16,8 @@ class ComposeAppPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         target.pluginManager.apply(KmpComposePlugin::class.java)
         target.pluginManager.apply(KoinPlugin::class.java)
+        // The root composes every feature's routes into one serializers module to save the back stack (C24, BUILD-05).
+        target.pluginManager.apply(SerializationPlugin::class.java)
 
         target.extensions.configure(KoinGradleExtension::class.java) { koin ->
             // Only this module starts the full graph. Its compilations are then never up to date and never

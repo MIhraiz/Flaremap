@@ -1,6 +1,7 @@
 package com.raddware.flaremap
 
 import androidx.navigation3.runtime.NavKey
+import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
 import com.raddware.flaremap.feature.demo.api.DemoDetailRoute
 import com.raddware.flaremap.feature.demo.api.DemoRoute
@@ -41,5 +42,11 @@ private class ImmediateNavigator : Navigator {
 
     override fun goBack() {
         if (canGoBack) backStack = backStack.dropLast(1)
+    }
+
+    override fun snapshot(): NavigationSnapshot = NavigationSnapshot(backStack)
+
+    override fun restore(snapshot: NavigationSnapshot) {
+        backStack = snapshot.stack
     }
 }

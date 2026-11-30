@@ -30,6 +30,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.designsystem.AppTheme
+import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
 import com.raddware.flaremap.feature.demo.api.DemoDetailRoute
 import com.raddware.flaremap.feature.demo.api.DemoRoute
@@ -265,5 +266,12 @@ private class SnapshotNavigator(root: NavKey) : Navigator {
 
     override fun goBack() {
         if (canGoBack) stack.removeAt(stack.lastIndex)
+    }
+
+    override fun snapshot(): NavigationSnapshot = NavigationSnapshot(stack.toList())
+
+    override fun restore(snapshot: NavigationSnapshot) {
+        stack.clear()
+        stack.addAll(snapshot.stack)
     }
 }

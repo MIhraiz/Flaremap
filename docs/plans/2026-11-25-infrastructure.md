@@ -176,7 +176,7 @@ Ships = packaged in the app. Approvals are recorded in ADR 0002 before the commi
 | `org.jetbrains.compose.material3:material3` | 1.12.0-alpha03 | Material 3 Expressive | yes | Approved | (in project) |
 | `org.jetbrains.compose.material3.adaptive:adaptive` | 1.3.0 | Window size class | yes | Approved 2026-11-25 | C20 |
 | `org.jetbrains.compose.material3.adaptive:adaptive-navigation3` | 1.3.0 | List-detail scenes | yes | Approved 2026-11-25 | C20 |
-| `org.jetbrains.androidx.savedstate:savedstate-compose` | 1.4.0 | Saving the back stack (D3) | yes | Approved 2026-11-25 | C24 |
+| `org.jetbrains.androidx.savedstate:savedstate-compose` | 1.4.0 | Saving the back stack (D3) | yes | Approved 2026-11-25; declared in C24 (owner, 2026-11-30), which moved no resolved version | C24 |
 | `androidx.activity:activity-compose` | 1.13.0 | Android entry | yes | In project | |
 | `org.gradle.toolchains.foojay-resolver-convention` | 1.0.0 | JDK toolchain | build-time | In project | |
 

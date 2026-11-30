@@ -1,5 +1,6 @@
 plugins {
     id("flaremap.kmp.library")
+    id("flaremap.serialization")
 }
 
 kotlin {

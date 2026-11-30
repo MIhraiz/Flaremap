@@ -3,6 +3,7 @@ package com.raddware.flaremap
 import androidx.compose.runtime.mutableStateListOf
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.common.AppDispatchers
+import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
 import com.raddware.flaremap.feature.demo.api.DemoRoute
 import kotlinx.coroutines.Runnable
@@ -28,6 +29,17 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
 
     override fun goBack() {
         onMain { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    }
+
+    override fun snapshot(): NavigationSnapshot = NavigationSnapshot(stack.toList())
+
+    /**
+     * Applied at once, not queued: the root calls it on the main dispatcher before the host first reads the stack, so
+     * the host never shows the start route first and the restored entries get their saved state back (ADR 0004).
+     */
+    override fun restore(snapshot: NavigationSnapshot) {
+        stack.clear()
+        stack.addAll(snapshot.stack)
     }
 
     private fun onMain(change: () -> Unit) {

@@ -14,4 +14,13 @@ public interface Navigator {
 
     /** Does nothing at the root, where the platform handles back. */
     public fun goBack()
+
+    /** The back stack as it is now, to be saved. Called only by the app root, on the main dispatcher (ADR 0004). */
+    public fun snapshot(): NavigationSnapshot
+
+    /**
+     * Replaces the back stack with a saved one at once. Called only by the app root, on the main dispatcher, when it
+     * starts again after the platform saved its state (ADR 0004).
+     */
+    public fun restore(snapshot: NavigationSnapshot)
 }

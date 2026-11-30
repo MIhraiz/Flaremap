@@ -3,10 +3,11 @@ package com.raddware.flaremap.core.navigation
 import androidx.navigation3.runtime.NavKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** The contract can be implemented over `NavKey` from common code; `AppNavigator` is tested in C11. */
+/** The contract can be implemented over `NavKey` from common code; `AppNavigator` is tested in C11 and C24. */
 class NavigatorTest {
     private val navigator: Navigator = ListNavigator(Home)
 
@@ -35,6 +36,32 @@ class NavigatorTest {
 
         assertEquals(listOf<NavKey>(Home), navigator.backStack)
     }
+
+    @Test
+    fun aSnapshotRestoresTheBackStackIntoAnotherNavigator() {
+        navigator.navigate(Detail("1"))
+        navigator.navigate(Detail("2"))
+        val restored: Navigator = ListNavigator(Home)
+
+        restored.restore(navigator.snapshot())
+
+        assertEquals(listOf(Home, Detail("1"), Detail("2")), restored.backStack)
+        assertTrue(restored.canGoBack)
+    }
+
+    @Test
+    fun aSnapshotIsNotChangedByLaterNavigation() {
+        val snapshot = navigator.snapshot()
+
+        navigator.navigate(Detail("1"))
+
+        assertEquals(NavigationSnapshot(listOf(Home)), snapshot)
+    }
+
+    @Test
+    fun aSnapshotIsNeverEmpty() {
+        assertFailsWith<IllegalArgumentException> { NavigationSnapshot(emptyList()) }
+    }
 }
 
 private data object Home : NavKey
@@ -53,5 +80,11 @@ private class ListNavigator(root: NavKey) : Navigator {
 
     override fun goBack() {
         if (canGoBack) backStack = backStack.dropLast(1)
+    }
+
+    override fun snapshot(): NavigationSnapshot = NavigationSnapshot(backStack)
+
+    override fun restore(snapshot: NavigationSnapshot) {
+        backStack = snapshot.stack
     }
 }

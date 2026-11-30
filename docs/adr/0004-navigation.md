@@ -121,6 +121,44 @@ arrives. `checkModuleRules` fails a module whose sources name serialization with
   reduced motion failed the cross-fade test (the old screen is gone after about 4 frames without a transition, about
   14 with the fade; the tests look at 8).
 
+## Built in C24
+
+- `core:navigation` applies `flaremap.serialization` and adds `NavigationSnapshot` as decided above; it cannot be
+  empty (its `init` fails, on decoding too), because a back stack always has its root. `flaremap.composeApp` applies
+  `flaremap.serialization` (BUILD-05).
+- The format is saved state's own: `SavedStateConfiguration` with `encodeToSavedState` and `decodeFromSavedState`
+  from `androidx.savedstate:savedstate` 1.4.0 (a `Bundle` on Android, a map elsewhere). No JSON or other format
+  library is used. `:composeApp` declares the approved `org.jetbrains.androidx.savedstate:savedstate-compose` 1.4.0
+  (owner, 2026-11-30), which has `savedstate` as an `api` dependency; Compose's `runtime-saveable` already resolved
+  both at 1.4.0, so declaring it moved no version on any target.
+- `routeSerializers` in `:composeApp` (`SavedBackStack.kt`) composes every feature's route registration into one
+  serializers module; each new feature adds its function there and its routes to the test's list of every route.
+- `SavedBackStack(navigator, logger)`, composed by `App` before the host, keeps one `rememberSaveable` whose `Saver` encodes
+  `navigator.snapshot()` when the platform saves and, when the root starts from saved state, decodes it and calls
+  `navigator.restore()`. `AppNavigator.restore` replaces the stack at once, not through the main dispatcher: it runs
+  in the root's composition, on the main thread, before `NavDisplay` reads the stack, so the start route is never
+  shown first and each restored entry gets its own saved state back. A saved stack that cannot be read must not
+  crash the app (owner, 2026-11-30): `restoreBackStack` catches the decoder's `SerializationException` and any other
+  `IllegalArgumentException` (saved state's decoder throws one for a missing key; an empty stack fails
+  `NavigationSnapshot`'s check with one), logs a warning `SavedBackStackEvent.UnreadableSerialization` or
+  `UnreadableIllegalArgument` under `LogTag.Navigation` without the exception, whose message can quote saved values
+  (SEC-01), and leaves the navigator as it is, which at a cold start is the start route. Restoring onto the same navigator (the Koin single outlives an Android
+  activity) leaves its stack as it was. `AppNavHost` is unchanged.
+- Tests (`SavedBackStackTest`, common, run on the JVM): the list of every route matches what the module registers;
+  a snapshot of every route comes back unchanged; an unregistered route cannot be saved; a new `AppNavigator`
+  whose main dispatcher never runs, composed with only the values a `SaveableStateRegistry` saved, starts on the saved
+  stack with the detail's own saved state, and goes back to the entry below with its state; the same navigator keeps
+  its stack; with nothing saved the navigator starts at its root. Unreadable saved values: a composed root whose
+  saved back stack was replaced by another value starts at the start route and logs one warning; a value that is not
+  a back stack, a stack naming an unregistered route and an empty stack each leave a navigator as it was and log one
+  warning, with its event and no cause. `NavigatorTest` covers `snapshot` and `restore` on the contract. Planted, each
+  reverted: the detail route left out of the module failed four tests; a `Saver` that decodes without restoring
+  failed the new-navigator test; saving the start route instead of the current stack failed both restore tests; a
+  restore queued to the main dispatcher failed the new-navigator test; rethrowing the `SerializationException` failed
+  the unregistered-route test; logging the exception as the cause failed the other three unreadable-value tests.
+- Android process death, activity recreation on a device and the iOS run of the common tests are in
+  `docs/UNVERIFIED.md`. iOS and desktop start cold (plan, D3).
+
 ## Options rejected
 
 - Back stack created in composition with `rememberNavBackStack`: a Processor could not reach it.

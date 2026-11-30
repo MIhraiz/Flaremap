@@ -81,7 +81,7 @@ table, before the commit that uses it.
 | `androidx.room3:room3-testing` | 3.0.3 | Owner, 2026-11-25 | test only |
 | `kotlinx-io-core` | 0.9.3 | Owner, 2026-11-25 | yes |
 | `adaptive`, `adaptive-navigation3` | 1.3.0 | Owner, 2026-11-25 | yes |
-| `savedstate-compose` | 1.4.0 | Owner, 2026-11-25 | yes |
+| `savedstate-compose` | 1.4.0 | Owner, 2026-11-25; declared in the catalog and `:composeApp` in C24 (owner, 2026-11-30) | yes |
 | Desktop JDK, a Gradle toolchain (`desktop-jdk` in the catalog, vendor JetBrains), resolved by the existing foojay resolver: JBR 25.0.5.1 b635.102 | 25 (LTS) | Owner, 2026-11-30 | yes, desktop only: the packaged runtime image |
 
 Approved by the owner on 2026-11-25: `io.insert-koin:koin-android` 4.2.2 (ships on Android; ADR 0005).
