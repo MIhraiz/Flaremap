@@ -52,6 +52,62 @@ writes that must finish is gap 4 and is also absent from `core:*` until the gate
 `ScreenError` carries no text (UI-03, SEC-01); `core:ui` maps it to strings. A screen that needs a
 different message overrides the error slot. A new case is added here when a screen needs one.
 
+#### `core:ui` as built in C21
+
+- `ScreenStateLayout(phase, onRetry, modifier, slots, content)`: one exhaustive `when` over `ScreenPhase` (UI-06) and
+  one over `ScreenError` for the default message (Offline "No connection", Unexpected "Something went wrong"), with a
+  "Try again" button that calls `onRetry`. The loading, empty and error slots are one `ScreenStateSlots` value
+  (`ScreenStateSlots(empty = { ... })` overrides one; `ScreenStateSlots.Default` keeps all), and the error slot is
+  given the error and `onRetry`. Only those slots are centred; content gets `isRefreshing` and lays itself out from
+  the top start. Changed from the plan's signature, for the owner to confirm: the plan listed the three slots as
+  parameters, which gives seven, and detekt's default `LongParameterList` fails six or more (no check may be relaxed,
+  BUILD-04); the design system's `AppTextFieldOptions` is the same pattern.
+- The loading slot, the default or an override, appears after `LoadingIndicatorDelay`, 300 ms; leaving the phase and
+  entering it again starts the wait again. The default is `AppProgressIndicator` described as "Loading".
+- `DebouncedTextField(value, onValueChange, sync, label, modifier)` keeps its own text in `rememberSaveable`, so it
+  survives recreation.
+  - Filled once: from `value` when it first appears. That holds while the screen stays in `Content`, refreshing
+    included; a reload through `Loading` removes the field, so it is filled again when content returns. A screen that
+    resets a form after a save wraps the form in `key(generation)` with a generation counter in State.
+  - Sent: with `snapshotFlow`, `collectLatest` and `delay(TextInputDebounce)`, 300 ms, when the text differs from what
+    this field last sent (at first, what it was filled with), not from the live `value`. An untouched field, or typing
+    undone within the pause, sends nothing; with a Store that applies changes later, typing "Adam" and then back to
+    "Ada" sends both, so State ends on the text shown. Text still pending when the field leaves the composition is
+    sent at once, so the sync never settles over text State was not given.
+  - The sync: `InputSync.isSettled` is true when every field's text equals the `value` it is given, read from snapshot
+    state at the moment of a tap, so it is already false in the event that changed the text. Each field is a
+    `RememberObserver` member of the sync: it joins while composing (a restored field whose text differs from State
+    disables a submit button after it on the first frame), and leaves when forgotten or when its composition is
+    abandoned.
+  - Submit: changed from the plan's signature, for the owner to confirm, `onSubmit` moved from the field to
+    `rememberInputSync(onSubmit)` for the same detekt rule (six parameters). A screen writes its button as
+    `AppButton(..., onClick = sync::submit, enabled = sync.isSettled && <State valid>)`; each field's keyboard action
+    calls `sync.submit()` too, and `submit()` does nothing while not settled, so a tap or a keyboard action in the
+    event that changed the text is ignored. The keyboard path does not see State's validity, so the Processor still
+    checks it.
+- Default strings are resources in English and Arabic (UI-03); the Arabic is unreviewed. The layout tests read the
+  expected texts from the same resources, so they pass in any machine locale.
+- Tests (`:core:ui` common tests, run on the JVM), 22: 11 for the layout (each phase, each error case, slot overrides,
+  the delay before, after, for an override, a fast load and loading again, the error state at 200% font in a narrow
+  width, and content at the top start while the other slots are centred) and 11 for the field (the two UI-12 tests
+  "submit disabled until typed text reaches State" and "failed save keeps input", a tap and a keyboard submit in the
+  typing event, an untouched field, typing undone, a burst, typing back with a Store that applies later, a field
+  leaving within the pause, filled once, and recreation within the pause with a Store that applies later). Each of 19
+  plants failed at least one test: no delay, the delay only for the default slot, the two messages swapped, retry not
+  wired, `isRefreshing` lost, the empty slot ignored, a fixed text height, content centred, no debounce, sending an
+  unchanged text, comparing with the live `value`, no send on leaving, always settled, `submit()` ignoring the sync,
+  `remember` instead of `rememberSaveable`, joining the sync in an effect or when remembered, and the text following
+  State. Leaving the sync when abandoned or forgotten has no test of its own (an abandoned composition cannot be made
+  in a test here).
+- Assumptions for the owner (PROC-01): both 300 ms values (proposed in the plan). Fill-once as above (kept; the
+  alternative was to follow State while the field is settled): a later change of the text in State while content
+  stays shown leaves the field on its own text, unsettled, so submit stays disabled until the user types it again
+  (tested), unless the screen uses `key(generation)`. A field leaving with unsent text sends it, also when the screen
+  is being closed. The default empty slot is one line of text, "Nothing here yet", without the design's shape and
+  action; the error and offline states have no icon: `ic_warning`, `ic_retry` and `ic_offline` wait for the owner's
+  approval of the icon designs. No right-to-left test: the text-only slots are centred and hold nothing directional,
+  so it waits for the icons. No transition between phases yet.
+
 ### The gaps
 
 | Gap | Kind | Proposed fix shown in `candidate` | Alternative shown or described |

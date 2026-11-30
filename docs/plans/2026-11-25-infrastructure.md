@@ -335,6 +335,8 @@ public fun DebouncedTextField(
   `snapshotFlow`, `collectLatest` and `delay(TextInputDebounce)` (proposed 300 ms). No preview
   `debounce` operator. A submit button is enabled only when `sync.isSettled` and State is valid (UI-12).
 - Default slot strings are resources in this module, English and Arabic (UI-03).
+- As built in C21 (ADR 0003): the three slots are one `ScreenStateSlots` value, and `onSubmit` moved to
+  `rememberInputSync(onSubmit)`, because detekt fails six or more parameters.
 
 ### `core:logging` (C14)
 

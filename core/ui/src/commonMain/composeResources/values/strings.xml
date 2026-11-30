@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The default slots of the screen-state layout (UI-03, UI-14). -->
+    <string name="screen_loading">Loading</string>
+    <string name="screen_empty">Nothing here yet</string>
+    <string name="screen_error_unexpected">Something went wrong</string>
+    <string name="screen_error_offline">No connection</string>
+    <string name="screen_retry">Try again</string>
+</resources>

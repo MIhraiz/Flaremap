@@ -4,7 +4,7 @@ What has not been proven, and what proves it. Commit numbers refer to
 `docs/plans/2026-11-25-infrastructure.md`. Remove a line when its proof has run; add the result to
 the ADR if it changed a decision.
 
-Last updated: 2026-11-30 (C25 added its backup row. C01 to C18 are done; their proven items are removed from this list. The
+Last updated: 2026-11-30 (C25 added its backup row. C01 to C22 are done except C20; their proven items are removed from this list. The
 rename to Flaremap added its Mac item. C11's Android items moved to the table of items no
 planned commit proves; the owner's phone run showed only the start. The owner chose C13's builder
 `expect` on 2026-11-26, ADR 0006. B01 added the launcher icon's by-eye row.
@@ -36,6 +36,8 @@ real icons, which wait for the owner's icon delivery.
 scene on the JVM, and added the Android, iOS and resizing row.
 C22 proved on the JVM that the theme starts as System, follows a stored or changed mode, stays put on a failed
 read, and starts a root composed again in the last mode; seeing it on a device moved to the table below.
+C21 added `core:ui` and proved its layout and text field on the JVM; their run on Android and iOS, the
+icons of the empty, error and offline states, and right-to-left moved to the tables below.
 
 ## Proven by a planned commit
 
@@ -103,6 +105,9 @@ read, and starts a root composed again in the last mode; seeing it on a device m
 | `startAppKoin` installing the crash hook (C16): no test calls it, because it starts the graph over the user's real directories; the tests install the hook on the test application through the same `installCrashHook` | reviewer |
 | The theme setting on a device (C22): the stored mode applied at start, the brief flash at cold start only when it differs from the system (accepted by the owner; revisit if noticeable), and an Android activity recreated (rotation, resize) starting in the last mode without a flash (proven on the JVM by composing the root again). Nothing on the demo screens reads the theme (`BasicText`, no background), so Light and Dark look the same until C27's design-system components; `isSystemInDarkTheme()` on each platform is not run | the owner, after C27 |
 | `App()` wrapping the root in `FlaremapTheme` (C22): no test can see the theme from outside the root until a screen reads it | reviewer; C27 |
+| `core:ui` (C21) on Android and iOS: the screen-state layout and the debounced text field run only in JVM tests; on a device the keyboard's Done action, text kept across an Android activity recreated (rotation) within the debounce, and the loading delay | a device run with the first screen that uses them; iOS needs a Mac |
+| The screen states' icons and empty-state shape (C21): the error, offline and empty states are text only until `ic_warning`, `ic_retry`, `ic_offline` and the empty-state art are approved; right-to-left is untested until then, because the centred text has nothing directional | the commit that adds the icons |
+| The Arabic default strings of `core:ui` (C21) are unreviewed | the owner |
 | Navigation transitions are off on Android and iOS: the library's desktop default has no transition, so the JVM test cannot fail when the specs are removed; on the iOS simulator it would | iOS simulator (needs a Mac); Android by eye on a device |
 | Escape as back on desktop: C11's desktop run only looked at the start screen and sent no input; opening the detail and going back is proven by a JVM test that clicks | the owner, by hand (`:desktopApp:run`) |
 | Desktop `BuildInfo`: a packaged app's launcher sets `jpackage.app-version`, so a packaged build is not a debug build and reports its version (ADR 0003). B03's `createDistributable` proves the launcher sets it (`-Djpackage.app-version=1.0.0` in the app image's `.cfg`); that the packaged app reads it at run time and reports itself as non-debug with its version is unproven | the owner, by hand, running the app image |
