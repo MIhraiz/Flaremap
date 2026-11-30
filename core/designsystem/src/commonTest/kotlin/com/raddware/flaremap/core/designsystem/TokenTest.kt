@@ -46,13 +46,13 @@ class TokenTest {
     }
 
     @Test
-    fun theSpacingStepsAreTheFourDpGrid() {
+    fun theSpacingStepsAreTheDesignSystemsSteps() {
         val spacing = AppThemeSpec.spacing
+        val steps = with(spacing) { listOf(x1, x1Half, x2, x3, x4, x5, x6, x8, x12) }
 
-        assertEquals(
-            listOf(4.dp, 8.dp, 12.dp, 16.dp, 20.dp, 24.dp, 32.dp, 48.dp),
-            with(spacing) { listOf(x1, x2, x3, x4, x5, x6, x8, x12) },
-        )
+        assertEquals(listOf(4.dp, 6.dp, 8.dp, 12.dp, 16.dp, 20.dp, 24.dp, 32.dp, 48.dp), steps)
+        // Every step is on the 2dp grid (section 6).
+        assertEquals(emptyList(), steps.filter { it.value % 2 != 0f })
         assertEquals(16.dp, spacing.cardPadding)
         assertEquals(48.dp, spacing.minTouchTarget)
     }

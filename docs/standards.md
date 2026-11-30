@@ -135,7 +135,7 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 
 | ID | Rule | Check | Src |
 |---|---|---|---|
-| UI-01 | Colour, type, shape, size and spacing come from theme tokens on the 4dp grid; raw `Color(...)`, `.dp`, `.sp` and shape literals appear only in `core:designsystem`. | K: no such literal or import outside `core:designsystem` (text assertion); D: `MagicNumber` (hex literals only). | |
+| UI-01 | Colour, type, shape, size and spacing come from theme tokens on the 2dp grid (owner, 2026-11-30; it was 4dp); raw `Color(...)`, `.dp`, `.sp` and shape literals appear only in `core:designsystem`. | K: no such literal or import outside `core:designsystem` (text assertion); D: `MagicNumber` (hex literals only). | |
 | UI-02 | Features use project components from `core:designsystem` (such as `AppButton`, with `PrimaryAppButton` and `SecondaryAppButton` added when a screen needs them), never Material components directly, including basics such as `Text`, `Icon` and `Scaffold`, so styling and alpha changes stay in one module; Material 2 is not used. | K: no `compose.material3.` or `compose.material.` import outside `core:designsystem`. | |
 | UI-03 | All user-visible text, including content descriptions, comes from string resources, and numbers and dates go through the locale formatter. | K: no string literal passed to `Text(` or `contentDescription`; R. | RU |
 | UI-04 | Icons and illustrations are vector drawables converted from SVG in `composeResources/drawable`, with literal values only; no icon library or icon font is a dependency. Platform app icons in the shells (Android launcher, iOS icon set, desktop window and packaging icons) are raster where the platform requires it; this rule covers `composeResources`. | M: no icon artifact in the catalog; M: drawable XML contains no resource reference. | RU |
@@ -155,7 +155,7 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 
 | ID | Rule | Check | Src |
 |---|---|---|---|
-| A11Y-01 | Every interactive element has a touch target of at least 48 x 48dp, even when it looks smaller. | R: components come from `core:designsystem`, which enforces the minimum; T: design-system component test. | |
+| A11Y-01 | Every interactive element has a touch target of at least 48 x 48dp, even when it looks smaller. Owner exception (2026-11-30): the snackbar's "Undo" action is 40dp high (`DESIGN_SYSTEM.md` section 12); it has a critical owner test in `UNVERIFIED.md`. | R: components come from `core:designsystem`, which enforces the minimum; T: design-system component test. | |
 | A11Y-02 | Text contrast is at least 4.5:1, and large text and meaningful graphics at least 3:1, in light and dark; a new colour pair is added only with its contrast checked. | T: contrast test over the token pairs in `core:designsystem`. | |
 | A11Y-03 | Icon-only controls have content descriptions, custom controls set a role and state description, and charts carry a text summary, because screen readers read semantics, not pixels. | T: semantics assertion per custom component; R. | AX |
 | A11Y-04 | Meaning is never carried by colour alone: severity has shape and number, selection a ring or pill, status a label. | R: previews. | |

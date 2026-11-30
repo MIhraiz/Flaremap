@@ -42,6 +42,29 @@ icons of the empty, error and offline states, and right-to-left moved to the tab
 `AppIcon` mirroring is proven on the JVM with `ic_back` (flips) and `ic_sleep` (does not), and the tint (given or the content
 colour) in the light and dark themes, so both C19 rows are removed; the icons on
 a device and on iOS moved to the tables below, and the screen states' row now names what is left.
+2026-11-30: the foundation alignment added the critical owner tests (CR1 to CR7) and its unverified items.
+
+## CRITICAL: owner tests from the foundation decisions (2026-11-30)
+
+The owner tests these on a device. Each is critical: the decision stands only once its test passes.
+Plan: `docs/plans/2026-11-30-foundation-alignment.md`.
+
+| # | Test | How | When it can run |
+|---|---|---|---|
+| CR1 | Focus ring: a 2dp `onSurface` ring, 2dp outside the control, appears on keyboard focus only and never on a tap or click | Desktop: press Tab to move through a screen's buttons and switches, then click one with the mouse. Android: connect a hardware keyboard (or use Tab in the emulator) and do the same. Look in light and dark | On the first screen that shows `AppButton` or `AppSwitch` |
+| CR2 | Snackbar "Undo" at 40dp high (owner exception to A11Y-01's 48dp): it is reliably hit with a thumb, at 200% font too | Delete an entry, tap "Undo" ten times in a row on a phone | When the snackbar is built (first destructive flow) |
+| CR3 | Band-button colours: an unselected button shows its band's lower-value colour, the selected one the chosen value's colour; "1–2" to "9–10" are readable under each | Open the check-in, tap each band once and twice, in light and dark | With the check-in |
+| CR4 | Nothing-selected severity state: a dashed circle with "–", the minus stepper disabled; it reads as "no value", not as 0 | Open a check-in with no value yet | With the check-in |
+| CR5 | Tonal label and empty-state action: the tonal button's `onSurface` label reads as an action, and the empty state's one tonal action is clear on screens whose filled action is the quick-log button | Look at an empty state on Today, Illnesses and Insights | With the first screen that has an empty state |
+| CR6 | One dialog for date and time, with Date and Time tabs, is understood without help | Set a check-in's date and time; the time tab must be found without a hint | With the first picker (app shell, C4) |
+| CR7 | The floating navigation pill's edge stands out from `surface` in light and in dark, where its shadow is the only other separator besides `surfaceContainerHighest` | Look at the pill over scrolling content on a phone in both themes, indoors and in daylight | With the navigation shell |
+
+Owner test notes, not critical; nothing changes for them now:
+
+- The foundation frames exist only as HTML in the design pack (no PNG or PDF export). Whether they
+  come into the repository as HTML or as an export is the owner's call (`docs/designs/foundation/REVIEW.md`).
+- Screen-state copy: the design says "No entries yet" and "Couldn't load this"; the code says
+  "Nothing here yet" and "Something went wrong". The code's copy stays until the owner compares them.
 
 ## Proven by a planned commit
 

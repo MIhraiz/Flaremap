@@ -1,5 +1,11 @@
 # Flaremap design brief: foundation (tokens, components, icons)
 
+> **Note, 2026-11-30, after this brief ran.** The owner chose Atkinson Hyperlegible Next instead of
+> Inter as the text font, at the same weights, sizes and line heights. The grid is now 2dp, Arabic
+> always uses Western digits, and the owner answered the design's questions. The reference block
+> below is kept as it was sent; `DESIGN_SYSTEM.md` and `docs/designs/foundation/REVIEW.md` are
+> current.
+
 Run this brief second, after the separate icon brief (which owns the starter icon set and the
 icon file rules). This brief sets up the design system in the design tool and owns every shared
 component. Every later brief reuses what these two produce and never redraws it.

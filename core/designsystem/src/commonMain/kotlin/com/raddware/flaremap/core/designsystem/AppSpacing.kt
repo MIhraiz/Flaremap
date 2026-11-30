@@ -5,12 +5,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Spacing and size tokens on the 4dp grid (`DESIGN_SYSTEM.md` section 6). Steps are named by grid
- * units, so [x3] is 3 x 4dp = 12dp.
+ * Spacing and size tokens on the 2dp grid (`DESIGN_SYSTEM.md` section 6, owner 2026-11-30). Steps are named by 4dp
+ * units, so [x3] is 3 x 4dp = 12dp and [x1Half] is 1.5 x 4dp = 6dp.
  */
 @Immutable
 public data class AppSpacing(
     val x1: Dp,
+    /** Between an icon and its label in chips, tabs and badges. */
+    val x1Half: Dp,
     val x2: Dp,
     val x3: Dp,
     val x4: Dp,
@@ -39,6 +41,7 @@ public data class ByWindowSize(val compact: Dp, val medium: Dp, val expanded: Dp
 
 internal val DefaultSpacing = AppSpacing(
     x1 = 4.dp,
+    x1Half = 6.dp,
     x2 = 8.dp,
     x3 = 12.dp,
     x4 = 16.dp,

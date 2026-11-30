@@ -6,9 +6,11 @@ components in Compose Multiplatform.
 
 - Source: `theme-prototypes.html` (palette and tokens, Today, Check-in, Illness detail, light and
   dark).
-- Status: revision 2, 2026-11-23. The original colours and tokens are kept. Values marked "added"
+- Status: revision 3, 2026-11-30. The original colours and tokens are kept. Values marked "added"
   fill gaps the prototype does not cover; nothing original was replaced except the light Mustard
-  accent, darkened by the owner on 2026-11-29 (section 3.6).
+  accent, darkened by the owner on 2026-11-29 (section 3.6). Revision 3 records the owner's answers
+  to the foundation design (`docs/designs/foundation/REVIEW.md`, 2026-11-30): the text font, the 2dp
+  grid, Western digits, elevation, and the component details in sections 6, 7, 8, 10, 11 and 12.
 - Contrast is proven by `ContrastTest` in `core:designsystem` (C18), which reads the theme's own
   tokens in both themes: every pair that sections 3.2 to 3.7 name passes, text at 4.5:1 or better,
   large text and meaningful graphics at 3:1 or better. Two pairs that no section names fail
@@ -22,8 +24,8 @@ components in Compose Multiplatform.
 
 1. **Number, shape, colour, then words.** A screen is readable from its numbers and shapes alone.
    Labels are 1 to 3 words; insights are one line.
-2. **Calm paper, quiet chrome.** Warm neutral surfaces, flat tonal layers, no drop shadows on
-   content. Only floating navigation is elevated.
+2. **Calm paper, quiet chrome.** Warm neutral surfaces in flat tonal layers. Content never casts a
+   shadow. Only surfaces that float over scrolling content without a scrim do; section 6 lists them.
 3. **Severity is a shape first.** Spikier means worse. Colour reinforces the shape and is never the
    only signal.
 4. **Each key colour has one job.** Teal is action and completion. Clay is caution. Violet is the
@@ -127,6 +129,7 @@ Fixed roles (same in both themes, added):
 | Bottom sheet, dialog, side pane | `surfaceContainerLow` |
 | Unselected control inside a sheet | `surfaceContainerHigh` |
 | Floating navigation bar and rail | `surfaceContainerHighest` |
+| Menu | `surfaceContainerHighest` |
 | Selected control, active navigation item | `primaryContainer` with `onPrimaryContainer` |
 | Divider, ring track, sheet handle | `outlineVariant` |
 | Input border, unchecked box | `outline` |
@@ -168,7 +171,9 @@ the two values inside a band.
 - Shape geometry: one 8-point rounded star family. The inner-to-outer radius ratio is 1.00 for the
   circle, then 0.87, 0.73, 0.60 and 0.47, with corner rounding of about 13% of the outer radius.
   Build it with `RoundedPolygon.star` and animate the ratio when the band changes; with reduced
-  motion, switch without animating.
+  motion, switch without animating. After rounding, scale each shape so its rounded tips reach the
+  full box (owner, 2026-11-30); without that, values 7 to 10 look up to 30% smaller than 0 to 2.
+- Sizes: 56dp on buttons and cards, 144dp as the large shape in the check-in (owner, 2026-11-30).
 - `RoundedPolygon` is in common code, but its path conversion helpers are Android-only in
   `graphics-shapes`. Check what the chosen `material3` version offers for other targets before
   writing a converter.
@@ -242,9 +247,11 @@ for labelled chips.
 
 ### 4.1 Latin
 
-Bricolage Grotesque (weight 700) for numbers and titles, Inter (400, 500, 600) for everything
-else, as in the prototype. Both are under the SIL Open Font License. Bundle the fonts; do not load
-them from the network.
+Bricolage Grotesque (weight 700) for numbers and titles, Atkinson Hyperlegible Next (400, 500, 600)
+for everything else. Atkinson Hyperlegible Next replaced the prototype's Inter (owner, 2026-11-30):
+it fits the app and keeps easily confused characters apart (I, l and 1; 0 and O). Both are under
+the SIL Open Font License and are bundled in `core:designsystem` (ADR 0007), never loaded from the
+network.
 
 | Role | Family | Weight | Size / line (sp) | Used for |
 |---|---|---|---|---|
@@ -255,31 +262,31 @@ them from the network.
 | `headlineMedium` | Bricolage Grotesque | 700 | 28 / 32 | Ring value |
 | `headlineSmall` | Bricolage Grotesque | 700 | 24 / 28 | Screen title, sleep duration |
 | `titleLarge` | Bricolage Grotesque | 700 | 22 / 28 | Card value (Suspect, stat tiles) |
-| `titleMedium` | Inter | 600 | 16 / 24 | Metric name, row title |
-| `titleSmall` | Inter | 600 | 14 / 20 | Small titles |
-| `bodyLarge` | Inter | 400 | 16 / 24 | Long text (Coach, notes) |
-| `bodyMedium` | Inter | 400 | 14 / 20 | Default body |
-| `bodySmall` | Inter | 400 | 12 / 16 | Captions, card labels |
-| `labelLarge` | Inter | 600 | 14 / 20 | Buttons, active navigation label |
-| `labelMedium` | Inter | 500 | 12 / 16 | Chips, tabs, rail labels |
-| `labelSmall` | Inter | 500 | 11 / 16 | Dense annotations only |
+| `titleMedium` | Atkinson Hyperlegible Next | 600 | 16 / 24 | Metric name, row title |
+| `titleSmall` | Atkinson Hyperlegible Next | 600 | 14 / 20 | Small titles |
+| `bodyLarge` | Atkinson Hyperlegible Next | 400 | 16 / 24 | Long text (Coach, notes) |
+| `bodyMedium` | Atkinson Hyperlegible Next | 400 | 14 / 20 | Default body |
+| `bodySmall` | Atkinson Hyperlegible Next | 400 | 12 / 16 | Captions, card labels |
+| `labelLarge` | Atkinson Hyperlegible Next | 600 | 14 / 20 | Buttons, active navigation label |
+| `labelMedium` | Atkinson Hyperlegible Next | 500 | 12 / 16 | Chips, tabs, rail labels |
+| `labelSmall` | Atkinson Hyperlegible Next | 500 | 11 / 16 | Dense annotations only |
 
-- Use tabular figures for any number that updates or sits in a column.
+- Use tabular figures for any number that updates or sits in a column. The theme sets them on every
+  role (`tnum`); the Latin families and Alexandria have them, IBM Plex Sans Arabic does not.
+- No letter spacing on any role (owner, 2026-11-30, from the foundation design).
 - All sizes are in sp and must hold at 200% font scale: text wraps or the layout reflows; nothing
   is clipped.
 
 ### 4.2 Arabic
 
-Neither Latin family contains Arabic glyphs, so the Arabic locale swaps both families. Proposed
-pairing, both under the SIL Open Font License and both containing Latin glyphs for mixed text:
+Neither Latin family contains Arabic glyphs, so the Arabic locale swaps both families. The pairing
+is decided (owner, 2026-11-30); both are under the SIL Open Font License, bundled, and contain Latin
+glyphs for mixed text:
 
 | Replaces | Arabic family | Weights | Why |
 |---|---|---|---|
 | Bricolage Grotesque | Alexandria | 700 | Variable from Thin to Black, sturdy at display sizes, includes Arabic-Indic digits |
-| Inter | IBM Plex Sans Arabic | 400, 500, 600 | Neutral text face with matching weights; static files from 100 to 700 |
-
-This pairing is a proposal to judge by eye in a design draft with real Arabic strings; Readex Pro
-and Noto Sans Arabic are the alternatives.
+| Atkinson Hyperlegible Next | IBM Plex Sans Arabic | 400, 500, 600 | Neutral text face with matching weights; static files from 100 to 700 |
 
 Rules for Arabic text:
 
@@ -287,7 +294,10 @@ Rules for Arabic text:
 - Minimum size 12sp; `labelSmall` is not used in Arabic.
 - Never use all caps, italics or letter-spaced labels as the only emphasis; use weight.
 - Numbers, dates and durations come from the locale-aware formatter, never from string
-  concatenation. Whether Arabic shows Arabic-Indic or Western digits is open decision 4.
+  concatenation.
+- Digits are always Western, 0 to 9, in Arabic too; never Eastern Arabic (Arabic-Indic) digits
+  (owner, 2026-11-30). A number a platform formatter wrote passes through `withWesternDigits()` in
+  `core:ui` before it is shown.
 - Mixed-direction strings (a Latin medicine name inside Arabic text, times, units) are wrapped in
   bidirectional isolates so punctuation and numbers stay in place.
 
@@ -322,9 +332,10 @@ add fixed identity shapes, separate from the severity family, is open decision 2
 ## 6. Spacing, size and elevation
 
 The prototype's palette and tokens are kept; pixel spacing and sizes are normalised to the
-project's 4dp grid and 48dp target rule. Section 14 lists each change.
+project's 2dp grid (4dp until 2026-11-30) and 48dp target rule. Section 14 lists each change.
 
-- Grid: 4dp. Spacing tokens: 4, 8, 12, 16, 20, 24, 32, 48.
+- Grid: 2dp (owner, 2026-11-30; it was 4dp). Spacing tokens: 4, 6, 8, 12, 16, 20, 24, 32, 48. The
+  6dp step separates an icon from its label in chips, tabs and badges.
 - Screen margin: 16 (compact), 24 (medium), 32 (expanded and larger).
 - Gap between cards: 8 (compact), 12 (medium), 16 (expanded and larger). Card padding: 16.
 - Minimum touch target: 48 x 48dp, including for chips and icon buttons that look smaller.
@@ -338,9 +349,20 @@ project's 4dp grid and 48dp target rule. Section 14 lists each change.
 | Quick-log FAB | 64 |
 | Floating navigation pill | 64 high |
 | Bottom-sheet drag handle | 36 x 4 |
+| Large severity shape (check-in) | 144 |
+| Heatmap cell | 32 |
+| Icon | 24; 18 in a selected chip or segment; 48 heading a screen state |
+| Empty-state picture | 96 |
+| Focus ring | 2 line, 2 from the control's edge |
+| Snackbar action | 40 high (owner exception to the 48 target, section 12) |
 
-- Elevation is tonal. Content has no shadows. Only the floating navigation, the FAB and menus cast
-  a shadow (Material level 3), so they separate from content scrolling beneath.
+- Elevation is tonal. A shadow is used only where a surface floats over scrolling content with no
+  scrim and no docked edge: the floating navigation pill and floating rail and the FAB beside the
+  pill (Material level 3), and menus (level 2). The docked rail, a FAB inside a rail, sheets,
+  dialogs, pickers, the side pane, the snackbar and all content have no shadow. A shadow is never
+  the only separator: every floating surface also uses `surfaceContainerHighest`. Interaction
+  changes the state layer, not the shadow (owner, 2026-11-30; sources: Material's
+  m3.material.io/styles/elevation/applying-elevation and /tokens).
 
 ## 7. Motion and haptics
 
@@ -355,6 +377,19 @@ project's 4dp grid and 48dp target rule. Section 14 lists each change.
   Material's Expressive loading indicator, a shape morph, with full motion. With reduced motion it
   is a still `primary` circle whose opacity pulses (from 35% to full and back, 900 ms each way), so
   nothing moves in space.
+- The indeterminate indicator uses Material's own default shape sequence; no custom shapes (owner,
+  2026-11-30).
+- Accepted for the components (owner, 2026-11-30, from the foundation hand-off, section 7; the
+  durations are approximate, because colour and opacity use the standard scheme's springs):
+
+  | Moment | Motion | Reduced motion |
+  |---|---|---|
+  | Severity shape | The ratio morphs to the new band on the default spatial spring; the fill steps to each value's colour (about 200 ms) | The shape changes at once; the colour cross-fades (about 150 ms) |
+  | Button press | The state layer fades in (about 100 ms); the corners ease from `full` towards `large` on the fast spatial spring and back | Colour change only |
+  | Chip selection | The container cross-fades to `primaryContainer`; the check scales in on the fast spatial spring | Colour change; the check appears |
+  | Sheet | Rises from the bottom edge on the default spatial spring; the scrim fades in (about 200 ms); closing reverses (about 150 ms for the scrim) | Sheet and scrim fade (about 200 ms) |
+  | Confirm on save | The primary button's label cross-fades to `ic_check` while the button morphs to a circle, holds about 600 ms, then the sheet closes | The label cross-fades to `ic_check` (about 200 ms) |
+
 - Haptics (phones only): a light tick on each severity value, a confirm on save.
 - Design briefs: a brief for a screen asks for motion where it improves the screen and suits it,
   without overdoing it. Every animation still needs its reduced-motion form.
@@ -417,7 +452,9 @@ it exists (owner decision, 2026-11-25).
 - Every icon is a named component whose name is its file name, used by reference on every screen.
 - No icon is drawn inline, pasted as an image, or taken from an icon font or emoji.
 - An `icons/` export with one SVG per component, meeting section 8.2.
-- Screens show icons in `onSurfaceVariant`, `onSurface` or an on-container colour only.
+- Screens show icons in `onSurfaceVariant`, `onSurface` or an on-container colour only, with one
+  exception: `ic_warning` in an error message (under a text field) takes `error`, like the message
+  beside it (owner, 2026-11-30).
 
 ### 8.6 Starter inventory
 
@@ -426,9 +463,13 @@ drawables live only in `core/designsystem/src/commonMain/composeResources/drawab
 holds one entry per drawable. `docs/designs/icons/` holds the SVG masters (`svg/`), the preview
 sheet (`preview.png`, `preview@2x.png`) and the designer's hand-off notes (`HANDOFF.md`).
 
-Open owner decision: the colour of an active or selected icon. The preview sheet shows `primary`
-teal as briefed; the owner finds the dark teal weak and is weighing an orange (two variants were
-shown). The icon files do not change either way: the colour is a theme token, applied in code.
+The colour of an active or selected icon is teal (owner, 2026-11-30): on screens it is
+`onPrimaryContainer` on the `primaryContainer` pill (section 3.2), as the foundation frames draw it.
+The orange alternative is dropped: it was `severity.fill.7` in both themes, which section 3.3
+forbids. The icon files are tinted in code.
+
+The foundation design added six component icons (owner, 2026-11-30); their masters and preview are
+in `docs/designs/foundation/icons/`.
 
 | Name | Used for | Mirrors in RTL |
 |---|---|---|
@@ -474,6 +515,8 @@ shown). The icon files do not change either way: the colour is a theme token, ap
 | `ic_illnesses_filled` | Illnesses, active navigation item | no |
 | `ic_insights_filled` | Insights, active navigation item | no |
 | `ic_coach_filled` | Coach, active navigation item | yes |
+| `ic_remove` | Minus stepper on the severity input | no |
+| `ic_sleep_quality_1` to `ic_sleep_quality_5` | The lit part of each sleep moon, drawn over a `surface` disc in code | no |
 
 ## 9. Navigation shell
 
@@ -543,7 +586,8 @@ Navigation 3 scenes (the list-detail and supporting-pane strategies in `adaptive
 - Foldables: never place a control across the hinge; with two panes, split at the hinge.
 - Desktop adds hover and focus states on every control, visible focus rings, keyboard shortcuts
   for the four destinations and Quick log, scroll bars, and a minimum window of 400 x 600dp.
-- Bento tiles keep their aspect and reflow; they never stretch into wide strips.
+- Bento tiles keep their aspect and reflow; they never stretch into wide strips. When two columns do
+  not fit, for example at 200% font on a phone, the grid falls to one column (owner, 2026-11-30).
 
 ## 11. Components
 
@@ -554,20 +598,25 @@ Navigation 3 scenes (the list-detail and supporting-pane strategies in `adaptive
 | Illness pulse card | Label, current severity shape in the illness accent, value in `displayMedium`, 7-day sparkline in accent |
 | Sparkline and charts | 2.5dp stroke, round joins; gaps break the line; baseline is dashed `outlineVariant`; every chart has a text summary |
 | Heatmap cell | `small` corners, severity fill by value, stroke rule from section 3.4, dashed empty cell for no data |
-| Chip | 32dp high, `full` corners; selected uses `primaryContainer`; status dot plus label, never dot alone |
-| Severity input, 0 to 10 | Large shape with the number, and five 56dp shape buttons. First tap on a button sets the band's lower value (1, 3, 5, 7, 9); a second tap sets the upper (2, 4, 6, 8, 10). A "None" chip sets 0. Minus and plus steppers on the large shape reach any value. Selected button has a 3dp `primary` ring |
+| Chip | 32dp high, `full` corners; selected uses `primaryContainer` and adds `ic_check` at 18dp; status dot plus label, never dot alone |
+| Severity input, 0 to 10 | Large shape with the number, and five 56dp shape buttons. First tap on a button sets the band's lower value (1, 3, 5, 7, 9); a second tap sets the upper (2, 4, 6, 8, 10). A "None" chip sets 0. Minus (`ic_remove`) and plus (`ic_add`) steppers on the large 144dp shape reach any value. Selected button has a 3dp `primary` ring. An unselected button shows its band's lower-value colour, the selected one the chosen value's colour, with "1–2" to "9–10" under each. With nothing selected the shape is a dashed circle with "–" and the minus stepper is disabled (owner, 2026-11-30) |
 | Sleep quality input, 1 to 5 | Five 56dp moon buttons from section 3.5, with the word under the selected one |
 | Range selector | Chips: 7, 30, 90, All, Custom. Custom opens the date range picker; the chosen range then shows in the chip (for example "1 Sep to 23 Nov") |
 | Date range picker | Material date range picker bounded by the first entry and today; selected days `primaryContainer`, endpoints `primary`; week start and month names from the locale |
 | Go-to-date | A calendar action on Today and on the Timeline that opens a single-date picker and shows that day's entries |
-| Segmented tabs | Connected button group; selected `primaryContainer` |
-| Buttons | Filled `primary` for the one main action; tonal `surfaceContainer` tier for the rest; `secondaryContainer` for "Test" on a suspect |
+| Segmented tabs | Connected button group, 48dp high, 1dp `outline` border, `full` corners; labels in `labelMedium` (owner, 2026-11-30); selected `primaryContainer` with `ic_check` |
+| Buttons | Filled `primary` for the one main action; tonal `surfaceContainer` tier for the rest, label in `onSurface`; `secondaryContainer` for "Test" on a suspect. An optional leading icon (16dp before it, 24dp after the label). Disabled: container `onSurface` at 12%, label at 38%: Material's values, which also match the switch and text field and separate a disabled button from the surface more clearly for people with low vision (plan choice, delegated by the owner, 2026-11-30) |
+| Text field | Material's outlined field with its floating label inside, Material's 56dp minimum height and 4dp corners; border `outline`, 2dp `primary` when focused, `error` on error; an error message under it in `bodySmall` `error` after `ic_warning` (owner, 2026-11-30) |
+| Snackbar with undo | `inverseSurface` / `inverseOnSurface`, action in `inversePrimary`, `medium` corners, no shadow; the action is 40dp high (owner exception, section 12) |
+| Dialog | `surfaceContainerLow`, `extraLargeIncreased` corners, 312dp wide, no shadow (the scrim separates it); the destructive form confirms with `error` / `onError` |
+| Date and time pickers | 328dp wide, 40dp day cells, 256dp clock dial; the date-and-time picker is one dialog with Date and Time tabs (owner, 2026-11-30) |
 | Confidence bar | Three segments, filled in `secondary`, with the word (Low, Medium, High) beside it |
 | Bottom sheet | `surfaceContainerLow`, `extraLargeIncreased` top corners, drag handle `outlineVariant` |
 | Coach surfaces | `tertiaryContainer` bubbles and chips; "data used" chips outlined; a "generated" label on model text |
 | Seek-care card | `errorContainer` / `onErrorContainer`, static text, never styled as Coach output |
-| Empty state | One shape and one action; no guilt copy |
-| Progress indicator | Indeterminate, 48dp, `primary`; Expressive loading indicator, or the opacity pulse with reduced motion (section 7) |
+| Empty state | One picture, one line in `titleMedium` and one tonal action; no guilt copy. The picture is the screen's illustration (themed, section 8.3); until it exists, a 96dp dashed square with `extraLarge` corners in `outlineVariant` stands in (owner, 2026-11-30). Built as `EmptyState` in `core:ui` |
+| Error state | `ic_warning` (or `ic_offline`) at 48dp in `onSurfaceVariant`, the message in `titleMedium`, and a tonal "Try again" with `ic_retry` |
+| Progress indicator | Indeterminate, 48dp, `primary`; Expressive loading indicator with Material's default shapes, or the opacity pulse with reduced motion (section 7) |
 
 Every screen defines loading, empty, error and offline states. This app is local-first, so
 "offline" only changes the features that fetch: weather (E5) and model download (G1).
@@ -578,7 +627,11 @@ Every screen defines loading, empty, error and offline states. This app is local
   name is verified by the contrast test (see the note at the top of this document).
 - Never colour alone: severity has shape and number, sleep has a glyph and a word, selection has a
   ring or pill, status dots have labels.
-- 48dp touch targets; content descriptions on icon-only controls; charts carry a text summary.
+- 48dp touch targets; content descriptions on icon-only controls; charts carry a text summary. One
+  owner exception (2026-11-30): the snackbar's "Undo" action is 40dp high.
+- Focus ring: every control that takes keyboard focus draws a 2dp `onSurface` ring 2dp outside its
+  edge, following its shape (owner, 2026-11-30). A text field shows focus with its 2dp `primary`
+  border instead.
 - 200% font scale and the largest display size must work on every P1 screen.
 - Reduced motion and flare mode remove morphs.
 
@@ -763,7 +816,7 @@ additions and clarifications.
 | 8 | Docked bottom bar with a raised centre button | Floating pill with a trailing FAB; rail on larger windows | Requested direction |
 | 9 | Bottom sheet `#F8F5EE` light, `#201E19` dark | `surfaceContainerLow` (`#F6F0E7` / `#1A1814`) | One role for sheets in both themes |
 | 10 | 44px buttons and avatars, 28px chips, 60px FAB | 48, 32 and 64dp | 48dp minimum target from the spec (J3) |
-| 11 | Gaps of 6, 10 and 14px | 8, 8 and 16dp | 4dp grid |
+| 11 | Gaps of 6, 10 and 14px | 8, 8 and 16dp | 4dp grid, as normalised before the 2dp grid of 2026-11-30; 6dp is now a token (section 6) |
 | 12 | Corner radii 9 and 14px | 8dp and `full` | Shape scale tokens |
 | 13 | Type sizes 26, 15 and 13px | 24, 14 and 12sp | Type scale roles |
 | 14 | Icons drawn inline in the mockups | Same style, delivered as named SVG assets | Drawable pipeline |
@@ -772,14 +825,21 @@ additions and clarifications.
 Rows 9 to 13 and 15 are the only visual changes to existing elements, and each is small. Say so
 if those should also follow the prototype exactly.
 
+Deliberate deviations from Material 3 (owner, 2026-11-30):
+
+| # | Material | This document | Why |
+|---|---|---|---|
+| M1 | Modal dialogs and sheets sit at a raised elevation level with a shadow | No shadow; the scrim alone separates them (section 6) | Calm paper: the scrim already separates a modal surface |
+| M2 | A toolbar is at a low elevation level | The floating navigation pill (the floating toolbar's geometry, section 9.1) is level 3 | It floats over scrolling content with no scrim and no docked edge |
+
 ## 15. Open decisions
 
 1. **Severity input.** Confirm the tap-twice buttons plus stepper in section 11, or choose a
    slider.
 2. **Identity shapes.** Whether illnesses and people get a fixed shape separate from the severity
    family.
-3. **Arabic fonts.** Confirm Alexandria and IBM Plex Sans Arabic after seeing them with real text.
-4. **Arabic digits.** Arabic-Indic or Western digits in the Arabic locale.
+3. **Arabic fonts.** Closed (owner, 2026-11-30): Alexandria and IBM Plex Sans Arabic (section 4.2).
+4. **Arabic digits.** Closed (owner, 2026-11-30): always Western digits (section 4.2).
 5. **Charts in right-to-left.** Whether time runs right-to-left in Arabic.
 6. **Expressive navigation options.** Which of section 9.2 ship in P1.
 7. **P1 destinations.** Coach is P2, so the P1 pill has three items unless a fourth is chosen.
