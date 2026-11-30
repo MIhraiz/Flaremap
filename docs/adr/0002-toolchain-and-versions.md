@@ -84,6 +84,14 @@ table, before the commit that uses it.
 
 Approved by the owner on 2026-11-25: `io.insert-koin:koin-android` 4.2.2 (ships on Android; ADR 0005).
 
+Accepted by the owner on 2026-11-30 ("Accept all"), measured in C20 (plan, section 3 notes): the artifacts
+and version moves that `material3` (through `core:designsystem`) and `adaptive`, `adaptive-navigation3` 1.3.0
+bring into the app, among them `adaptive-layout` and `adaptive-navigation` 1.3.0, `material-ripple` 1.12.0-beta01,
+`ui-backhandler` 1.12.2, `window-core` 1.5.0, `kotlinx-datetime` 0.7.1, androidx `material3` 1.5.0-alpha22 and
+`annotation-experimental` 1.5.1 on Android, and the removal of `material-icons-core` from the Android app.
+`window-core` 1.5.0 is declared in the catalog because `core:designsystem` uses it directly; declaring it moved
+nothing.
+
 ## Consequences
 
 - AGP stays one or two minors behind "latest" until Kotlin catches up; recorded here so it is not

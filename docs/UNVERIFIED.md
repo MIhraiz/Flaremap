@@ -32,6 +32,8 @@ moved to the tables below; with real frames the issue address ends inside the fi
 never reaches it (reviewer row).
 2026-11-29: C19 added rows for the previews (moved to the owner), `AppIcon` mirroring and `checkDrawables` on
 real icons, which wait for the owner's icon delivery.
+2026-11-30: C20 proved the window size reader, its breakpoints, the entry metadata type and the list-detail
+scene on the JVM, and added the Android, iOS and resizing row.
 C22 proved on the JVM that the theme starts as System, follows a stored or changed mode, stays put on a failed
 read, and starts a root composed again in the last mode; seeing it on a device moved to the table below.
 
@@ -49,7 +51,6 @@ read, and starts a root composed again in the last mode; seeing it on a device m
 | Navigation transitions follow reduced motion | C23 |
 | `AppIcon` mirrors directional icons right to left: C19 tests it with a painter drawn in the test, because no icon exists yet. The real icons, their mirroring and their tint in both themes are unproven | the commit that adds the icons from `docs/designs/briefs/2026-11-29-icons.md` |
 | `checkDrawables` on real icons: C19 saw it pass a valid vector and a themed pair and fail a qualifier directory, a bad name, a raster file, a non-vector root, a resource reference and a lone `_light` file, all planted and removed; no drawable is in the project yet | the icon commit |
-| `currentWindowAdaptiveInfoV2` (or its current name) and the width breakpoints; the type of Navigation 3 entry metadata (KT-03); the list-detail scene strategy and its opt-in | C20 |
 | Saving and restoring the back stack through saved state | C24 |
 | Reduced motion reaches Material components through the theme's motion scheme (C18 test). C19 proves it for the first components that move in space: the `AppSwitch` thumb and the `AppTextField` label are at their end a few frames after a toggle or a focus with reduced motion, and still moving with full motion (both read Material's fast spatial spec from the scheme, seen in the 1.12.0-alpha03 sources). `AppButton` and `AppScaffold` have no spatial animation of their own. A later component whose Material part animates with its own spec instead of the scheme would still move; each new component wrapper needs the same test | each later component |
 | Every proposed contract signature in the plan and ADRs | the commit that adds it |
@@ -121,7 +122,8 @@ read, and starts a root composed again in the last mode; seeing it on a device m
 | The `core:logging` tests leave files under `core/logging/build` on Windows: Kermit's writer thread keeps its file open, so the test cannot delete it; a clean removes them | reviewer |
 | Colour pairs that no document names are not in the C18 contrast test, and two of them fail: `secondary` as text on `surfaceContainerHighest` (light, 4.3:1) and `outline` on `surfaceVariant` (dark, 2.9:1). A screen that uses one of them needs its contrast checked and the pair added to the test | reviewer (A11Y-02) |
 | detekt's `ignoreAnnotated: Preview` on `UnusedPrivateFunction` matches the annotation's simple name only, so an unused private function annotated with any other annotation called `Preview` passes (C19) | reviewer (UI-07) |
-| detekt's `CompositionLocalAllowlist` matches names only: the six theme locals of `core:designsystem` are allowed by name in `build-logic/detekt.yml`, so a composition local with one of those names elsewhere passes | reviewer |
+| The window size on Android and iOS: C20 proves on the JVM, in test windows (`LocalWindowInfo` replaced), that `currentAppWindowSize()` gives Compact at 400dp, Medium at 700dp, Expanded at 1000dp and Large at 1300dp, that the list-detail scene shows the list beside its detail at 1000dp and the detail alone at 400dp and 700dp, and that entries read the size the host read. Not exercised: the platform reader of `currentWindowAdaptiveInfoV2` on Android, the window metrics on iOS, a window resized while shown, the 1200dp and larger layout of the scene, and the dialog strategy (no entry is a dialog yet) | a device run (Android); iOS needs a Mac; the owner, by resizing the desktop window |
+| detekt's `CompositionLocalAllowlist` matches names only: the seven theme locals of `core:designsystem` are allowed by name in `build-logic/detekt.yml`, so a composition local with one of those names elsewhere passes | reviewer |
 | `PreviewParameterProvider` previews render from common code, and a preview with the annotation's Arabic locale shows Arabic strings: C19 compiles the providers, `AppPreview` and two previews in `core:designsystem` (one per variant, and `ComponentsArabicPreview` with the annotation's `ar` locale) on every target and tests the variants on the JVM; no preview was rendered (no IDE run), and the Arabic strings in `values-ar` were never seen in one | the owner, in the IDE preview |
 
 ## Needs a Mac; no planned commit proves it

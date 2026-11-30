@@ -19,9 +19,9 @@ empty-blocks:
 
 Compose:
   CompositionLocalAllowlist:
-    # ADR 0007 and 0009: the six theme locals of core:designsystem, internal and read only through `AppTheme`.
+    # ADR 0007 and 0009: the seven theme locals of core:designsystem, internal and read only through `AppTheme`.
     # Any other name still fails. The list matches names only, so one of these names declared elsewhere passes.
-    allowedCompositionLocals: LocalAppPalette,LocalAppTypography,LocalAppShapes,LocalSpacing,LocalIsDarkTheme,LocalReducedMotion
+    allowedCompositionLocals: LocalAppPalette,LocalAppTypography,LocalAppShapes,LocalSpacing,LocalIsDarkTheme,LocalReducedMotion,LocalAppWindowSize
 
 naming:
   FunctionNaming:

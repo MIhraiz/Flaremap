@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.unit.Dp
 
 internal val LocalAppPalette = staticCompositionLocalOf { AppThemeSpec.light }
 internal val LocalAppTypography = staticCompositionLocalOf { AppThemeSpec.typography }
@@ -14,6 +15,9 @@ internal val LocalAppShapes = staticCompositionLocalOf { AppThemeSpec.shapes }
 internal val LocalSpacing = staticCompositionLocalOf { AppThemeSpec.spacing }
 internal val LocalIsDarkTheme = staticCompositionLocalOf { false }
 internal val LocalReducedMotion = staticCompositionLocalOf { false }
+
+/** Compact until the root provides the window's size through [AppWindowSizeProvider]. */
+internal val LocalAppWindowSize = staticCompositionLocalOf { AppWindowSize.Compact }
 
 /**
  * The app's theme (ADR 0007). [darkTheme] is the only light or dark switch; `:composeApp` resolves it from
@@ -86,4 +90,19 @@ public object AppTheme {
     public val motion: AppMotion
         @Composable @ReadOnlyComposable
         get() = AppMotion.of(LocalReducedMotion.current)
+
+    /** The window's size class, read once by the root (UI-09). */
+    public val windowSize: AppWindowSize
+        @Composable @ReadOnlyComposable
+        get() = LocalAppWindowSize.current
+
+    /** The margin between the window edge and the content for this window size (section 6). */
+    public val screenMargin: Dp
+        @Composable @ReadOnlyComposable
+        get() = LocalSpacing.current.screenMargin.of(LocalAppWindowSize.current)
+
+    /** The gap between cards for this window size (section 6). */
+    public val cardGap: Dp
+        @Composable @ReadOnlyComposable
+        get() = LocalSpacing.current.cardGap.of(LocalAppWindowSize.current)
 }

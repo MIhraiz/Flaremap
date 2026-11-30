@@ -13,12 +13,16 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
+import com.raddware.flaremap.core.designsystem.currentAppWindowSize
+import com.raddware.flaremap.core.designsystem.rememberAppSceneStrategies
 import com.raddware.flaremap.core.navigation.Navigator
 
 /**
  * Shows the top of the [navigator]'s back stack. Each entry keeps its saved state and gets its own
  * ViewModel store, cleared when the entry leaves the stack (NAV-05). Transitions are off until
- * they follow the motion settings (plan, section 6).
+ * they follow the motion settings (plan, section 6). The window size is read here once and given to
+ * everything below (UI-09); entries marked with a pane role share the window in the list-detail scene.
  */
 @Composable
 internal fun AppNavHost(
@@ -27,19 +31,22 @@ internal fun AppNavHost(
     entries: EntryProviderScope<NavKey>.() -> Unit,
 ) {
     val provider = remember(entries) { entryProvider(builder = entries) }
-    NavDisplay(
-        backStack = navigator.backStack,
-        modifier = modifier,
-        onBack = navigator::goBack,
-        entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator(),
-            rememberViewModelStoreNavEntryDecorator(),
-        ),
-        transitionSpec = { NoTransition },
-        popTransitionSpec = { NoTransition },
-        predictivePopTransitionSpec = { NoTransition },
-        entryProvider = provider,
-    )
+    AppWindowSizeProvider(currentAppWindowSize()) {
+        NavDisplay(
+            backStack = navigator.backStack,
+            modifier = modifier,
+            onBack = navigator::goBack,
+            entryDecorators = listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator(),
+            ),
+            sceneStrategies = rememberAppSceneStrategies(),
+            transitionSpec = { NoTransition },
+            popTransitionSpec = { NoTransition },
+            predictivePopTransitionSpec = { NoTransition },
+            entryProvider = provider,
+        )
+    }
 }
 
 private val NoTransition: ContentTransform = EnterTransition.None togetherWith ExitTransition.None

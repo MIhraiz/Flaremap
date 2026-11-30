@@ -182,7 +182,7 @@ Notes:
 
 - `build-logic` compiles against the Gradle plugins above at the same versions; no extra approval.
 - Transitive, shipped, not declared: `kotlinx-datetime` (0.7.x, from `material3` and `kermit-io`),
-  `androidx.graphics:graphics-shapes` 1.1.0 (from `material3`), `window-core`, `navigationevent`.
+  `androidx.graphics:graphics-shapes` 1.1.0 (from `material3`), `navigationevent` (`window-core` is declared by `core:designsystem` from C20).
 - Room, measured in C13 and accepted by the owner on 2026-11-26. Shipped (all targets): `room3-common` 3.0.3,
   `androidx.sqlite:sqlite` and `sqlite-async` 2.7.1, `androidx.annotation:annotation` 1.9.1 and
   `androidx.collection:collection` 1.5.0; on Android also `sqlite-framework` 2.7.1, `annotation-experimental` 1.5.0
@@ -232,6 +232,18 @@ Notes:
   2.2.0 and `kotlinx-io-bytestring` 0.9.3 (from `kotlinx-io-core`; approved by the owner on 2026-11-28). Already
   listed or approved: `kotlinx-datetime` 0.7.0 and the three `stately` 2.1.0 artifacts. `kotlinx-coroutines`
   stays 1.11.0 and iOS `atomicfu` 0.32.1; nothing from androidx comes with it on Android.
+- Measured in C20 (`./gradlew :composeApp:dependencies` for `jvmRuntimeClasspath`, `androidRuntimeClasspath` and
+  `iosArm64CompileKlibraries`, before and after; accepted by the owner on 2026-11-30, "Accept all"). (A) What
+  `core:designsystem` brings once the app depends on it (it reached `main` with C22): `material3` 1.12.0-alpha03,
+  `material-ripple` 1.12.0-beta01, `graphics-shapes` 1.1.0 and, on the JVM, `ui-backhandler` 1.12.2; `kotlinx-datetime`
+  moves from 0.7.0 to 0.7.1 (JVM, iOS); on Android the androidx `material3` moves from 1.3.1 to 1.5.0-alpha22 and
+  `material-ripple` from 1.7.0 to 1.12.0-beta01, and `material-icons-core` leaves the app. (B) What `adaptive` and
+  `adaptive-navigation3` 1.3.0 add on top: themselves, `adaptive-layout` and `adaptive-navigation` 1.3.0 (on Android
+  both the JetBrains and the androidx copies), `window-core` 1.5.0 (JetBrains everywhere, androidx on JVM and iOS),
+  and on Android `annotation-experimental` 1.5.0 to 1.5.1. `core:designsystem` then declares two of them itself, which
+  it uses directly: `navigation3-ui` 1.2.0 as `api` (its scene strategies are in the module's public API) and
+  `org.jetbrains.androidx.window:window-core` 1.5.0 (new catalog entry) as `implementation`; the same three reports
+  showed no change from that.
 - Removed in C01 as unused: `appcompat`, `core-ktx`, `espresso-core`, `androidx.test.ext:junit`,
   `junit`. `androidx.test:runner` goes in C05 with the device-test setup. `minSdk` becomes 30.
 - Not added: Turbine, `kermit-test`, `koin-compose-navigation3`, Ktor, DataStore,

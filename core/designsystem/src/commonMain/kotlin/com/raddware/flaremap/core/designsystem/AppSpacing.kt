@@ -21,7 +21,21 @@ public data class AppSpacing(
     val cardPadding: Dp,
     /** The smallest touch target of any interactive element, however small it looks (A11Y-01). */
     val minTouchTarget: Dp,
+    /** Between the window edge and the content; read through `AppTheme.screenMargin`. */
+    val screenMargin: ByWindowSize,
+    /** Between cards; read through `AppTheme.cardGap`. */
+    val cardGap: ByWindowSize,
 )
+
+/** A size that depends on the window: one value for compact, one for medium, one for expanded and larger. */
+@Immutable
+public data class ByWindowSize(val compact: Dp, val medium: Dp, val expanded: Dp) {
+    public fun of(windowSize: AppWindowSize): Dp = when (windowSize) {
+        AppWindowSize.Compact -> compact
+        AppWindowSize.Medium -> medium
+        AppWindowSize.Expanded, AppWindowSize.Large -> expanded
+    }
+}
 
 internal val DefaultSpacing = AppSpacing(
     x1 = 4.dp,
@@ -34,4 +48,6 @@ internal val DefaultSpacing = AppSpacing(
     x12 = 48.dp,
     cardPadding = 16.dp,
     minTouchTarget = 48.dp,
+    screenMargin = ByWindowSize(compact = 16.dp, medium = 24.dp, expanded = 32.dp),
+    cardGap = ByWindowSize(compact = 8.dp, medium = 12.dp, expanded = 16.dp),
 )

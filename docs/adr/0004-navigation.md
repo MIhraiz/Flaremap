@@ -69,6 +69,14 @@ arrives. `checkModuleRules` fails a module whose sources name serialization with
   Large) with one composable reader. `AppPaneRole` returns the metadata type that `entry(...)`
   expects; if that type contains `Any`, this one file goes on the KT-03 allowlist by this ADR,
   because the type is the library's. Window size is read once in the `:composeApp` root (UI-09).
+  As built in C20: `AppPaneRole.list()` and `.detail()` return the library's `Map<String, Any>`, so
+  `AppPaneRole.kt` is on the KT-03 allowlist; `rememberAppSceneStrategies()` gives the dialog and
+  list-detail strategies to `NavDisplay`'s `sceneStrategies` (only the list-detail API is experimental, opted
+  into at its use sites inside `core:designsystem`; `navigation3-ui` is an `api` dependency of the module,
+  because the strategies' type is in its public API);
+  `AppNavHost` reads the size once with `currentAppWindowSize()` (Material's `currentWindowAdaptiveInfoV2`,
+  which knows the 1200dp large class) and provides it through `AppWindowSizeProvider`. Tests show a wide
+  window putting a list beside its detail and a compact one showing the detail alone (`AppNavHostScenesTest`).
 - A bottom-sheet scene is written when the check-in screen needs it, not now.
 - `koin-compose-navigation3` is not used: every API in it is experimental, and two plain functions
   per feature do the same job.

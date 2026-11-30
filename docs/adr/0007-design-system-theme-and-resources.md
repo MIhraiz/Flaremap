@@ -77,9 +77,13 @@ Dark on a light system would see light illustrations on a dark screen.
   It installs `MaterialExpressiveTheme` with the light or dark scheme, typography, shapes and the
   `AppMotion` motion scheme, and provides six internal composition locals (as built in C18):
   `LocalAppPalette`, `LocalAppTypography`, `LocalAppShapes`, `LocalSpacing`, `LocalIsDarkTheme` and
-  `LocalReducedMotion`. Code reads them only through the `AppTheme` object (`colors`, `severity`,
-  `sleep`, `accents`, `typography`, `shapes`, `spacing`, `isDarkTheme`, `motion`). detekt allows
-  exactly these names (ADR 0009). Dynamic colour is never used.
+  `LocalReducedMotion`. A seventh, `LocalAppWindowSize` (C20, owner 2026-11-30), is provided not by the
+  theme but by `AppWindowSizeProvider`, which the `:composeApp` root wraps around the navigation host
+  with the size it reads once through `currentAppWindowSize()` (UI-09); without it the size is Compact.
+  Code reads them only through the `AppTheme` object (`colors`, `severity`, `sleep`, `accents`,
+  `typography`, `shapes`, `spacing`, `isDarkTheme`, `motion`, and from C20 `windowSize`, `screenMargin`
+  and `cardGap`, the last two from `AppSpacing.screenMargin` and `cardGap`, each a `ByWindowSize` of
+  section 6). detekt allows exactly these names (ADR 0009). Dynamic colour is never used.
 - Tokens are the tables in `DESIGN_SYSTEM.md` sections 3 to 6, copied once; raw `Color`, `dp` and
   `sp` literals exist only in this module (UI-01).
 - Motion: every animation goes through `AppMotion`, which reads `LocalReducedMotion` and replaces

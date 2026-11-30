@@ -9,7 +9,13 @@ internal val ALLOWED_SUPPRESSIONS = listOf(
 )
 
 /** KT-03. */
-internal val ALLOWED_ANY = emptyList<Allowed>()
+internal val ALLOWED_ANY = listOf(
+    // Navigation 3 entry metadata is the library's `Map<String, Any>`.
+    Allowed(
+        "core/designsystem/src/commonMain/kotlin/com/raddware/flaremap/core/designsystem/AppPaneRole.kt",
+        adr = "0004",
+    ),
+)
 
 /** KT-05. */
 internal val ALLOWED_DISPATCHERS = listOf(
