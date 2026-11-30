@@ -38,7 +38,8 @@ feature that needs them.
 | 14 | `2026-11-29-analytics.md` | D1 analytics (Insights destination) |
 | 15 | `2026-11-29-reminders.md` | B10 smart reminders |
 | 16 | `2026-11-29-settings.md` | H4 theme and haptics, I1 privacy and lock, I3 what is stored, crash reporting |
-| 17 | `2026-11-29-gap-demo.md` | Optional: the temporary Store-gap demo screen (infrastructure plan, C27) |
+| 17 | `2026-11-30-toasts.md` | The toast (snackbar) library every screen uses: kinds, undo, dismiss, timing, queueing, placement |
+| 18 | `2026-11-29-gap-demo.md` | Optional: the temporary Store-gap demo screen (infrastructure plan, C27) |
 
 H3 (gap-friendly design), J3 (accessibility) and J4 (right-to-left) are cross-cutting: their rules
 are in part 2 and in the reference block of every brief.
@@ -56,7 +57,15 @@ rules. The foundation owns the tokens, the components and the few icons those co
 variants from the icon run; draw them here only if that run did not produce them). The illness profiles brief owns
 the metric inputs, which the check-in uses; the trackers brief owns the tracker inputs, also used by
 the check-in. The meals, sleep and treatments briefs own the cards that Today places, so Today comes
-after them. Every feature brief owns the new icons it lists.
+after them. Every feature brief owns the new icons it lists. The toasts brief comes after the screens because it
+reuses their icons and components, and it owns the toast. The foundation draws only a basic placeholder snackbar; step 17
+replaces it, and the earlier briefs that use a snackbar (for example the check-in) reuse the
+placeholder and are updated from step 17's result. It is step 17 and the optional gap demo, which is a temporary developer screen and not a
+product feature, stays last as step 18. The owner will add detailed toast requirements later, so the
+brief says so at the top and asks the designer to flag open decisions; its design-system block was
+copied from the design system as of 2026-11-30 (which now includes the motion setting, the filled
+navigation icons and the approved 42-icon set), so the other briefs' blocks are older and need the
+re-copy described above before their next run.
 
 ## How to run a brief
 

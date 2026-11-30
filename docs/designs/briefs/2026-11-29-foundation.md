@@ -146,7 +146,7 @@ hover and focus (desktop), pressed, selected, disabled, and error where it takes
 | Switch and checkbox | On, off, disabled |
 | Bottom sheet | `surfaceContainerLow`, `extraLargeIncreased` top corners, 36 x 4 handle in `outlineVariant`, scrim |
 | Dialog | Confirmation dialog, plus the destructive form with the confirm button in `error` / `onError` |
-| Snackbar with undo | One line and "Undo" |
+| Snackbar with undo | One line and "Undo". A basic placeholder only: the toasts brief (step 17) replaces it, and earlier briefs that use a snackbar (for example check-in) reuse this placeholder and are updated from that result |
 | Top app bar | Title in `headlineSmall`, leading back, trailing actions |
 | List row | Leading icon or avatar, title in `titleMedium`, supporting text, trailing disclosure (`ic_forward`, mirrors in right-to-left); minimum height, no fixed height |
 | Avatar | 48dp person avatar with initial and colour [Q2] |

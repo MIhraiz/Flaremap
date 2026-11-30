@@ -37,7 +37,14 @@ In `docs/designs/briefs/`, in run order:
 14. `2026-11-29-analytics.md`: D1.
 15. `2026-11-29-reminders.md`: B10.
 16. `2026-11-29-settings.md`: H4, I1, I3, crash reporting.
-17. `2026-11-29-gap-demo.md`: optional, the temporary demo screen (C27).
+17. `2026-11-30-toasts.md`: the toast (snackbar) library for the whole app. Added 2026-11-30 at the
+    owner's request (a further step for the design service to generate a toast library); detailed
+    requirements follow later, so the brief asks the designer to flag open decisions. It owns the
+    toast: the foundation draws only a basic placeholder snackbar, which this step replaces, and
+    earlier briefs that use a snackbar (for example the check-in) reuse the placeholder and are
+    updated from this step's result.
+18. `2026-11-29-gap-demo.md`: optional, the temporary demo screen (C27). Moved from 17 to 18 so the
+    optional step stays last.
 
 H3, J3 and J4 are written into every brief. Each shared component and icon has one owning brief,
 and owners run before the briefs that reuse them.
