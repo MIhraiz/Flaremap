@@ -421,7 +421,7 @@ See ADR 0007.
 - Previews: parameter providers give light, dark, 200% font and right-to-left for a screen's primary
   state and light and dark for its other states (ADR 0007, D15).
 - Fonts: the default font family through the one typography definition in the spec (D11). No font
-  files. The type scale (sizes, weights, line heights) is the one in `DESIGN_SYSTEM.md` section 4.
+  files. Since 2026-11-30 the fonts are bundled and the theme applies them (D11 revised). The type scale (sizes, weights, line heights) is the one in `DESIGN_SYSTEM.md` section 4.
 - Drawables: SVG to vector XML into `composeResources/drawable`, checked by `checkDrawables`.
 - Dark override: `AppTheme(darkTheme = ...)` is the only switch. Colour schemes are the project's own
   light and dark definitions. Themed images follow the same switch: `AppTheme.images` is the light
@@ -659,7 +659,7 @@ commit does not start without it.
 | D8 | `allowBackup` | Decided (owner, 2026-11-28): no cloud backup, device-to-device transfer on, because users moving to a new phone need their data and the privacy policy says so. `allowBackup="true"`, `dataExtractionRules` (Android 12 and newer: cloud-backup excludes every domain, device-transfer includes every domain) and `fullBackupContent` (Android 11: includes require `deviceToDeviceTransfer`) (C25). iOS: kept in backup (owner, 2026-11-29, "Keep in backup"; ADR 0005), because iOS cannot separate a move to a new iPhone from iCloud and computer backups |
 | D9 | `@OptIn` at a use site | Decided: allowed inside `core:designsystem` and tests |
 | D10 | GitHub repository for crash reports | Agreed in principle; the name is pending. Gates nothing in this plan |
-| D11 | Fonts | Decided: no font files now. One typography definition in `core:designsystem` uses the default font family; real fonts are plugged in there later |
+| D11 | Fonts | Decided: no font files now. One typography definition in `core:designsystem` uses the default font family; real fonts are plugged in there later. Revised by the owner on 2026-11-30: the fonts are bundled (`docs/plans/2026-11-30-foundation-alignment.md`, ADR 0002 and 0007) |
 | D12 | Where tests run | Decided: common tests run on JVM and iOS, and never as Android tests. Tests of one platform's own code (Android, iOS, desktop) live in their own test source sets. Android host tests are on, because AGP warned about their absence (C03, never suppressed), but in their own source-set tree, so they hold Android-specific tests only |
 | D13 | Light and dark variants of multi-colour drawables | Decided: themed images work like colours. `core:designsystem` has an immutable image set (one drawable field per themed image) with a light and a dark instance, provided by the theme. A composable reads `AppTheme.images.<name>` and gets the variant of the app's active theme. Files are named `_light` and `_dark`; no drawable qualifiers. Single-colour icons stay tinted. A field is added only when its image exists |
 | D14 | Platform values in Koin | Decided: Koin scanning, no hand-written module. Annotated classes in the platform source sets of `:composeApp`, found by a common `@ComponentScan`. That combination is not documented by Koin, so C11 proves it on JVM and Android. If it fails, the documented `expect class` module is the fallback; it needs a KMP-02 exception and goes back to the owner first |
@@ -682,8 +682,8 @@ Still to do:
 
 - `ARCHITECTURE_REFERENCES.md`: replace the Store sketch after the gate (C35).
 - `standards.md`: tool coverage statuses after C06 to C12 (C35).
-- `DESIGN_SYSTEM.md` section 4.1 still says to bundle the fonts; D11 postpones that, so the
-  default font family is a known, temporary deviation.
+- `DESIGN_SYSTEM.md` section 4.1 said to bundle the fonts and D11 postponed it; closed on 2026-11-30,
+  when the fonts were bundled.
 - `README.md` and the Xcode build phase: in C05.
 
 ## 17. Design check

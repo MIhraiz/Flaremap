@@ -7,7 +7,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.Dp
+
+/** The language whose text uses the Arabic families and line heights (`DESIGN_SYSTEM.md` section 4.2). */
+private const val ARABIC = "ar"
 
 internal val LocalAppPalette = staticCompositionLocalOf { AppThemeSpec.light }
 internal val LocalAppTypography = staticCompositionLocalOf { AppThemeSpec.typography }
@@ -22,7 +26,7 @@ internal val LocalAppWindowSize = staticCompositionLocalOf { AppWindowSize.Compa
 /**
  * The app's theme (ADR 0007). [darkTheme] is the only light or dark switch; `:composeApp` resolves it from
  * the stored [ThemeMode]. [reducedMotion] is the platform's setting or flare mode. Dynamic colour is never
- * used.
+ * used. The type roles use the bundled fonts, the Arabic families in the Arabic locale (section 4).
  */
 @Composable
 public fun AppTheme(
@@ -33,11 +37,14 @@ public fun AppTheme(
 ) {
     val palette = if (darkTheme) spec.dark else spec.light
     val colorScheme = remember(palette.colors) { palette.colors.toColorScheme() }
-    val typography = remember(spec.typography) { spec.typography.toMaterial() }
+    val arabic = Locale.current.language == ARABIC
+    val families = if (arabic) arabicFontFamilies() else latinFontFamilies()
+    val appTypography = remember(spec.typography, families, arabic) { spec.typography.withFonts(families, arabic) }
+    val typography = remember(appTypography) { appTypography.toMaterial() }
     val shapes = remember(spec.shapes) { spec.shapes.toMaterial() }
     CompositionLocalProvider(
         LocalAppPalette provides palette,
-        LocalAppTypography provides spec.typography,
+        LocalAppTypography provides appTypography,
         LocalAppShapes provides spec.shapes,
         LocalSpacing provides spec.spacing,
         LocalIsDarkTheme provides darkTheme,

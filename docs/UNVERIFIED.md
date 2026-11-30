@@ -66,6 +66,12 @@ Owner test notes, not critical; nothing changes for them now:
 - Screen-state copy: the design says "No entries yet" and "Couldn't load this"; the code says
   "Nothing here yet" and "Something went wrong". The code's copy stays until the owner compares them.
 
+Unverified from the same change (not owner tests):
+
+- The bundled fonts were loaded only by the JVM tests. Their look on Android, iOS and desktop, the
+  default-font first frame before a font loads, Alexandria's weight instance from its variable file
+  on each platform, and the Arabic families in an `ar` locale have not been seen.
+
 ## Proven by a planned commit
 
 | Item | Proof |
@@ -186,8 +192,8 @@ Owner test notes, not critical; nothing changes for them now:
   targets and the shared iOS metadata with the approved `ExperimentalNativeApi` only, and an iOS test
   that resolves it by scanning compiles), records synchronously, then calls the hook set before or
   ends the app with `terminateWithUnhandledException`; an uncaught Kotlin exception on iOS leaving the
-  masked record and the app ending as before. Log and database locations, Arabic glyphs in the
-  default font.
+  masked record and the app ending as before. Log and database locations, Arabic text in the
+  bundled Arabic fonts (Alexandria, IBM Plex Sans Arabic) on iOS.
 - `IosAppDirectories` at run time (C15): `NSSearchPathForDirectoriesInDomains` giving Application
   Support, the two `posix.mkdir` calls creating it and `data`, and that its contents are backed up
   and restored (iCloud backup, a computer backup and a move to a new iPhone), as the owner chose on

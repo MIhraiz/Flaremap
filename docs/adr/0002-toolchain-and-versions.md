@@ -92,6 +92,25 @@ bring into the app, among them `adaptive-layout` and `adaptive-navigation` 1.3.0
 `window-core` 1.5.0 is declared in the catalog because `core:designsystem` uses it directly; declaring it moved
 nothing.
 
+### Bundled fonts (owner, 2026-11-30)
+
+The owner asked for the fonts to be bundled, taken only from github.com/google/fonts or the
+foundry's own release, in the weights the design uses (ADR 0007).
+
+| Family | File in `composeResources/font` | Source (pinned commit) | Version | Licence | Size (bytes) |
+|---|---|---|---|---|---|
+| Atkinson Hyperlegible Next 400, 500, 600 | `atkinson_hyperlegible_next_regular.ttf`, `_medium.ttf`, `_semibold.ttf` | github.com/googlefonts/atkinson-hyperlegible-next, `fonts/ttf/`, commit `7925f50f649b3813257faf2f4c0b381011f434f1` (the commit google/fonts names as its source) | 2.001 | OFL 1.1 | 65,068; 67,080; 66,680 |
+| Bricolage Grotesque 700 | `bricolage_grotesque_bold.ttf` | github.com/ateliertriay/bricolage, `fonts/ttf/BricolageGrotesque-Bold.ttf`, commit `84745e5b96261ae5f8c6c856e262fe78d1d6efdd` (the commit google/fonts names) | 1.001 | OFL 1.1 | 116,260 |
+| Alexandria 700 | `alexandria_variable.ttf` (variable, `wght` 100 to 900; the foundry ships no static files) | github.com/google/fonts, `ofl/alexandria/Alexandria[wght].ttf`, commit `3be84ecb1cb6f259e6766badc72d86fcb28f5232` | 5.100 | OFL 1.1 | 332,488 |
+| IBM Plex Sans Arabic 400, 500, 600 | `ibm_plex_sans_arabic_regular.ttf`, `_medium.ttf`, `_semibold.ttf` | github.com/google/fonts, `ofl/ibmplexsansarabic/`, commit `3be84ecb1cb6f259e6766badc72d86fcb28f5232` | 1.101 | OFL 1.1, Reserved Font Name "Plex" (the files are unmodified) | 235,924; 242,100; 244,616 |
+
+Together 1,370,216 bytes. Each licence was read on 2026-11-30: the SIL Open Font License 1.1 with
+its standard text. The four licence files ship next to the fonts in
+`composeResources/files/font-licences/`, and each font's own name table also carries its copyright
+and licence (OFL condition 2). No file was converted, subset or renamed inside; only the file names
+changed, to resource-name form. They are resources, not libraries, so PROC-04's catalog does not
+change.
+
 ## Consequences
 
 - AGP stays one or two minors behind "latest" until Kotlin catches up; recorded here so it is not

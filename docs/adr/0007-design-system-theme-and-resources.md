@@ -3,8 +3,8 @@
 - Status: Accepted for project components only in features, no Material import outside
   `core:designsystem`, components added when a screen needs one, Material 3 Expressive on
   `material3` 1.12.0-alpha03, vector drawables only. Accepted on 2026-11-25: a System, Light, Dark theme
-  setting in P1, default System (D6); default font family through one typography definition, no
-  font files now (D11); the parameter-provider preview pattern (D15); `@OptIn` at use sites (D9).
+  setting in P1, default System (D6); bundled fonts through one typography definition (D11, revised
+  by the owner on 2026-11-30: it was "no font files now"); the parameter-provider preview pattern (D15); `@OptIn` at use sites (D9).
   Themed images provided by the theme, no drawable qualifiers (D13). Accepted on 2026-11-25: the theme starts as System and is updated when the stored setting arrives, with no first-frame hold. Proposed for the rest.
 - Date: 2026-11-25
 - Rules: UI-01 to UI-08, A11Y-01, A11Y-02, A11Y-05, A11Y-06, KMP-02, KT-02.
@@ -101,8 +101,14 @@ Dark on a light system would see light illustrations on a dark screen.
   target, and is tested at 200% font scale and in right-to-left (A11Y-05, UI-05).
 - Icons: `AppIcons` exposes drawable resources; the generated resource class stays internal.
   `AppIcon` mirrors directional icons from the layout direction in code, not through `autoMirrored`.
-- Fonts: the typography definition in the spec uses the default font family. No font files are
-  bundled now; real families are plugged into that one definition later (D11).
+- Fonts (owner, 2026-11-30, revising D11): the spec's typography holds sizes, weights, line heights, zero
+  letter spacing and tabular figures, with the default family, so it needs no composition. `AppTheme` loads
+  the bundled families with `org.jetbrains.compose.resources.Font` (a composable) and gives the roles
+  their family: display to `titleLarge` in the display family, the rest in the text family. In the
+  Arabic locale (`Locale.current.language == "ar"`) it uses the Arabic families, line heights about 20%
+  taller and nothing under 12sp (`DESIGN_SYSTEM.md` 4.2). Latin: Bricolage Grotesque 700 and Atkinson
+  Hyperlegible Next 400, 500, 600; Arabic: Alexandria 700 (variable; the weight selects the instance)
+  and IBM Plex Sans Arabic 400, 500, 600. Sources, versions, licences and sizes are in ADR 0002.
 - Adaptive wrappers live here (ADR 0004).
 - Previews (D15), one copy in this module, using `androidx.compose.ui.tooling.preview`:
 
@@ -184,9 +190,9 @@ Dark on a light system would see light illustrations on a dark screen.
 - The Rtl preview shows layout direction with default-language strings; a public way to force the
   resource locale in a preview was not found.
 - Unverified: Arabic glyph fallback on iOS and desktop, severity shape paths outside Android (needed with the first severity component).
-- Until real fonts are plugged into the typography definition, the app departs from
-  `DESIGN_SYSTEM.md` section 4.1 (bundled Bricolage Grotesque and Inter). Sizes, weights and line
-  heights follow section 4 from the start.
+- The fonts are bundled (2026-11-30), so the D11 deviation from `DESIGN_SYSTEM.md` section 4.1 is
+  closed. Until a font file has loaded, a platform may draw the first frame in its default font.
+  Rendering on Android and iOS is unverified (`UNVERIFIED.md`).
 - Common mistakes the pattern invites, to watch in review: passing the abstract provider class to
   `@PreviewParameter`; a provider whose type does not match the parameter, which fails only when the
   preview renders; two equal states in `parameters`, which collapse into one because it is a `Set`.

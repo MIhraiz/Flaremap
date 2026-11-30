@@ -7,6 +7,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 
 /** The type roles (`DESIGN_SYSTEM.md` section 4.1). Sizes are in sp, so they follow the font scale. */
 @Immutable
@@ -46,34 +47,83 @@ internal fun AppTypography.toMaterial(): Typography = Typography(
     labelSmall = labelSmall,
 )
 
-// No font files yet (D11): both families are the default family until Bricolage Grotesque (numbers and
-// titles) and Inter (everything else) are plugged in here.
-private val DisplayFamily = FontFamily.Default
-private val TextFamily = FontFamily.Default
+/**
+ * The families are set by [AppTheme], which loads the bundled fonts ([withFonts]); the spec holds the sizes only, so it
+ * needs no composition.
+ */
+private val SpecFamily = FontFamily.Default
+
+/** Tabular figures, so numbers that update or sit in a column keep their width (section 4.1). */
+private const val TABULAR_FIGURES = "tnum"
 
 /**
- * Starts from Material's style for the role, so its letter spacing and line-height settings stay, and
- * sets the family, weight, size and line height of section 4.1.
+ * Starts from Material's style for the role, so its line-height settings stay, and sets the family, weight, size and
+ * line height of section 4.1. Letter spacing is 0 on every role, as in the foundation design (owner, 2026-11-30).
  */
-private fun TextStyle.role(family: FontFamily, weight: FontWeight, size: TextUnit, lineHeight: TextUnit): TextStyle =
-    copy(fontFamily = family, fontWeight = weight, fontSize = size, lineHeight = lineHeight)
+private fun TextStyle.role(weight: FontWeight, size: TextUnit, lineHeight: TextUnit): TextStyle = copy(
+    fontFamily = SpecFamily,
+    fontWeight = weight,
+    fontSize = size,
+    lineHeight = lineHeight,
+    letterSpacing = 0.sp,
+    fontFeatureSettings = TABULAR_FIGURES,
+)
 
 private val Base = Typography()
 
 internal val DefaultTypography = AppTypography(
-    displayLarge = Base.displayLarge.role(DisplayFamily, FontWeight.Bold, 56.sp, 60.sp),
-    displayMedium = Base.displayMedium.role(DisplayFamily, FontWeight.Bold, 44.sp, 48.sp),
-    displaySmall = Base.displaySmall.role(DisplayFamily, FontWeight.Bold, 40.sp, 44.sp),
-    headlineLarge = Base.headlineLarge.role(DisplayFamily, FontWeight.Bold, 32.sp, 36.sp),
-    headlineMedium = Base.headlineMedium.role(DisplayFamily, FontWeight.Bold, 28.sp, 32.sp),
-    headlineSmall = Base.headlineSmall.role(DisplayFamily, FontWeight.Bold, 24.sp, 28.sp),
-    titleLarge = Base.titleLarge.role(DisplayFamily, FontWeight.Bold, 22.sp, 28.sp),
-    titleMedium = Base.titleMedium.role(TextFamily, FontWeight.SemiBold, 16.sp, 24.sp),
-    titleSmall = Base.titleSmall.role(TextFamily, FontWeight.SemiBold, 14.sp, 20.sp),
-    bodyLarge = Base.bodyLarge.role(TextFamily, FontWeight.Normal, 16.sp, 24.sp),
-    bodyMedium = Base.bodyMedium.role(TextFamily, FontWeight.Normal, 14.sp, 20.sp),
-    bodySmall = Base.bodySmall.role(TextFamily, FontWeight.Normal, 12.sp, 16.sp),
-    labelLarge = Base.labelLarge.role(TextFamily, FontWeight.SemiBold, 14.sp, 20.sp),
-    labelMedium = Base.labelMedium.role(TextFamily, FontWeight.Medium, 12.sp, 16.sp),
-    labelSmall = Base.labelSmall.role(TextFamily, FontWeight.Medium, 11.sp, 16.sp),
+    displayLarge = Base.displayLarge.role(FontWeight.Bold, 56.sp, 60.sp),
+    displayMedium = Base.displayMedium.role(FontWeight.Bold, 44.sp, 48.sp),
+    displaySmall = Base.displaySmall.role(FontWeight.Bold, 40.sp, 44.sp),
+    headlineLarge = Base.headlineLarge.role(FontWeight.Bold, 32.sp, 36.sp),
+    headlineMedium = Base.headlineMedium.role(FontWeight.Bold, 28.sp, 32.sp),
+    headlineSmall = Base.headlineSmall.role(FontWeight.Bold, 24.sp, 28.sp),
+    titleLarge = Base.titleLarge.role(FontWeight.Bold, 22.sp, 28.sp),
+    titleMedium = Base.titleMedium.role(FontWeight.SemiBold, 16.sp, 24.sp),
+    titleSmall = Base.titleSmall.role(FontWeight.SemiBold, 14.sp, 20.sp),
+    bodyLarge = Base.bodyLarge.role(FontWeight.Normal, 16.sp, 24.sp),
+    bodyMedium = Base.bodyMedium.role(FontWeight.Normal, 14.sp, 20.sp),
+    bodySmall = Base.bodySmall.role(FontWeight.Normal, 12.sp, 16.sp),
+    labelLarge = Base.labelLarge.role(FontWeight.SemiBold, 14.sp, 20.sp),
+    labelMedium = Base.labelMedium.role(FontWeight.Medium, 12.sp, 16.sp),
+    labelSmall = Base.labelSmall.role(FontWeight.Medium, 11.sp, 16.sp),
 )
+
+/** Arabic lines are about 20% taller (section 4.2). */
+private const val ARABIC_LINE_HEIGHT = 1.2f
+
+/** No Arabic text is smaller than this (section 4.2); `labelSmall` is raised to it. */
+private val ArabicMinimumSize = 12.sp
+
+/**
+ * These roles with [families]: display to `titleLarge` in the display family, the rest in the text family
+ * (section 4.1). With [arabic], each line height grows by about 20%, rounded to a whole sp, and no size is below 12sp
+ * (section 4.2).
+ */
+internal fun AppTypography.withFonts(families: AppFontFamilies, arabic: Boolean): AppTypography {
+    fun TextStyle.set(family: FontFamily): TextStyle {
+        val styled = copy(fontFamily = family)
+        if (!arabic) return styled
+        val size = if (fontSize < ArabicMinimumSize) ArabicMinimumSize else fontSize
+        return styled.copy(fontSize = size, lineHeight = (lineHeight.value * ARABIC_LINE_HEIGHT).roundToInt().sp)
+    }
+    val display = families.display
+    val text = families.text
+    return AppTypography(
+        displayLarge = displayLarge.set(display),
+        displayMedium = displayMedium.set(display),
+        displaySmall = displaySmall.set(display),
+        headlineLarge = headlineLarge.set(display),
+        headlineMedium = headlineMedium.set(display),
+        headlineSmall = headlineSmall.set(display),
+        titleLarge = titleLarge.set(display),
+        titleMedium = titleMedium.set(text),
+        titleSmall = titleSmall.set(text),
+        bodyLarge = bodyLarge.set(text),
+        bodyMedium = bodyMedium.set(text),
+        bodySmall = bodySmall.set(text),
+        labelLarge = labelLarge.set(text),
+        labelMedium = labelMedium.set(text),
+        labelSmall = labelSmall.set(text),
+    )
+}

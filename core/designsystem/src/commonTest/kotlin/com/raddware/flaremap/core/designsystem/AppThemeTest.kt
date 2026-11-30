@@ -4,11 +4,18 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.intl.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+
+/** Display to `titleLarge`: the roles in the display family (section 4.1). */
+private const val DISPLAY_ROLES = 7
 
 class AppThemeTest {
     @Test
@@ -67,7 +74,18 @@ class AppThemeTest {
 
         assertEquals(spec.light.colors, colors)
         assertEquals(spec.spacing, spacing)
-        assertEquals(spec.typography, typography)
+        // The theme gives the spec's roles the fonts it loaded: one display and one text family (section 4).
+        val given = assertNotNull(typography).roles()
+        val arabic = Locale.current.language == "ar"
+        val unloaded = AppFontFamilies(FontFamily.Default, FontFamily.Default)
+        val expected = spec.typography.withFonts(unloaded, arabic).roles()
+        assertEquals(expected.map { it.copy(fontFamily = null) }, given.map { it.copy(fontFamily = null) })
+        val display = given.take(DISPLAY_ROLES).map { it.fontFamily }.toSet()
+        val text = given.drop(DISPLAY_ROLES).map { it.fontFamily }.toSet()
+        assertEquals(1, display.size)
+        assertEquals(1, text.size)
+        assertNotEquals(display, text)
+        assertFalse(FontFamily.Default in display + text, "the bundled fonts, not the default family")
         assertEquals(spec.shapes, shapes)
         assertEquals(light.colors.error, materialPrimary)
     }
@@ -79,6 +97,11 @@ class AppThemeTest {
         assertFalse(ThemeMode.Light.isDark(systemIsDark = true))
         assertTrue(ThemeMode.Dark.isDark(systemIsDark = false))
     }
+
+    private fun AppTypography.roles() = listOf(
+        displayLarge, displayMedium, displaySmall, headlineLarge, headlineMedium, headlineSmall, titleLarge,
+        titleMedium, titleSmall, bodyLarge, bodyMedium, bodySmall, labelLarge, labelMedium, labelSmall,
+    )
 
     private class Seen(
         val colors: AppColors,
