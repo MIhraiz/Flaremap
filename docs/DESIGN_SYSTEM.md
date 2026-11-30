@@ -349,6 +349,8 @@ project's 4dp grid and 48dp target rule. Section 14 lists each change.
 - Signature moments: the severity shape morphs when the band changes and its colour steps on
   every value; the FAB morphs into the check-in sheet; saving plays one confirm morph.
 - Reduced motion: no morphs, no spatial springs; cross-fade only. Flare mode also reduces motion.
+  Reduced motion is on when the app's motion setting is Reduced, or when it is System (the default)
+  and the device asks for reduced motion (owner, 2026-11-30; SPEC H4).
 - Loading (owner, 2026-11-29, "Expressive + pulse"): the indeterminate progress indicator is
   Material's Expressive loading indicator, a shape morph, with full motion. With reduced motion it
   is a still `primary` circle whose opacity pulses (from 35% to full and back, 900 ms each way), so
