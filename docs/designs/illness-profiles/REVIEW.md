@@ -155,3 +155,33 @@ line, the "Required" label and the "In charts" wording. Each is a proposal above
 - Silhouette XML and `android:name` were not loaded in Compose or Android Studio.
 - Icon bounds (central 20 x 20) were not computed.
 - Dark frames were checked by token scan only.
+
+## 7. Owner decisions (2026-11-30)
+
+The owner took every recommendation on 2026-11-30 ("go with your recommendations on the design
+decisions"). IDs are written `04-bN` in the project documents. Outcomes:
+
+- b1: a shape picker beside the accent, with no circle: square, arch, pill and a fourth to be
+  drawn. DS 5.3 and DS 15.2 (closed); SPEC A2. People follow the same rule (07-b8).
+- b2: 30 regions, 15 a side: each hand merged into its forearm, each foot into its lower leg; ids
+  frozen before code; the silhouette is a placeholder. SPEC E1.
+- b3: Bristol in two rows of four and three, 48dp or more. DS 11 (Bristol input) and SPEC A2.
+- b4: archived illnesses under "Archived", read-only editor with "Restore", as drawn.
+- b5: direction for scale, count and duration only, stored as not applicable for the rest; count has
+  a unit; body-area severity always on. SPEC A2.
+- b6: `ic_flip` is not imported. DS 8.6.
+- b7: the camera panel's fixed `#0F0E09`, now a theme-independent token shared with the photo viewer
+  (13-b12). DS 3.1.
+- b8: 40dp list shape, 72dp list-card minimum, 72dp shutter, 48dp drag handle. DS 3.4 and DS 6.
+- b9: the failed-save banner is a new component. DS 11.
+- b10: Q2, Q3, Q5, Q8 to Q15 accepted as answered in the hand-off, including the privacy line
+  "Kept inside Flaremap. Not added to your gallery."
+
+Still open for the owner:
+
+- b11: whether Bristol gets a one-word help line (for example "Normal"); SPEC is silent.
+- N4: the real template metric lists need an owner source. N1 and N2 are design follow-ups.
+
+Design follow-ups (`docs/designs/FOLLOW-UPS.md`): the fourth identity shape (F11), the Duration
+"Other" input (F7), the Illnesses list and editor at 200% and the editor in right-to-left (F13),
+exports (F14). Icon: `ic_flip` not imported.

@@ -113,3 +113,32 @@ intro line, the duration presets (15, 30, 60 min), and "tap again clears". All a
 - No frame was rendered; right-to-left and larger-text layouts are unchecked for clipping.
 - The Arabic is a machine draft.
 - Dark frames were checked by token scan only.
+
+## 7. Owner decisions (2026-11-30)
+
+The owner took every recommendation on 2026-11-30 ("go with your recommendations on the design
+decisions"). IDs are written `05-bN` in the project documents. Outcomes:
+
+- b1: the rising-bars glyph is drawn in code, not delivered as drawables. DS 11 (level scale).
+- b2: a neutral 1 to 5 scale, no star shapes or warm ramp; tapping the selected level again clears
+  it. DS 11 and SPEC B4.
+- b3: one full-width counter row per tracker with 48 x 48dp steps, instead of chips side by side; no
+  touch-target exception. DS 11 (counter row).
+- b4: the 48dp height applies to that counter row (b3 replaces the counter chip). DS 11.
+- b5: trackers are switched in Settings per active person; switches save at once. SPEC B4.
+- b6: a drink logged with a meal and the drink trackers are one record. SPEC B2.
+- b7: with the Stress tracker on, the check-in shows its level scale and no chip; with it off, the
+  Stress chip stays (decided once with 06-b2). SPEC B1.
+- b8: closed by 13-b8 and 14-b5: the D1 four are the overlays in P1, and SPEC B4 is amended.
+- b9: a real 200% frame is asked for (design follow-up).
+- b10: "Fasting" is a sample; the toggle is built when a tracker needs it.
+
+Still open for the owner:
+
+- b7: whether the Stress chip asks for a level when the Stress tracker is off (recommended: a flag
+  without a level).
+
+N3 (right-to-left and 200% frames of the trackers screen) is a design follow-up.
+
+Design follow-ups (`docs/designs/FOLLOW-UPS.md`): real 200% frames (F13), the Duration "Other"
+input (F7), exports (F14).

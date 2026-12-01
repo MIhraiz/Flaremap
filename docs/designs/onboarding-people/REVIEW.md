@@ -134,3 +134,39 @@ and the delete-dialog wording. All need owner approval as copy; the crash line n
 - `ic_crash_report` was not loaded in Android Studio or Compose; `checkDrawables` was not run.
 - Dark frames were checked by token scan only.
 - The six-tap walk-through is the designer's count.
+
+## 7. Owner decisions (2026-11-30)
+
+The owner took every recommendation on 2026-11-30 ("go with your recommendations on the design
+decisions"). IDs are written `07-bN` in the project documents. Outcomes:
+
+- b1: "Other" is a sixth row; "Next" with nothing picked acts as "Skip"; "Add illness" in the empty
+  state is the way in. SPEC A3.
+- b2: the placement on step 3 is accepted, but held: with 16-b2 the owner kept ADR 0008, so no
+  "Send crash reports" switch appears until a reporting SDK is approved. SPEC locked decisions and
+  ADR 0008 ("Confirmed for the screens"). The line's copy waits for that (open below).
+- b3: `ic_crash_report` is to be redrawn as a bug or warning picture; the Settings row for crash
+  reporting and logs uses it too (design follow-up).
+- b4: one reminder at 8:00 PM, the permission asked on "Start"; step 3 sets the evening prompt
+  (B10) and the morning one is set later in Settings; the desktop copy loses "Your phone", and
+  desktop notifications are not available in P1 (15-b7). SPEC A3, B10 and the Platforms table.
+- b5: skipping step 3 sets no reminder; "sensible defaults" never include one. SPEC A3.
+- b6: progress marks: a bar for the current step, dots for the others, "1 of 3". DS 11.
+- b7: template rows 56dp with `large` (16dp) corners. DS 11.
+- b8: a person's colour is one of the seven accents; the shape follows 04-b1; sharing an accent with
+  an illness is fine. SPEC A1, DS 5.3.
+- b9: the last person cannot be deleted. SPEC A1.
+- b10: people are managed from the switcher and from Settings.
+- b11: no logo on onboarding.
+- b12: the extra Migraine chip is a frame error; the sheet lists the person's illnesses only.
+
+Still open for the owner:
+
+- b2: the crash-reporting line's wording, once a reporting SDK is approved and the owner has checked
+  what it collects.
+- b9: whether "Me" can be deleted while other people remain (recommended: yes).
+- b4: on desktop, whether step 3 shows a short neutral note or is skipped (brief part 2 allows both).
+- The invented copy in section 5 needs approval as copy.
+
+Design follow-ups (`docs/designs/FOLLOW-UPS.md`): `ic_crash_report` redraw (I1), the crash and log
+screen without a send switch (F2), 200% frames (F13), exports (F14).

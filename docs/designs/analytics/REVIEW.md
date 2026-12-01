@@ -134,3 +134,28 @@ New questions: 14-b7 (axis labels at 200%), 14-b8 (summaries versus insights), 1
 - Arabic is a machine draft; icons not loaded in Android Studio.
 - Contrast of the overlay dots and the guide lines on the card was not computed (`outlineVariant` guides are
   decoration; the summary carries the meaning).
+
+## 8. Owner decisions (2026-11-30)
+
+The owner took every recommendation on 2026-11-30 ("go with your recommendations on the design
+decisions"). Outcomes:
+
+- 14-b1: "All" is one chart per illness, stacked. SPEC D1.
+- 14-b2: on expanded windows a list of charts beside the chosen chart.
+- 14-b3: the line in the illness accent, the name in the title. SPEC D1.
+- 14-b4: the first required scale metric (as 13-b7). SPEC D1.
+- 14-b5: the D1 four overlays (as 13-b8). SPEC B4 and D1.
+- 14-b6: dotted guides at 5 and 10 with the dashed baseline. DS 11. When "Not enough entries" shows
+  follows the gate of 13-b11 (open).
+- 14-b7: rejected as drawn: axis labels scale at 200%, with fewer ticks if needed (A11Y-05). DS 11;
+  owner test DR5.
+- 14-b8: chart summaries are fixed templates, numbers only, no cause words, shown above the data
+  gate. SPEC D1.
+- 14-b9: the flare track is a new component. DS 11.
+- 14-b10: 18dp icons in card titles. DS 6.
+- 14-b11: time runs left to right in Arabic (X4). DS 12, DS 15.5 closed; owner test DR6.
+
+Still open for the owner: the minimum-data gate shared with 13-b11; the label rule for a treatment-start
+overlay (the treatment's name, section 6).
+
+Design follow-ups: none for this area beyond exports (`docs/designs/FOLLOW-UPS.md`, F14).

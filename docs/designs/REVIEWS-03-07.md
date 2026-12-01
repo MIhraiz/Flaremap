@@ -99,3 +99,49 @@
 - **Touch-target failures:** 04 b3 (Bristol), 05 b3 (counter steps). Both recommended to be fixed in the
   layout, not by exception.
 - **New DS 6, 9.3 and 10 values** to record once accepted: 03 b1, b2, 04 b8, 05 b4, 06 b6, b9.
+
+## Owner decisions (2026-11-30)
+
+The owner answered on 2026-11-30: "go with your recommendations on the design decisions". Every item
+above is decided as its Recommendation column says. Each area's `REVIEW.md` lists the outcomes in its
+section 7. The project documents write the IDs as `03-b1`. Points settled once for several areas:
+
+- **Stress chip:** with the Stress tracker on, the level scale replaces the chip; with it off, the
+  chip stays (05-b7, 06-b2); whether it then asks for a level is open (below).
+- **Two-form recommendations:** the lead form is taken: the counter rows (05-b3), the
+  `ic_crash_report` redraw (07-b3).
+- **Identity shapes:** a picker without a circle, for illnesses and people (04-b1, 07-b8); the fourth
+  shape is still to be drawn.
+- **Touch targets:** fixed in the layout, not by exception: Bristol in two rows (04-b3), one counter
+  row per tracker with 48dp steps (05-b3); the 48dp height of 05-b4 applies to that row.
+- **Overlays (05-b8):** closed by 13-b8 and 14-b5: the D1 four in P1.
+- **Crash reporting (07-b2):** the placement is accepted, but no switch appears until a reporting SDK
+  is approved, because 16-b2 keeps ADR 0008's model.
+
+Still open for the owner:
+
+- 04-b11: whether Bristol gets a one-word help line.
+- 05-b7: whether the Stress chip asks for a level when the Stress tracker is off (recommended: a
+  flag without a level).
+- 07-b2: the crash-reporting line, once an SDK is approved and the owner has checked what it collects.
+- 07-b9: whether "Me" can be deleted while other people remain (recommended: yes).
+- 07-b4: on desktop, whether onboarding step 3 shows a neutral note or is skipped.
+
+Design follow-ups (frames and icons for the next round) are in `FOLLOW-UPS.md`: from these areas the
+fourth identity shape, the Duration "Other" input, real 200% frames (05-b9 and the missing ones),
+the crash and log screen, the `ic_crash_report` redraw (07-b3) and exports. `ic_flip` is not
+imported (04-b6).
+
+Documents changed (each change carries "(owner, 2026-11-30; design review <ID>)"):
+
+- `DESIGN_SYSTEM.md`: 3.1 theme-independent ground (04-b7); 3.4 sizes (04-b8); 5.3 identity shapes
+  (04-b1, 07-b8); 6 sizes (03-b2, 04-b8, 06-b6); 8.6 not imported (04-b6); 9.2 options (03-b11);
+  9.3 desktop navigation and rail sizes (03-b1, 03-b3); 10 check-in pane and shortcuts (06-b9,
+  03-b12); 11 chip exception (06-b5), level scale (05-b1, 05-b2), counter row (05-b3, 05-b4), Bristol
+  input (04-b3), failed-save banner (04-b9), person switcher (03-b6, 03-b7, 03-b9), onboarding
+  progress and template row (07-b6, 07-b7); 15.2 and 15.7 closed (04-b1, 07-b8, 03-b14).
+- `SPEC.md`: A1 (07-b8, 07-b9), A2 (04-b1, 04-b3, 04-b5), A3 (07-b1, 07-b4, 07-b5), B1 (05-b7,
+  06-b1, 06-b2, 06-b8), B2 (05-b6), B4 (05-b2, 05-b5, 05-b8), C3 (03-b6, 03-b13), C4 (03-b10), E1
+  (04-b2), E2 (06-b4), navigation section (03-b14), locked decision (07-b2), open items.
+- `adr/0008-logging-and-crash-report.md`: "Confirmed for the screens" (07-b2 with 16-b2).
+- `UNVERIFIED.md`: owner tests DR2 (04-b3, 05-b3), DR11 (03-b12), DR12 (03-b4).

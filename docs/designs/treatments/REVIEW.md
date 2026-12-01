@@ -168,3 +168,35 @@ Nothing contradicts SPEC. Beyond it:
   invented; no real person's data.
 - **Arabic** is a machine draft.
 - No PNG or PDF export of the frames exists; those are still owed.
+
+## 7. Owner decisions (2026-11-30)
+
+The owner took every recommendation on 2026-11-30 ("go with your recommendations on the design
+decisions"), including every "accept as proposed" item. Outcomes:
+
+- 10-b1: snooze moves to P2 with notification action buttons (B9); P1 reminders open Today; "skip if
+  taken" stays in P1 as a rule. `ic_snooze` is not imported yet. SPEC B5, DS 8.6.
+- 10-b2: delete asks first and says the doses go too; a stop date keeps them. SPEC B5.
+- 10-b3: `primary` is allowed for a completion check. DS 8.5.
+- 10-b4: a treatment links to one or more illnesses, optional; unlinked it belongs to the person
+  (with 13-b6). The data model is set in the treatments plan; the editor's "For" row is asked for.
+  SPEC B5.
+- 10-b5: reminders per treatment; disabled with a note where notifications do not exist (desktop in
+  P1); no medicine name on the lock screen, built as the platform's public version of the
+  notification. SPEC B5 and the Platforms table.
+- 10-b6: "Next treatment", not "Next med". SPEC B5 and C1.
+- 10-b7: decided with 11-b5: a reminder tap opens the flare screen while flare mode is on, where a due
+  dose shows one line with "Taken". SPEC B6.
+- 10-b8: as-needed use from the row and the card; reason optional and local only; the card frame is
+  asked for.
+- 10-b9: filled "Add treatment", tonal "Taken" and "Skip".
+- 10-b10: kind as chips with icons.
+- 10-b11: `ic_skip`, always with its label (owner test DR10).
+- 10-b12: the notification is a neutral card in the design.
+
+Still open: none of the (b) items. The section 4 questions n1 to n3 (the skip-if-taken window, an
+unmarked dose after its time, a reason for "Skip") remain open.
+
+Design follow-ups (`docs/designs/FOLLOW-UPS.md`): the "For" row (F8), the card for an as-needed item
+(F9), the list and editor at 200% and in right-to-left (F13), exports (F14). Icon: `ic_snooze` not
+imported until B9.

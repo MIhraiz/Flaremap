@@ -130,3 +130,33 @@ Checked by script on the copies in `icons/`:
 - The hand-off says the brand pack was not opened to confirm `ic_stat_flaremap`. This review found it named
   only in `docs/plans/2026-11-26-brand.md` and not imported.
 - Arabic is a machine draft. Icons not loaded in Android Studio.
+
+## 8. Owner decisions (2026-11-30)
+
+The owner took every recommendation on 2026-11-30 ("go with your recommendations on the design
+decisions"). Outcomes:
+
+- 15-b1: Reminders lives in Settings, per person. SPEC B10.
+- 15-b2: the permission is asked when the first reminder is switched on (onboarding's "Start"),
+  never at first launch. SPEC B10 and A3.
+- 15-b3: `ic_notification` is not imported; `ic_reminder` is the in-app bell and the status-bar icon
+  is the Android shell's `ic_stat_flaremap`; `ic_quiet_hours` is imported for its row only, never
+  for the denied note. DS 8.6.
+- 15-b4: removing a usual meal time offers Undo through the toast (UI-11). SPEC B10.
+- 15-b5: the three-row meal-time form for P1. SPEC B10.
+- 15-b6: the 64dp minimum row, growing with its content. DS 6.
+- 15-b7: not available on desktop in P1; desktop notifications stay open after P1. SPEC Platforms
+  table and B10.
+- 15-b8: notification text names no illness, person or medicine. SPEC B10.
+- 15-b9: onboarding sets Evening; Morning and Meals start off. SPEC B10 and A3.
+- 15-b10: a notification tap opens the matching flow; to be written into the notification plan.
+  SPEC B10.
+- 15-b11: the right-to-left meal-time list is proven by the UI-07 preview.
+
+Still open for the owner:
+
+- 15-b5: whether "Add time" can create a fourth meal time, and what happens to a learned time after
+  a hand edit (kept, per the "edited" word, as drawn).
+
+Design follow-ups: none for this area beyond exports (`docs/designs/FOLLOW-UPS.md`, F14). Icon:
+`ic_notification` not imported.

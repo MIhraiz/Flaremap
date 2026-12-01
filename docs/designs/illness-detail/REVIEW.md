@@ -162,3 +162,36 @@ New questions from this review:
 - Icons were not loaded in Android Studio and `checkDrawables` was not run.
 - The 40dp heatmap fit (296dp inner width) is arithmetic, not a render.
 - The dark sheet was compared with the light one by text, not line by line.
+
+## 8. Owner decisions (2026-11-30)
+
+The owner took every recommendation on 2026-11-30 ("go with your recommendations on the design
+decisions"). Outcomes:
+
+- 13-b1: text-only tabs; `ic_timeline` is not imported; `ic_heatmap` comes with Insights. SPEC C2,
+  DS 8.6.
+- 13-b2: the 112dp status shape and 40dp row shapes, the 40dp month cell (32dp stays the default),
+  and a delta icon of 18 or 24dp, not 20. DS 3.4 and DS 6; owner test DR4.
+- 13-b3: tab labels at weight 500 (`labelMedium`), as DS already says.
+- 13-b4: one good-day value per illness, "at or under N", for the metric the header shows. SPEC C2.
+- 13-b5: "+2 vs usual", no colour (real minus sign, bidi isolate). SPEC C2; owner test DR7.
+- 13-b6: the treatment link to illnesses (with 10-b4); the data model is set in the treatments
+  plan. SPEC B5 and C2.
+- 13-b7: the header and charts show the first required scale metric in P1. SPEC C2.
+- 13-b8: the D1 four overlays in both places; SPEC B4 amended.
+- 13-b9: read and edit only after 30 days. SPEC C4.
+- 13-b10: weekly beyond 90 days, monthly beyond a year. SPEC C4 (closes its open item).
+- 13-b12: a theme-independent dark ground for the photo viewer, shared with the camera panel. DS 3.1.
+- 13-b13: the gaps are built from the shared states and proven by the UI-07 previews; no re-run.
+- X4 (cross-area): time runs left to right in charts in Arabic. DS 12, DS 15.5 closed.
+
+Still open for the owner:
+
+- 13-b11: the Patterns minimum-data gate; the owner sets it (suggested: 14 days, at least 7 days with
+  entries). Listed in SPEC open items.
+- 13-b4: whether "None" (0) as a good day means "at or under 0".
+- N1: whether the status shape is filled with the severity colour (as drawn, recommended) or the
+  accent.
+
+Design follow-ups: none for this area beyond exports (`docs/designs/FOLLOW-UPS.md`, F14). Icon:
+`ic_timeline` not imported.

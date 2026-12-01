@@ -56,7 +56,7 @@ the Today screen under every toast.
   above "Exit flare mode".
 - Queue: one plain toast at a time, three waiting; a plain toast shows above an open action toast; a second
   action toast takes the place and the older returns later.
-- The undo offer is a field of the screen's `UiState`, rendered by a window-level host.
+- The undo offer is State, rendered by a window-level host (the design says a field of the screen's `UiState`; see section 7, 17-b3).
 
 ## 3. Comparison
 
@@ -64,7 +64,7 @@ the Today screen under every toast.
 
 | # | What | Rule |
 |---|---|---|
-| a1 | The undo offer is State (a field of `UiState`) rendered by the host, so rotation, resizing and recreation do not lose it. A screen never draws a toast; it sends a message to the host | UI-11, MVI-03 |
+| a1 | The undo offer is State rendered by the host (the design says a field of the screen's `UiState`; since the offer outlives a screen change (17-b3), its owner is a store above the screens, decided in the toast host's plan), so rotation, resizing and recreation do not lose it. A screen never draws a toast; it sends a message to the host | UI-11, MVI-03 |
 | a2 | Every kind has an icon and words, so colour is never the only signal | A11Y-04 |
 | a3 | Controls are 48dp, except "Undo" at 40dp: the owner exception, with its test CR2 in `UNVERIFIED.md`. Height is content plus padding with a minimum, never fixed | A11Y-01, UI-15 |
 | a4 | Toasts are polite live regions and keep focus where it is; the action and close button are reachable by normal navigation. Spoken text per kind is in `HANDOFF.md` section 5 | A11Y-03 |
@@ -144,3 +144,41 @@ copy.
 - Motion values are paper proposals; nothing was prototyped.
 - Arabic is a machine draft. The design's "owner decision" on colour is the designer's statement; it is not
   confirmed anywhere in the repository.
+
+## 7. Owner decisions (2026-11-30)
+
+The owner took every recommendation on 2026-11-30 ("go with your recommendations on the design
+decisions"). All are recorded in DS 11 (the toast row, which replaces the snackbar row). Outcomes:
+
+- 17-b1: the same card shape with existing roles and no new colours: Confirmation
+  `primaryContainer`, Warning `secondaryContainer`, Error `errorContainer`, and Info, Offline and Undo
+  neutral in `surfaceContainerHighest` with the 2dp `outline` border. Component c3 (new colour roles)
+  is dropped.
+- 17-b2: swipe dismisses plain toasts only; Undo and Error close with the close button (Escape on
+  desktop). `standards.md` UI-11.
+- 17-b3: an undo offer ends only on Undo, dismissal, a person switch, a newer undoable action or the
+  process ending; moving between screens keeps it. `standards.md` UI-11.
+- 17-b4: 4 s plain, 10 s with an action, longer with the platform's accessibility timeout and with
+  longer text. Owner test DR8.
+- 17-b5: the close button on action and persistent toasts on phones, always on desktop.
+- 17-b6: the queue rules as a starting set.
+- 17-b7: the action in the message colour; CR2 also checks that it reads as a button, and if not it
+  gets a tonal container. `UNVERIFIED.md` CR2.
+- 17-b8: Warning and Error share `ic_warning`.
+- 17-b9: a polite live region for every kind.
+- 17-b10: the placement rules; a toast above a dialog's scrim must not take its focus (owner test
+  DR8).
+- 17-b11: the toast stays at the bottom.
+- 17-b12: Offline and Undo stay neutral.
+
+Still open for the owner: the border colour of the Confirmation, Warning and Error kinds (17-b1), which the
+recommendation does not set; whatever is chosen gets its contrast rows (A11Y-02).
+
+Still open, architecture (not a product question): which store above the screens owns the cross-screen
+undo offer; decided in the toast host's plan with its design check (PROC-03; UI-11).
+
+Queue (17-b6 with 17-b3): an older action toast returns later, but an older undo offer ends and its
+removal stands.
+The hand-off expects the owner's detailed toast requirements later.
+
+Design follow-ups (`docs/designs/FOLLOW-UPS.md`): the spec sheet redrawn with existing roles (F12).

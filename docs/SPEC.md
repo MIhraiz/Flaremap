@@ -9,7 +9,7 @@ Working title. Every feature has a short spec and a done-when check. Phases: **P
 
 ## Locked decisions
 
-- Local-only and offline-first. No accounts and no analytics SDKs; crash reporting is opt-in: the user chooses Crashlytics during onboarding on Android and iOS (off unless accepted, changeable in Settings), and otherwise can report a crash by previewing a redacted local log and opening a GitHub issue.
+- Local-only and offline-first. No accounts and no analytics SDKs; crash reporting is opt-in: the user chooses Crashlytics during onboarding on Android and iOS (off unless accepted, changeable in Settings) [deferred until the owner approves a reporting SDK; until then ADR 0008 applies and neither onboarding nor Settings shows a send switch (owner, 2026-11-30; design review 16-b2, 07-b2)], and otherwise can report a crash by previewing a redacted local log and opening a GitHub issue.
 - Hierarchy is Person → Illness → Metrics. Every record carries a personId.
 - Illnesses are data (metric sets), never hardcoded.
 - Sleep is manual-first. Health Connect / HealthKit import is P2. A night belongs to its wake date; store instants plus a time zone.
@@ -39,12 +39,12 @@ Capabilities to settle in that later pass:
 
 | Feature | Capability | Open question |
 |---|---|---|
-| B5, B10 | Local notifications | Desktop behaviour |
+| B5, B10 | Local notifications | Desktop behaviour. Not available on desktop in P1, shown with a neutral note; open after P1 (owner, 2026-11-30; design review 15-b7, 10-b5) |
 | B8, E7 | Camera | File picker on desktop |
 | B9, F4 | Widgets, tiles, lock-screen surfaces, App Intents | Desktop equivalent, if any |
 | G1 | On-device model | Platform order; desktop support |
 | H4 | Haptics | None on desktop |
-| I1 | Biometric or device-credential lock | Desktop mechanism |
+| I1 | Biometric or device-credential lock | Desktop mechanism. Not available on desktop in P1; open after P1 (owner, 2026-11-30; design review 16-b5) |
 | I2 | Alternate name and icon | Per-platform support |
 | J5 | Health Connect, HealthKit | No desktop source |
 
@@ -52,11 +52,11 @@ Capabilities to settle in that later pass:
 
 New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 
-- Destinations: Today, Illnesses, Insights and Coach. Coach appears when G1 ships (P2); in P1 the bar has three destinations.
+- Destinations: Today, Illnesses, Insights and Coach. Coach appears when G1 ships (P2); in P1 the bar has three destinations, and no fourth is added (owner, 2026-11-30; design review 03-b14).
 - Quick log is an action on a floating button, not a destination. It opens the check-in (B1).
 - Settings and the person switcher (A1, C3) open from the Today top bar.
 - On phones the bar is a floating pill; on wider windows it becomes a rail and list screens show a detail pane.
-- In flare mode (B6) the shell may collapse as well; that is an option in `DESIGN_SYSTEM.md` section 9.2, not a requirement.
+- In flare mode (B6) the shell may collapse as well; that is an option in `DESIGN_SYSTEM.md` section 9.2, not a requirement. Decided: the flare screen replaces Today and shows no pill or FAB; "Exit flare mode" is the way out (owner, 2026-11-30; design review 11-b6, 12-b11).
 
 ## Phase map
 
@@ -72,18 +72,21 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 
 - **Spec:** A person has a name, color and shape; no date of birth is needed. 'Me' is created silently at first launch. A top-bar avatar opens a switcher sheet and the last active person is remembered. Every screen, query, reminder, widget and Coach thread is scoped to the active person. A flag, 'me' or 'someone I care for', changes wording only. Deleting a person deletes all their data after a confirmation.
 - **Done when:** no screen can show another person's data (covered by tests) and switching takes two taps or fewer.
+- **Owner note, 2026-11-30 (design reviews):** A person's colour is one of the seven illness accents, and their shape follows the illness identity shapes (`DESIGN_SYSTEM.md` section 5.3) (owner, 2026-11-30; design review 07-b8). The last remaining person cannot be deleted; "Delete person" is disabled with a one-line reason (owner, 2026-11-30; design review 07-b9).
 
 ### A2 · Illness profiles and metrics `P1`
 
 - **Spec:** An illness has a name, accent hue, shape and ordered metrics. Metric types: scale 0–10, yes/no, count, duration, Bristol, body area, photo, note. Each metric has a 'required in check-in' flag and a direction (lower or higher is better) for charts. Templates (eczema, IBS, migraine, asthma, acne) ship as data files, plus a blank option. Editing a metric keeps history through soft versioning. Illnesses are archived, never hard-deleted.
 - **Done when:** a custom illness is created in under a minute and old entries survive metric edits.
 - **v1.2 note:** All eight metric types ship in P1. The body-area type uses the region input pulled forward from E1, and the photo type uses the capture pulled forward from E7.
+- **Owner note, 2026-11-30 (design reviews):** An illness's shape is picked from the identity shapes in `DESIGN_SYSTEM.md` section 5.3 (owner, 2026-11-30; design review 04-b1). Direction (lower or higher is better) applies to scale, count and duration metrics; for yes/no, Bristol, body area, photo and note it is stored as not applicable. A count metric has a unit, and body-area severity is always on (owner, 2026-11-30; design review 04-b5). The Bristol input shows its seven types in two rows, four and three, with targets of 48dp or more (owner, 2026-11-30; design review 04-b3).
 
 ### A3 · Onboarding `P1`
 
 - **Spec:** Three screens: pick illnesses, confirm metrics, set a reminder time. Skippable with sensible defaults. No account and no personal questions. Coach setup is offered later from the Coach tab, never forced.
 - **Done when:** a first check-in is logged within 90 seconds of install.
 - **v1.2 note:** Coach is P2, so the Coach setup offer starts when G1 ships. Nothing in P1 onboarding depends on it.
+- **Owner note, 2026-11-30 (design reviews):** Step 1 lists the templates and "Other"; "Next" with nothing picked acts as "Skip" and leaves no illness, and the empty state's "Add illness" is then the way in (owner, 2026-11-30; design review 07-b1). Step 3 sets the evening reminder time (B10), 8:00 PM by default; the morning and meal prompts start off and are set in Settings. The notification permission is asked when "Start" is tapped with a reminder set, never earlier. Where notifications are not available (desktop in P1) step 3 does not say "your phone" (owner, 2026-11-30; design review 07-b4, 15-b2, 15-b9). Skipping step 3 sets no reminder: "sensible defaults" never include a reminder, because it needs a permission (owner, 2026-11-30; design review 07-b5).
 
 ## B. Logging
 
@@ -92,35 +95,41 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 - **Spec:** The center button opens a sheet showing the person's illnesses as chips, then only that illness's required metrics. Values are prefilled from the last entry and 'Same as last time' repeats it. Time defaults to now, with a backfill picker (up to 30 days). Quick context chips (stress, new product, travel) and an optional note. Several illnesses can be logged in one sheet. Saving plays a haptic and a shape morph. Entries stay editable and deletable.
 - **Done when:** the median log takes three taps or fewer, fully offline.
 - **v1.2 note:** Scale metrics are entered as 0 to 10, with one colour per value and five shape bands; see `DESIGN_SYSTEM.md` sections 3.4 and 11. The 'new product' chip creates a product record in P1 (pulled forward from E2).
+- **Owner note, 2026-11-30 (design reviews):** 'Same as last time' shows only once a value differs from the last entry, so it is never a dead button (owner, 2026-11-30; design review 06-b1). When the Stress tracker is on, the check-in shows its level scale and no Stress chip; when it is off, the Stress chip stays, as listed above; whether it then asks for a level is open (owner, 2026-11-30; design review 05-b7, 06-b2). "Required" metrics are shown, not compulsory: they may be left empty, which is a neutral gap, and "Save" is enabled unless no illness is selected (owner, 2026-11-30; design review 06-b8).
 
 ### B2 · Meal and drink log `P1`
 
 - **Spec:** Recents, favorites and saved 'usual meals' come first. Ingredient tags are user-editable, with a starter set of about 40 generic tags (dairy, gluten, nuts, spicy, and so on). Portion is S/M/L only. Time defaults to now with backfill. Optional photo and an eating-out flag. Drinks (water, caffeine, alcohol) are counter chips. A meal can be logged for several people at once. No calorie counting and no bundled licensed food database.
 - **Done when:** repeating a usual meal takes two taps and tag edits propagate to history.
 - **v1.2 note:** The optional meal photo uses the same private photo storage as the photo metric (pulled forward from E7).
+- **Owner note, 2026-11-30 (design reviews):** In P1 a meal is logged from Today's Diet card; a "Meal" choice on the quick-log button waits for the FAB menu decision (owner, 2026-11-30; design review 08-b1). Tapping a usual meal logs it at once, for the active person, with its name, tags and portion and the time now, and offers Undo until it is used or dismissed (owner, 2026-11-30; design review 08-b2). A meal logged for several people is saved as one record per person, each editable alone (owner, 2026-11-30; design review 08-b3). A drink logged with a meal and the Caffeine, Alcohol and Water trackers are one record, counted once (owner, 2026-11-30; design review 05-b6, 08-b11).
 
 ### B3 · Sleep tracking (manual) `P1`
 
 - **Spec:** A morning card on Today shows 'Last night' prefilled from the person's typical schedule; one tap confirms and sets quality (1–5 shape), and a dial adjusts times. Optional extras: wakings count, a 'woke because of {illness}' chip, and tags (late meal, screens, caffeine). Naps are a separate lightweight entry. A night belongs to its wake date; store instants and a time zone. Derived metrics: duration, regularity (variation of sleep midpoint), wakings.
 - **Done when:** the default case is one tap and crossing time zones does not distort trends.
 - **v1.2 note:** Sleep quality has its own 1 to 5 moon scale, separate from severity; see `DESIGN_SYSTEM.md` section 3.5.
+- **Owner note, 2026-11-30 (design reviews):** The one tap is a moon on the Last night card, which confirms the night with that quality; "Confirm" stays for times without a quality (owner, 2026-11-30; design review 09-b1).
 
 ### B4 · Context trackers `P1` (cycle, weather `P2`)
 
 - **Spec:** One shared mechanism: each tracker has a type and an input style (shape scale, counter chips, duration chips, toggle). Core set: stress, exercise, caffeine, alcohol, water. Cycle is opt-in and hidden until enabled; weather is filled automatically by E5. Trackers are enabled per person. All appear as overlays in Patterns and in the Coach context.
 - **Done when:** a new tracker can be added by data and appears in check-in and overlays without new screens.
 - **v1.2 note:** The weather tracker and the Coach context are already P2 in this feature and are not needed by any P1 screen.
+- **Owner note, 2026-11-30 (design reviews):** In P1 the overlays in Patterns (C2) and Insights (D1) are D1's four: sleep, stress, a food tag and a treatment start. Exercise, caffeine, alcohol and water are not overlays in P1 (owner, 2026-11-30; design review 13-b8, 14-b5, 05-b8). Trackers are switched on per active person in Settings, and each switch saves at once (owner, 2026-11-30; design review 05-b5). Stress is a neutral 1 to 5 level scale, never the severity shapes or colours (owner, 2026-11-30; design review 05-b2).
 
 ### B5 · Treatments and meds `P1`
 
 - **Spec:** A treatment has a name, kind (med, cream, supplement, therapy), schedule (times, weekdays or as-needed) and a dose note. The Next med card offers one-tap taken or skipped. Local reminders support snooze and skip-if-taken. As-needed use logs time and reason. Start and stop dates feed D7.
 - **Done when:** reminders fire reliably after reboot and time-zone change.
+- **Owner note, 2026-11-30 (design reviews):** The card is named "Next treatment", not "Next med", because it also covers creams, supplements and therapies (owner, 2026-11-30; design review 10-b6). Snooze arrives with notification action buttons (B9, P2); in P1 a reminder tap opens Today (or the flare screen, B6), and "skip if taken" stays in P1 as a rule with no screen (owner, 2026-11-30; design review 10-b1). A treatment may be linked to one or more illnesses and shows on each one's Treatments tab (C2); the link is optional, and an unlinked treatment belongs to the person only. D7 needs the link; the data model is set in the treatments plan (owner, 2026-11-30; design review 10-b4, 13-b6). Reminders are switched per treatment; the lock screen names no medicine (owner, 2026-11-30; design review 10-b5). Deleting a treatment asks first and removes its logged doses; a stop date keeps them (owner, 2026-11-30; design review 10-b2).
 
 ### B6 · Flare mode `P1`
 
 - **Spec:** Entered manually ('rough day') or suggested when severity passes a user threshold. The UI collapses to huge one-tap buttons and only essential metrics, with reduced animation, and notifications are paused except meds. It marks the start of a flare episode (D3). It exits by tap or automatically after N symptom-free days.
 - **Done when:** a full flare check-in takes two taps or fewer.
 - **v1.2 note:** Flare episodes are in P1 (pulled forward from D3), and the threshold comes from the personal baseline (D8, now P1), adjustable by the user.
+- **Owner note, 2026-11-30 (design reviews):** Flare mode is per illness: with several illnesses, the one that triggered it comes first (owner, 2026-11-30; design review 11-b2). It asks at most two questions, the two most essential required metrics, one tap each; a tap saves the band's lower value, the entry is marked as a band entry so analytics can treat it as a range, and an exact value can be set later (owner, 2026-11-30; design review 11-b1). Automatic exit is after N days in a row with every logged value under the threshold, not N symptom-free days; N is 3 by default and adjustable, and a day with no entry counts neither way (owner, 2026-11-30; design review 11-b3). The manual way in ('rough day') is a chip in the check-in sheet's context row and a "Flare mode" row in Settings (owner, 2026-11-30; design review 11-b4). The suggestion's "Not now" offers it again at most once a day (owner, 2026-11-30; design review 11-b10). The threshold is set per illness in the illness editor; Settings links there (owner, 2026-11-30; design review 11-b8). When a treatment dose is due, the flare screen shows one line with "Taken", and a reminder tap opens the flare screen (owner, 2026-11-30; design review 11-b5, 10-b7). "Not a flare" removes an episode with an Undo offer and stops detection marking those days again (D3) (owner, 2026-11-30; design review 11-b7).
 
 ### B7 · Natural-language quick log `P2`
 
@@ -141,6 +150,7 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 
 - **Spec:** Time-aware prompts: morning asks about sleep, evening about symptoms, and meals are prompted only near the person's usual meal times (learned from history, user-editable). Skip if already logged, quiet hours, at most three prompts a day, gentle tone, per person.
 - **Done when:** no reminder fires for something already logged and quiet hours are always respected.
+- **Owner note, 2026-11-30 (design reviews):** Reminders live in Settings, per person (owner, 2026-11-30; design review 15-b1). The notification permission is asked when the first reminder is switched on (in onboarding, on "Start"), never at first launch (owner, 2026-11-30; design review 15-b2). Onboarding sets the evening prompt; morning and meals start off (owner, 2026-11-30; design review 15-b9, 07-b4). Notification text names no illness, person or medicine, and a tap opens the matching flow (sleep card, check-in, meal log) (owner, 2026-11-30; design review 15-b8, 15-b10). In P1 the usual meal times are three rows (Breakfast, Lunch, Dinner); removing one offers Undo (owner, 2026-11-30; design review 15-b5, 15-b4). Desktop: not available in P1 (owner, 2026-11-30; design review 15-b7).
 
 ## C. Home and detail
 
@@ -149,23 +159,27 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 - **Spec:** A bento grid for the active person: Today ring, Illness pulse per illness (today's value and 7-day sparkline), Diet snapshot, Sleep card, Next med, Suspect (only when confident) and a rule-based Insight one-liner. Cards can be hidden and reordered. Uses ScreenPhase (Loading, Content, Refreshing). Empty states are a shape and one action.
 - **Done when:** every card answers one question and the screen renders from the local DB without a skeleton after first load.
 - **v1.2 note:** The Suspect card is fed by the trigger engine pulled forward from D2. It shows the top suspect and its confidence, and opens the evidence behind it. The Test action arrives with D4 in P2. The Insight one-liner is fed by the insight rules pulled forward from D10. `ScreenPhase` is a field of the screen's State; its phases are the ones in Locked decisions (Loading, Empty, Error, and Content with a refreshing flag), which replace the v1 list in the spec line above.
+- **Owner note, 2026-11-30 (design reviews):** The 'Next med' card is the Next treatment card (B5) (owner, 2026-11-30; design review 10-b6). The Today ring counts the illnesses with an entry today out of the person's illnesses; treatment doses stay on the Next treatment card (owner, 2026-11-30; design review 12-b1). Any card can be hidden, the ring included, but at least one stays on; cards are hidden and reordered on an "Edit Today" screen reached by a long press on a card and from a Settings row (owner, 2026-11-30; design review 12-b3, 12-b4). While flare mode is on, the flare screen (B6) replaces Today (owner, 2026-11-30; design review 12-b11).
 
 ### C2 · Illness detail `P1`
 
 - **Spec:** Header with accent shape, current status and delta from baseline. Tabs: Timeline, Patterns, Treatments, Photos (only if the illness has a photo metric). Timeline merges entries, meals, sleep, meds and flares. Patterns has a heatmap calendar, weekday and time-of-day views. Range selector 7/30/90/all.
 - **Done when:** any entry type is reachable and editable from the timeline.
 - **v1.2 note:** Delta from baseline uses D8, now P1. The Photos tab uses the capture and grid pulled forward from E7. The range selector follows C4, including a custom range.
+- **Owner note, 2026-11-30 (design reviews):** The tabs are text only (owner, 2026-11-30; design review 13-b1). With several scale metrics, the header, heatmap and charts show the first required scale metric and name it; a metric switcher may come later (owner, 2026-11-30; design review 13-b7). The delta reads "+2 vs usual", signed, with no colour and no better or worse wording (owner, 2026-11-30; design review 13-b5). In P1 the good day (D8) is one value per illness for the metric the header shows, "at or under N" (owner, 2026-11-30; design review 13-b4). The Treatments tab lists the treatments linked to this illness (B5) (owner, 2026-11-30; design review 13-b6). The minimum-data gate for Patterns is not set yet (open item below).
 
 ### C3 · Person switcher and household overview `P1` (overview `P2`)
 
 - **Spec:** The switcher sheet lists people with a today-status dot. The P2 household overview is one compact screen showing each person's status at a glance. There is no cross-person analytics. Hidden people (I1) never show in the overview until unlocked.
 - **Done when:** the overview opens in one tap from the switcher and respects hidden people.
+- **Owner note, 2026-11-30 (design reviews):** The today-status dot is labelled "Logged today" when the person has at least one entry dated today, otherwise "Not yet today"; no severity or flare is shown (owner, 2026-11-30; design review 03-b6). Hidden people leave no hint in the switcher; unlocking is reached from Settings (owner, 2026-11-30; design review 03-b13).
 
 ### C4 · Date range and history `P1`
 
 - **Spec:** Every range selector offers 7, 30, 90, All and Custom. Custom opens a date range picker that covers the first entry to today, and the chosen range is shown on the selector. A go-to-date action on Today and on the Timeline opens any past day and shows that day's entries, which stay editable. Long ranges aggregate so charts stay readable: by week beyond 90 days and by month beyond a year. Dates, month names, the first day of the week and digits follow the locale.
 - **Done when:** any range from the first entry to today renders with gaps shown as gaps, and any past day can be opened from Today.
 - **v1.2 note:** New in v1.2. It applies wherever a range is chosen: C2, D1, D9, D11, E1, F1. The aggregation thresholds are proposed. New entries can still only be backfilled 30 days (B1); whether older days can receive new entries is an open item.
+- **Owner note, 2026-11-30 (design reviews):** Both points above are decided. The aggregation thresholds stand: by week beyond 90 days and by month beyond a year (owner, 2026-11-30; design review 13-b10). Days older than 30 days are read and edit only: "Add entry" shows on a past day within 30 days and is hidden beyond (owner, 2026-11-30; design review 03-b10, 13-b9).
 
 ## D. Insights
 
@@ -174,6 +188,7 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 - **Spec:** Severity over time with overlay toggles (sleep, stress, a food tag, a treatment start). Flare frequency and duration, weekday and time-of-day patterns, and a data-completeness meter. Per illness or all, with a range selector. No AI.
 - **Done when:** gaps render as gaps and every chart has a text summary for screen readers.
 - **v1.2 note:** Flare frequency and duration use the episodes from D3, now P1. The range selector follows C4.
+- **Owner note, 2026-11-30 (design reviews):** "All" shows one chart per illness, stacked, each line in its illness accent with the name in the title (owner, 2026-11-30; design review 14-b1, 14-b3). With several scale metrics a chart shows the first required one, as in C2 (owner, 2026-11-30; design review 14-b4). The overlays are the four above (B4) (owner, 2026-11-30; design review 14-b5). A chart's summary line describes the drawn chart from a fixed template, with numbers only and no cause words, and shows only above the data gate; findings with a confidence level stay with the insight rules (D10) (owner, 2026-11-30; design review 14-b8).
 
 ### D2 · Trigger finder `P2` (engine and top suspect `P1`)
 
@@ -236,12 +251,14 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 - **Spec:** A neutral front and back silhouette with about 30 predefined regions. Tap or brush regions and set severity per region. A heat overlay shows frequency over a chosen range. Stored as region IDs, so it works for rashes and pain alike; it backs the body-area metric type.
 - **Done when:** a region can be logged in two taps and the overlay works for any range.
 - **v1.2 note:** Pulled forward to P1: the silhouette, its regions, tap or brush selection and severity per region, because the body-area metric type (A2) needs them. Still P2: the heat overlay over a range.
+- **Owner note, 2026-11-30 (design review):** "About 30" is exactly 30 regions, 15 front and 15 back: each hand is part of its forearm and each foot part of its lower leg, because smaller regions fall under the 48dp target on a phone. The region ids are frozen before code, since they are stored; the silhouette drawing is a placeholder and may be refined later without changing ids (owner, 2026-11-30; design review 04-b2).
 
 ### E2 · Products tracker `P2` (create and stop `P1`)
 
 - **Spec:** Products (soap, detergent, skincare, cosmetics) with a category, ingredient tags and start and stop dates. A 'new product' chip in check-in creates one. Products count as exposures in D2.
 - **Done when:** starting or stopping a product takes two taps and it appears in the trigger finder.
 - **v1.2 note:** Pulled forward to P1: creating a product from the check-in chip (name and start date) and stopping it. Still P2: categories, ingredient tags and counting products as exposures in D2.
+- **Owner note, 2026-11-30 (design review):** In P1 a product starts today and is stopped from its own chip in the check-in with "Stop today"; an earlier stop date and a product list come with the P2 products feature (owner, 2026-11-30; design review 06-b4).
 
 ### E3 · Questionnaires `P3`
 
@@ -351,6 +368,7 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 - **Spec:** An accent per illness, a severity shape that morphs with the value, haptics for selection and save, and reduced-motion respected.
 - **Done when:** every severity input uses the shape scale and reduced-motion mode removes all morphs.
 - **v1.2 note:** Shapes, colours and motion are specified in `DESIGN_SYSTEM.md` sections 3.4, 5 and 7. Owner-added, 2026-11-25: Settings offers a theme choice of System, Light or Dark, default System, in P1. Owner-added, 2026-11-30: Settings also offers a motion choice of System, Reduced or Full, default System; System follows the device's reduce-motion setting, and Reduced or Full override it (flare mode still reduces motion).
+- **Owner note, 2026-11-30 (design review):** Settings has a Haptics switch, on by default and hidden on desktop (owner, 2026-11-30; design review 16-b9).
 
 ## I. Privacy and data
 
@@ -359,6 +377,7 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 - **Spec:** Biometric or device-credential lock with a timeout, local-only storage, an option to mask screenshots and the app switcher, and hidden people behind unlock.
 - **Done when:** nothing leaves the device by default and hidden people never appear while locked.
 - **v1.2 note:** Nothing leaves the device unless the user opts in: crash reporting (Crashlytics, or a GitHub issue the user submits), the E5 weather fetch and the G1 model download are the only network uses in this spec.
+- **Owner note, 2026-11-30 (design reviews):** The lock timeout is At once, 1, 5 or 15 minutes, default 1 minute (owner, 2026-11-30; design review 16-b4). A hidden person is left out of the switcher and Today until the app is unlocked in that session, and turning the lock off unhides everyone after a confirmation (owner, 2026-11-30; design review 16-b3). Whether a hidden person's reminders still fire while locked is open. The masking option is worded per platform: Android "Hides Flaremap in the app switcher and blocks screenshots", iOS "Hides Flaremap in the app switcher", and on desktop the row is hidden (owner, 2026-11-30; design review 16-b6).
 
 ### I2 · Discreet mode `P2`
 
@@ -369,6 +388,7 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 
 - **Spec:** A screen listing data categories with counts, export everything (JSON and CSV) and delete everything with confirmation.
 - **Done when:** an export can be fully re-imported and deletion leaves no data on device.
+- **Owner note, 2026-11-30 (design reviews):** P1 has no import screen; the re-import in the done-when check is proven by a data test of the export format (owner, 2026-11-30; design review 16-b8). The categories are People, Illnesses, Check-ins (tracker entries counted here), Meals, Sleep, Treatments and Photos (owner, 2026-11-30; design review 16-b14). After "Delete everything" the app returns to the first onboarding screen (owner, 2026-11-30; design review 16-b15).
 
 ### I4 · Encrypted backup `P2`
 
@@ -422,13 +442,12 @@ From v1, still open:
 Resolved in v1.2:
 
 - First extra language: Arabic.
+- 2026-11-30, from the design reviews (owner): no new entries for days older than 30 days (C4); the aggregation thresholds (C4); no fourth P1 destination; identity shapes and chart direction (`DESIGN_SYSTEM.md` section 15).
 
 Added:
 
-- Whether new entries can be added for days older than the 30-day backfill limit (B1, C4).
-- Aggregation thresholds for long ranges (C4).
-- Whether P1 has a fourth destination while Coach is absent.
-- Design decisions listed in `DESIGN_SYSTEM.md` section 15: severity input, identity shapes, Arabic fonts and digits, chart direction in right-to-left.
+- Design decisions listed in `DESIGN_SYSTEM.md` section 15: severity input, identity shapes, Arabic fonts and digits, chart direction in right-to-left. Identity shapes and chart direction closed on 2026-11-30, the Arabic fonts and digits earlier.
+- The minimum-data gate for Patterns (C2) and for "Not enough entries" in Insights (D1); the owner sets it (suggested: 14 days with at least 7 days with entries) (design review 13-b11, 14-b6).
 - Platform specifics listed under Platforms and form factors.
 - Technical choices listed in `ARCHITECTURE_REFERENCES.md`: the name of the GitHub report repository. (Key-value storage and the process-death strategy were decided on 2026-11-25.)
 - Theme and font customization by users (their own fonts, design systems or themes): a future possibility, not built now.
@@ -448,4 +467,5 @@ Added:
 - J2 gained a P1 constraint (build on window size classes from the start) without changing its phase.
 - Open items: first extra language resolved as Arabic; six added.
 - 2026-11-30: motion setting (System, Reduced, Full) added to H4 as an owner note.
+- 2026-11-30: owner notes from the design reviews of steps 3 to 17 (`docs/designs/REVIEWS-03-07.md`, `REVIEWS-08-12.md`, `REVIEWS-13-17.md`) added to A1, A2, A3, B1, B2, B3, B4, B5, B6, B10, C1, C2, C3, C4, D1, E1, E2, H4, I1 and I3, to the crash-reporting locked decision, the Platforms table and the navigation section; three open items resolved and one added. Spec and done-when text is unchanged.
 - 2026-11-25: theme setting (System, Light, Dark) added to H4 as an owner note; C1 note clarifies the phase list; one open item added (user theme and font customization).

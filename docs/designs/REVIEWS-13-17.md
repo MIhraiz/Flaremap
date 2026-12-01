@@ -138,3 +138,50 @@
 | 17-b10 | Placement rules | Accept |
 | 17-b11 | Position stays at the bottom | Keep |
 | 17-b12 | Offline and Undo stay neutral | Accept |
+
+## Owner decisions (2026-11-30)
+
+The owner answered on 2026-11-30: "go with your recommendations on the design decisions". Every item
+above is decided as its Recommendation column says, and so are X2 (accept the one larger window and
+prove the rest in previews), X3 (no re-run for partial right-to-left and 200% frames) and X4 (time
+runs left to right in charts; DS 15.5 closed). X8's import list stands: `ic_timeline` and
+`ic_notification` are not imported. Each area's `REVIEW.md` lists the outcomes in its section 8 (17:
+section 7). Where a recommendation offers two forms, its lead form is taken: 18dp card-title icons (14-b10),
+and, in areas 03 to 07, the `ic_crash_report` redraw (07-b3) and the counter rows (05-b3). Two stay
+as stated, because the recommendation gives no lead: the delta icon is 18 or 24dp (13-b2); the Motion
+setting is drawn by the designer, or built as a second radio group if the owner does not want to wait
+(16-b1).
+
+Still open for the owner:
+
+- 13-b11 (with 14-b6): the minimum-data gate for Patterns and Insights; suggested 14 days with at
+  least 7 days with entries. Listed in SPEC open items.
+- 13-b4: whether "None" (0) as a good day means "at or under 0".
+- 15-b5: whether "Add time" can create a fourth meal time, and what a hand edit does to a learned
+  time.
+- 16-b3: whether a hidden person's reminders fire while the app is locked.
+- 16-b2: the crash and log screen's title and copy, with the screen.
+- 17-b1: the border colour of the Confirmation, Warning and Error toasts (the recommendation does not
+  set it); whatever is chosen gets its contrast rows.
+
+Still open, architecture (not a product question): which store above the screens owns the cross-screen
+undo offer (17-b3, UI-11); decided in the toast host's plan with its design check (PROC-03).
+
+Design follow-ups are in `FOLLOW-UPS.md`: the Motion frame (16-b1), the crash and log screen per ADR
+0008 (16-b2), the lock-off confirmation (16-b3), the toast spec sheet with existing roles (17-b1),
+exports (X1).
+
+Documents changed (each change carries "(owner, 2026-11-30; design review <ID>)"):
+
+- `DESIGN_SYSTEM.md`: 3.1 theme-independent ground (13-b12); 3.4 sizes (13-b2); 4.1 platform
+  monospace (16-b13); 6 sizes (13-b2, 14-b10, 15-b6); 8.6 not imported (13-b1, 15-b3); 11 chart
+  guides and axis labels (14-b6, 14-b7), radio row (16-b11), toast replacing the snackbar (17-b1 to
+  17-b12), flare track (14-b9); 12 chart direction (X4, 14-b11); 15.5 closed.
+- `SPEC.md`: B4 (13-b8, 14-b5), B5 (13-b6), B10 (15-b1, 15-b2, 15-b4, 15-b5, 15-b7 to 15-b10), C2
+  (13-b1, 13-b4 to 13-b7), C4 (13-b9, 13-b10), D1 (14-b1, 14-b3, 14-b4, 14-b5, 14-b8), H4 (16-b9),
+  I1 (16-b3, 16-b4, 16-b6), I3 (16-b8, 16-b14, 16-b15), Platforms table (15-b7, 16-b5), locked
+  decision (16-b2), open items (13-b11).
+- `standards.md`: UI-11 (17-b2, 17-b3).
+- `adr/0008-logging-and-crash-report.md`: "Confirmed for the screens" (16-b2).
+- `UNVERIFIED.md`: CR2 extended (17-b7); C25 row (16-b7); owner tests DR4 to DR8 (13-b2, 14-b7, X4,
+  13-b5, 17-b4, 17-b10).

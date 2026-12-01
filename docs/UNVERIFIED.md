@@ -46,6 +46,7 @@ icons of the empty, error and offline states, and right-to-left moved to the tab
 colour) in the light and dark themes, so both C19 rows are removed; the icons on
 a device and on iOS moved to the tables below, and the screen states' row now names what is left.
 2026-11-30: the foundation alignment added the critical owner tests (CR1 to CR7) and its unverified items.
+2026-11-30: the owner's design-review decisions (steps 3 to 17) added owner tests DR1 to DR12 and extended CR2 to the toast.
 
 ## CRITICAL: owner tests from the foundation decisions (2026-11-30)
 
@@ -55,7 +56,7 @@ Plan: `docs/plans/2026-11-30-foundation-alignment.md`.
 | # | Test | How | When it can run |
 |---|---|---|---|
 | CR1 | Focus ring: a 2dp `onSurface` ring, 2dp outside the control, appears on keyboard focus only and never on a tap or click | Desktop: press Tab to move through a screen's buttons and switches, then click one with the mouse. Android: connect a hardware keyboard (or use Tab in the emulator) and do the same. Look in light and dark | On the first screen that shows `AppButton` or `AppSwitch` |
-| CR2 | Snackbar "Undo" at 40dp high (owner exception to A11Y-01's 48dp): it is reliably hit with a thumb, at 200% font too | Delete an entry, tap "Undo" ten times in a row on a phone | When the snackbar is built (first destructive flow) |
+| CR2 | Toast "Undo" at 40dp high (owner exception to A11Y-01's 48dp): it is reliably hit with a thumb, at 200% font too. The toast replaced the snackbar (DS 11); its action has the message's colour and no container, so it must also read as a button; if it does not, it gets a tonal container (owner, 2026-11-30; design review 17-b7) | Delete an entry, tap "Undo" ten times in a row on a phone; ask whether "Undo" looks like a button, in light and dark | When the toast is built (first destructive flow) |
 | CR3 | Band-button colours: an unselected button shows its band's lower-value colour, the selected one the chosen value's colour; "1–2" to "9–10" are readable under each | Open the check-in, tap each band once and twice, in light and dark | With the check-in |
 | CR4 | Nothing-selected severity state: a dashed circle with "–", the minus stepper disabled; it reads as "no value", not as 0 | Open a check-in with no value yet | With the check-in |
 | CR5 | Tonal label and empty-state action: the tonal button's `onSurface` label reads as an action, and the empty state's one tonal action is clear on screens whose filled action is the quick-log button | Look at an empty state on Today, Illnesses and Insights | With the first screen that has an empty state |
@@ -76,6 +77,27 @@ Unverified from the same change (not owner tests):
   on each platform, and the Arabic families in an `ar` locale have not been seen.
 - `withWesternDigits()` is proven on strings; no platform formatter uses it yet, because none exists.
 - The six component icons passed `checkDrawables` and paint on the JVM; they were not seen on a device.
+
+## Owner tests from the design-review decisions (2026-11-30)
+
+The owner sees these on a device when the screen exists. Sources: `docs/designs/REVIEWS-03-07.md`,
+`REVIEWS-08-12.md`, `REVIEWS-13-17.md` and each area's `REVIEW.md`. A failed test reopens its
+decision.
+
+| # | Test | How | When it can run |
+|---|---|---|---|
+| DR1 | The 48dp compact moon buttons on the Last night card are hit reliably, and one tap on a moon confirms the night (design review 09-b1, 09-b2) | On a 360dp-wide phone, confirm a night by tapping each moon in turn | With the Sleep card |
+| DR2 | The counter rows' 48dp steps and the two-row Bristol input fit a phone card at 200% font without clipping (design review 05-b3, 04-b3) | Log caffeine and a Bristol type at 200% font | With the trackers and the metric inputs |
+| DR3 | The flare buttons hold a 56dp severity shape at 200% font; if not, 48dp is used (design review 11-b11) | Open flare mode at 200% font | With flare mode |
+| DR4 | Seven 40dp heatmap cells fill a phone card's month grid (the fit is arithmetic only) (design review 13-b2) | Open Patterns on a 360dp-wide phone, then at 200% font | With Illness detail |
+| DR5 | Chart axis labels scale at 200% font and stay readable with fewer ticks (design review 14-b7) | Open Insights at 200% font | With Insights |
+| DR6 | Charts and sparklines running left to right read naturally in Arabic, with both end labels shown (design review X4, 14-b11) | Open Insights and Today in Arabic | With Insights |
+| DR7 | The "+2 vs usual" delta keeps its sign and place in Arabic (real minus sign, bidi isolate) (design review 13-b5) | Open Illness detail in Arabic with a value under and over usual | With Illness detail |
+| DR8 | Toasts: 4 s and 10 s are long enough at 200% font, the platform accessibility timeout is honoured, and a toast above a dialog's scrim does not take the dialog's focus (design review 17-b4, 17-b10) | Trigger an info toast and an undo toast at 200% font, with the platform's accessibility timeout set longer; trigger one while a dialog is open and press Tab | With the toast host |
+| DR9 | The chain-link `ic_suspect` is not read as a web link next to the Arabic copy (design review 12-b9) | Show the Suspect card in Arabic to an Arabic reader | With the Suspect card |
+| DR10 | `ic_skip`, `ic_retry` and `ic_repeat` are told apart at 24dp; `ic_skip` always has its label (design review 10-b11) | Look at the three side by side on a phone in both themes | With the icon commit that imports them |
+| DR11 | Ctrl+N (Cmd+N) for quick log does not clash with a platform shortcut on Windows, macOS or Linux (design review 03-b12) | Press it in the desktop app on each system | With the navigation shell on desktop |
+| DR12 | The 48dp avatar in the Today top bar does not crowd the bar at 200% font; if it does, 40dp in the bar is the fallback (design review 03-b4) | Open Today at 200% font on a phone | With the Today top bar |
 
 ## Proven by a planned commit
 
@@ -154,7 +176,7 @@ Unverified from the same change (not owner tests):
 | Escape as back on desktop: C11's desktop run only looked at the start screen and sent no input; opening the detail and going back is proven by a JVM test that clicks | the owner, by hand (`:desktopApp:run`) |
 | Desktop `BuildInfo`: a packaged app's launcher sets `jpackage.app-version`, so a packaged build is not a debug build and reports its version (ADR 0003). B03's `createDistributable` proves the launcher sets it (`-Djpackage.app-version=1.0.0` in the app image's `.cfg`); that the packaged app reads it at run time and reports itself as non-debug with its version is unproven | the owner, by hand, running the app image |
 | Flaremap launcher icon on Android (B01, light variant: teal lens and star on paper): the round and squircle masks, that the pale plate stays distinct on light and dark home screens, the themed (monochrome) icon on Android 13 and newer, and that the generated robot icon is gone; `assembleDebug` only proves the XML compiles | the owner, by eye on a device |
-| Cloud backup off and device-to-device transfer on, Android (C25: `allowBackup="true"`, `data_extraction_rules.xml`, `backup_rules.xml`; owner decision 2026-11-28). On a device: no cloud backup carries the app's data (`bmgr` or the transfer tool shows none), and a device-to-device transfer carries it, the Room database included, on Android 12 and newer and on Android 11. Rules checked against the docs only; the Android 11 `requireFlags` includes mean a transfer on a device that does not set the flag carries nothing, and no device has shown which devices set it | the owner, by a device-to-device transfer and a forced cloud backup on a device |
+| Cloud backup off and device-to-device transfer on, Android (C25: `allowBackup="true"`, `data_extraction_rules.xml`, `backup_rules.xml`; owner decision 2026-11-28). On a device: no cloud backup carries the app's data (`bmgr` or the transfer tool shows none), and a device-to-device transfer carries it, the Room database included, on Android 12 and newer and on Android 11. Rules checked against the docs only; the Android 11 `requireFlags` includes mean a transfer on a device that does not set the flag carries nothing, and no device has shown which devices set it. The What is stored line "Stored only on this phone. It is not part of any cloud backup." is true only once this passes (owner, 2026-11-30; design review 16-b7) | the owner, by a device-to-device transfer and a forced cloud backup on a device |
 | Flaremap desktop icons on Windows (B03, light variant): the window icon in the title bar and task bar, and the Skia call that decodes `flaremap-512.png` from the classpath (compiled, never run); the icon of the `.exe` in the app image as Explorer shows it. `createDistributable` built the app image with the project's JDK and the `.exe` holds all seven images of the Pillow-written `.ico` (16 to 256, read from the file); no installer (`packageMsi`) was built | the owner, by eye (`:desktopApp:run` and the app image) |
 | Flaremap desktop icons on Linux (B03, light variant): the PNG as the `.deb` package icon and the window icon on a Linux desktop | the first Linux package build |
 | Names, and other words a user typed, are kept in exception messages: the owner asked for emails, numbers and names to be masked, but no pattern finds a name, so only emails and numbers are; the owner accepted the gap (Q2, 2026-11-28; ADR 0008). Also: a message is cut to 2000 characters before masking. Also missed: numbers written as words, digits outside the Basic Multilingual Plane (surrogate pairs, such as mathematical bold digits), an `@` with a space beside it, values that are neither (a food, a symptom). A message that may carry such text is a review finding, as is any new logging path that writes a message without the masker | reviewer (SEC-01) |

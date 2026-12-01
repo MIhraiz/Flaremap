@@ -118,6 +118,11 @@ Fixed roles (same in both themes, added):
 | `onTertiaryFixed` | `#1C0D50` |
 | `onTertiaryFixedVariant` | `#483D7E` |
 
+Theme-independent ground (added; owner, 2026-11-30; design review 04-b7, 13-b12): the camera
+panel and the full-screen photo viewer sit on one fixed dark ground, `#0F0E09` (the dark
+`surfaceContainerLowest`) in both themes, provided as its own token, never by picking the dark
+theme's role. A colour drawn on it gets its contrast row in the test before use (A11Y-02).
+
 ### 3.2 Which surface goes where
 
 | Element | Role |
@@ -174,6 +179,9 @@ the two values inside a band.
   motion, switch without animating. After rounding, scale each shape so its rounded tips reach the
   full box (owner, 2026-11-30); without that, values 7 to 10 look up to 30% smaller than 0 to 2.
 - Sizes: 56dp on buttons and cards, 144dp as the large shape in the check-in (owner, 2026-11-30).
+  Also 112dp as the status shape on Illness detail and 40dp in list and timeline rows (owner,
+  2026-11-30; design review 04-b8, 13-b2). On the flare-mode buttons 56dp if a button still
+  holds it at 200% font; otherwise 48dp (owner, 2026-11-30; design review 11-b11).
 - `RoundedPolygon` is in common code, but its path conversion helpers are Android-only in
   `graphics-shapes`. Check what the chosen `material3` version offers for other targets before
   writing a converter.
@@ -271,6 +279,8 @@ network.
 | `labelMedium` | Atkinson Hyperlegible Next | 500 | 12 / 16 | Chips, tabs, rail labels |
 | `labelSmall` | Atkinson Hyperlegible Next | 500 | 11 / 16 | Dense annotations only |
 
+- No further family is bundled. Monospaced text (the redacted log preview) uses the platform's
+  monospace (`FontFamily.Monospace`) (owner, 2026-11-30; design review 16-b13).
 - Use tabular figures for any number that updates or sits in a column. The theme sets them on every
   role (`tnum`); the Latin families and Alexandria have them, IBM Plex Sans Arabic does not.
 - No letter spacing on any role (owner, 2026-11-30, from the foundation design).
@@ -326,8 +336,12 @@ severity colour.
 
 ### 5.3 Identity shapes
 
-The spec gives every illness and person "a shape". The prototype does not show one. Whether to
-add fixed identity shapes, separate from the severity family, is open decision 2.
+The spec gives every illness and person "a shape". The prototype does not show one. Decided
+(owner, 2026-11-30; design review 04-b1, 07-b8): the illness editor has a shape picker beside the
+accent, drawn in the accent, with four fixed identity shapes separate from the severity family:
+square, arch, pill and a fourth still to be drawn. No circle, because a circle is severity band 1
+(section 3.4). A person's shape follows the same rule. A person and an illness may share an
+accent, since a name always accompanies it (section 3.6).
 
 ## 6. Spacing, size and elevation
 
@@ -347,19 +361,28 @@ project's 2dp grid (4dp until 2026-11-30) and 48dp target rule. Section 14 lists
 | Icon button, avatar | 48 |
 | Severity button | 56 |
 | Quick-log FAB | 64 |
+| Extended FAB in the docked rail | 56 high, label "Log", spoken "Quick log" (owner, 2026-11-30; design review 03-b2) |
 | Floating navigation pill | 64 high |
 | Bottom-sheet drag handle | 36 x 4 |
+| Bottom sheet, maximum height | Stops 40 below the window's top edge (owner, 2026-11-30; design review 06-b6) |
 | Large severity shape (check-in) | 144 |
-| Heatmap cell | 32 |
-| Icon | 24; 18 in a selected chip or segment; 48 heading a screen state |
+| Status shape (Illness detail header) | 112 (owner, 2026-11-30; design review 13-b2) |
+| Severity shape in a list or timeline row | 40 (owner, 2026-11-30; design review 04-b8, 13-b2) |
+| Illness list card | 72 minimum height (owner, 2026-11-30; design review 04-b8) |
+| Settings-style list row (Settings, Reminders) | 64 minimum height; it grows with its content (owner, 2026-11-30; design review 15-b6) |
+| Reorder drag handle | 48 (owner, 2026-11-30; design review 04-b8) |
+| Camera shutter | 72 (owner, 2026-11-30; design review 04-b8) |
+| Heatmap cell | 32 by default; 40 in the month grid of Illness detail, so a month fills the card (owner, 2026-11-30; design review 13-b2) |
+| Icon | 24; 18 in a selected chip or segment and in card titles (owner, 2026-11-30; design review 14-b10); 48 heading a screen state. The delta icon in the Illness detail header is 18 or 24, not 20 (owner, 2026-11-30; design review 13-b2) |
 | Empty-state picture | 96 |
 | Focus ring | 2 line, 2 from the control's edge |
-| Snackbar action | 40 high (owner exception to the 48 target, section 12) |
+| Toast "Undo" action | 40 high (owner exception to the 48 target, section 12) |
+| Sleep dial | 248 ring, 28 track, 48 handles (owner, 2026-11-30; design review 09-b3) |
 
 - Elevation is tonal. A shadow is used only where a surface floats over scrolling content with no
   scrim and no docked edge: the floating navigation pill and floating rail and the FAB beside the
   pill (Material level 3), and menus (level 2). The docked rail, a FAB inside a rail, sheets,
-  dialogs, pickers, the side pane, the snackbar and all content have no shadow. A shadow is never
+  dialogs, pickers, the side pane, the toast and all content have no shadow. A shadow is never
   the only separator: every floating surface also uses `surfaceContainerHighest`. Interaction
   changes the state layer, not the shadow (owner, 2026-11-30; sources: Material's
   m3.material.io/styles/elevation/applying-elevation and /tokens).
@@ -452,9 +475,12 @@ it exists (owner decision, 2026-11-25).
 - Every icon is a named component whose name is its file name, used by reference on every screen.
 - No icon is drawn inline, pasted as an image, or taken from an icon font or emoji.
 - An `icons/` export with one SVG per component, meeting section 8.2.
-- Screens show icons in `onSurfaceVariant`, `onSurface` or an on-container colour only, with one
-  exception: `ic_warning` in an error message (under a text field) takes `error`, like the message
-  beside it (owner, 2026-11-30).
+- Screens show icons in `onSurfaceVariant`, `onSurface` or an on-container colour only, with these
+  exceptions: `ic_warning` in an error message (under a text field) takes `error`, like the message
+  beside it (owner, 2026-11-30); a completion check (the "Taken" check on the Next treatment card)
+  may take `primary`, which section 3.3 gives to completion (owner, 2026-11-30; design review
+  10-b3); `ic_suspect` and the confidence bar may take `secondary`, the caution colour (owner,
+  2026-11-30; design review 12-b2).
 
 ### 8.6 Starter inventory
 
@@ -470,6 +496,14 @@ forbids. The icon files are tinted in code.
 
 The foundation design added six component icons (owner, 2026-11-30); their masters and preview are
 in `docs/designs/foundation/icons/`.
+
+The screen designs (briefs 4 to 17) deliver more icons, imported with the screens that use them.
+When `ic_flare_exit` is imported it mirrors in right-to-left, because its arrow points into the
+door (owner, 2026-11-30; design review 11-b13). Not imported: `ic_flip`, `ic_timeline` and
+`ic_notification` (owner, 2026-11-30; design review 04-b6, 13-b1, 15-b3), and `ic_snooze` not
+until notification action buttons arrive with B9 in P2 (owner, 2026-11-30; design review
+10-b1). The list for the
+next design round is in `docs/designs/FOLLOW-UPS.md`.
 
 | Name | Used for | Mirrors in RTL |
 |---|---|---|
@@ -546,7 +580,12 @@ A floating pill with a separate FAB beside it, anchored bottom-centre.
 
 ### 9.2 Expressive options
 
-Each is optional and independent. None is required for P1.
+Each is optional and independent. None is required for P1. Decided so far (owner, 2026-11-30):
+option 2 ships in P1 (design review 03-b11); option 1 is not in P1, because "3 of 4" reads as a
+target the person is behind on (design review 03-b11); option 4 is not used, because the flare
+screen has no pill or FAB (design review 11-b6). Option 3 waits: meals are reached from the Diet
+card in P1, and a "Meal" choice on the FAB is revisited when the FAB menu is decided (design review
+08-b1). Options 5 to 7 are undecided.
 
 1. **Progress FAB.** A ring around the FAB shows today's check-ins (for example 3 of 4).
 2. **Travelling indicator.** The active pill slides between items on a spring.
@@ -566,7 +605,17 @@ Each is optional and independent. None is required for P1.
 | Expanded, 840 to 1199dp | Same floating rail | FAB at the top of the rail |
 | Large, 1200dp and up | Docked rail with labels beside icons | Extended FAB at the top of the rail |
 
-On desktop the rail is always docked, never floating.
+Navigation follows the window size class on every platform, desktop included, as UI-09 requires:
+a desktop window at the 400 x 600dp minimum shows the pill, at medium and expanded widths the
+floating rail, and from 1200dp the docked rail (owner, 2026-11-30; design review 03-b3; this
+replaces "on desktop the rail is always docked").
+
+Rail sizes (owner, 2026-11-30; design review 03-b1):
+
+| Part | Spec |
+|---|---|
+| Floating rail | 80dp wide, 16dp from the leading and top edges, 32dp corners, `surfaceContainerHighest`, level 3 shadow; 56 x 32dp active indicator; label in `labelMedium` beneath the icon; FAB on top |
+| Docked rail | 220dp wide, full height, no shadow; 56dp-high items with the icon and a `labelLarge` label beside it; the extended FAB (section 6) on top, with no shadow |
 
 ## 10. Adaptive layout
 
@@ -578,14 +627,16 @@ Navigation 3 scenes (the list-detail and supporting-pane strategies in `adaptive
 | Today | Bento, 2 columns | Bento, 4 columns | Bento, 6 columns, max content width 1200dp |
 | Illnesses and Illness detail | One pane, push to detail | One pane | List and detail side by side |
 | Insights | One pane | One pane | List and chart side by side |
-| Check-in | Modal bottom sheet | Centred dialog, max width 560dp | Supporting pane beside the current screen |
+| Check-in | Modal bottom sheet | Centred dialog, max width 560dp | Supporting pane beside the current screen, 400dp wide on the trailing side (owner, 2026-11-30; design review 06-b9) |
 | Date range picker | Full-screen modal | Dialog | Dialog |
 | Coach | One pane | One pane | Thread list and conversation |
 | Settings | One pane | One pane | List and detail |
 
 - Foldables: never place a control across the hinge; with two panes, split at the hinge.
 - Desktop adds hover and focus states on every control, visible focus rings, keyboard shortcuts
-  for the four destinations and Quick log, scroll bars, and a minimum window of 400 x 600dp.
+  for the four destinations and Quick log, scroll bars, and a minimum window of 400 x 600dp. The
+  shortcuts are Ctrl (Cmd on macOS) with 1, 2 and 3 for Today, Illnesses and Insights, and with N
+  for Quick log (owner, 2026-11-30; design review 03-b12).
 - Bento tiles keep their aspect and reflow; they never stretch into wide strips. When two columns do
   not fit, for example at 200% font on a phone, the grid falls to one column (owner, 2026-11-30).
 
@@ -596,21 +647,34 @@ Navigation 3 scenes (the list-detail and supporting-pane strategies in `adaptive
 | Bento card | `surfaceContainer`, `extraLarge` corners, 16dp padding, answers one question, no shadow |
 | Today ring | Track `outlineVariant`, progress `primary`, round caps, value in `headlineMedium` |
 | Illness pulse card | Label, current severity shape in the illness accent, value in `displayMedium`, 7-day sparkline in accent |
-| Sparkline and charts | 2.5dp stroke, round joins; gaps break the line; baseline is dashed `outlineVariant`; every chart has a text summary |
+| Sparkline and charts | 2.5dp stroke, round joins; gaps break the line; baseline is dashed `outlineVariant`; every chart has a text summary. Severity charts add dotted guides at 5 and 10 with their numbers (owner, 2026-11-30; design review 14-b6). Axis labels are text in sp and scale at 200% font; where they do not fit, fewer ticks are shown or the labels move below (owner, 2026-11-30; design review 14-b7) |
 | Heatmap cell | `small` corners, severity fill by value, stroke rule from section 3.4, dashed empty cell for no data |
-| Chip | 32dp high, `full` corners; selected uses `primaryContainer` and adds `ic_check` at 18dp; status dot plus label, never dot alone |
+| Chip | 32dp high, `full` corners; selected uses `primaryContainer` and adds `ic_check` at 18dp; status dot plus label, never dot alone. Exception: a selected illness chip (check-in) uses the illness's accent container pair, `ic_check` and a 2dp accent outline, always with the name (owner, 2026-11-30; design review 06-b5) |
 | Severity input, 0 to 10 | Large shape with the number, and five 56dp shape buttons. First tap on a button sets the band's lower value (1, 3, 5, 7, 9); a second tap sets the upper (2, 4, 6, 8, 10). A "None" chip sets 0. Minus (`ic_remove`) and plus (`ic_add`) steppers on the large 144dp shape reach any value. Selected button has a 3dp `primary` ring. An unselected button shows its band's lower-value colour, the selected one the chosen value's colour, with "1–2" to "9–10" under each. With nothing selected the shape is a dashed circle with "–" and the minus stepper is disabled (owner, 2026-11-30) |
-| Sleep quality input, 1 to 5 | Five 56dp moon buttons from section 3.5, with the word under the selected one |
+| Sleep quality input, 1 to 5 | Five 56dp moon buttons from section 3.5, with the word under the selected one. On the Last night card it is the compact form: 48dp buttons with a 36dp moon; the editor keeps 56dp (owner, 2026-11-30; design review 09-b2) |
+| Sleep dial | A 248dp 24-hour ring, 12 AM at the top, a 28dp track in `surfaceContainerHigh`, a `primaryContainer` arc and two 48dp `primary` handles, the duration in the centre; the plain Bed and Wake time fields always stay beside it; labels from the locale formatter; the dial does not mirror (owner, 2026-11-30; design review 09-b3) |
+| Level scale (Stress) | Five 56dp buttons with `large` corners, levels 1 to 5, a rising-bars glyph drawn in code (like the severity shapes, section 8.4) over the number; selected `primaryContainer` with a 3dp `primary` ring; neutral, never the star shapes or the warm ramp; tapping the selected level again clears it (owner, 2026-11-30; design review 05-b1, 05-b2) |
+| Counter row | One full-width row per counted tracker (Caffeine, Alcohol, Water): icon, name, minus, count, plus, each step 48 x 48dp, 48dp minimum height; minus disabled at 0 (owner, 2026-11-30; design review 05-b3, 05-b4) |
+| Usual-meal item | 48dp-high pill holding a saved, favourite or recent meal; one tap logs it (owner, 2026-11-30; design review 08-b7) |
+| Bristol input | Seven buttons, glyph over number, in two rows of four and three, each 48dp or more (owner, 2026-11-30; design review 04-b3) |
 | Range selector | Chips: 7, 30, 90, All, Custom. Custom opens the date range picker; the chosen range then shows in the chip (for example "1 Sep to 23 Nov") |
 | Date range picker | Material date range picker bounded by the first entry and today; selected days `primaryContainer`, endpoints `primary`; week start and month names from the locale |
 | Go-to-date | A calendar action on Today and on the Timeline that opens a single-date picker and shows that day's entries |
 | Segmented tabs | Connected button group, 48dp high, 1dp `outline` border, `full` corners; labels in `labelMedium` (owner, 2026-11-30); selected `primaryContainer` with `ic_check` |
+| Radio row | 64dp-minimum row with a 24dp radio (2dp ring, 12dp dot), a label and an optional helper line; used for Appearance and the Motion choice in Settings instead of segmented tabs (owner, 2026-11-30; design review 16-b11) |
 | Buttons | Filled `primary` for the one main action; tonal `surfaceContainer` tier for the rest, label in `onSurface`; `secondaryContainer` for "Test" on a suspect. An optional leading icon (16dp before it, 24dp after the label). Disabled: container `onSurface` at 12%, label at 38%: Material's values, which also match the switch and text field and separate a disabled button from the surface more clearly for people with low vision (plan choice, delegated by the owner, 2026-11-30) |
 | Text field | Material's outlined field with its floating label inside, Material's 56dp minimum height and 4dp corners; border `outline`, 2dp `primary` when focused, `error` on error; an error message under it in `bodySmall` `error` after `ic_warning` (owner, 2026-11-30) |
-| Snackbar with undo | `inverseSurface` / `inverseOnSurface`, action in `inversePrimary`, `medium` corners, no shadow; the action is 40dp high (owner exception, section 12) |
+| Toast (replaces the snackbar) | Owner, 2026-11-30; design review 17-b1 to 17-b12. It replaces the earlier `inverseSurface` snackbar, and the 40dp "Undo" exception (sections 6 and 12, A11Y-01, CR2) is now the toast's. A card with `medium` corners, the window width less 16dp (at most 480dp on larger windows), a 2dp border (its colour for the Confirmation, Warning and Error kinds is open for the owner), no shadow; an icon, the message in `bodyMedium`, an optional text action in `labelLarge` ("Undo" 40dp high) and a 48dp close button. Kinds and colours use existing roles only, no new colours: Confirmation `primaryContainer` / `onPrimaryContainer` with `ic_check`; Warning `secondaryContainer` / `onSecondaryContainer` and Error `errorContainer` / `onErrorContainer`, both with `ic_warning`; Info (`ic_info`), Offline (`ic_offline`) and Undo neutral in `surfaceContainerHighest` with a 2dp `outline` border. The action takes the message's colour (`primary` on the neutral kinds). Timing: 4 s without an action, 10 s with one, longer when the platform's accessibility timeout is longer and as the text grows; Error and Undo stay; the timer pauses on press, hover, focus and screen-reader reading. The close button is on every toast with an action or that stays, and always on desktop. Swipe dismisses plain toasts only; Undo and Error close only with the close button (Escape on desktop). Queue: one plain toast shown and three waiting; a plain toast may show above an open action toast (two visible at most); a newer action toast takes the place; an older action toast returns later, but an older undo offer ends and its removal stands (17-b6 with 17-b3). Every kind is a polite live region. Placement: at the bottom, 8dp above the pill; on medium and larger windows centred 24dp from the bottom; above the keyboard, above the scrim of a sheet or dialog (without taking its focus), above "Exit flare mode"; it never pushes content. Reduced motion: cross-fade only. One `ToastHost` per window renders it; the undo offer is State (UI-11), held above the screens because it outlives a screen change; which store owns it is decided in the toast host's plan (PROC-03) |
 | Dialog | `surfaceContainerLow`, `extraLargeIncreased` corners, 312dp wide, no shadow (the scrim separates it); the destructive form confirms with `error` / `onError` |
 | Date and time pickers | 328dp wide, 40dp day cells, 256dp clock dial; the date-and-time picker is one dialog with Date and Time tabs (owner, 2026-11-30) |
 | Confidence bar | Three segments, filled in `secondary`, with the word (Low, Medium, High) beside it |
+| Evidence bar | An 8dp `secondary` bar on `outlineVariant`, one per lag window on the evidence screen, with its text summary (owner, 2026-11-30; design review 12-b8) |
+| Flare track | A 16dp track across the chart's range with a `secondary` band per flare episode (owner, 2026-11-30; design review 14-b9) |
+| Updating pill | A small `surfaceContainerHighest` pill with the progress indicator under the top bar while content stays visible: the refreshing state (owner, 2026-11-30; design review 12-b7) |
+| Failed-save banner | `errorContainer` / `onErrorContainer`, `large` corners, `ic_warning` in the on-container colour, at the top of the form; the input is kept (owner, 2026-11-30; design review 04-b9) |
+| Person switcher | A bottom sheet "People" on compact windows; a 320dp menu under the avatar on wider ones (a menu: level 2 shadow, `surfaceContainerHighest`). The active person has a 3dp `primary` ring and `ic_check`, with no row tint. Each person has a status dot with its label, "Logged today" (at least one entry dated today) or "Not yet today" (owner, 2026-11-30; design review 03-b6, 03-b7, 03-b9) |
+| Onboarding progress | A 24 x 8dp `primary` bar for the current step, 8dp `outlineVariant` dots for the others, always with "N of 3" (owner, 2026-11-30; design review 07-b6) |
+| Onboarding template row | 56dp-minimum row with `large` corners; selected `primaryContainer` with `ic_check` (owner, 2026-11-30; design review 07-b7) |
 | Bottom sheet | `surfaceContainerLow`, `extraLargeIncreased` top corners, drag handle `outlineVariant` |
 | Coach surfaces | `tertiaryContainer` bubbles and chips; "data used" chips outlined; a "generated" label on model text |
 | Seek-care card | `errorContainer` / `onErrorContainer`, static text, never styled as Coach output |
@@ -628,7 +692,7 @@ Every screen defines loading, empty, error and offline states. This app is local
 - Never colour alone: severity has shape and number, sleep has a glyph and a word, selection has a
   ring or pill, status dots have labels.
 - 48dp touch targets; content descriptions on icon-only controls; charts carry a text summary. One
-  owner exception (2026-11-30): the snackbar's "Undo" action is 40dp high.
+  owner exception (2026-11-30): the toast's "Undo" action is 40dp high.
 - Focus ring: every control that takes keyboard focus draws a 2dp `onSurface` ring 2dp outside its
   edge, following its shape (owner, 2026-11-30). A text field shows focus with its 2dp `primary`
   border instead.
@@ -644,8 +708,9 @@ Right-to-left (Arabic):
 - Directional icons mirror (section 8.6). Clocks, moons, media-style controls, check marks and
   the severity shapes do not.
 - Text aligns to the start; numbers inside Arabic text keep their own direction.
-- Whether time-series charts and sparklines mirror is open decision 5. Until it is decided, design
-  both and keep axis labels unambiguous.
+- Time-series charts and sparklines do not mirror: time runs left to right in Arabic too, digits
+  stay Western and both axis end labels are shown (owner, 2026-11-30; design review X4, 14-b11;
+  closes open decision 5).
 - Every screen ships previews in light, dark, 200% font and Arabic right-to-left.
 
 ## 13. Compose mapping
@@ -836,12 +901,14 @@ Deliberate deviations from Material 3 (owner, 2026-11-30):
 
 1. **Severity input.** Confirm the tap-twice buttons plus stepper in section 11, or choose a
    slider.
-2. **Identity shapes.** Whether illnesses and people get a fixed shape separate from the severity
-   family.
+2. **Identity shapes.** Closed (owner, 2026-11-30; design review 04-b1, 07-b8): a picked shape
+   without a circle (section 5.3); the fourth shape is still to be drawn.
 3. **Arabic fonts.** Closed (owner, 2026-11-30): Alexandria and IBM Plex Sans Arabic (section 4.2).
 4. **Arabic digits.** Closed (owner, 2026-11-30): always Western digits (section 4.2).
-5. **Charts in right-to-left.** Whether time runs right-to-left in Arabic.
-6. **Expressive navigation options.** Which of section 9.2 ship in P1.
-7. **P1 destinations.** Coach is P2, so the P1 pill has three items unless a fourth is chosen.
+5. **Charts in right-to-left.** Closed (owner, 2026-11-30; design review X4, 14-b11): time runs
+   left to right (section 12).
+6. **Expressive navigation options.** Which of section 9.2 ship in P1. Partly decided (owner,
+   2026-11-30; design review 03-b11, 08-b1, 11-b6; section 9.2); options 3, 5, 6 and 7 are open.
+7. **P1 destinations.** Closed (owner, 2026-11-30; design review 03-b14): three in P1, no fourth.
 8. **High-contrast theme.** Not specified.
 9. **App name and icon.** Still open in the spec.

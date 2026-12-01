@@ -160,3 +160,38 @@ New questions: 16-b1, 16-b2, 16-b6, 16-b11, 16-b13.
 - The iOS backup wording follows the owner's recorded decision; the Android line depends on C25's device
   check. Neither was checked against platform documentation here.
 - Icons not loaded in Android Studio; the preview was viewed as a PNG.
+
+## 8. Owner decisions (2026-11-30)
+
+The owner took every recommendation on 2026-11-30 ("go with your recommendations on the design
+decisions"). Outcomes:
+
+- 16-b1: the designer is asked for the Motion frame (a radio group System, Reduced, Full under
+  Appearance); if the owner does not want to wait, it is built as a second radio group with the same
+  row.
+- 16-b2: ADR 0008's model is built: "keep a local log" (on by default), "Report a problem" with the
+  preview, and the next-launch offer; no "Send crash reports" switch until a reporting SDK is
+  approved. ADR 0008 ("Confirmed for the screens") and the SPEC locked decision.
+- 16-b3: a hidden person is left out until unlock; turning the lock off unhides everyone after a
+  confirmation, which is to be drawn. SPEC I1.
+- 16-b4: lock timeout At once, 1, 5, 15 minutes, default 1. SPEC I1.
+- 16-b5: no desktop lock in P1; kept open. SPEC Platforms table.
+- 16-b6: per-platform masking wording; the row is hidden on desktop. SPEC I1.
+- 16-b7: the where-data-lives lines, true only after the C25 device check. `UNVERIFIED.md` (C25 row).
+- 16-b8: no import screen in P1; re-import is covered by a data test. SPEC I3.
+- 16-b9: a Haptics switch, default on, hidden on desktop. SPEC H4.
+- 16-b10: the About screen with "Open-source licences".
+- 16-b11: radio rows for Appearance, reused for Motion. DS 11.
+- 16-b12: the lock screen shows the name, not the mark.
+- 16-b13: no bundled monospace; the platform monospace. DS 4.1.
+- 16-b14: the seven data categories. SPEC I3.
+- 16-b15: after "Delete everything" the app returns to the first onboarding screen. SPEC I3.
+
+Still open for the owner:
+
+- 16-b3: whether a hidden person's reminders still fire while the app is locked (they name no
+  person, so they can).
+- 16-b2: the screen's title (for example "Problems and logs") and copy, approved with the screen.
+
+Design follow-ups (`docs/designs/FOLLOW-UPS.md`): the Motion frame (F1), the crash and log screen
+(F2), the lock-off confirmation (F3), exports (F14).

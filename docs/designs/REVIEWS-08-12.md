@@ -111,3 +111,35 @@ ones:
 Used by these frames but not delivered here and not in DS 8.6: `ic_time` and `ic_repeat` (brief 6),
 `ic_drag_handle` (brief 4). The counters (brief 5), the severity input (brief 6), photo capture (brief
 4), the pickers and the rail (brief 3) and the illness timeline (brief 13) are also needed.
+
+## Owner decisions (2026-11-30)
+
+The owner answered on 2026-11-30: "go with your recommendations on the design decisions". Every item
+above is decided as its Recommendation column says, and every "accept as proposed" item is accepted.
+Each area's `REVIEW.md` lists the outcomes in its section 7. Points settled together:
+
+- **Reminders during flare mode (10-b7 with 11-b5):** the flare screen shows a due dose as one line
+  with "Taken", and a reminder tap opens it.
+- **Icon colours (10-b3 with 12-b2):** `primary` for a completion check, `secondary` for `ic_suspect`
+  and the confidence bar; DS 8.5 amended.
+- **Quick-log menu (08-b1):** not decided; meals come from the Diet card in P1 and the FAB menu is
+  revisited later.
+
+Still open for the owner: none of these (b) items. The areas' own new questions (n-items in each
+review's section 4) remain open.
+
+Design follow-ups are in `FOLLOW-UPS.md`: the moon tap (09-b1), the Duration "Other" input (09-b8),
+a distinct `ic_waking` (09-b9), the treatment "For" row (10-b4), the as-needed card (10-b8), the
+manual flare entry (11-b4), the "Not a flare" Undo (11-b7), the due-dose line (11-b5), 200% and
+right-to-left frames, exports. `ic_snooze` is not imported until B9 (10-b1).
+
+Documents changed (each change carries "(owner, 2026-11-30; design review <ID>)"):
+
+- `DESIGN_SYSTEM.md`: 3.4 flare-button shapes (11-b11); 8.5 icon colours (10-b3, 12-b2); 8.6
+  `ic_flare_exit` mirrors, `ic_snooze` later (11-b13, 10-b1); 9.2 options (08-b1, 11-b6); 11 sleep
+  input compact form (09-b2), sleep dial (09-b3), usual-meal item (08-b7), evidence bar (12-b8),
+  updating pill (12-b7); 15.6 partly decided.
+- `SPEC.md`: B2 (08-b1, 08-b2, 08-b3, 08-b11), B3 (09-b1), B5 (10-b1, 10-b2, 10-b4, 10-b5, 10-b6),
+  B6 (11-b1 to 11-b5, 11-b7, 11-b8, 11-b10, 10-b7), C1 (10-b6, 12-b1, 12-b3, 12-b4, 12-b11),
+  navigation section (11-b6, 12-b11), Platforms table (10-b5).
+- `UNVERIFIED.md`: owner tests DR1 (09-b1, 09-b2), DR3 (11-b11), DR9 (12-b9), DR10 (10-b11).

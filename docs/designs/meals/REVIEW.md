@@ -190,3 +190,28 @@ Nothing contradicts SPEC. Beyond it:
 - **Arabic** is a machine draft.
 - **Touch targets** of chips cannot be shown in static HTML (a3).
 - No PNG or PDF export of the frames exists; those are still owed.
+
+## 7. Owner decisions (2026-11-30)
+
+The owner took every recommendation on 2026-11-30 ("go with your recommendations on the design
+decisions"), including every "accept as proposed" item. Outcomes:
+
+- 08-b1: in P1 meals are logged from the Diet card (and its empty "Log meal") only; a "Meal" choice
+  on the quick-log button is revisited when the FAB menu is decided. SPEC B2, DS 9.2.
+- 08-b2: a usual meal logs at once with Undo: its name, tags and portion, time now, for the active
+  person; Undo stays until used or dismissed (UI-11). SPEC B2.
+- 08-b3: one record per selected person, each editable alone. SPEC B2.
+- 08-b4: removing or renaming a used tag changes past meals, with the count shown.
+- 08-b5: a filter field over the tag list.
+- 08-b6: the Diet card's tag chips are non-interactive labels.
+- 08-b7: the 48dp usual-meal item. DS 11.
+- 08-b8: `ic_favorite` is a bookmark.
+- 08-b9: the photo states and the file-picker fallback.
+- 08-b10: sheet, 560dp dialog, supporting pane.
+- 08-b11: optional name, the 30-day backfill, drinks and trackers one record (with 05-b6). SPEC B2.
+
+Still open: none of the (b) items. The section 4 questions n1 to n3 (renaming to an existing tag,
+what "Now" opens, the length of "recent") remain open; n4 is answered by b2 (the active person).
+
+Design follow-ups (`docs/designs/FOLLOW-UPS.md`): the tags screen and Diet card at 200% and in
+right-to-left (F13), exports (F14).

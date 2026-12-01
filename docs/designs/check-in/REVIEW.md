@@ -135,3 +135,29 @@ top gap, and the product chip text. All are short and neutral and proposed above
 - Icon bounds were not computed and `checkDrawables` was not run.
 - Dark frames were checked by token scan only.
 - The three-tap claim is the designer's count; it was not tested.
+
+## 7. Owner decisions (2026-11-30)
+
+The owner took every recommendation on 2026-11-30 ("go with your recommendations on the design
+decisions"). IDs are written `06-bN` in the project documents. Outcomes:
+
+- b1: "Same as last time" stays, shown only once a value differs from the last entry. SPEC B1.
+- b2: no Stress chip while the Stress tracker is on; with the tracker off the chip stays (with 05-b7);
+  whether it then asks for a level is open (context-trackers section 7). SPEC B1.
+- b3: the "Now" chip is the time control.
+- b4: for now a product starts today and stops today only, from its own chip; a product list and an
+  earlier stop come with the P2 products feature. SPEC E2.
+- b5: the selected illness chip uses the accent container pair, `ic_check` and a 2dp accent outline.
+  DS 11 (chip exception).
+- b6: the sheet stops 40dp below the top edge. DS 6.
+- b7: delete in the sheet is tonal, immediate, with Undo; the offer is State (UI-11, as clarified by
+  17-b3).
+- b8: required metrics may stay empty; "Save" is enabled, except when no illness is selected
+  (closes N3). SPEC B1.
+- b9: the expanded supporting pane is 400dp on the trailing side. DS 10.
+- b10: one illness preselected, the sheet closes after saving, the empty state with "Add illness".
+
+Still open: none of the (b) items. N2 (whether a 1440 x 900 frame is needed) and N1 (exports) remain;
+N4 is answered by b2.
+
+Design follow-ups (`docs/designs/FOLLOW-UPS.md`): exports (F14).

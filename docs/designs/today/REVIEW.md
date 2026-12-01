@@ -169,3 +169,28 @@ Nothing contradicts SPEC. Beyond it:
 - **Evidence numbers** are invented samples (the hand-off says so).
 - **Arabic** is a machine draft.
 - No PNG or PDF export of the frames exists; those are still owed.
+
+## 7. Owner decisions (2026-11-30)
+
+The owner took every recommendation on 2026-11-30 ("go with your recommendations on the design
+decisions"), including every "accept as proposed" item. Outcomes:
+
+- 12-b1: the ring counts the illnesses with an entry today only; doses stay on the Next treatment
+  card. SPEC C1.
+- 12-b2: `secondary` is allowed for `ic_suspect` and the confidence bar. DS 8.5.
+- 12-b3: Edit Today by a long press on a card and from a Settings row. SPEC C1.
+- 12-b4: any card can be hidden, the ring included, with at least one kept on. SPEC C1.
+- 12-b5: the suspect and insight wording pattern; the insight text is a sample.
+- 12-b6: the evidence screen; real numbers come from the D2 engine.
+- 12-b7: the "Updating" pill. DS 11.
+- 12-b8: the evidence bars. DS 11.
+- 12-b9: the chain-link suspect icon (owner test DR9 for the Arabic reading).
+- 12-b10: the Sleep card stays 2 x 1.
+- 12-b11: the flare screen replaces Today. SPEC C1 and the navigation section.
+- 12-b12: one column at 200%, already in DS 10.
+
+Still open: none of the (b) items. The section 4 questions n1 (how many suspects at most) and n2
+(whether a treatment without a reminder time counts) remain open; n2 no longer affects the ring
+(b1); n3 is answered by b4.
+
+Design follow-ups (`docs/designs/FOLLOW-UPS.md`): exports (F14).

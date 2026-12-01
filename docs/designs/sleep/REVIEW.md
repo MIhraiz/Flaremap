@@ -168,3 +168,29 @@ Nothing contradicts SPEC. Beyond it:
 - **Arabic** is a machine draft.
 - **Dark frames** have the same text as light; colours were checked by token scan only.
 - No PNG or PDF export of the frames exists; those are still owed.
+
+## 7. Owner decisions (2026-11-30)
+
+The owner took every recommendation on 2026-11-30 ("go with your recommendations on the design
+decisions"), including every "accept as proposed" item. Outcomes:
+
+- 09-b1: a moon tap confirms the night with that quality; "Confirm" stays for times only. SPEC B3.
+- 09-b2: 56dp moon buttons in the editor, the compact 48dp form on the card. DS 11.
+- 09-b3: the 24-hour dial with two handles and the plain time fields. DS 11 (sleep dial, with its
+  sizes).
+- 09-b4: the card shows from the usual wake time until confirmed or the day ends; then a neutral
+  gap.
+- 09-b5: the time-zone behaviour, with the shorter line "Time zone changed. Duration is real hours
+  slept."
+- 09-b6: delete with Undo; the offer is State.
+- 09-b7: regularity goes to Insights, in neutral words.
+- 09-b8: a nap is a start and a length; the "Other" frame is asked for.
+- 09-b9: `ic_hide` is kept; a distinct `ic_waking` is asked for (low priority).
+- 09-b10: the card stays 2 x 1.
+
+Still open: none of the (b) items. The section 4 questions n1 to n3 (5-minute handle steps, editing a
+night after its day, naps overlapping a night) remain open.
+
+Design follow-ups (`docs/designs/FOLLOW-UPS.md`): the moon tap as the primary path (F6), the
+Duration "Other" input (F7), the editor at 200% and in right-to-left (F13), `ic_waking` redraw (I2),
+exports (F14). Owner test DR1 covers the compact moons.

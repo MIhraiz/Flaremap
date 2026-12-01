@@ -147,3 +147,33 @@ short and neutral; they need owner approval only as copy.
 - The level 3 shadow values (`rgba(0,0,0,0.15 / 0.30)`) were not compared to Material's elevation
   tokens.
 - Dark frames were checked by token scan, not line by line.
+
+## 7. Owner decisions (2026-11-30)
+
+The owner took every recommendation on 2026-11-30 ("go with your recommendations on the design
+decisions"). IDs are written `03-bN` in the project documents. Outcomes:
+
+- b1: the rail sizes are accepted and recorded in DS 9.3.
+- b2: the extended FAB is 56dp high with the label "Log" (spoken "Quick log"); recorded in DS 6.
+- b3: navigation follows the window size class on desktop too (UI-09); DS 9.3 amended, replacing
+  "always docked".
+- b4: the top-bar avatar is 48dp; 40dp only if the bar is crowded at 200% (owner test DR12).
+- b5: the "Today" chip returns from a past day.
+- b6: the status dot reads "Logged today" (at least one entry dated today) or "Not yet today"; SPEC C3
+  and DS 11 (person switcher).
+- b7: the 320dp switcher menu on wider windows, with the level 2 shadow and `surfaceContainerHighest`
+  of a menu (a1); DS 11.
+- b8: the range picker with no entries, as drawn.
+- b9: the 4% row tint is dropped; DS 11.
+- b10: "Add entry" shows on past days within 30 days and is hidden beyond; SPEC C4 (closes its open
+  item).
+- b11: the travelling indicator ships; the progress ring does not (DS 9.2).
+- b12: Ctrl (Cmd on macOS) with 1, 2, 3 and N; DS 10. The Ctrl+N clash check is owner test DR11.
+- b13: hidden people leave no hint in the switcher; SPEC C3.
+- b14: three destinations, no fourth; SPEC navigation section, DS 15.7 closed.
+- b15: frames grouped on sheets; exports still owed.
+
+Still open: none of the (b) items. The section 5 questions (N2 exports, N3 placeholder copy) and the
+invented copy still need owner approval as copy.
+
+Design follow-ups: PNG or PDF exports (`docs/designs/FOLLOW-UPS.md`, F14).

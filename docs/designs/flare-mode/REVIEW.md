@@ -166,3 +166,33 @@ drawn except the manual start, and N symptom-free days is changed (b3, b4).
 - **Arabic** is a machine draft.
 - Motion in flare mode cannot be seen in static frames.
 - No PNG or PDF export of the frames exists; those are still owed.
+
+## 7. Owner decisions (2026-11-30)
+
+The owner took every recommendation on 2026-11-30 ("go with your recommendations on the design
+decisions"), including every "accept as proposed" item. Outcomes:
+
+- 11-b1: one tap saves the band's lower value; such entries are marked as band entries and can be
+  set exactly later; at most two questions in flare mode. SPEC B6.
+- 11-b2: flare mode per illness; with several, the triggering one first. SPEC B6.
+- 11-b3: automatic exit after N days in a row under the threshold, N = 3 and adjustable, instead of
+  "N symptom-free days". SPEC B6.
+- 11-b4: the manual way in is a chip in the check-in sheet's context row and a "Flare mode" row in
+  Settings; the designer is asked to draw it. SPEC B6.
+- 11-b5: a due dose shows one line with "Taken" on the flare screen, and a reminder tap opens it.
+  SPEC B6.
+- 11-b6: no pill or FAB in flare mode. SPEC navigation section, DS 9.2.
+- 11-b7: "Not a flare" removes an episode with Undo; the Undo frame is asked for. SPEC B6.
+- 11-b8: the threshold is set in the illness editor only; Settings links to it. SPEC B6.
+- 11-b9: episodes on the illness timeline.
+- 11-b10: "Not now" returns once a day at most. SPEC B6.
+- 11-b11: 56dp shapes on the buttons if they fit at 200%, otherwise 48dp. DS 3.4; owner test DR3.
+- 11-b12: "Saved" and the values only.
+- 11-b13: `ic_flare_exit` mirrors in right-to-left. DS 8.6.
+
+Still open: none of the (b) items. The section 4 questions n2 (does an episode end when flare mode
+exits) and n3 (is "Log again" a second entry) remain open; n1 is answered by b10.
+
+Design follow-ups (`docs/designs/FOLLOW-UPS.md`): the manual entry (F4), the "Not a flare" Undo
+(F5), the due-dose line (F10), the episode, threshold and suggestion card at 200% and in
+right-to-left (F13), exports (F14).

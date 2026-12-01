@@ -276,6 +276,20 @@ PROC-01):
   has no test, because it starts the graph over the user's real directories; it is a reviewer item in
   `UNVERIFIED.md`.
 
+## Confirmed for the screens (owner, 2026-11-30; design review 16-b2, 07-b2)
+
+The settings and onboarding designs drew a "Send crash reports" switch, off by default, which this
+ADR does not have. The owner kept this ADR's model:
+
+- The Settings screen builds the model above: a switch to keep the local log (on by default,
+  `SettingKey.LoggingEnabled`), "Report a problem" with the redacted preview and the issue page, and
+  the next-launch offer of a pending crash record when the log is on. Its title and copy are approved
+  with the screen.
+- No "Send crash reports" switch appears in Settings or in onboarding step 3 until the owner
+  approves a reporting SDK. When one is approved, its switch sits on onboarding step 3 (phones only)
+  and in Settings, and its line says who receives the reports and what they hold, after the owner
+  has checked what the SDK collects (design review 07-b2; open until then).
+
 ## Options rejected
 
 - A global `Logger`: breaks constructor injection (DI-02).
