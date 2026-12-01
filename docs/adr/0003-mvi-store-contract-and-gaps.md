@@ -131,6 +131,20 @@ public sealed interface IntentPolicy {
 Only gaps 3 and 5 change what a feature writes. They gate every Processor and ViewModel outside
 the demo.
 
+Changed in C26, for the owner to confirm: in the demo's `candidate` package, `failureOutput` (gap 1) is a default
+member of the `Processor`, `fun failureOutput(intent: I, failure: Throwable): Output<P, E>? = null`, not an optional
+Store constructor parameter, and the candidate Store has no `startIntents` (no gap touches them; the demo dispatches
+its start intent after building either Store). With either one as a parameter, the candidate Store's constructor has
+seven (initial state, processor, reducer, policy, config, scope and that one), and detekt's default
+`LongParameterList` fails a constructor with seven; this was seen on a planted parameter, and no check may be relaxed
+(BUILD-04). This supersedes, for the candidate: "plus one optional constructor parameter" in the gap 1 row of the
+table above; "Only gaps 3 and 5 change what a feature writes", because gap 1 now touches the Processor contract too
+(a Processor that wants a failure output overrides `failureOutput`, so a lambda or SAM-converted Processor cannot
+supply one and must be written as a class or object); and, in the design check below, `failureOutput` as an injected
+Strategy function and "behaviour varies by injected functions" for that one behaviour, which now varies by overriding
+a Processor member. The same count affects C29: the `StoreViewModel` below has six parameters, so adding
+`failureOutput` as a parameter makes seven.
+
 ### After the gate (shape depends on the decision)
 
 ```kotlin

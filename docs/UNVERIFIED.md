@@ -116,6 +116,8 @@ decision.
 | Every proposed contract signature in the plan and ADRs | the commit that adds it |
 | Themed images through `AppTheme.images` follow the app theme | the first themed image (not in this plan) |
 | The six gap fixes | C26 and C27 (demo), C29 to C31 (final) |
+| The C26 gap demo's Store tests run only on the JVM; they compile for iOS but are not run on this Windows host | the first iOS test run on macOS |
+| `GapLab`'s case ordering on `Dispatchers.Main.immediate`: C26 shows it on a queued and on an eager (unconfined) test dispatcher, not on the ViewModel's real scope | C27 (the demo screen, run once on desktop) |
 | A real schema migration and its test | the first schema version bump (not in this plan) |
 
 ## No planned commit proves it

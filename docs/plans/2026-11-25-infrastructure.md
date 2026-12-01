@@ -562,6 +562,17 @@ shown in the desktop app (`:desktopApp:run`) and on Android.
      then the Store is recreated. The sketch delivers it late or never, and with two collectors
      only one gets it. Candidate holds the offer in State and clears it with an acknowledging
      Intent; a harmless Effect (a tick) is still delivered once.
+     Decided in C26 (2026-12-01, for the owner to confirm at the gate; not an owner decision): the demo runs this sequence as written, recreating the
+     Store from its last State (MVI-13). The sketch reports "never arrived, tick 0"; the candidate
+     reports the offer held until acknowledged and tick 0, because the tick still in the old Store's
+     channel is lost with it, which is right for an Effect that is safe to lose (MVI-10). The tick
+     delivered once and not replayed is its own test. The hand-off's "tick 1" was the designer's own
+     wording; the screen's candidate line reads tick 0.
+     What the demo shows and what only tests show: the lab's case 6 button shows "never arrived" (sketch)
+     and "held until acknowledged" (candidate); `GapLab.sendTick()` sends a harmless tick while the
+     collector runs, so the screen can show a tick delivered once. "Late", "with two collectors only
+     one gets it" are shown only in `SketchStoreTest`, and "delivered once, not replayed" only in
+     `CandidateStoreTest`, unless C27 adds them to the screen.
 - The same cases exist as passing tests in `feature:demo:impl` `commonTest`: sketch tests assert the
   faulty behaviour, candidate tests assert the fixed one. No test is left failing.
 - The screen has the four previews (UI-07).
@@ -647,6 +658,19 @@ commit does not start without it.
   code that composes the routes into one serializers module imports `kotlinx.serialization`, so BUILD-05
   fails `:composeApp` until it applies `flaremap.serialization` as well; `flaremap.composeApp` applies it
   in C24 (ADR 0001).
+- C27 builds the screen on C26's `GapLab` (`feature:demo:impl`, package `gap`), which reports typed data in
+  `GapReport` that the screen maps to its strings (UI-03):
+  - "Leave" (case 4) calls `GapLab.leave()`, which cancels the Store and opens a fresh one in place, so the screen
+    can show whether the write finished. Calling `DemoNavigation.back` instead would close the screen before it shows
+    the result.
+  - The ViewModel gives the lab its scope (the ViewModel scope) and an `ApplicationScope` that outlives it (a
+    `SupervisorJob` scope; the fake write repository must outlive the Store for case 4).
+  - When either switch changes, the ViewModel calls `close()` on the lab and builds a new one with the new
+    `GapSetup`.
+  - Nothing reports that a case is running, which the design hand-off's progress indicator needs; C27 adds it or
+    drops the indicator.
+  - Case 6's candidate line reads tick 0 (section 13). `GapLab.sendTick()` is there if the screen shows a delivered
+    tick; C27 decides whether it gets a control.
 - C34 adds `feature:demodetail` with a complete screen (State, Reducer, Processor, previews),
   restores `openDetail`, navigates from the Processor through `DemoNavigation`, keeps `FakeDemoNavigation`, has the four previews per screen, and deletes the
   `sketch` and `candidate` packages.
