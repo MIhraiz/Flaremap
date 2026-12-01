@@ -77,6 +77,8 @@ arrives. `checkModuleRules` fails a module whose sources name serialization with
   `AppNavHost` reads the size once with `currentAppWindowSize()` (Material's `currentWindowAdaptiveInfoV2`,
   which knows the 1200dp large class) and provides it through `AppWindowSizeProvider`. Tests show a wide
   window putting a list beside its detail and a compact one showing the detail alone (`AppNavHostScenesTest`).
+  The list-detail strategy is the project's own since the detail pane motion (below); the wrappers' signatures did
+  not change.
 - A bottom-sheet scene is written when the check-in screen needs it, not now.
 - `koin-compose-navigation3` is not used: every API in it is experimental, and two plain functions
   per feature do the same job.
@@ -159,8 +161,114 @@ arrives. `checkModuleRules` fails a module whose sources name serialization with
 - Android process death, activity recreation on a device and the iOS run of the common tests are in
   `docs/UNVERIFIED.md`. iOS and desktop start cold (plan, D3).
 
+## Detail pane motion: the project's own list-detail scene (owner, 2026-11-30)
+
+Decision by the owner: in the list-detail scene, opening and closing a detail animate both ways. With full motion
+the detail enters from the end edge, sliding and fading in, and leaves the same way reversed; start and end follow
+the layout direction (UI-05). With reduced motion it only cross-fades (A11Y-06). The list stays put.
+
+What the libraries offer (read in the sources of `adaptive-navigation3` 1.3.0, `adaptive-layout` 1.3.0,
+`navigation3-ui` 1.2.0 and 1.2.2, `navigation3-runtime` 1.2.2):
+
+- `NavDisplay` animates between scenes by scene class and key. The library's list-detail scene has one key for a
+  list with or without its detail, so `NavDisplay` animates nothing when a detail opens or closes.
+- Inside that scene the detail pane composes `lastDetail?.Content() ?: detailPlaceholder()`. At two panes the
+  scaffold value is the same with and without a detail, so the pane's own enter and exit never run
+  (`ListDetailSceneStrategy.paneAnimation` only feeds them), and a closed detail leaves composition in the same frame.
+  None of this is reachable from outside: the scene and its metadata classes are internal.
+- A `SceneDecoratorStrategy` can only wrap a scene's whole content; it cannot reach into the detail pane.
+- An entry that left the back stack keeps its saved state and ViewModel store for as long as something still
+  composes it (`rememberDecoratedNavEntries` calls `onPop` only once it is off the stack and out of composition).
+  This is how `NavDisplay` animates a whole scene out, and it is public behaviour a scene of our own can use.
+
+Design, all in `core:designsystem` (D9: the only place the experimental adaptive API is opted into):
+
+- `AppListDetailSceneStrategy` (internal), a `SceneStrategy`, replaces the library's `ListDetailSceneStrategy` in
+  `rememberAppSceneStrategies()`. It takes the same `PaneScaffoldDirective` the library strategy used
+  (`calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2())`) and returns a scene only when the directive
+  allows two or more horizontal partitions (840dp and wider); otherwise `null`, so compact and medium windows fall
+  through to the single-pane scene exactly as before.
+- Roles: `AppPaneRole.list()` and `.detail()` now put the project's own role under a typed `NavMetadataKey`; the
+  library's role classes are internal and cannot be read. Their return type is still the library's metadata map.
+- Which entries: the top entry must have a role. The list is the last list entry in the unbroken run of role entries
+  at the top of the stack; the detail is the last detail entry after it, if any. No list in the run gives `null`.
+- The scene (private): `entries` are the list and the detail; `key` is derived from the list's content key, so a
+  list with and without its detail is one scene to `NavDisplay` (the list stays put) and two different lists are two
+  scenes (the C23 push runs between them). It has value equality over its entries and previous entries.
+- Layout: the scene hosts Material's `ListDetailPaneScaffold`, each pane in an `AnimatedPane`, with the scaffold value
+  computed as the library scene computed it (`calculateThreePaneScaffoldValue` over the list and the open detail), so
+  pane widths, the gap, the hinge split (`DESIGN_SYSTEM.md` section 10) and focus are unchanged. Measured before and
+  after in a 1024 by 768 test root: at 1000dp the list is 0 to 360 and the detail 384 to 1024; at 1300dp, 0 to 412 and
+  436 to 1024.
+- Focus (owner, 2026-11-30): a detail takes keyboard focus when it enters the pane: opened beside its list, opened
+  over another detail, or returned to by back. Each detail's content sits in a focus group that asks for focus once,
+  when it enters composition, so a leaving detail never takes it back; with nothing focusable inside, nothing
+  happens. The library scene only focused a detail shown when the scene first appeared, because the scaffold's value
+  is equal with and without a detail. After the last detail closes nothing is focused.
+- Reduced motion and the panes themselves: measured, a pane's bounds jump when the window crosses a size class (1000dp
+  to 1300dp) with full and with reduced motion alike, and the panes' own enter and exit cannot run, because both
+  panes are expanded whenever the scene exists. So `AnimatedPane` keeps Material's defaults.
+- Motion: the detail pane is an `AnimatedContent` over the detail entry, keyed by its content key, clipped to the
+  pane. It keeps composing the outgoing entry until its exit ends. Specs come from `AppTheme.motion`: slide on
+  `spatial(MotionSpeed.Default)` plus fade on `effects(MotionSpeed.Default)`, or the fade alone when reduced. The
+  slide uses `slideIntoContainer(Start)` and `slideOutOfContainer(End)`, which take the side from the layout
+  direction. Motion is read inside the scene, so `AppNavHost` does not change.
+- Dependencies (owner, 2026-11-30; ADR 0002): `ListDetailPaneScaffold` is in `adaptive-layout` 1.3.0, which was already
+  in the app through `adaptive-navigation3`. `core:designsystem` now declares `adaptive-layout` itself, as it does
+  `window-core`, and no longer declares `adaptive-navigation3`, which nothing imports; with it `adaptive-navigation`
+  leaves the app, and nothing else changes on the JVM or Android classpaths. `adaptive-navigation3` stays as a
+  test-only dependency of the module for the canary below. The supporting-pane scene for check-in (section 10) will
+  need it in the app again or a scene like this one.
+
+Revisit when (owner, 2026-11-30): `LibraryListDetailCanaryTest` in `core:designsystem` fails. It hosts the library's
+`ListDetailSceneStrategy` at 1000dp, with a one-second slide and fade asked for through `paneAnimation` on both
+entries, and pins what the library does today: an opened detail is in its place on the second frame with no position
+in between, and a closed one is gone on the second frame. Run against the project's own scene it fails both ways
+(planted, reverted). It runs with `:core:designsystem:jvmTest`, so an upgrade of the adaptive library that changes
+this fails the build. Then: evaluate migrating back to `ListDetailSceneStrategy`, and delete the canary and the
+test-only dependency. What it cannot tell: whether the library also keeps the list in place, mirrors right to left,
+follows reduced motion and moves focus; those are checked by hand when it fails.
+
+Approved by the owner on 2026-11-30: the behaviour above and assumptions 1 to 4 below as written. Assumption 5 was
+changed by the owner and is recorded as decided.
+
+1. Back with a detail open in a wide window closes the detail (`previousEntries` is the stack without its top), in
+   line with "one back stack" above. The library scene reported no previous entries there, so system back left the
+   whole list-detail, which at the root means the platform handled it; no document asked for that. A predictive back
+   gesture starts the same timed exit when it begins and brings the detail back if cancelled; it is not scrubbed by
+   the gesture.
+2. A detail opened over a detail (`[list, d1, d2]`) replaces it in the pane: `d1` leaves towards the end while `d2`
+   enters from the end; back returns to `d1`, which also enters from the end while `d2` leaves towards it.
+3. A detail whose list is not below it shows alone, full width, at every size. The library showed it beside an empty
+   list pane.
+4. With no detail open the detail pane is empty; a placeholder is added by the first screen that designs one.
+5. Decided, replacing the assumption that focus stays as the library left it: when a detail opens, keyboard and
+   screen-reader focus moves to it, also on back to a previous detail (the Focus item above). Screen-reader focus is
+   expected to follow keyboard focus; no common test can drive it (`docs/UNVERIFIED.md`).
+
+Tests: `AppListDetailSceneStrategyTest` in `core:designsystem` (which entries make the scene, its key, previous
+entries, `null` below two partitions); `AppNavHostPaneMotionTest` in `:composeApp` at 1000dp (open, close with back,
+both also right-to-left, reduced motion, the closing detail keeping its state and its ViewModel until its exit ends,
+the list in place on every frame, the pane bounds at 1000dp and 1300dp, a detail over a detail and back, a detail's
+saved state kept while another is over it, focus on a detail shown first, opened beside its list, opened over a
+detail and returned to, and a detail with nothing focusable) and at compact width (opening a detail is still the C23
+push); `AppNavHostScenesTest` unchanged. Each was planted and reverted: no exit, a fixed direction, the slide with
+reduced motion, no partition gate, a key that includes the detail, no previous entries, a fixed scaffold value, no
+focus request, a constant content key. Back is driven through the navigator; the system back event and the
+predictive gesture are not driven by a test (`docs/UNVERIFIED.md`).
+
 ## Options rejected
 
+- Detail pane motion, animate opening only (an entry wrapper that animates itself in): closing would still cut.
+- Detail pane motion through `ListDetailSceneStrategy.paneAnimation` metadata: read by the library but never run at
+  two panes (tried, C23 hand-off).
+- Detail pane motion through a `SceneDecoratorStrategy`: it would have to draw the outgoing detail as an overlay
+  placed over the pane by measured bounds, a second layout to keep in step with the scaffold.
+- Detail pane motion by hiding the detail pane when it is empty: rejected by the owner; the list would resize.
+- Detail pane motion by handing the outgoing entry to the library scene's `detailPlaceholder`: the entry would move
+  between two call sites inside an internal class, and its state would survive only by an implementation detail.
+- A hand-written two-pane row instead of `ListDetailPaneScaffold`: it would need its own widths, gap and hinge
+  handling, which no document specifies.
 - Back stack created in composition with `rememberNavBackStack`: a Processor could not reach it.
 - Navigation as an Effect collected by the screen: forbidden by MVI-10.
 - A stack per top-level destination now: nothing in the foundation can exercise it.
@@ -183,3 +291,14 @@ arrives. `checkModuleRules` fails a module whose sources name serialization with
   interface segregation (one small interface per feature instead of exposing `Navigator`).
 - Clean Architecture: routes carry ids only, so screens load from the source of truth. The
   `Navigator` boundary is worth its cost because it is what makes Processors testable with a fake.
+
+Design check for the detail pane motion (2026-11-30):
+
+- Patterns: Strategy, as Navigation 3 defines it (`SceneStrategy`), replacing one strategy behind the existing Facade
+  (`rememberAppSceneStrategies`). Decorator rejected: it cannot reach the pane. No state holder: `AnimatedContent`
+  already keeps the outgoing content, which is the Compose idiom.
+- SOLID: open-closed and single responsibility are under pressure, because motion could have leaked into
+  `AppNavHost` or the entries. The scene owns pane layout and pane motion; callers and the facade's signatures do not
+  change. Dependency inversion: the scene reads motion from the theme, not from a parameter of the host.
+- Clean Architecture: no domain type or use case; this is presentation only. The boundary that matters, no Material
+  or adaptive type outside `core:designsystem` (UI-02), holds; roles stay a metadata map at the edge.

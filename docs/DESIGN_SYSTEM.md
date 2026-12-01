@@ -411,6 +411,7 @@ project's 2dp grid (4dp until 2026-11-30) and 48dp target rule. Section 14 lists
   | Button press | The state layer fades in (about 100 ms); the corners ease from `full` towards `large` on the fast spatial spring and back | Colour change only |
   | Chip selection | The container cross-fades to `primaryContainer`; the check scales in on the fast spatial spring | Colour change; the check appears |
   | Sheet | Rises from the bottom edge on the default spatial spring; the scrim fades in (about 200 ms); closing reverses (about 150 ms for the scrim) | Sheet and scrim fade (about 200 ms) |
+  | Detail pane, wide windows (owner, 2026-11-30) | Opening, the detail enters from the end edge on the default spatial spring while fading in; closing reverses it; the list stays put | The detail cross-fades in place |
   | Confirm on save | The primary button's label cross-fades to `ic_check` while the button morphs to a circle, holds about 600 ms, then the sheet closes | The label cross-fades to `ic_check` (about 200 ms) |
 
 - Haptics (phones only): a light tick on each severity value, a confirm on save.
@@ -620,7 +621,8 @@ Rail sizes (owner, 2026-11-30; design review 03-b1):
 ## 10. Adaptive layout
 
 Layouts are driven by window size class, never by device type, and pane behaviour comes from
-Navigation 3 scenes (the list-detail and supporting-pane strategies in `adaptive-navigation3`).
+Navigation 3 scenes: the list-detail scene in `core:designsystem`, built on Material's list-detail scaffold
+(ADR 0004), and the supporting-pane strategy in `adaptive-navigation3`.
 
 | Screen | Compact | Medium | Expanded and larger |
 |---|---|---|---|

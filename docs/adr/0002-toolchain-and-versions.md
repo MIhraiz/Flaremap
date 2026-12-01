@@ -80,11 +80,28 @@ table, before the commit that uses it.
 | `androidx.sqlite:sqlite-bundled` | 2.7.1 | Owner, 2026-11-25 | yes |
 | `androidx.room3:room3-testing` | 3.0.3 | Owner, 2026-11-25 | test only |
 | `kotlinx-io-core` | 0.9.3 | Owner, 2026-11-25 | yes |
-| `adaptive`, `adaptive-navigation3` | 1.3.0 | Owner, 2026-11-25 | yes |
+| `adaptive`, `adaptive-navigation3` | 1.3.0 | Owner, 2026-11-25 | `adaptive` yes; `adaptive-navigation3` test only since 2026-11-30 (below) |
+| `adaptive-layout` | 1.3.0 | Owner, 2026-11-30 | yes |
 | `savedstate-compose` | 1.4.0 | Owner, 2026-11-25; declared in the catalog and `:composeApp` in C24 (owner, 2026-11-30) | yes |
 | Desktop JDK, a Gradle toolchain (`desktop-jdk` in the catalog, vendor JetBrains), resolved by the existing foojay resolver: JBR 25.0.5.1 b635.102 | 25 (LTS) | Owner, 2026-11-30 | yes, desktop only: the packaged runtime image |
 
 Approved by the owner on 2026-11-25: `io.insert-koin:koin-android` 4.2.2 (ships on Android; ADR 0005).
+
+Decided by the owner on 2026-11-30 (C23b, ADR 0004 "Detail pane motion"): `core:designsystem` declares
+`org.jetbrains.compose.material3.adaptive:adaptive-layout` under the `material3Adaptive` version (1.3.0), because the
+project's own list-detail scene uses its scaffold directly, and no longer declares `adaptive-navigation3`, which
+nothing imports. `adaptive-layout` was already in the app, accepted below. Measured before and after
+(`:composeApp:dependencies` for `jvmRuntimeClasspath` and `androidRuntimeClasspath`, `:desktopApp:dependencies` for
+`runtimeClasspath`): `adaptive-navigation3` and `adaptive-navigation` 1.3.0 leave (with their `-desktop` artifacts on
+the JVM; with their `-android` artifacts, under both the JetBrains and the androidx group, on Android); nothing else
+is added, removed or moved to another version.
+
+Required by the owner on 2026-11-30: `adaptive-navigation3` stays in the catalog as a test-only dependency of
+`core:designsystem` (`commonTest`), for the canary test that reports when the library's own list-detail scene can
+animate the detail pane (ADR 0004, "Revisit when"). It does not ship: it and `adaptive-navigation` are absent from
+`jvmRuntimeClasspath` and `androidRuntimeClasspath` of `:composeApp`, `runtimeClasspath` of `:desktopApp`,
+`debugRuntimeClasspath` and `releaseRuntimeClasspath` of `:androidApp` and `jvmRuntimeClasspath` of
+`core:designsystem`, and present on that module's JVM and iOS test classpaths only.
 
 Accepted by the owner on 2026-11-30 ("Accept all"), measured in C20 (plan, section 3 notes): the artifacts
 and version moves that `material3` (through `core:designsystem`) and `adaptive`, `adaptive-navigation3` 1.3.0

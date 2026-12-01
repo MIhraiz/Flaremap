@@ -175,7 +175,8 @@ Ships = packaged in the app. Approvals are recorded in ADR 0002 before the commi
 | `org.jetbrains.kotlinx:kotlinx-io-core` | 0.9.3 | Reading the log, writing the crash marker | yes | Approved 2026-11-25; `kermit-io` was built on 0.8.0; C14 proved the pair (0.9.3 resolves on every target and the writer writes on the JVM), so the fallback 0.8.2 is not needed | C14 |
 | `org.jetbrains.compose.material3:material3` | 1.12.0-alpha03 | Material 3 Expressive | yes | Approved | (in project) |
 | `org.jetbrains.compose.material3.adaptive:adaptive` | 1.3.0 | Window size class | yes | Approved 2026-11-25 | C20 |
-| `org.jetbrains.compose.material3.adaptive:adaptive-navigation3` | 1.3.0 | List-detail scenes | yes | Approved 2026-11-25 | C20 |
+| `org.jetbrains.compose.material3.adaptive:adaptive-navigation3` | 1.3.0 | List-detail scenes | no: test only since C23b (owner, 2026-11-30), when the project's own list-detail scene replaced the library's; kept in `commonTest` of `core:designsystem` for the canary `LibraryListDetailCanaryTest` (ADR 0004) | Approved 2026-11-25 | C20 to C23b |
+| `org.jetbrains.compose.material3.adaptive:adaptive-layout` | 1.3.0 | The list-detail scaffold under the project's own scene (ADR 0004) | yes | Approved 2026-11-30; in the app since C20 through `adaptive-navigation3` (ADR 0002) | C23b |
 | `org.jetbrains.androidx.savedstate:savedstate-compose` | 1.4.0 | Saving the back stack (D3) | yes | Approved 2026-11-25; declared in C24 (owner, 2026-11-30), which moved no resolved version | C24 |
 | `androidx.activity:activity-compose` | 1.13.0 | Android entry | yes | In project | |
 | `org.gradle.toolchains.foojay-resolver-convention` | 1.0.0 | JDK toolchain | build-time | In project | |
@@ -609,6 +610,7 @@ commit does not start without it.
 | C21 | `feat(ui): add screen state layout and debounced text field` | `:core:ui:jvmTest` | SE | none |
 | C22 | `feat(composeApp): apply the theme setting` | `:composeApp:jvmTest`, run desktop and Android once | SE | none |
 | C23 | `feat(composeApp): apply reduced motion and navigation transitions at the root` | `:composeApp:jvmTest` (transition test for reduced motion on and off), run desktop once | SE | none |
+| C23b | `feat(designsystem): animate the detail pane in the list-detail scene` (owner, 2026-11-30: "Both ways, custom"; ADR 0004, "Detail pane motion"): the project's own list-detail scene in `core:designsystem`; the detail slides and fades in from the end and back out, cross-fades with reduced motion, and takes focus when it opens; `adaptive-layout` 1.3.0 declared in the catalog (ADR 0002) | `:core:designsystem:jvmTest`, `:composeApp:jvmTest`, Android and iOS compiles of both, `:architecture-tests:test` | SE | none |
 | C24 | `feat(composeApp): save and restore the back stack` | `:composeApp:jvmTest`, `:core:navigation:jvmTest` | SE | none |
 | C25 | `fix(android): turn off cloud backup and keep device transfer` | `:androidApp:assembleDebug` | E | none |
 | C26 | `feat(demo): add sketch and candidate stores for the six gaps` | `:feature:demo:impl:jvmTest` | SE | none |
