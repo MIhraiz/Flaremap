@@ -83,10 +83,16 @@ Still open:
    show a confirmation dialog ("something is still running and will be cancelled"); that is the preferred flow,
    otherwise an error message, and never a crash. It needs a dialog design. Work that must outlive the screen uses
    `ApplicationScope` (MVI-11).
-13. Open, for the owner: should a debug desktop build still end the process after recording an uncaught crash
-   (`DesktopCrashHook`, ADR 0008), given "never to crash"? Options: (a) keep it; (b) record and keep running; (c)
-   record and show a visible error. Recommendation: (b) with a visible error banner in debug builds. The Store no
-   longer rethrows in the app, so this covers crashes from elsewhere only.
+13. Closed (owner, 2026-12-02: "record, keep running, banner"): a debug desktop build no longer ends the process after
+   recording an uncaught crash; no build does (`DesktopCrashHook`, ADR 0008). Follow-up: a visible error banner in
+   debug builds, designed in design brief step 20 (`docs/plans/2026-11-30-design-briefs.md`).
+14. Follow-up (2026-12-02), delivered with the debug banner: a window-root `WindowExceptionHandlerFactory` in
+   `:desktopApp` that records a crash in the Compose window and keeps the window open. Until then Compose's default
+   handler shows an error dialog with the raw message, closes the window and the app exits (`exitApplication`), in
+   every build, although `DesktopCrashHook` itself never ends the process. The factory is `@ExperimentalComposeUiApi`;
+   the one `@OptIn` it needs at the window root is approved as a KT-02 exception (owner, 2026-12-02). It is built with
+   the debug banner, after the results of design brief step 20; that commit adds the exception to KT-02's rule text
+   and Check column and allowlists the one window-root file in the KT-02 architecture test.
 
 ## 1. Blockers and contradictions found
 

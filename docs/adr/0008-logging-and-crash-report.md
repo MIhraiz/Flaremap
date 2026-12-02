@@ -237,7 +237,7 @@ PROC-01):
   entries (desktop `main`, Android `FlaremapApplication`, the iOS app's `init`) get it without a change of their own.
 - Each handler records synchronously and then, in a `finally`, hands the crash on to the handler set before it; on
   Android that is the platform's, which shows the crash and ends the process. There is no `catch`: a storage failure
-  comes back as `Outcome.Failure` and is dropped, because the process is ending and the record is the only report; an
+  comes back as `Outcome.Failure` and is dropped, because the record is the only report; an
   exception thrown inside the recorder (a programming error) still reaches the previous handler, then leaves the
   handler; on Android and iOS the previous handler has ended the process by then, on the JVM the thread ends with it
   (what the JVM writes about it to the process's own standard error is unverified; Gradle captured nothing). This
@@ -272,16 +272,17 @@ PROC-01):
   JVM's own "Exception in thread" trace on the console no longer appears; the app cannot print it itself without
   writing unmasked messages (SEC-01), so it stays silent (recommended; the record is there), while Android and
   iOS still hand the crash to the platform's own reporting. An exception on the desktop's event thread is recorded,
-  and AWT keeps the thread, so the window may stay open after the record. Changed with C29 (main-session decision, C29
-  review): in a debug build (`BuildInfo.isDebug`) `DesktopCrashHook` ends the process with status 1 after the record and
+  and AWT keeps the thread, so the window may stay open after the record (superseded below for crashes inside the
+  Compose window). Changed with C29 (main-session decision, C29 review): in a debug build (`BuildInfo.isDebug`) `DesktopCrashHook` ends the process with status 1 after the record and
   the previous handler, so a crash is fatal and visible; a release build keeps the behaviour above. Since the owner's
   change of 2026-12-02 ("never to crash"; ADR 0003, MVI-08) the Store never rethrows in the app (fail fast is for tests
-  only), so the debug exit covers only crashes from elsewhere; whether it stays is pending the owner (plan, section 0,
-  item 13). The handler is `RecordingHandler`, given the end as a function so the JVM tests call
-  it without ending the test JVM: it ends after the record and the previous handler, and also when either throws; the
-  hook installs an ending handler only in a debug build, and the started test application, a release build, does not.
-  Planted, each reverted: never ending, ending before the previous handler, no `finally` around the previous handler,
-  and ignoring `isDebug` each failed a test. That `exitProcess` really ends the desktop app is not run. The start's own call of `installCrashHook`
+  only), so the debug exit covered only crashes from elsewhere. Removed by the owner's answer of 2026-12-02 ("record,
+  keep running, banner"; plan, section 0, item 13): `DesktopCrashHook` records the crash and calls the previous handler,
+  and the hook itself never ends the process in any build. A crash inside the Compose window still goes through Compose's default `WindowExceptionHandlerFactory`, in every build: it shows an error dialog with the raw message, closes the window, and the app exits through `exitApplication`, so a window crash still closes the app until
+  the follow-up (plan, section 0, item 14) records it at the window root and keeps the window open. A visible error
+  banner in debug builds is a follow-up too, designed in design brief step 20 (`docs/plans/2026-11-30-design-briefs.md`). `DesktopCrashHookTest.aDebugBuildKeepsRunningAfterACrash` crashes a thread with the
+  started app in a debug build (`flaremap.debug=true`) and goes on; a planted `exitProcess` in debug builds ended the
+  test JVM and failed the run. The start's own call of `installCrashHook`
   has no test, because it starts the graph over the user's real directories; it is a reviewer item in
   `UNVERIFIED.md`.
 

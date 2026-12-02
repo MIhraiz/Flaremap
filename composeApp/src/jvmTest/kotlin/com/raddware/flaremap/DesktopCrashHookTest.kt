@@ -16,7 +16,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFails
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -146,7 +145,7 @@ class DesktopCrashHookTest {
 
     @Test
     fun aRecorderThatThrowsStillHandsTheCrashOn() {
-        DesktopCrashHook(ThrowingRecorder(), FixedBuildInfo(isDebug = false)).install()
+        DesktopCrashHook(ThrowingRecorder()).install()
         val crashed = personalCrash()
 
         val thread = crash(crashed)
@@ -157,44 +156,20 @@ class DesktopCrashHookTest {
     }
 
     @Test
-    fun aReleaseBuildKeepsTheProcessAfterACrash() {
-        val koin = startAppWithTheHook()
-        assertFalse(koin.get<BuildInfo>().isDebug)
+    fun aDebugBuildKeepsRunningAfterACrash() {
+        // A debug build, as `:desktopApp:run` starts it; if the hook ended the process, this test JVM would end here.
+        System.setProperty(DEBUG_PROPERTY, "true")
+        try {
+            val koin = startAppWithTheHook()
+            assertTrue(koin.get<BuildInfo>().isDebug)
 
-        assertFalse(assertIs<RecordingHandler>(Thread.getDefaultUncaughtExceptionHandler()).endsProcess)
-    }
+            crash(personalCrash())
 
-    @Test
-    fun aDebugBuildInstallsAHandlerThatEndsTheProcess() {
-        DesktopCrashHook(ThrowingRecorder(), FixedBuildInfo(isDebug = true)).install()
-
-        assertTrue(assertIs<RecordingHandler>(Thread.getDefaultUncaughtExceptionHandler()).endsProcess)
-        // Put back before any crash: this handler would end the test JVM.
-        Thread.setDefaultUncaughtExceptionHandler(previous)
-    }
-
-    @Test
-    fun theProcessEndsAfterTheRecordAndThePreviousHandler() {
-        val koin = startAppWithTheHook()
-        val order = mutableListOf<String>()
-        val recorder = koin.get<CrashRecorder>()
-        val handler = RecordingHandler(recorder, { _, _ -> order += "previous" }) {
-            order += if (koin.crashMarker().exists()) "end after record" else "end before record"
+            assertEquals(1, previous.calls)
+            assertTrue(previous.markerExisted)
+        } finally {
+            System.clearProperty(DEBUG_PROPERTY)
         }
-
-        handler.uncaughtException(Thread.currentThread(), personalCrash())
-
-        assertEquals(listOf("previous", "end after record"), order)
-    }
-
-    @Test
-    fun theProcessEndsEvenWhenTheRecorderAndThePreviousHandlerThrow() {
-        var ended = 0
-        val handler = RecordingHandler(ThrowingRecorder(), { _, _ -> error("previous failed") }) { ended++ }
-
-        assertFails { handler.uncaughtException(Thread.currentThread(), personalCrash()) }
-
-        assertEquals(1, ended)
     }
 
     private fun startAppWithTheHook(): Koin = startTestApp().also { koin ->
@@ -238,11 +213,6 @@ class DesktopCrashHookTest {
         }
     }
 
-    private class FixedBuildInfo(override val isDebug: Boolean) : BuildInfo {
-        override val appVersion: String = ""
-        override val platform: String = "Desktop"
-    }
-
     private class ThrowingRecorder : CrashRecorder {
         override fun record(throwable: Throwable): Outcome<Unit> = error("The recorder failed")
     }
@@ -250,5 +220,6 @@ class DesktopCrashHookTest {
     private companion object {
         const val EMAIL = "jane.doe@example.org"
         const val NUMBER = "8675309"
+        const val DEBUG_PROPERTY = "flaremap.debug"
     }
 }

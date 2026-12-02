@@ -255,8 +255,10 @@ public open class StoreViewModel<S, I, P, E>(
   (main-session decision, C29 review): the Processors run in a
   child scope of the Store's own, which is cancelled, so every running Processor ends and `dispatch` launches nothing
   from then on; then the failure is rethrown from the reduce loop, which ends it, to the scope's uncaught-exception
-  handling. On desktop that is `DesktopCrashHook`, which ends the process in a debug build (ADR 0008); on Android the
-  platform's handler ends it after the record; iOS is unverified.
+  handling. On desktop that is `DesktopCrashHook`, which records it and itself never ends the process (owner,
+  2026-12-02; ADR 0008), though a crash inside the Compose window still closes the app through Compose's default
+  window handler until the follow-up (plan, section 0, item 14); on Android the platform's handler ends the process after the record; iOS is unverified. The
+  app never fails fast, so this is reached in tests only.
 - The Reducer is synchronous, so a `CancellationException` it throws is a failure, not a cancellation
   (owner decision, 2026-12-02; `standards.md` KT-04): it is reported as `StoreFailure.InReducer`, and under fail fast rethrown wrapped
   in an `IllegalStateException`, so it is not taken for cancellation and does not end the loop silently.
@@ -285,8 +287,8 @@ public open class StoreViewModel<S, I, P, E>(
 
 `StoreConfig(failFast: Boolean, onFailure: (StoreFailure) -> Unit)` is one object provided by
 `:composeApp`. Superseded by the owner, 2026-12-02: `failFast` is `false` in every build (above, "Gate decision");
-what follows on `BuildInfo.isDebug` is kept for the record and still decides `DesktopCrashHook`'s debug exit (ADR
-0008). Before that change, `failFast` was `BuildInfo.isDebug`, which each platform entry supplies: the debuggable flag
+what follows on `BuildInfo.isDebug` is kept for the record; `DesktopCrashHook` no longer reads it (it never ends the
+process, owner, 2026-12-02; ADR 0008). Before that change, `failFast` was `BuildInfo.isDebug`, which each platform entry supplies: the debuggable flag
 on Android, a system property set by the Gradle run task on desktop (absent in a packaged build),
 the debug-binary flag on iOS. On iOS, C11 reads the `FlaremapDebugBuild` key of `Info.plist`, set from
 the Xcode build setting `FLAREMAP_DEBUG_BUILD` (YES in Debug, NO in Release), because the Kotlin
