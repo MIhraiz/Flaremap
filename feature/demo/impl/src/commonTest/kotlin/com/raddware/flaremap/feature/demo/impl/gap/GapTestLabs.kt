@@ -1,7 +1,7 @@
 package com.raddware.flaremap.feature.demo.impl.gap
 
+import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.testing.TestAppDispatchers
-import com.raddware.flaremap.feature.demo.impl.candidate.ApplicationScope
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,6 +30,7 @@ internal fun TestScope.eagerGapLab(mode: GapMode, failFast: Boolean = false): Ga
 
 private fun TestScope.gapLab(setup: GapSetup, main: CoroutineDispatcher): GapLab {
     val end = backgroundScope.coroutineContext.job
-    val applicationScope = ApplicationScope(CoroutineScope(SupervisorJob(end) + TestAppDispatchers(testScheduler).io))
+    val io = TestAppDispatchers(testScheduler).io
+    val applicationScope = ApplicationScope(CoroutineScope(SupervisorJob(end) + io)) {}
     return GapLab(setup, CoroutineScope(SupervisorJob(end) + main), applicationScope)
 }

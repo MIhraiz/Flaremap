@@ -11,6 +11,6 @@ public interface SettingsStore {
      */
     public fun observe(key: SettingKey): Flow<Outcome<String?>>
 
-    /** Stores [value], or removes the setting when it is `null`. */
+    /** Stores [value], or removes the setting when it is `null`; the write finishes even if the caller is cancelled. */
     public suspend fun put(key: SettingKey, value: String?): Outcome<Unit>
 }

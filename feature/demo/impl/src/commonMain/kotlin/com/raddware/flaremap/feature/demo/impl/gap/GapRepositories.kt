@@ -1,6 +1,6 @@
 package com.raddware.flaremap.feature.demo.impl.gap
 
-import com.raddware.flaremap.feature.demo.impl.candidate.ApplicationScope
+import com.raddware.flaremap.core.common.ApplicationScope
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow

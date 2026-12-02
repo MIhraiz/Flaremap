@@ -134,7 +134,7 @@ different message overrides the error slot. A new case is added here when a scre
 | 1. Processor throws (in the sketch the Store's scope dies and every later intent is ignored) | Inside the Store, plus one optional constructor parameter | Store catches everything except `CancellationException`, reports to `onFailure`, and emits the Output returned by `failureOutput(intent, throwable)` if any | Let it crash (fatal and visible) |
 | 2. Reducer throws | Inside the Store | State unchanged, loop continues, failure reported. With `StoreConfig.failFast` on, the failure is rethrown instead | Always continue; always crash |
 | 3. Processor cannot read State | **Changes `Processor`** | `fun process(intent: I, state: () -> S): Flow<Output<P, E>>` | A `StateReader<S>` injected into the Processor |
-| 4. Leaving cancels a save | Outside the Store | Repository runs the write on an application scope and the caller awaits it; the scope is added to `core:common` only after the gate | none |
+| 4. Leaving cancels a save | Outside the Store | Repository runs the write on an application scope and the caller awaits it; the scope is in `core:common` from C30 | none |
 | 5. Repeated or racing intents | **Changes the `Store` constructor** | `policy: (I) -> IntentPolicy`, an exhaustive `when` per screen returning `Concurrent`, `Once(key)`, `Latest(key)` or `Ordered(key)` | One policy for the whole Store |
 | 6. Lost Effects | A rule plus `core:ui`; the Store's channel is unchanged | Anything the user must see is State cleared by an acknowledging Intent; an Effect stays fire-and-forget with one collector tied to the entry lifecycle | A queue of pending effects held in State for everything |
 
@@ -266,7 +266,7 @@ public open class StoreViewModel<S, I, P, E>(
   rethrown wrapped, a Processor's cancellation not reported, State read at the moment the Processor asks, start intents in order, each policy on a queued and an eager
   dispatcher, an ordered intent after an earlier one failed, and the ViewModel (start intents on the injected
   dispatcher, effects, nothing after it is cleared). "cancel mid-save, write completes" uses a test scope that outlives
-  the Store; the application scope is C30's. Each of 19 plants failed at least one test: no Processor catch, no failure
+  the Store, because `core:mvi` does not depend on `core:common`'s `ApplicationScope` (C30). Each of 19 plants failed at least one test: no Processor catch, no failure
   output, a cancellation reported, fail fast ignored, always rethrown, fail fast without cancelling the Processors,
   fail fast that only rethrows, a Reducer's cancellation ending the loop, that cancellation rethrown unwrapped, a State snapshot, `Once`, `Latest` and `Ordered`
   each ignored, no start intents, start intents reversed, an effect dropped, an effect replayed, the ViewModel's scope
@@ -288,6 +288,36 @@ absence rule would have taken for debug (an uber jar, say) no longer fails fast.
 
 Initial state and startup intents are constructor parameters (MVI-13). The Store scope is the
 ViewModel scope plus the injected main dispatcher, so it ends with the navigation entry (NAV-05).
+
+#### Gap 4 as built in C30
+
+- `ApplicationScope(scope: CoroutineScope, onLostFailure: (Throwable) -> Unit)` in `core:common`, with
+  `suspend fun <T> finish(work: suspend () -> T): T`, as in the demo's candidate: the work runs in `async` on the
+  scope and the caller awaits it, so cancelling the caller stops the wait, not the work. The writes run in a supervised child of the given scope (as the Store's Processors
+  do, C29), so one failed write does not stop the others, whatever scope it is given.
+- Provided once in `:composeApp`'s `AppModule` (ADR 0005), as long as the process: `SupervisorJob()` on
+  `AppDispatchers.default`. The dispatcher is an assumption for the owner to confirm (PROC-01): no document named it;
+  it is the demo's.
+  `core:data`'s test application has a stand-in, like its `AppDirectories` one.
+- `RoomSettingsStore.put` runs through `finish`, with its `SQLiteException` mapping inside, so a setting written from a
+  screen that leaves is still written. The demo's copy is removed and the gap demo uses this one.
+- A failure in a write whose caller has already left must not vanish, and must not crash the app, debug builds
+  included (owner, 2026-12-02: "crashes should be minimal even in debug mode; they are ways to find issues, not the
+  solution"); the user is to see a toast with Retry. `ApplicationScope(scope, onLostFailure: (Throwable) -> Unit)`:
+  when the caller's wait is cancelled, `finish` registers `invokeOnCompletion` on the write, and a failure other than
+  a cancellation goes to `onLostFailure`; a waiting caller gets the failure itself and nothing is reported. `async`
+  stays, because it never calls a `CoroutineExceptionHandler`. In `:composeApp` the reporter, `lostWriteReporter`,
+  logs `ApplicationScopeEvent.LostWriteFailure` as an error with the cause (`LogTag.Data`, no user data, SEC-01), with
+  no fail fast. Toasts do not exist yet: the toast with Retry is a follow-up with the reporter as its hook (plan,
+  section 0, item 11). A write still returns its expected failures as an `Outcome` (ARCH-03).
+- Tests: `ApplicationScopeTest` (a caller cancelled mid-write, the write still done and nothing reported; a failure
+  after the caller left reported once; a write cancelled after the caller left not reported; a result and a failure
+  reach a waiting caller, nothing reported; after a failure the next write runs, on a scope with a plain `Job`),
+  `LostWriteReporterTest` (the typed error with its cause) and
+  `RoomSettingsStoreTest.aWriteFinishesWhenItsCallerIsCancelled` (a fake DAO that takes 100 ms; real Room cannot be
+  paused deterministically). Planted, each reverted: `finish` calling the work directly, no supervised child, `put`
+  without `finish`, a lost failure not reported, a failure reported while the caller waits, a cancellation reported
+  as lost, and a reporter that logs nothing each failed a test.
 
 #### `core:ui` as built in C31
 

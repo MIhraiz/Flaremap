@@ -3,8 +3,8 @@ package com.raddware.flaremap.feature.demo.impl
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.raddware.flaremap.core.common.AppDispatchers
+import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.mvi.ScreenPhase
-import com.raddware.flaremap.feature.demo.impl.candidate.ApplicationScope
 import com.raddware.flaremap.feature.demo.impl.gap.GapLab
 import com.raddware.flaremap.feature.demo.impl.gap.GapMode
 import com.raddware.flaremap.feature.demo.impl.gap.GapSetup

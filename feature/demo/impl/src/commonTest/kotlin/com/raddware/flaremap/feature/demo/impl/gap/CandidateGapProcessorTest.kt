@@ -1,7 +1,7 @@
 package com.raddware.flaremap.feature.demo.impl.gap
 
+import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.testing.TestAppDispatchers
-import com.raddware.flaremap.feature.demo.impl.candidate.ApplicationScope
 import com.raddware.flaremap.feature.demo.impl.candidate.IntentPolicy
 import com.raddware.flaremap.feature.demo.impl.sketch.Output
 import kotlinx.coroutines.CoroutineScope
@@ -70,7 +70,7 @@ class CandidateGapProcessorTest {
     fun writeFinishesOnTheApplicationScopeWhenTheCallerIsCancelled() = runTest {
         val applicationScope = ApplicationScope(
             CoroutineScope(SupervisorJob(backgroundScope.coroutineContext.job) + StandardTestDispatcher(testScheduler)),
-        )
+        ) {}
         val writes = CandidateWriteRepository(applicationScope)
         val caller = backgroundScope.launch { processor(writes).process(GapIntent.Write) { GapState() }.toList() }
         runCurrent()

@@ -5,9 +5,9 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.core.testing.TestAppDispatchers
-import com.raddware.flaremap.feature.demo.impl.candidate.ApplicationScope
 import com.raddware.flaremap.feature.demo.impl.gap.GapCase
 import com.raddware.flaremap.feature.demo.impl.gap.GapMode
 import com.raddware.flaremap.feature.demo.impl.gap.GapSetup
@@ -29,7 +29,7 @@ class GapDemoViewModelTest {
         val dispatchers = TestAppDispatchers(testScheduler)
         val applicationScope = ApplicationScope(
             CoroutineScope(SupervisorJob(backgroundScope.coroutineContext.job) + dispatchers.io),
-        )
+        ) {}
         return GapDemoViewModel(dispatchers, applicationScope)
     }
 
@@ -129,7 +129,7 @@ class GapDemoViewModelTest {
         val dispatchers = TestAppDispatchers(testScheduler)
         val applicationScope = ApplicationScope(
             CoroutineScope(SupervisorJob(backgroundScope.coroutineContext.job) + dispatchers.io),
-        )
+        ) {}
         val store = ViewModelStore()
         val viewModel = ViewModelProvider.create(
             store,

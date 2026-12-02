@@ -55,7 +55,7 @@ Checked on 2026-11-25 (plugin documentation, release notes and issue tracker):
   proves it on JVM and Android with `BuildInfo`; iOS cannot be linked here.
 - On Android the classes take the `Context` from the graph. The Android entry point sets it with
   `androidContext()` from `koin-android` (approved by the owner, 2026-11-25).
-- `Dispatchers.*` appear only in the `core:common` DI file; the application scope is created in `:composeApp` after the gate (ADR 0003, gap 4).
+- `Dispatchers.*` appear only in the `core:common` DI file; the application scope is created in `:composeApp` (`AppModule`, from C30; ADR 0003, gap 4).
 
 ## Proven in C11
 

@@ -1,6 +1,6 @@
 package com.raddware.flaremap.feature.demo.impl.gap
 
-import com.raddware.flaremap.feature.demo.impl.candidate.ApplicationScope
+import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.feature.demo.impl.candidate.StoreConfig
 import com.raddware.flaremap.feature.demo.impl.candidate.StoreFailure
 import com.raddware.flaremap.feature.demo.impl.candidate.collectEffects

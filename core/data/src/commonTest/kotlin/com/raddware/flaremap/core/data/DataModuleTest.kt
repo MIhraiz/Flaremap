@@ -1,7 +1,11 @@
 package com.raddware.flaremap.core.data
 
 import com.raddware.flaremap.core.common.AppDirectories
+import com.raddware.flaremap.core.common.AppDispatchers
+import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.common.CommonModule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import org.koin.core.annotation.KoinApplication
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
@@ -10,7 +14,10 @@ import kotlin.test.Test
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 
-/** Stands in for the platform classes of `:composeApp`; the database is built but never opened here. */
+/**
+ * Stands in for what `:composeApp` provides (its platform classes and the application scope); the database is built
+ * but never opened here.
+ */
 @Module
 internal class DataTestModule {
     @Single
@@ -18,6 +25,10 @@ internal class DataTestModule {
         override val data: String = "build"
         override val logs: String = "build"
     }
+
+    @Single
+    fun applicationScope(dispatchers: AppDispatchers): ApplicationScope =
+        ApplicationScope(CoroutineScope(SupervisorJob() + dispatchers.io)) {}
 }
 
 @KoinApplication(modules = [DataModule::class, CommonModule::class, DataTestModule::class])

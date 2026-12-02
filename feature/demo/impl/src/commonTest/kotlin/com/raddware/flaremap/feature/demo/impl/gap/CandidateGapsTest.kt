@@ -1,8 +1,8 @@
 package com.raddware.flaremap.feature.demo.impl.gap
 
+import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.core.testing.TestAppDispatchers
-import com.raddware.flaremap.feature.demo.impl.candidate.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.job
@@ -187,7 +187,7 @@ class CandidateGapsTest {
         val end = backgroundScope.coroutineContext.job
         val dispatchers = TestAppDispatchers(testScheduler)
         val host = CoroutineScope(SupervisorJob(end) + dispatchers.main)
-        val applicationScope = ApplicationScope(CoroutineScope(SupervisorJob(end) + dispatchers.io))
+        val applicationScope = ApplicationScope(CoroutineScope(SupervisorJob(end) + dispatchers.io)) {}
         val lab = GapLab(GapSetup(GapMode.Candidate, failFast = false), host, applicationScope)
         lab.run(GapCase.SameTwice)
         advanceUntilIdle()

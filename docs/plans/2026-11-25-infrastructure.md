@@ -75,6 +75,9 @@ Still open:
    the D14 spike on Android on that start plus the `AndroidBuildInfo` registration read in the bytecode;
    `BuildInfo` itself has not been resolved on Android (`UNVERIFIED.md`). The placeholders got
    `safeDrawingPadding()` after the first run drew under the status bar.
+11. Follow-up (owner, 2026-12-02): a lost write failure shows a toast with Retry once the toast library lands; the
+   reporter is the hook (`lostWriteReporter` in `:composeApp`, given to `ApplicationScope` as `onLostFailure`; ADR
+   0003, gap 4). Until then it is logged. The owner supplies the toast details later.
 
 ## 1. Blockers and contradictions found
 
@@ -291,8 +294,8 @@ public sealed interface AppError {
 
 `kotlin.time.Clock` is provided by the DI file (KT-05, KT-07): `Clock.System` as a `@Single` in `CommonModule`,
 added in C14 with its first user. `NotAvailable` is the common answer
-for a missing platform capability (ARCH-02). There is no application scope yet: it is the fix for
-gap 4 and arrives after the gate (C30).
+for a missing platform capability (ARCH-02). The application scope, the fix for gap 4, is
+`ApplicationScope`, added in C30 (ADR 0003).
 
 ### `core:mvi`
 

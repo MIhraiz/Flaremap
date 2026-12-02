@@ -230,7 +230,8 @@ class StoreTest {
 
     @Test
     fun cancelMidSaveWriteCompletes() = runTest {
-        // Before C30 there is no application scope; a test-local scope that outlives the Store stands in for it.
+        // `core:mvi` does not depend on `core:common`'s application scope; a test-local scope that outlives the Store
+        // stands in for it.
         val outlives = childScope()
         var written = false
         val saving = Processor<Unit, Int, Int, Nothing> { _, _ ->
