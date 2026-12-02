@@ -13,6 +13,8 @@ kotlin {
             implementation(project(":core:navigation"))
             implementation(project(":feature:demo:api"))
             implementation(project(":feature:demo:impl"))
+            implementation(project(":feature:demodetail:api"))
+            implementation(project(":feature:demodetail:impl"))
             implementation(libs.androidx.navigation3Ui)
             implementation(libs.androidx.lifecycle.viewmodelNavigation3)
             implementation(libs.androidx.savedstateCompose)

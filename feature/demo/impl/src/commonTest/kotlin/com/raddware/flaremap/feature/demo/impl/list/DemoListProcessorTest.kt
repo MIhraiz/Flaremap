@@ -1,0 +1,126 @@
+package com.raddware.flaremap.feature.demo.impl.list
+
+import com.raddware.flaremap.core.common.AppError
+import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.mvi.ScreenError
+import com.raddware.flaremap.core.mvi.ScreenPhase
+import com.raddware.flaremap.core.mvi.StoreLogic
+import com.raddware.flaremap.core.testing.StoreHarness
+import com.raddware.flaremap.feature.demo.impl.FakeDemoNavigation
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The list's Processor, Reducer and policy on a real Store (StoreHarness), with the fake navigation (NAV-02). */
+class DemoListProcessorTest {
+    private val items = listOf(DemoItem("1", "One"), DemoItem("2", "Two"))
+    private val navigation = FakeDemoNavigation()
+
+    private class FakeSource(var result: Outcome<List<DemoItem>>) : DemoItemSource {
+        var calls = 0
+
+        override suspend fun items(): Outcome<List<DemoItem>> {
+            calls++
+            return result
+        }
+    }
+
+    private fun TestScope.harness(source: DemoItemSource) = StoreHarness(
+        this,
+        DemoListState(),
+        StoreLogic(DemoListProcessor(source, navigation), DemoListReducer, ::demoListPolicy),
+        startIntents = listOf<DemoListIntent>(DemoListIntent.Load),
+    )
+
+    @Test
+    fun theStartIntentLoadsTheItems() = runTest {
+        val harness = harness(FakeSource(Outcome.Success(items)))
+        advanceUntilIdle()
+
+        assertEquals(DemoListState(ScreenPhase.Content(), items), harness.state)
+    }
+
+    @Test
+    fun aFailedLoadIsAnErrorAndRetryLoadsAgain() = runTest {
+        val source = FakeSource(Outcome.Failure(AppError.Storage))
+        val harness = harness(source)
+        advanceUntilIdle()
+        assertEquals(ScreenPhase.Error(ScreenError.Unexpected), harness.state.phase)
+
+        source.result = Outcome.Success(items)
+        harness.dispatch(DemoListIntent.Retry)
+        advanceUntilIdle()
+
+        assertEquals(DemoListState(ScreenPhase.Content(), items), harness.state)
+        assertEquals(2, source.calls)
+    }
+
+    @Test
+    fun aFailedLoadWithItemsShownKeepsThemAndIsAnEffect() = runTest {
+        val source = FakeSource(Outcome.Success(items))
+        val harness = harness(source)
+        advanceUntilIdle()
+
+        source.result = Outcome.Failure(AppError.Storage)
+        harness.dispatch(DemoListIntent.Retry)
+        advanceUntilIdle()
+
+        assertEquals(DemoListState(ScreenPhase.Content(), items), harness.state)
+        assertEquals(listOf<DemoListEffect>(DemoListEffect.LoadFailed), harness.effects)
+    }
+
+    @Test
+    fun aFailedLoadWithNothingShownIsNoEffect() = runTest {
+        val harness = harness(FakeSource(Outcome.Failure(AppError.Storage)))
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), harness.effects)
+    }
+
+    @Test
+    fun noItemsIsEmpty() = runTest {
+        val harness = harness(FakeSource(Outcome.Success(emptyList())))
+        advanceUntilIdle()
+
+        assertEquals(ScreenPhase.Empty, harness.state.phase)
+    }
+
+    @Test
+    fun aSecondTapInTheSameEventOpensTheDetailOnlyOnce() = runTest {
+        val harness = harness(FakeSource(Outcome.Success(items)))
+        advanceUntilIdle()
+
+        harness.dispatch(DemoListIntent.Open("2"))
+        harness.dispatch(DemoListIntent.Open("2"))
+        advanceUntilIdle()
+
+        assertEquals(listOf<FakeDemoNavigation.Call>(FakeDemoNavigation.Call.OpenDetail("2")), navigation.calls)
+        assertEquals(emptyList(), harness.effects)
+    }
+
+    @Test
+    fun openingAnItemThatIsNotShownIsAnEffectAndNavigatesNowhere() = runTest {
+        val harness = harness(FakeSource(Outcome.Success(items)))
+        advanceUntilIdle()
+
+        harness.dispatch(DemoListIntent.Open("9"))
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), navigation.calls)
+        assertEquals(listOf<DemoListEffect>(DemoListEffect.ItemGone), harness.effects)
+    }
+
+    @Test
+    fun aSourceThatThrowsIsAFailureAndTheStoreGoesOn() = runTest {
+        val throwing = object : DemoItemSource {
+            override suspend fun items(): Outcome<List<DemoItem>> = error("source")
+        }
+        val harness = harness(throwing)
+        advanceUntilIdle()
+
+        assertEquals(ScreenPhase.Error(ScreenError.Unexpected), harness.state.phase)
+        assertEquals(1, harness.failures.size)
+    }
+}

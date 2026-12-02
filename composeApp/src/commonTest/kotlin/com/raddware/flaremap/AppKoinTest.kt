@@ -5,6 +5,7 @@ import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.mvi.StoreConfig
 import com.raddware.flaremap.core.navigation.Navigator
 import com.raddware.flaremap.feature.demo.api.DemoNavigation
+import com.raddware.flaremap.feature.demodetail.api.DemoDetailNavigation
 import org.koin.core.Koin
 import org.koin.plugin.module.dsl.koinApplication
 import kotlin.test.Test
@@ -44,6 +45,11 @@ class AppKoinTest {
     fun theLoggingSwitchResolvesOverTheStorageAndLoggingModules() {
         assertIs<TestDirectories>(koin.get<AppDirectories>())
         assertSame(koin.get<LoggingSwitch>(), koin.get<LoggingSwitch>())
+    }
+
+    @Test
+    fun theProofSlicesNavigationsAreImplementedHere() {
+        assertIs<AppDemoDetailNavigation>(koin.get<DemoDetailNavigation>())
     }
 
     @Test

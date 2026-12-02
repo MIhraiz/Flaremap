@@ -234,8 +234,8 @@ reverted; they pass on the real code (the demo's `CandidateGapProcessor`, `Sketc
 | MVI-09 | The same classes and objects have no `var`, and no primary-constructor parameter whose type names a `*State` type | a `var` field; a `GapState` and a `StateFlow<GapState>` constructor parameter |
 | MVI-12 | In feature code, each function declared to return `IntentPolicy` has, as its first `when`, one with a subject and no `else`; each `StoreLogic` call, with or without type arguments (nested ones included), gets its policy (named `policy =`, or the third argument) as a function reference whose name is such a checked function of the same module. `CallArguments.kt` finds the calls and splits their arguments outside brackets and type arguments (`CallArgumentsTest`) | an `else` branch, a constant `IntentPolicy.Concurrent`, a `when` without a subject; a lambda as the third and as the named argument, and no policy; a `val p` lambda referenced as `::p`; a function with an inferred return type referenced; a lambda in a `StoreLogic<ListState<Int>, ...>(` call. `StoreLogic(..., ::gapPolicy)` passes, positional and named. In `CallArgumentsTest`, splitting without type arguments, an arrow's `>` closing one, and a call with type arguments not found each failed a test |
 
-The `StoreLogic` check passes on an empty set until the first feature builds a `StoreLogic` (C34); only the plants
-show that it reads one (`UNVERIFIED.md`).
+The `StoreLogic` check passed on an empty set until C34. Since C34 it reads real code: the proof slice's
+`DemoListViewModel` and `DemoDetailViewModel` pass, and a lambda planted as `DemoListViewModel`'s policy failed it.
 
 Limits, none allowlisted:
 

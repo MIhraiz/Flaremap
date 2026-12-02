@@ -30,8 +30,10 @@ import com.raddware.flaremap.core.logging.LogTag
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.testing.RecordingLogger
 import com.raddware.flaremap.core.testing.TestAppDispatchers
+import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import com.raddware.flaremap.feature.demo.api.DemoRoute
 import com.raddware.flaremap.feature.demo.api.demoRoutes
+import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -58,7 +60,7 @@ import kotlin.test.fail
  */
 class SavedBackStackTest {
     /** One value of every route of every feature. A feature adds its routes here when it registers them. */
-    private val everyRoute: List<NavKey> = listOf(DemoRoute)
+    private val everyRoute: List<NavKey> = listOf(DemoRoute, DemoListRoute, DemoDetailRoute(itemId = "1"))
 
     @Test
     fun everyRegisteredRouteIsInTheRoundTrip() {

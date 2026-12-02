@@ -11,6 +11,7 @@ import com.raddware.flaremap.core.logging.LoggingModule
 import com.raddware.flaremap.core.mvi.StoreConfig
 import com.raddware.flaremap.core.mvi.StoreFailure
 import com.raddware.flaremap.feature.demo.impl.DemoModule
+import com.raddware.flaremap.feature.demodetail.impl.DemoDetailModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.Koin
@@ -78,7 +79,10 @@ internal fun lostWriteReporter(logger: AppLogger): (Throwable) -> Unit = { failu
 
 /** Every module of the app, listed flat; a module left out fails the graph check (ADR 0005). */
 @KoinApplication(
-    modules = [AppModule::class, CommonModule::class, DataModule::class, LoggingModule::class, DemoModule::class],
+    modules = [
+        AppModule::class, CommonModule::class, DataModule::class, LoggingModule::class, DemoModule::class,
+        DemoDetailModule::class,
+    ],
 )
 internal class FlaremapKoinApplication
 

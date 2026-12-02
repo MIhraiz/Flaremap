@@ -15,6 +15,7 @@ import com.raddware.flaremap.core.logging.LogTag
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
 import com.raddware.flaremap.feature.demo.api.demoRoutes
+import com.raddware.flaremap.feature.demodetail.api.demoDetailRoutes
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -26,6 +27,7 @@ import kotlinx.serialization.modules.polymorphic
 internal val routeSerializers: SerializersModule = SerializersModule {
     polymorphic(NavKey::class) {
         demoRoutes()
+        demoDetailRoutes()
     }
 }
 

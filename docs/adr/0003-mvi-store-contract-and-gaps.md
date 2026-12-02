@@ -376,7 +376,9 @@ while the entry is stopped waits in the Store's channel and is delivered once on
 - The demo packages `sketch` and `candidate` are deleted in the proof-slice commit. Superseded by the owner, 2026-12-02:
   the gap demo stays as a developer screen in debug builds only, reached through a hidden entry built later, so the
   packages it runs on stay with it unless the owner decides to rebuild it on the decided contract (plan, section 14).
-  The owner approved the C27 demo screen's layout with its listed deviations on 2026-12-02 (UI-13).
+  The owner approved the C27 demo screen's layout with its listed deviations on 2026-12-02 (UI-13). Superseded the
+  same day (owner, 2026-12-02: "Lets remove the gap demo now and go with 1 [the proof list becomes the start route]. But add to the project backlog a dev settings screen is required"): the gap demo and the `sketch` and `candidate` packages are deleted in the step that lands the
+  proof list screen, which becomes the start route (plan, section 14).
 - The exhaustive `when` in the policy function makes MVI-12 a compiler check for sealed intents.
 
 ## Design check

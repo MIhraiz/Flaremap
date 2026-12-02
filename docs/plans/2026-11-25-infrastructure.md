@@ -93,6 +93,8 @@ Still open:
    the one `@OptIn` it needs at the window root is approved as a KT-02 exception (owner, 2026-12-02). It is built with
    the debug banner, after the results of design brief step 20; that commit adds the exception to KT-02's rule text
    and Check column and allowlists the one window-root file in the KT-02 architecture test.
+15. Follow-up (2026-12-02): guard against a second open or back in a later frame (double tap); `Once` only covers
+   the same event (the proof slice's `Open` and `Back`, C34).
 
 ## 1. Blockers and contradictions found
 
@@ -725,21 +727,35 @@ commit does not start without it.
       okay for now"). After review the case buttons are `OnCardAppButton` (`surface` on the card's
       `surfaceContainer`, `DESIGN_SYSTEM.md` section 3.2), the gaps inside a card are 8dp as in the frames, and
       only cases 4 and 6 have a second button row.
-- The gap demo stays (owner, 2026-12-02: "the dev setting screen should stay in the debug mode and will be accessible
+- Superseded (owner, 2026-12-02: "Lets remove the gap demo now and go with 1 [the proof list becomes the start route]. But add to the project backlog a dev settings screen is required"): the gap demo, its `sketch` and `candidate` packages, tests, previews and Koin bindings are
+  deleted in the step that lands the proof list screen, which then becomes the start route. Earlier:
+  The gap demo stays (owner, 2026-12-02: "the dev setting screen should stay in the debug mode and will be accessible
   via hidden easter egg we will do later on"). It becomes a developer screen in debug builds only, reached through a
   hidden entry that a later plan designs; until then `DemoRoute` stays the start route. Release builds must neither
   include it nor be able to reach it; this is enforced when the entry is built (`BuildInfo.isDebug` exists, ADR
   0003), and is in `docs/UNVERIFIED.md` until then. This supersedes the deletions below for `feature:demo` and for
   the `sketch` and `candidate` packages the screen runs on; whether the screen keeps them or is rebuilt on the decided
   contract after the gate is for the owner to confirm.
-- C34 adds `feature:demodetail` with a complete screen (State, Reducer, Processor, previews),
+- C34, non-UI part (2026-12-02; the screens wait for design brief step 20, owner, UI-13): `feature:demodetail` (`api`:
+  `DemoDetailRoute(itemId)`, `DemoDetailNavigation`; `impl`: State, Intent, Partial, Reducer, Processor, policy,
+  `DemoDetailViewModel` with the route's id as an injected parameter, a sample source, its Koin module and its entry
+  as the detail pane); in `feature:demo` the list (`DemoListRoute`, `DemoListViewModel`, effect `ItemGone`, a sample
+  source, its entry as the list pane, collecting effects) and `DemoNavigation.openDetail` again, implemented in
+  `AppDemoNavigation`; `AppDemoDetailNavigation`; both registered for saving and in the Koin application. Both
+  sample sources hold the same three ids, because an `impl` may not depend on another. A load that fails while content is shown keeps it
+  (MVI-02) and emits the safe-to-lose effect `LoadFailed` (both screens; the detail's entry collects its effects too).
+  Tests on `StoreHarness` with the recording fakes; each of 13 plants failed a test. The entries show nothing until the screens land; then
+  `DemoListRoute` becomes the start route and the gap demo is deleted (owner, 2026-12-02), as a separate step.
+- Superseded by the non-UI split above, whose screens wait on design brief step 20 (UI-13). Earlier:
+  C34 adds `feature:demodetail` with a complete screen (State, Reducer, Processor, previews),
   restores `openDetail`, navigates from the Processor through `DemoNavigation` (whose `back` has no caller from C27
   until then), keeps `FakeDemoNavigation` (unused by tests from C27 until then) and has the four previews per screen.
   It no longer deletes the `sketch` and `candidate` packages: the gap demo, which stays as a debug-only developer
   screen, runs on them (owner, 2026-12-02, above).
   If the owner chooses to rebuild the gap demo on the decided contract (open, above), its lab collection moves into
   the screen, with case 6 driving a lifecycle owner; `CandidateStoreTest` also uses the demo's `collectEffects`.
-- `feature:demodetail` is deleted in the commit that adds the first P1 feature pair; `feature:demo` stays as the
+- Superseded for `feature:demo` (owner, 2026-12-02: "Lets remove the gap demo now and go with 1 [the proof list becomes the start route]. But add to the project backlog a dev settings screen is required"): the gap demo goes in the step that lands the proof list screen. Earlier:
+  `feature:demodetail` is deleted in the commit that adds the first P1 feature pair; `feature:demo` stays as the
   developer screen (owner, 2026-12-02).
 - The wrapper is not edited in this plan. Any future wrapper edit needs the owner's approval in a prompt.
 

@@ -5,6 +5,7 @@ import com.raddware.flaremap.core.common.CommonModule
 import com.raddware.flaremap.core.data.DataModule
 import com.raddware.flaremap.core.logging.LoggingModule
 import com.raddware.flaremap.feature.demo.impl.DemoModule
+import com.raddware.flaremap.feature.demodetail.impl.DemoDetailModule
 import org.koin.core.Koin
 import org.koin.core.annotation.KoinApplication
 import org.koin.core.annotation.Module
@@ -38,7 +39,7 @@ internal class TestDirectoriesModule {
 @KoinApplication(
     modules = [
         AppModule::class, CommonModule::class, DataModule::class, LoggingModule::class, DemoModule::class,
-        TestDirectoriesModule::class,
+        DemoDetailModule::class, TestDirectoriesModule::class,
     ],
 )
 internal class TestFlaremapKoinApplication

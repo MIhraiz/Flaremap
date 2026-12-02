@@ -47,9 +47,13 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
     Allowed("composeApp/src/iosTest/kotlin/com/raddware/flaremap/IosPlatformValuesTest.kt", adr = "0005"),
     // The module that puts test directories in place of the platform class, for the tests above.
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/TestDirectories.kt", adr = "0005"),
-    // The entry wrappers of the demo.
+    // The entry wrappers of the demo and of the proof slice's detail.
     Allowed(
         "feature/demo/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demo/impl/DemoEntries.kt",
+        adr = "0005",
+    ),
+    Allowed(
+        "feature/demodetail/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demodetail/impl/DemoDetailEntries.kt",
         adr = "0005",
     ),
 )
@@ -77,6 +81,14 @@ internal val ALLOWED_PUBLIC_IN_IMPL = listOf(
     // The entry function, which the `:composeApp` host calls.
     Allowed(
         "feature/demo/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demo/impl/DemoEntries.kt",
+        adr = "0004",
+    ),
+    Allowed(
+        "feature/demodetail/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demodetail/impl/DemoDetailModule.kt",
+        adr = "0005",
+    ),
+    Allowed(
+        "feature/demodetail/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demodetail/impl/DemoDetailEntries.kt",
         adr = "0004",
     ),
 )
