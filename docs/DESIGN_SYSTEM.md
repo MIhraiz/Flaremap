@@ -923,3 +923,5 @@ Deliberate deviations from Material 3 (owner, 2026-11-30):
 7. **P1 destinations.** Closed (owner, 2026-11-30; design review 03-b14): three in P1, no fourth.
 8. **High-contrast theme.** Not specified.
 9. **App name and icon.** Still open in the spec.
+10. **Desktop density.** Content currently uses the phone sizes (16sp row titles and long text, 14sp body, 48dp rows); to be
+    designed (owner, 2026-12-02: "Desktop design first"). See `docs/designs/FOLLOW-UPS.md`, "Desktop density".

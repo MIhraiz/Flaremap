@@ -5,6 +5,8 @@
   "Owner decisions (2026-11-30)").
 - What to ask the design tool for next. The behaviour behind each item is already decided; only the
   frame or the drawing is missing. IDs are `<area>-bN`.
+- Exception: the "Desktop density" section is an open design question, not a decided behaviour
+  (owner, 2026-12-02).
 - Areas 13 to 17 need no re-run for their partial right-to-left and 200% frames: the build previews
   (UI-07) are the proof (X2, X3, 13-b13, 15-b11).
 
@@ -26,6 +28,25 @@
 | F12 | The toast spec sheet redrawn with existing roles only: Confirmation `primaryContainer`, Warning `secondaryContainer`, Error `errorContainer`, Info, Offline and Undo neutral (`surfaceContainerHighest` with a 2dp `outline` border); no green, blue or yellow families | 17-b1 |
 | F13 | Real 200% frames where the frames were scaled only in part or are missing: the context section (05), onboarding and people (07), the illness list and editor (04), the meals tags screen and Diet card (08), the sleep editor (09), the treatments list and editor (10), the flare episode, threshold and suggestion card (11) | 05-b9, and each review's not-verified section |
 | F14 | PNG or PDF exports of every frame (every area delivered HTML only) | X1, each review |
+
+## Desktop density
+
+Owner, 2026-12-02, after running the desktop app on a 2560 x 1440 display at 100% scaling: the
+content looks too big, because desktop uses the phone sizes (16sp row titles and long text, 14sp body, 48dp rows). Decision:
+"Desktop design first"; no code change until the design exists. Ask the design tool for a desktop
+density round:
+
+- A desktop type scale (body, label and title sizes for a pointer and a large display), with Arabic
+  and the 12sp minimum kept.
+- Control heights, row heights, spacing and card padding for pointer input, and whether A11Y-01's
+  48dp target needs an owner exception for pointer input.
+- Material's guidance on pointer and desktop density (compact density, smaller targets for mouse
+  input), checked against what Material 3 for Compose supports.
+- Whether a user display-size or density setting is wanted, beside the Appearance and Motion choices.
+- How density follows the window size class and not the platform (UI-09): a large window on a
+  tablet and a desktop window would then look the same.
+
+Tracked as open item 10 in `DESIGN_SYSTEM.md` section 15.
 
 ## Icons
 
