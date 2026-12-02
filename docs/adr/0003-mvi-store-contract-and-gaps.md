@@ -327,6 +327,25 @@ while the entry is stopped waits in the Store's channel and is delivered once on
 (MVI-10). The latest `onEffect` is called. Its 5 tests run on the JVM only; a real lifecycle owner is unproven
 (`UNVERIFIED.md`). It declares `lifecycle-runtime-compose` in `core:ui` (owner, 2026-12-02; ADR 0002).
 
+#### `core:testing` as built in C32
+
+- `StoreHarness(testScope, initialState, logic, failFast = true, startIntents = emptyList())` builds a real `Store` on
+  a `StandardTestDispatcher` of the test's scheduler, in a supervised child of `backgroundScope`'s job, so it ends with
+  the test (TEST-02). It is the screen's one effect collector from the start, and records every effect and every
+  failure given to `onFailure`; a test dispatches, advances the scheduler and asserts `state`, `effects` and
+  `failures`. `cancel()` ends the Store's scope (NAV-05). The Store itself is not exposed, because a second collector of its
+  effects would split them away from `effects`.
+- `failFast` is on by default, as in a debug build: a Reducer failure is rethrown, and `runTest` fails the test with
+  it, because coroutines-test collects an uncaught exception while a test runs (`byDefaultAReducerFailureFailsTheTest`
+  pins it). A test that expects a Reducer failure turns it off and asserts `failures`. Main-session choices (C32): the
+  name, the default, and recording effects and failures as lists rather than a turbine-like API (no new library,
+  PROC-04).
+- `core:testing` now has `core:mvi` as `api` (ADR 0001 lists the dependency).
+- Tests (`StoreHarnessTest`, run on the JVM), 6: a Reducer failure failing `runTest` by default, an intent applied and its effect recorded only once the scheduler
+  advances, the given state and start intents, a Processor failure recorded with the Store going on, a Reducer failure
+  recorded with fail fast off, and nothing after `cancel()`. Planted, each reverted: no effect collector, failures not
+  recorded, `cancel()` doing nothing, start intents dropped, fail fast always on, and fail fast always off each failed a test.
+
 ## Options rejected
 
 - Put the candidate Store in `core:mvi` now: later work would silently depend on undecided parts.
