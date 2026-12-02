@@ -5,8 +5,7 @@
   "Owner decisions (2026-11-30)").
 - What to ask the design tool for next. The behaviour behind each item is already decided; only the
   frame or the drawing is missing. IDs are `<area>-bN`.
-- Exception: the "Desktop density" section is an open design question, not a decided behaviour
-  (owner, 2026-12-02).
+- The "Desktop density" section is decided (owner, 2026-12-02) and lists what is still to draw.
 - Areas 13 to 17 need no re-run for their partial right-to-left and 200% frames: the build previews
   (UI-07) are the proof (X2, X3, 13-b13, 15-b11).
 
@@ -31,22 +30,16 @@
 
 ## Desktop density
 
-Owner, 2026-12-02, after running the desktop app on a 2560 x 1440 display at 100% scaling: the
-content looks too big, because desktop uses the phone sizes (16sp row titles and long text, 14sp body, 48dp rows). Decision:
-"Desktop design first"; no code change until the design exists. Ask the design tool for a desktop
-density round:
+Done (owner, 2026-12-02; desktop density review b1 to b10): the design round ran
+(`docs/designs/desktop-density/`), the owner decided, and the values are in `DESIGN_SYSTEM.md`
+section 6.1. Open item 10 in section 15 is closed. Still to draw or build later:
 
-- A desktop type scale (body, label and title sizes for a pointer and a large display), with Arabic
-  and the 12sp minimum kept.
-- Control heights, row heights, spacing and card padding for pointer input, and whether A11Y-01's
-  48dp target needs an owner exception for pointer input.
-- Material's guidance on pointer and desktop density (compact density, smaller targets for mouse
-  input), checked against what Material 3 for Compose supports.
-- Whether a user display-size or density setting is wanted, beside the Appearance and Motion choices.
-- How density follows the window size class and not the platform (UI-09): a large window on a
-  tablet and a desktop window would then look the same.
-
-Tracked as open item 10 in `DESIGN_SYSTEM.md` section 15.
+| # | What | From |
+|---|---|---|
+| F15 | A "Large" display size (Default at 115% text), once the text-scale axis is worth testing on top of 200% | b5 |
+| F16 | A drawing of Compact density in a narrow (Compact or Medium) window, before any code | b10 |
+| F17 | Right-click opening a row's More menu; no hover-only actions meanwhile | b10 |
+| F18 | Redraw of the 1280 x 800 frames with the docked rail, Today at 6 columns and Check-in with the 400dp pane, if the owner wants them as a reference | b4, b7, b8 |
 
 ## Icons
 

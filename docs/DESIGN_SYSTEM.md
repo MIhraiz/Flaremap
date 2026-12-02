@@ -352,7 +352,7 @@ project's 2dp grid (4dp until 2026-11-30) and 48dp target rule. Section 14 lists
   6dp step separates an icon from its label in chips, tabs and badges.
 - Screen margin: 16 (compact), 24 (medium), 32 (expanded and larger).
 - Gap between cards: 8 (compact), 12 (medium), 16 (expanded and larger). Card padding: 16.
-- Minimum touch target: 48 x 48dp, including for chips and icon buttons that look smaller.
+- Minimum touch target: 48 x 48dp, including for chips and icon buttons that look smaller; at Compact density (chosen automatically with a pointer, or by the Display size setting) the minimum is 40 x 40dp; at Default it is 48 x 48dp (section 6.1).
 
 | Component | Visual size (dp) |
 |---|---|
@@ -386,6 +386,91 @@ project's 2dp grid (4dp until 2026-11-30) and 48dp target rule. Section 14 lists
   the only separator: every floating surface also uses `surfaceContainerHighest`. Interaction
   changes the state layer, not the shadow (owner, 2026-11-30; sources: Material's
   m3.material.io/styles/elevation/applying-elevation and /tokens).
+
+### 6.1 Desktop density
+
+Two independent axes: the window size class picks the layout, the density picks the sizes. Layout
+never reads the density. Density is Default (phone values, touch) or Compact (desktop values,
+pointer). It follows the input type, decided once when the window opens, and the Display size
+setting (Settings > Appearance: Automatic, Compact, Default) overrides it; Large is a later option.
+Input type and the setting are read only at the window root and inside `core:designsystem`, which provides the density; feature code never reads them (UI-09). Do not get the effect by lowering
+`LocalDensity`: it would move the window-size-class breakpoints. Source and frames:
+`docs/designs/desktop-density/`. Accepted values (owner, 2026-12-02; desktop density review b1,
+b3, b4, b9); the owner's changes to the design follow the tables.
+
+**Type, sp (size / line).** Families and weights unchanged; nothing below 11sp.
+
+| Role | Phone | Desktop |
+|---|---|---|
+| displayLarge / Medium / Small | 56 / 60, 44 / 48, 40 / 44 | 44 / 48, 36 / 40, 32 / 36 |
+| headlineLarge / Medium / Small | 32 / 36, 28 / 32, 24 / 28 | 26 / 32, 24 / 28, 20 / 24 |
+| titleLarge | 22 / 28 | 18 / 24 |
+| titleMedium | 16 / 24 | 14 / 20 |
+| titleSmall | 14 / 20 | 13 / 18 |
+| bodyLarge | 16 / 24 | 14 / 20 |
+| bodyMedium | 14 / 20 | 13 / 18 |
+| bodySmall, labelMedium | 12 / 16 | 12 / 16 |
+| labelLarge | 14 / 20 | 13 / 18 |
+| labelSmall | 11 / 16 | 11 / 16 |
+
+**Controls and rows, dp.** These are minimum heights; at 200% text they grow (UI-15).
+
+| Item | Phone | Desktop |
+|---|---|---|
+| Button | 48 (side padding 24) | 36 (16) |
+| Sheet and dialog action | 56 | 40 |
+| Chip | 32 | 28 |
+| Icon button | 48 (icon 24) | 36 (icon 20) |
+| Avatar button | 48 (avatar 40) | 36 (avatar 28) |
+| Severity button | 56 | 40 |
+| Large severity shape (check-in) | 144 | 96 |
+| Quick-log button | 64 (corner 20) | 48 (corner 16) |
+| Extended "Log" | 56 | 40 |
+| Floating pill | 64 | 48 |
+| List row, one line / two lines | 64 min | 44 / 52 |
+| Illness card | 72 min | 56 |
+| Bento row (Today) | 168 (tile min width 176) | 128 (144) |
+| Text field | 56 | 40 (label stays above) |
+| Switch row | 48 | 36 |
+| Switch | 52 x 32 | 40 x 24 |
+| Segmented control | 48 | 32 |
+| Icon / small icon | 24 / 18 | 20 / 16 |
+| Top bar | 64 | 48 |
+| Menu item | 48 | 32 |
+| Heat-map cell | 32 | 24 |
+| Minimum target (A11Y-01) | 48 x 48 at Default | 40 x 40 at Compact (automatic with a pointer, or by the Display size setting) |
+| Icon in screen states | 48 | 40 |
+| Extended "Log" corner | per phone | 12 |
+| Menu vertical padding | per phone | 4 top and bottom |
+| Tooltip | n/a | 24 high, 8 side padding, 4 from the control |
+
+Spacing: the same tokens, each use one step down. Screen margin 12 / 16 / 24 (compact / medium /
+expanded and larger); card gap 8 / 8 / 12; card padding 12; icon-to-text gap 12; section gap in a
+pane 16; dialog width 480; settings list pane 280. Card corners stay 28.
+
+**Navigation.** Floating rail (Medium and Expanded): 64 wide, indicator 48 x 28, label
+`labelSmall`. Docked rail (Large, from 1200dp): 200 wide, items 36. Top bar 48, title
+`headlineSmall` at 20sp. Rail at 150% text and up drops its labels and uses tooltips. The person
+switcher is a menu under the avatar from Medium up (rows 40, avatar 24, tick on the current person,
+"Manage people" last) and a bottom sheet below that, chosen by window size class, not by pointer.
+
+**Hover, tooltips, cursor.** State layers 8% hover, 10% focus, 10% pressed, 16% dragged. Cards and
+rows take the 8% layer whole; no lift or shadow. A tooltip on every icon-only button and every rail
+item without a label: after 500 ms of hover, at once on keyboard focus; `inverseSurface`,
+`bodySmall`, 24 high, 4dp corners. Cursor: arrow on controls, hand only on links, I-beam in text
+fields. No hover-only actions.
+
+**Owner changes to the design (2026-12-02).**
+- The minimum target at Compact density is 40 x 40dp, not the designer's 32 (the owner was told
+  "40dp, close to Material's guidance"). Controls drawn below 40dp (for example 36dp buttons, icon
+  buttons and avatar buttons, the 24dp switch, 32dp menu items and segmented controls, 28dp chips,
+  24dp heat-map cells) are padded to a 40dp target (desktop density review b2).
+- The 1280 x 800 window is Large: docked rail, not the floating rail the frames draw (b4).
+- Today keeps 6 columns at most and content at most 1200dp wide (section 10); the frames' 7 and 8
+  columns are not used (b7).
+- Check-in keeps the 400dp supporting pane at Expanded and larger, not a centred dialog (b8).
+- Compact applies at any window size; only the drawing of Compact in a narrow window is pending
+  (F16). Right-click menus are later (F17) (b10).
 
 ## 7. Motion and haptics
 
@@ -610,6 +695,8 @@ Navigation follows the window size class on every platform, desktop included, as
 a desktop window at the 400 x 600dp minimum shows the pill, at medium and expanded widths the
 floating rail, and from 1200dp the docked rail (owner, 2026-11-30; design review 03-b3; this
 replaces "on desktop the rail is always docked").
+The default 1280 x 800 desktop window is Large, so it shows the docked rail (owner, 2026-12-02;
+desktop density review b4).
 
 Rail sizes (owner, 2026-11-30; design review 03-b1):
 
@@ -672,7 +759,7 @@ Navigation 3 scenes: the list-detail scene in `core:designsystem`, built on Mate
 | Date range picker | Material date range picker bounded by the first entry and today; selected days `primaryContainer`, endpoints `primary`; week start and month names from the locale |
 | Go-to-date | A calendar action on Today and on the Timeline that opens a single-date picker and shows that day's entries |
 | Segmented tabs | Connected button group, 48dp high, 1dp `outline` border, `full` corners; labels in `labelMedium` (owner, 2026-11-30); selected `primaryContainer` with `ic_check` |
-| Radio row | 64dp-minimum row with a 24dp radio (2dp ring, 12dp dot), a label and an optional helper line; used for Appearance and the Motion choice in Settings instead of segmented tabs (owner, 2026-11-30; design review 16-b11) |
+| Radio row | 64dp-minimum row with a 24dp radio (2dp ring, 12dp dot), a label and an optional helper line; used for Appearance, Display size and the Motion choice in Settings instead of segmented tabs (owner, 2026-11-30; design review 16-b11) |
 | Buttons | Filled `primary` for the one main action; tonal `surfaceContainer` tier for the rest, label in `onSurface`; on a card the tonal button is `surface` (section 3.2), built as `OnCardAppButton` (C27); `secondaryContainer` for "Test" on a suspect. An optional leading icon (16dp before it, 24dp after the label). Disabled: container `onSurface` at 12%, label at 38%: Material's values, which also match the switch and text field and separate a disabled button from the surface more clearly for people with low vision (plan choice, delegated by the owner, 2026-11-30) |
 | Text field | Material's outlined field with its floating label inside, Material's 56dp minimum height and 4dp corners; border `outline`, 2dp `primary` when focused, `error` on error; an error message under it in `bodySmall` `error` after `ic_warning` (owner, 2026-11-30) |
 | Toast (replaces the snackbar) | Owner, 2026-11-30; design review 17-b1 to 17-b12. It replaces the earlier `inverseSurface` snackbar, and the 40dp "Undo" exception (sections 6 and 12, A11Y-01, CR2) is now the toast's. A card with `medium` corners, the window width less 16dp (at most 480dp on larger windows), a 2dp border (its colour for the Confirmation, Warning and Error kinds is open for the owner), no shadow; an icon, the message in `bodyMedium`, an optional text action in `labelLarge` ("Undo" 40dp high) and a 48dp close button. Kinds and colours use existing roles only, no new colours: Confirmation `primaryContainer` / `onPrimaryContainer` with `ic_check`; Warning `secondaryContainer` / `onSecondaryContainer` and Error `errorContainer` / `onErrorContainer`, both with `ic_warning`; Info (`ic_info`), Offline (`ic_offline`) and Undo neutral in `surfaceContainerHighest` with a 2dp `outline` border. The action takes the message's colour (`primary` on the neutral kinds). Timing: 4 s without an action, 10 s with one, longer when the platform's accessibility timeout is longer and as the text grows; Error and Undo stay; the timer pauses on press, hover, focus and screen-reader reading. The close button is on every toast with an action or that stays, and always on desktop. Swipe dismisses plain toasts only; Undo and Error close only with the close button (Escape on desktop). Queue: one plain toast shown and three waiting; a plain toast may show above an open action toast (two visible at most); a newer action toast takes the place; an older action toast returns later, but an older undo offer ends and its removal stands (17-b6 with 17-b3). Every kind is a polite live region. Placement: at the bottom, 8dp above the pill; on medium and larger windows centred 24dp from the bottom; above the keyboard, above the scrim of a sheet or dialog (without taking its focus), above "Exit flare mode"; it never pushes content. Reduced motion: cross-fade only. One `ToastHost` per window renders it; the undo offer is State (UI-11), held above the screens because it outlives a screen change; which store owns it is decided in the toast host's plan (PROC-03) |
@@ -702,7 +789,7 @@ Every screen defines loading, empty, error and offline states. This app is local
   name is verified by the contrast test (see the note at the top of this document).
 - Never colour alone: severity has shape and number, sleep has a glyph and a word, selection has a
   ring or pill, status dots have labels.
-- 48dp touch targets; content descriptions on icon-only controls; charts carry a text summary. One
+- 48dp touch targets; 40dp at Compact density (section 6.1); content descriptions on icon-only controls; charts carry a text summary. One
   owner exception (2026-11-30): the toast's "Undo" action is 40dp high.
 - Focus ring: every control that takes keyboard focus draws a 2dp `onSurface` ring 2dp outside its
   edge, following its shape (owner, 2026-11-30). A text field shows focus with its 2dp `primary`
@@ -907,6 +994,8 @@ Deliberate deviations from Material 3 (owner, 2026-11-30):
 |---|---|---|---|
 | M1 | Modal dialogs and sheets sit at a raised elevation level with a shadow | No shadow; the scrim alone separates them (section 6) | Calm paper: the scrim already separates a modal surface |
 | M2 | A toolbar is at a low elevation level | The floating navigation pill (the floating toolbar's geometry, section 9.1) is level 3 | It floats over scrolling content with no scrim and no docked edge |
+| M3 | Switch is 52 x 32dp, fixed | At Compact density the switch is 40 x 24dp (thumb 16 to 12), custom | A 52dp switch is out of scale beside 13sp text and 36dp rows; it needs its own touch and 200% checks (owner, 2026-12-02; desktop density review b10) |
+| M4 | Text field is 56dp high | At Compact density 40dp, label above | Matches the 40dp control height; the label stays above, as at Default (owner, 2026-12-02; desktop density review b2) |
 
 ## 15. Open decisions
 
@@ -923,5 +1012,6 @@ Deliberate deviations from Material 3 (owner, 2026-11-30):
 7. **P1 destinations.** Closed (owner, 2026-11-30; design review 03-b14): three in P1, no fourth.
 8. **High-contrast theme.** Not specified.
 9. **App name and icon.** Still open in the spec.
-10. **Desktop density.** Content currently uses the phone sizes (16sp row titles and long text, 14sp body, 48dp rows); to be
-    designed (owner, 2026-12-02: "Desktop design first"). See `docs/designs/FOLLOW-UPS.md`, "Desktop density".
+10. **Desktop density.** Closed (owner, 2026-12-02; desktop density review b1 to b10): section 6.1.
+    Compact applies at any window size. Left for later: a Large display size (F15), the drawing
+    of Compact in a narrow window (F16), right-click menus (F17) (`docs/designs/FOLLOW-UPS.md`).

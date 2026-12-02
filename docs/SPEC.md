@@ -369,6 +369,7 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 - **Done when:** every severity input uses the shape scale and reduced-motion mode removes all morphs.
 - **v1.2 note:** Shapes, colours and motion are specified in `DESIGN_SYSTEM.md` sections 3.4, 5 and 7. Owner-added, 2026-11-25: Settings offers a theme choice of System, Light or Dark, default System, in P1. Owner-added, 2026-11-30: Settings also offers a motion choice of System, Reduced or Full, default System; System follows the device's reduce-motion setting, and Reduced or Full override it (flare mode still reduces motion).
 - **Owner note, 2026-11-30 (design review):** Settings has a Haptics switch, on by default and hidden on desktop (owner, 2026-11-30; design review 16-b9).
+- **Owner note, 2026-12-02 (desktop density review):** Settings > Appearance has a Display size choice of Automatic, Compact or Default, default Automatic, as radio rows like Theme and Motion. Automatic picks the density from the input type (pointer or touch), decided once when the window opens; Compact and Default override it. It changes sizes only, never layout; a Large size is later (owner, 2026-12-02; desktop density review b1, b5; `DESIGN_SYSTEM.md` section 6.1).
 
 ## I. Privacy and data
 
@@ -468,6 +469,7 @@ Added:
 - v1.2 notes added to 23 features: A2, A3, B1, B2, B3, B4, B6, C1, C2, D1, D2, D3, D8, D10, E1, E2, E7, G1, H4, I1, J2, J3, J4.
 - J2 gained a P1 constraint (build on window size classes from the start) without changing its phase.
 - Open items: first extra language resolved as Arabic; six added.
+- 2026-12-02: Display size setting (Automatic, Compact, Default) added to H4 as an owner note, from the desktop density review.
 - 2026-11-30: motion setting (System, Reduced, Full) added to H4 as an owner note.
 - 2026-11-30: owner notes from the design reviews of steps 3 to 17 (`docs/designs/REVIEWS-03-07.md`, `REVIEWS-08-12.md`, `REVIEWS-13-17.md`) added to A1, A2, A3, B1, B2, B3, B4, B5, B6, B10, C1, C2, C3, C4, D1, E1, E2, H4, I1 and I3, to the crash-reporting locked decision, the Platforms table and the navigation section; three open items resolved and one added. Spec and done-when text is unchanged.
 - 2026-11-25: theme setting (System, Light, Dark) added to H4 as an owner note; C1 note clarifies the phase list; one open item added (user theme and font customization).
