@@ -1,8 +1,9 @@
 # 0003: MVI Store contract and the six Store gaps
 
 - Status: Accepted for the State shape (`phase: ScreenPhase`, starts `Loading`, shared composable,
-  no `Nothing`-based generic state) and for "no MVI library". Proposed for everything else. The
-  gap fixes stay provisional until the owner decides from the demo (MVI-07 to MVI-12).
+  no `Nothing`-based generic state) and for "no MVI library". Accepted for the six gap fixes at the
+  gate, 2026-12-02 (MVI-07 to MVI-12; see "Gate decision"). The final signatures are proven in C29
+  to C31.
 - Date: 2026-11-25
 - Rules: MVI-01 to MVI-14, NAV-05, KT-04, KT-05, TEST-02.
 
@@ -12,6 +13,24 @@
 each one after watching it fail and then pass. Nothing may be built on an undecided part.
 
 ## Decision
+
+### Gate decision (owner, 2026-12-02)
+
+After watching the demo the owner chose the candidate for all six gaps ("yes use the candidate"), and
+accepted the main session's recommendations ("go with your recommendations"):
+
+- Gaps 1 to 6: the fix shown in the demo's `candidate` package, as in the gaps table below, with the C26
+  change to gap 1 (`failureOutput` as a Processor member).
+- Fail fast (gap 2) is on in debug builds only: `StoreConfig.failFast` is `BuildInfo.isDebug`, never on in
+  a release build. It applies to Reducer failures; a Processor failure is always caught and reported (gap 1).
+- Accepted with the gate (not confirmed separately), from the choices left "for the owner to confirm": the case 6 sequence of the demo
+  (plan, section 13); `failureOutput` as a default member of the `Processor` and no `startIntents` on the
+  demo's candidate Store (below, "Changed in C26"); the C27 screen as built (plan, section 14, "As built in
+  C27").
+- No `startIntents` is accepted for the demo's candidate Store only. The decided `StoreViewModel` keeps
+  startup intents as a constructor parameter (MVI-13).
+
+`standards.md` MVI-07 to MVI-12 are no longer provisional and name the decided mechanism.
 
 ### Split the contract by how settled it is
 
@@ -131,7 +150,7 @@ public sealed interface IntentPolicy {
 Only gaps 3 and 5 change what a feature writes. They gate every Processor and ViewModel outside
 the demo.
 
-Changed in C26, for the owner to confirm: in the demo's `candidate` package, `failureOutput` (gap 1) is a default
+Changed in C26, accepted with the gate (2026-12-02): in the demo's `candidate` package, `failureOutput` (gap 1) is a default
 member of the `Processor`, `fun failureOutput(intent: I, failure: Throwable): Output<P, E>? = null`, not an optional
 Store constructor parameter, and the candidate Store has no `startIntents` (no gap touches them; the demo dispatches
 its start intent after building either Store). With either one as a parameter, the candidate Store's constructor has
@@ -145,12 +164,12 @@ Strategy function and "behaviour varies by injected functions" for that one beha
 a Processor member. The same count affects C29: the `StoreViewModel` below has six parameters, so adding
 `failureOutput` as a parameter makes seven.
 
-### After the gate (shape depends on the decision)
+### After the gate (decided 2026-12-02; signatures proven in C29)
 
 ```kotlin
 public abstract class StoreViewModel<S, I, P, E>(
     initialState: S,
-    processor: Processor<I, P, E>,   // signature per gap 3
+    processor: Processor<I, S, P, E>, // reads State through `state: () -> S` (gap 3)
     reducer: Reducer<S, P>,
     policy: (I) -> IntentPolicy,     // per gap 5
     config: StoreConfig,             // per gaps 1 and 2
@@ -184,9 +203,9 @@ ViewModel scope, so it ends with the navigation entry (NAV-05).
 
 ## Consequences
 
-- Blocked until the gate: `Output` and the Store in `core:mvi`, the application scope, the effect
-  collector, the Store helper in `core:testing`, the Konsist checks for MVI-07, MVI-09 and MVI-12,
-  and the proof slice.
+- Unblocked by the gate (2026-12-02), in order: `Output` and the Store in `core:mvi` (C29), the application
+  scope (C30), the effect collector (C31), the Store helper in `core:testing` (C32), the Konsist checks for
+  MVI-07, MVI-09 and MVI-12 (C33), and the proof slice (C34).
 - Not blocked: every other `core:*` module, `:composeApp`, navigation, the shared screen-state composable.
 - The demo packages `sketch` and `candidate` are deleted in the proof-slice commit. Superseded by the owner, 2026-12-02:
   the gap demo stays as a developer screen in debug builds only, reached through a hidden entry built later, so the
@@ -196,11 +215,12 @@ ViewModel scope, so it ends with the navigation entry (NAV-05).
 
 ## Design check
 
-- Patterns: Strategy as function types (`Reducer`, `failureOutput`, `policy`); Observer is `Flow`;
+- Patterns: Strategy as function types (`Reducer`, `policy`; `failureOutput` is an overridable `Processor`
+  member since C26, accepted at the gate); Observer is `Flow`;
   State is the sealed `ScreenPhase`. Template Method (`StoreViewModel`) is kept to construction only.
   Plugin chains as in FlowMVI were rejected as more than six fixed gaps need.
 - SOLID: single responsibility is the pressure (Processor must not write state, Reducer must not do
   IO); separate types plus the Store as only writer answer it. Open-closed: behaviour varies by
-  injected functions, not subclasses.
+  injected functions, not subclasses, except `failureOutput`, which a Processor overrides (gap 1).
 - Clean Architecture: `core:mvi` depends on coroutines and the lifecycle ViewModel only. No use-case
   layer is added; a Processor calls repositories directly until a feature plan shows shared logic.

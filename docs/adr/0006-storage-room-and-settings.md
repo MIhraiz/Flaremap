@@ -31,7 +31,7 @@ module metadata):
 - Builder: `setDriver(BundledSQLiteDriver())`, query context from `AppDispatchers.io`
   (`setQueryCoroutineContext`), file under `AppDirectories.data`. Created through the builder `expect` described under
   "Amended in C13". Running writes that must finish on a longer-lived scope is gap 4 (MVI-11,
-  provisional); it is added after the gate, not in the first version of this module.
+  decided at the gate 2026-12-02); it is added after the gate, not in the first version of this module.
 - Schema export on, JSON committed under `core/data/schemas`, no destructive fallback (DATA-03).
   `checkRoomSchema` fails when the schema directory does not exist, the current version's JSON is missing or a
   database turns the export off.

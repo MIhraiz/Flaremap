@@ -162,10 +162,12 @@ applied in submission order; change only `dispatch` for that, and add a test tha
 FlowMVI handles intents in order by
 default, and Android Lead describes concurrent work with results applied in submission order.
 
-#### Store gaps (open)
+#### Store gaps (decided 2026-12-02)
 
-The sketch has six gaps. A runnable Phase 4 demo shows each one failing and then fixed; the owner
-decides from it, and MVI-07 to MVI-12 stay provisional until then. Read the reference first.
+The sketch has six gaps. A runnable Phase 4 demo shows each one failing and then fixed. The owner
+decided at the gate on 2026-12-02: the demo's candidate fix for all six, with fail fast on in debug
+builds only (ADR 0003, "Gate decision"; `standards.md` MVI-07 to MVI-12). The sketch above is replaced
+by the decided contract in C35. Read the reference first.
 Links are pinned to the commit read on 2026-11-24.
 
 | Gap | Demo | Read first |
@@ -177,7 +179,7 @@ Links are pinned to the commit read on 2026-11-24.
 | 5. Repeated or racing intents | Same intent twice; two conflicting intents | [FM IntentModule](https://github.com/respawn-app/FlowMVI/blob/0a11cd943aac/core/src/commonMain/kotlin/pro/respawn/flowmvi/modules/IntentModule.kt); [Android Lead](https://newsletter.androidlead.com/p/mvi-intents-race-condition) (operator code is not published) |
 | 6. Lost Effects | Effect sent while nothing collects | EX `SnackbarDispatcher` (queue held as state); KC acknowledged state flags |
 
-Crash in debug and log in release for gap 2 is our own proposal; no reference does it.
+Crash in debug and log in release for gap 2 is our own design, decided at the gate 2026-12-02; no reference does it.
 
 ### Module layout
 

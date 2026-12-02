@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /**
- * The sketch's Store with the fixes proposed in ADR 0003, provisional until the gate. What differs from the sketch:
+ * The sketch's Store with the fixes of ADR 0003, decided at the gate (2026-12-02). What differs from the sketch:
  *
  * - Gap 1: a throw in the Processor, except `CancellationException`, is caught, given to [StoreConfig.onFailure], and
  *   [Processor.failureOutput] is emitted if it gives one; later intents still run.

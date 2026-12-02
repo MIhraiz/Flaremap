@@ -37,7 +37,8 @@ Also answered on 2026-11-25:
 Still open:
 
 1. **D10** (report repository name): pending; gates nothing here.
-2. The six Store gaps, at the gate after C28.
+2. Closed: the six Store gaps. Owner decision at the gate, 2026-12-02: the candidate for all six, fail fast in
+   debug builds only (ADR 0003, "Gate decision"; MVI-07 to MVI-12).
 3. Closed: the owner accepted the Android version moves that `navigation3-runtime` brings (section 3, notes)
    on 2026-11-25: `androidx.lifecycle`, `navigationevent` and `navigationevent-compose`.
 4. Closed: where the approved `kotlinx-serialization-core` 1.13.0 is declared. Owner decision,
@@ -569,7 +570,7 @@ shown in the desktop app (`:desktopApp:run`) and on Android.
      then the Store is recreated. The sketch delivers it late or never, and with two collectors
      only one gets it. Candidate holds the offer in State and clears it with an acknowledging
      Intent; a harmless Effect (a tick) is still delivered once.
-     Decided in C26 (2026-12-01, for the owner to confirm at the gate; not an owner decision): the demo runs this sequence as written, recreating the
+     Decided in C26 (2026-12-01; accepted with the gate, 2026-12-02): the demo runs this sequence as written, recreating the
      Store from its last State (MVI-13). The sketch reports "never arrived, tick 0"; the candidate
      reports the offer held until acknowledged and tick 0, because the tick still in the old Store's
      channel is lost with it, which is right for an Effect that is safe to lose (MVI-10). The tick
@@ -583,7 +584,12 @@ shown in the desktop app (`:desktopApp:run`) and on Android.
 - The same cases exist as passing tests in `feature:demo:impl` `commonTest`: sketch tests assert the
   faulty behaviour, candidate tests assert the fixed one. No test is left failing.
 - The screen has the four previews (UI-07).
-- The owner then decides MVI-07 to MVI-12 per gap (ADR 0003 lists the options).
+- The owner then decides MVI-07 to MVI-12 per gap (ADR 0003 lists the options). Decided at the gate,
+  2026-12-02: the candidate for all six gaps ("yes use the candidate"), and fail fast in debug builds only
+  (`BuildInfo.isDebug`), never in release ("go with your recommendations"). The main-session choices left for
+  the owner to confirm (the case 6 sequence above; `failureOutput` as a `Processor` default member and no
+  `startIntents` on the candidate Store, ADR 0003; the C27 screen as built, section 14) are accepted with the
+  gate, not confirmed separately. ADR 0003, "Gate decision".
 
 **Depends on that decision:** C29 (`Output`, `Processor`, `Store`, `StoreViewModel`), C30
 (application scope and writes that must finish), C31 (effect collector), C32 (Store test helper),
@@ -634,7 +640,7 @@ commit does not start without it.
 | C26 | `feat(demo): add sketch and candidate stores for the six gaps` | `:feature:demo:impl:jvmTest` | SE | none |
 | C27 | `feat(demo): add the gap demo screen and previews, remove the detail placeholder` | `:feature:demo:impl:jvmTest`, run desktop once | SE | none |
 | C28 | `test(arch): add MVI, navigation and UI rules` | `:architecture-tests:test` | E | none |
-| | **Gate: owner watches the demo and decides MVI-07 to MVI-12** | | | |
+| | **Gate: owner watches the demo and decides MVI-07 to MVI-12**. Done, 2026-12-02: the candidate for all six gaps, fail fast in debug builds only (ADR 0003) | | | |
 | C29 | `feat(mvi): add output, processor, store and store view model` | `:core:mvi:jvmTest` | SE | gate |
 | C30 | `feat(common): add application scope for writes that must finish` | `:core:common:jvmTest`, `:core:data:jvmTest` | SE | gate (gap 4) |
 | C31 | `feat(ui): add effect collector` | `:core:ui:jvmTest` | E | gate (gap 6) |
@@ -678,7 +684,8 @@ commit does not start without it.
     drops the indicator.
   - Case 6's candidate line reads tick 0 (section 13). `GapLab.sendTick()` is there if the screen shows a delivered
     tick; C27 decides whether it gets a control.
-  - As built in C27, for the owner to confirm (design: brief 18 hand-off, read from the design pack):
+  - As built in C27, accepted with the gate, 2026-12-02 (design: brief 18 hand-off, read from the
+    design pack):
     - Running signal: no progress indicator; a case still under way reads "Running" in its status line (the line is a
       polite live region), and case 4 reads "Writing · press Leave" and "Still writing after leaving". Only case 4
       outlasts `LoadingIndicatorDelay`. Lines come from observed facts (a save or value write still pending, the write

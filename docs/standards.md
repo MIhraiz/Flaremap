@@ -1,7 +1,7 @@
 # Standards
 
 Rules for Flaremap (Kotlin Multiplatform: Android, iOS, desktop JVM). Status: approved by the owner,
-2026-11-25; MVI-07 to MVI-12 are provisional. Reviews cite rule IDs; a finding without a rule ID is a suggestion.
+2026-11-25; MVI-07 to MVI-12 decided by the owner at the Store-gap gate, 2026-12-02. Reviews cite rule IDs; a finding without a rule ID is a suggestion.
 
 Order of authority: owner decisions, then `SPEC.md`, `DESIGN_SYSTEM.md` and
 `ARCHITECTURE_REFERENCES.md`, then this file, then reference repositories. If two of them
@@ -54,8 +54,8 @@ the logging wrapper in SEC-01, the baseline clause in KT-02).
 
 ## MVI: presentation
 
-MVI-07 to MVI-12 are provisional: the owner decides them from the Phase 4 demo listed in
-`ARCHITECTURE_REFERENCES.md` (Store gaps).
+MVI-07 to MVI-12 were decided by the owner on 2026-12-02 after watching the Store-gap demo: the
+candidate fix for each of the six gaps, with fail fast on in debug builds only (ADR 0003).
 
 Harness tests named below live in `core:mvi` `commonTest` and run against the real `Store`.
 
@@ -67,12 +67,12 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 | MVI-04 | Intent (user actions plus startup and system events), Partial and Effect are sealed types, and every State, result and model is immutable (`val`, read-only collections), so handling is exhaustive and nothing changes behind the Reducer. | K: sealed; no `var` in `*State`, `*Partial`, `*Intent`, `*Effect` and model packages; C. | |
 | MVI-05 | The Reducer is a pure, total, synchronous `(State, Partial) -> State` with no `suspend`, IO, clock or throw, because it is the only state writer. | K: `Reducer` implementations have no `suspend` function and import no coroutine, repository or clock type; T (MVI-06). | BW1 |
 | MVI-06 | Every Reducer has a table test over every partial in each phase the screen uses, including no-ops and the `Content`/`Empty` moves when the last item goes or the first arrives, because the compiler does not tie data fields to the phase. | K: each `*Reducer` has a `*ReducerTest`; R: table covers the pairs. | BW2 |
-| MVI-07 | The Processor never writes state and never throws: every failure becomes a Partial or an Effect and `CancellationException` is rethrown, so one failure cannot crash or cancel the screen. | T: harness "processor throws"; K: each `*Processor` has a `*ProcessorTest` and declares no `MutableStateFlow`; R: catch blocks. | A5 |
-| MVI-08 | A failure in a Processor or Reducer never leaves the Store silently frozen: later intents still reduce, or the failure is fatal and visible. | T: harness "processor throws, next intent reduces" and "reducer throws". | |
-| MVI-09 | The Processor reads current state only through the Store's read-only accessor, never from a snapshot carried in an intent or its own copy, because a stale copy races with reduction. | K: Processor classes have no `var` and no state-typed constructor property; R. | |
+| MVI-07 | The Processor never writes state and never throws: every failure becomes a Partial or an Effect and `CancellationException` is rethrown, so one failure cannot crash or cancel the screen. If a throw escapes anyway, the Store catches it (never `CancellationException`), reports it to `StoreConfig.onFailure` and emits the Processor's `failureOutput(intent, failure)` if it gives one; later intents still run. | T: harness "processor throws"; K: each `*Processor` has a `*ProcessorTest` and declares no `MutableStateFlow`; R: catch blocks. | A5 |
+| MVI-08 | A failure in a Processor or Reducer never leaves the Store silently frozen: later intents still reduce, or the failure is fatal and visible. A Processor failure always continues (MVI-07). A Reducer failure leaves State unchanged, is reported to `StoreConfig.onFailure` and the loop continues; with `StoreConfig.failFast`, which is `BuildInfo.isDebug`, it is rethrown instead of reported, which stops the Store, so it is fatal and visible in debug builds and never in release. | T: harness "processor throws, next intent reduces" and "reducer throws". | |
+| MVI-09 | The Processor reads current state only through the Store's read-only accessor, the `state: () -> S` argument of `process(intent, state)`, never from a snapshot carried in an intent or its own copy, because a stale copy races with reduction. | K: Processor classes have no `var` and no state-typed constructor property; R. | |
 | MVI-10 | An Effect is only fire-and-forget UI output that is safe to lose (snackbar text, haptic); anything the user must see or act on is State acknowledged by an Intent, and navigation is never an Effect. | T: harness "effect without collector is delivered once, not replayed"; R: each Effect type is safe to lose. | A2 |
 | MVI-11 | Work that must finish (save, delete, export) runs in the repository on the injected application scope, not the Store scope, because the Store is cancelled when its entry leaves the back stack. | T: harness "cancel mid-save, write completes". | A5 |
-| MVI-12 | Every Intent that can repeat has a declared policy (collect once, cancel previous, or submission order), so observation flows are not duplicated and conflicting actions on one entity apply in order. | T: harness "repeated observe intent, one subscription"; a test per ordered screen. | |
+| MVI-12 | Every Intent that can repeat has a declared policy (collect once, cancel previous, or submission order), so observation flows are not duplicated and conflicting actions on one entity apply in order. The Store takes `policy: (I) -> IntentPolicy`, an exhaustive `when` per screen returning `Concurrent`, `Once(key)`, `Latest(key)` or `Ordered(key)`. | T: harness "repeated observe intent, one subscription"; a test per ordered screen. | |
 | MVI-13 | Initial state and startup intents are constructor parameters, never hardcoded in `init`, so restoration and tests can start anywhere. | T: Store test starts from a non-default state; R. | |
 | MVI-14 | A screen composable takes `(state, onIntent, modifier)` only; one entry wrapper per screen owns the ViewModel and collects state and effects, and no ViewModel, Store, Processor or Navigator is passed below it. | K: parameter types of `*Screen` functions; D: `ViewModelForwarding`, `ViewModelInjection`. | A6, CR |
 
