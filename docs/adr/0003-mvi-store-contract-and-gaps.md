@@ -254,7 +254,7 @@ public open class StoreViewModel<S, I, P, E>(
   handling. On desktop that is `DesktopCrashHook`, which ends the process in a debug build (ADR 0008); on Android the
   platform's handler ends it after the record; iOS is unverified.
 - The Reducer is synchronous, so a `CancellationException` it throws is a failure, not a cancellation
-  (main-session decision, C29 review): it is reported as `StoreFailure.InReducer`, and under fail fast rethrown wrapped
+  (owner decision, 2026-12-02; `standards.md` KT-04): it is reported as `StoreFailure.InReducer`, and under fail fast rethrown wrapped
   in an `IllegalStateException`, so it is not taken for cancellation and does not end the loop silently.
 - Not in C29 and not yet assigned to a commit: providing `StoreConfig` in `:composeApp` from `BuildInfo.isDebug`, and
   the typed log event `onFailure` writes (a new `core:logging` event). The first feature ViewModel needs both.
