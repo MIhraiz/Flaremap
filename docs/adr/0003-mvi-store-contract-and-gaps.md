@@ -23,6 +23,9 @@ accepted the main session's recommendations ("go with your recommendations"):
   change to gap 1 (`failureOutput` as a Processor member).
 - Fail fast (gap 2) is on in debug builds only: `StoreConfig.failFast` is `BuildInfo.isDebug`, never on in
   a release build. It applies to Reducer failures; a Processor failure is always caught and reported (gap 1).
+  Changed by the owner, 2026-12-02 ("never to crash"; "crashes should be minimal even in debug mode; they are ways to find issues, not the solution"): the app never fails fast, debug builds included. `:composeApp` provides `StoreConfig(failFast =
+  false)`, whose `onFailure` logs a typed event; fail fast stays in `core:mvi` for tests (`StoreHarness`, on by
+  default), so a test still fails on a Reducer bug (MVI-08).
 - Accepted with the gate (not confirmed separately), from the choices left "for the owner to confirm": the case 6 sequence of the demo
   (plan, section 13); `failureOutput` as a default member of the `Processor` and no `startIntents` on the
   demo's candidate Store (below, "Changed in C26"); the C27 screen as built (plan, section 14, "As built in
@@ -248,7 +251,8 @@ public open class StoreViewModel<S, I, P, E>(
   the thread of its scope's dispatcher, the main thread, so its policy bookkeeping needs no lock.
 - `core:mvi` has `kotlinx-coroutines-core` and `lifecycle-viewmodel` as `api` (both approved, ADR 0002) and
   `kotlinx-coroutines-test` in `commonTest`; it still depends on no project module.
-- With fail fast, a Reducer failure stops the Store (main-session decision, C29 review): the Processors run in a
+- With fail fast (tests only since the owner's change of 2026-12-02), a Reducer failure stops the Store
+  (main-session decision, C29 review): the Processors run in a
   child scope of the Store's own, which is cancelled, so every running Processor ends and `dispatch` launches nothing
   from then on; then the failure is rethrown from the reduce loop, which ends it, to the scope's uncaught-exception
   handling. On desktop that is `DesktopCrashHook`, which ends the process in a debug build (ADR 0008); on Android the
@@ -256,8 +260,11 @@ public open class StoreViewModel<S, I, P, E>(
 - The Reducer is synchronous, so a `CancellationException` it throws is a failure, not a cancellation
   (owner decision, 2026-12-02; `standards.md` KT-04): it is reported as `StoreFailure.InReducer`, and under fail fast rethrown wrapped
   in an `IllegalStateException`, so it is not taken for cancellation and does not end the loop silently.
-- Not in C29 and not yet assigned to a commit: providing `StoreConfig` in `:composeApp` from `BuildInfo.isDebug`, and
-  the typed log event `onFailure` writes (a new `core:logging` event). The first feature ViewModel needs both.
+- Not in C29: providing `StoreConfig` in `:composeApp`. Done after C33 (owner, 2026-12-02): `AppModule.storeConfig`
+  with `failFast = false` in every build, and `onFailure` logging `StoreFailureEvent.ProcessorFailed` or
+  `ReducerFailed` as an error with the cause (`LogTag.Store`, an enum in `:composeApp`, no user data, SEC-01).
+  `StoreFailureReporterTest` checks the events and `AppKoinTest` that the app graph's one `StoreConfig` never fails
+  fast; planted `failFast = true`, swapped events and a warning instead of an error each failed a test.
 - A `failureOutput` that throws (after C33, review): the Store reports that failure to `onFailure` as well, as
   `StoreFailure.InProcessor`, and emits nothing for the intent; a `CancellationException` is rethrown as before
   (`StoreTest.aFailureOutputThatThrowsIsReportedTooAndNothingIsEmitted`; planted without the report and without the
@@ -277,7 +284,9 @@ public open class StoreViewModel<S, I, P, E>(
   not `viewModelScope`, and the injected dispatcher ignored.
 
 `StoreConfig(failFast: Boolean, onFailure: (StoreFailure) -> Unit)` is one object provided by
-`:composeApp`. `failFast` is `BuildInfo.isDebug`, which each platform entry supplies: the debuggable flag
+`:composeApp`. Superseded by the owner, 2026-12-02: `failFast` is `false` in every build (above, "Gate decision");
+what follows on `BuildInfo.isDebug` is kept for the record and still decides `DesktopCrashHook`'s debug exit (ADR
+0008). Before that change, `failFast` was `BuildInfo.isDebug`, which each platform entry supplies: the debuggable flag
 on Android, a system property set by the Gradle run task on desktop (absent in a packaged build),
 the debug-binary flag on iOS. On iOS, C11 reads the `FlaremapDebugBuild` key of `Info.plist`, set from
 the Xcode build setting `FLAREMAP_DEBUG_BUILD` (YES in Debug, NO in Release), because the Kotlin
@@ -339,7 +348,7 @@ while the entry is stopped waits in the Store's channel and is delivered once on
   failure given to `onFailure`; a test dispatches, advances the scheduler and asserts `state`, `effects` and
   `failures`. `cancel()` ends the Store's scope (NAV-05). The Store itself is not exposed, because a second collector of its
   effects would split them away from `effects`.
-- `failFast` is on by default, as in a debug build: a Reducer failure is rethrown, and `runTest` fails the test with
+- `failFast` is on by default, so a test fails on a Reducer bug (the app never fails fast): a Reducer failure is rethrown, and `runTest` fails the test with
   it, because coroutines-test collects an uncaught exception while a test runs (`byDefaultAReducerFailureFailsTheTest`
   pins it). A test that expects a Reducer failure turns it off and asserts `failures`. Main-session choices (C32): the
   name, the default, and recording effects and failures as lists rather than a turbine-like API (no new library,

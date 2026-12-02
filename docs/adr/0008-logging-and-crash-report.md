@@ -274,8 +274,10 @@ PROC-01):
   iOS still hand the crash to the platform's own reporting. An exception on the desktop's event thread is recorded,
   and AWT keeps the thread, so the window may stay open after the record. Changed with C29 (main-session decision, C29
   review): in a debug build (`BuildInfo.isDebug`) `DesktopCrashHook` ends the process with status 1 after the record and
-  the previous handler, so a crash, the Store's fail-fast rethrow included (ADR 0003), is fatal and visible; a release
-  build keeps the behaviour above. The handler is `RecordingHandler`, given the end as a function so the JVM tests call
+  the previous handler, so a crash is fatal and visible; a release build keeps the behaviour above. Since the owner's
+  change of 2026-12-02 ("never to crash"; ADR 0003, MVI-08) the Store never rethrows in the app (fail fast is for tests
+  only), so the debug exit covers only crashes from elsewhere; whether it stays is pending the owner (plan, section 0,
+  item 13). The handler is `RecordingHandler`, given the end as a function so the JVM tests call
   it without ending the test JVM: it ends after the record and the previous handler, and also when either throws; the
   hook installs an ending handler only in a debug build, and the started test application, a release build, does not.
   Planted, each reverted: never ending, ending before the previous handler, no `finally` around the previous handler,

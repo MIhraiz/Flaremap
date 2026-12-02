@@ -18,8 +18,9 @@ import kotlinx.coroutines.test.TestScope
  * (`advanceUntilIdle()`, `runCurrent()`) and asserts [state], [effects] and [failures]. The Store itself is not
  * exposed: a second collector of its effects would split them away from [effects].
  *
- * @param failFast as `BuildInfo.isDebug` in a debug build, on by default: a Reducer failure stops the Store and is
- *   rethrown, and `runTest` then fails the test with it. Off, the failure is only recorded in [failures].
+ * @param failFast on by default, so a test fails on a Reducer bug (the app never fails fast): a Reducer failure stops
+ *   the Store and is rethrown, and `runTest` then fails the test with it. Off, the failure is only recorded in
+ *   [failures].
  * @param startIntents dispatched in order when the Store is built (MVI-13).
  */
 public class StoreHarness<S, I, P, E>(

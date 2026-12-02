@@ -8,6 +8,8 @@ import com.raddware.flaremap.core.logging.AppLogger
 import com.raddware.flaremap.core.logging.LogEvent
 import com.raddware.flaremap.core.logging.LogTag
 import com.raddware.flaremap.core.logging.LoggingModule
+import com.raddware.flaremap.core.mvi.StoreConfig
+import com.raddware.flaremap.core.mvi.StoreFailure
 import com.raddware.flaremap.feature.demo.impl.DemoModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -32,6 +34,32 @@ internal class AppModule {
     @Single
     fun applicationScope(dispatchers: AppDispatchers, logger: AppLogger): ApplicationScope =
         ApplicationScope(CoroutineScope(SupervisorJob() + dispatchers.default), lostWriteReporter(logger))
+
+    /**
+     * How every Store handles failures (ADR 0003, MVI-08): never fail fast, debug builds included (owner, 2026-12-02:
+     * "never to crash"); each failure is logged. Fail fast is for tests only (`StoreHarness`).
+     */
+    @Single
+    fun storeConfig(logger: AppLogger): StoreConfig =
+        StoreConfig(failFast = false, onFailure = storeFailureReporter(logger))
+}
+
+/** What a Store logs about a failure it caught; no user data (SEC-01). */
+internal enum class StoreFailureEvent : LogEvent {
+    /** A Processor threw; the Store went on. */
+    ProcessorFailed,
+
+    /** A Reducer threw; State is unchanged and the Store went on. */
+    ReducerFailed,
+}
+
+/** Logs each failure a Store caught as an error with its cause. */
+internal fun storeFailureReporter(logger: AppLogger): (StoreFailure) -> Unit = { failure ->
+    val event = when (failure) {
+        is StoreFailure.InProcessor -> StoreFailureEvent.ProcessorFailed
+        is StoreFailure.InReducer -> StoreFailureEvent.ReducerFailed
+    }
+    logger.error(LogTag.Store, event, failure.cause)
 }
 
 /** What the application scope logs; no user data (SEC-01). */

@@ -38,7 +38,8 @@ Still open:
 
 1. **D10** (report repository name): pending; gates nothing here.
 2. Closed: the six Store gaps. Owner decision at the gate, 2026-12-02: the candidate for all six, fail fast in
-   debug builds only (ADR 0003, "Gate decision"; MVI-07 to MVI-12).
+   debug builds only (ADR 0003, "Gate decision"; MVI-07 to MVI-12). Changed by the owner the same day: no fail fast
+   in the app, debug builds included ("never to crash"); fail fast is for tests only (MVI-08).
 3. Closed: the owner accepted the Android version moves that `navigation3-runtime` brings (section 3, notes)
    on 2026-11-25: `androidx.lifecycle`, `navigationevent` and `navigationevent-compose`.
 4. Closed: where the approved `kotlinx-serialization-core` 1.13.0 is declared. Owner decision,
@@ -78,6 +79,14 @@ Still open:
 11. Follow-up (owner, 2026-12-02): a lost write failure shows a toast with Retry once the toast library lands; the
    reporter is the hook (`lostWriteReporter` in `:composeApp`, given to `ApplicationScope` as `onLostFailure`; ADR
    0003, gap 4). Until then it is logged. The owner supplies the toast details later.
+12. Follow-up (owner, 2026-12-02): when the user leaves a screen while its ViewModel-scope work is still running,
+   show a confirmation dialog ("something is still running and will be cancelled"); that is the preferred flow,
+   otherwise an error message, and never a crash. It needs a dialog design. Work that must outlive the screen uses
+   `ApplicationScope` (MVI-11).
+13. Open, for the owner: should a debug desktop build still end the process after recording an uncaught crash
+   (`DesktopCrashHook`, ADR 0008), given "never to crash"? Options: (a) keep it; (b) record and keep running; (c)
+   record and show a visible error. Recommendation: (b) with a visible error banner in debug builds. The Store no
+   longer rethrows in the app, so this covers crashes from elsewhere only.
 
 ## 1. Blockers and contradictions found
 
@@ -593,7 +602,8 @@ shown in the desktop app (`:desktopApp:run`) and on Android.
   (`BuildInfo.isDebug`), never in release ("go with your recommendations"). The main-session choices left for
   the owner to confirm (the case 6 sequence above; `failureOutput` as a `Processor` default member and no
   `startIntents` on the candidate Store, ADR 0003; the C27 screen as built, section 14) are accepted with the
-  gate, not confirmed separately. ADR 0003, "Gate decision".
+  gate, not confirmed separately. ADR 0003, "Gate decision". Fail fast was changed by the owner the same day:
+  none in the app, debug builds included (MVI-08).
 
 **Depends on that decision:** C29 (`Output`, `Processor`, `Store`, `StoreViewModel`), C30
 (application scope and writes that must finish), C31 (effect collector), C32 (Store test helper),
@@ -644,7 +654,7 @@ commit does not start without it.
 | C26 | `feat(demo): add sketch and candidate stores for the six gaps` | `:feature:demo:impl:jvmTest` | SE | none |
 | C27 | `feat(demo): add the gap demo screen and previews, remove the detail placeholder` | `:feature:demo:impl:jvmTest`, run desktop once | SE | none |
 | C28 | `test(arch): add MVI, navigation and UI rules` | `:architecture-tests:test` | E | none |
-| | **Gate: owner watches the demo and decides MVI-07 to MVI-12**. Done, 2026-12-02: the candidate for all six gaps, fail fast in debug builds only (ADR 0003) | | | |
+| | **Gate: owner watches the demo and decides MVI-07 to MVI-12**. Done, 2026-12-02: the candidate for all six gaps, fail fast in debug builds only (ADR 0003); changed by the owner the same day: no fail fast in the app (MVI-08) | | | |
 | C29 | `feat(mvi): add output, processor, store and store view model` | `:core:mvi:jvmTest` | SE | gate |
 | C30 | `feat(common): add application scope for writes that must finish` | `:core:common:jvmTest`, `:core:data:jvmTest` | SE | gate (gap 4) |
 | C31 | `feat(ui): add effect collector` | `:core:ui:jvmTest` | E | gate (gap 6) |

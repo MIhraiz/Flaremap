@@ -3,8 +3,8 @@ package com.raddware.flaremap.core.mvi
 /**
  * How every Store handles failures (MVI-07, MVI-08), one object provided by the app module.
  *
- * @property failFast `BuildInfo.isDebug`: a Reducer failure is rethrown instead of reported, which stops the Store,
- *   so it is fatal and visible in a debug build and never in a release build. A Processor failure is always reported.
+ * @property failFast for tests only: a Reducer failure is rethrown instead of reported, which stops the Store. The
+ *   app never fails fast, debug builds included (owner, 2026-12-02). A Processor failure is always reported.
  * @property onFailure told of every failure the Store catches and does not rethrow.
  */
 public class StoreConfig(public val failFast: Boolean, public val onFailure: (StoreFailure) -> Unit)

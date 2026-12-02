@@ -2,11 +2,13 @@ package com.raddware.flaremap
 
 import com.raddware.flaremap.core.common.AppDirectories
 import com.raddware.flaremap.core.common.AppDispatchers
+import com.raddware.flaremap.core.mvi.StoreConfig
 import com.raddware.flaremap.core.navigation.Navigator
 import com.raddware.flaremap.feature.demo.api.DemoNavigation
 import org.koin.core.Koin
 import org.koin.plugin.module.dsl.koinApplication
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 
@@ -42,5 +44,13 @@ class AppKoinTest {
     fun theLoggingSwitchResolvesOverTheStorageAndLoggingModules() {
         assertIs<TestDirectories>(koin.get<AppDirectories>())
         assertSame(koin.get<LoggingSwitch>(), koin.get<LoggingSwitch>())
+    }
+
+    @Test
+    fun theAppsStoreConfigIsOneAndNeverFailsFast() {
+        val config = koin.get<StoreConfig>()
+
+        assertFalse(config.failFast)
+        assertSame(config, koin.get<StoreConfig>())
     }
 }

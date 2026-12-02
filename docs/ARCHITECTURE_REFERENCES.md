@@ -166,7 +166,8 @@ default, and Android Lead describes concurrent work with results applied in subm
 
 The sketch has six gaps. A runnable Phase 4 demo shows each one failing and then fixed. The owner
 decided at the gate on 2026-12-02: the demo's candidate fix for all six, with fail fast on in debug
-builds only (ADR 0003, "Gate decision"; `standards.md` MVI-07 to MVI-12). The sketch above is replaced
+builds only (ADR 0003, "Gate decision"; `standards.md` MVI-07 to MVI-12). Changed by the owner the same day: no
+fail fast in the app, debug builds included; fail fast is for tests only (MVI-08). The sketch above is replaced
 by the decided contract in C35. Read the reference first.
 Links are pinned to the commit read on 2026-11-24.
 

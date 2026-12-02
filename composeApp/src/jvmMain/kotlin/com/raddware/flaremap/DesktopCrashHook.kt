@@ -14,7 +14,8 @@ private const val CRASH_STATUS = 1
  * printing of the trace is not repeated, because that would write unmasked messages (SEC-01, ADR 0008).
  *
  * In a debug build ([BuildInfo.isDebug]) the process then ends, so a crash is fatal and visible even on the event
- * thread, which AWT keeps alive (MVI-08, ADR 0008). A release build keeps running as before.
+ * thread, which AWT keeps alive (ADR 0008); whether it stays is pending the owner (plan, section 0, item 13). A release
+ * build keeps running as before.
  */
 @Single
 internal class DesktopCrashHook(private val recorder: CrashRecorder, private val buildInfo: BuildInfo) : CrashHook {

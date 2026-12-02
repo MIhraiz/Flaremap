@@ -9,6 +9,7 @@ kotlin {
             implementation(project(":core:data"))
             implementation(project(":core:designsystem"))
             implementation(project(":core:logging"))
+            implementation(project(":core:mvi"))
             implementation(project(":core:navigation"))
             implementation(project(":feature:demo:api"))
             implementation(project(":feature:demo:impl"))

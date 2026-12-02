@@ -16,7 +16,7 @@ internal enum class GapCase { ProcessorThrows, ReducerThrows, SaveForm, SaveThen
  *
  * @property exceptionType the simple name of what was thrown.
  * @property during the case last run when it happened.
- * @property onPurpose fail fast stopped the candidate, as a debug build would (ADR 0003).
+ * @property onPurpose fail fast stopped the candidate (ADR 0003).
  */
 internal data class StoreStop(val exceptionType: String?, val during: GapCase?, val onPurpose: Boolean)
 
