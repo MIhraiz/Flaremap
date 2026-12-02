@@ -16,7 +16,7 @@ private val DISPATCHER_OR_CLOCK =
     Regex("""\bDispatchers\b|\bClock\s*\.\s*(?:System\b|\*)|\bkotlin\.time\.Clock\s+as\b""")
 private val DATETIME_DUPLICATE = Regex("""\bkotlinx\s*\.\s*datetime\s*\.\s*(?:(?:Instant|Clock)\b|\*)""")
 private val ANY = Regex("""\bAny\b""")
-private val MUTABLE_TYPE = Regex("""\b(?:Mutable\w+|ArrayList|ArrayDeque|(?:Linked)?Hash(?:Map|Set))\b""")
+internal val MUTABLE_TYPE = Regex("""\b(?:Mutable\w+|ArrayList|ArrayDeque|(?:Linked)?Hash(?:Map|Set))\b""")
 
 /** A property that starts with a mutable value, read from its `val` or `var` on. */
 private val MUTABLE_PROPERTY = Regex(

@@ -22,6 +22,10 @@ Compose:
     # ADR 0007 and 0009: the seven theme locals of core:designsystem, internal and read only through `AppTheme`.
     # Any other name still fails. The list matches names only, so one of these names declared elsewhere passes.
     allowedCompositionLocals: LocalAppPalette,LocalAppTypography,LocalAppShapes,LocalSpacing,LocalIsDarkTheme,LocalReducedMotion,LocalAppWindowSize
+  ModifierMissing:
+    # UI-08: a feature's composables are `internal` (MOD-03), so the default (public only) would read none of them.
+    # This reads public and internal ones, which tightens the rule.
+    checkModifiersForVisibility: public_and_internal
 
 naming:
   FunctionNaming:

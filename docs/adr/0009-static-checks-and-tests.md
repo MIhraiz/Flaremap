@@ -119,6 +119,9 @@ Result: the trial passes on Kotlin 2.4.21, AGP 9.3.3 and Gradle 9.5.1, and detek
   makes previews private and only the preview tooling calls them; an unused private function without it
   still fails (seen on a plant). detekt matches the annotation by its simple name, so any annotation called
   `Preview` passes too (`UNVERIFIED.md`).
+- C28 (2026-12-02): `Compose: ModifierMissing: checkModifiersForVisibility: public_and_internal`, so that the
+  `internal` composables of a feature need a modifier as well (UI-08); it tightens the default and was seen to fail
+  on a planted internal composable (below, "MVI, navigation and UI rules").
 - Seen on planted files with the settings: a PascalCase `@Composable` passes `FunctionNaming`; `ForbiddenSuppress`,
   `EmptyCatchBlock` (exception named `ignored`), `GlobalCoroutineUsage` and `InjectDispatcher` outside a DI
   file each fail. `detektAll` passes on the real code in every module.
@@ -171,7 +174,73 @@ Proven on 2026-11-26 from the plugin's and detekt's 2.0.0-alpha.6 sources and fr
 - A common test is compiled and run for JVM and iOS only, so it does not cover Android's own runtime.
 - Text-based assertions are proven (C07): they match the source text with comments and string contents
   blanked out, and each was seen to fail on a planted violation. Konsist supplies the files and declarations.
-  Those on literals and on left and right are still to be written (C28).
+  Those on literals and on left and right are written (C28, below).
+
+## MVI, navigation and UI rules (C28, 2026-12-02)
+
+Written in `MviRulesTest`, `NavigationRulesTest` and `UiRulesTest`; `WhenBlock.kt` reads the branches of a `when`.
+Each was planted in a feature or core module, seen to fail with a message naming the plant, and reverted. They pass
+on the real code. MVI-07, MVI-09 and MVI-12 wait for the gate (C33).
+
+| Rule | What is read | Planted and seen to fail |
+|---|---|---|
+| MVI-01 | Each top-level `*State` in a `feature/*/impl` module is a `data class` with no `var` and no mutable type, whose constructor has `phase: ScreenPhase = ScreenPhase.Loading`; each class in an `impl` module that extends `ViewModel` exposes exactly one non-private `StateFlow` property | a State with a `var`, a `MutableList`, a phase starting as `Empty`; a State that is not a data class; a ViewModel with two `StateFlow`s and one with none; a State with a `var` in an `api` module, which is not read |
+| MVI-04 | Each top-level `*Intent`, `*Partial` and `*Effect` is `sealed`; no `var` or mutable type in them, in a `*State`, or in a file whose package has a `model` segment | an `interface` Intent, a `data class` Effect with a `var`, a `var` in a `model` package |
+| MVI-05 | A class or object that extends `Reducer` or is called `*Reducer` has no `suspend`, and its file mentions no `kotlinx.coroutines`, `*Repository`, `Clock` or dispatcher | a Reducer class with `suspend` and `Clock.System`; an `object` Reducer with `suspend` |
+| MVI-06 | Each such class or object has a class `<Name>Test` in a test source set of its module | the same Reducers, with no test |
+| MVI-14 | A composable called `*Screen` in a feature has exactly `state: *State`, `onIntent: (X) -> Unit`, `modifier: Modifier`; no composable of a feature takes a type called `*ViewModel`, `*Store`, `*Processor`, `*Navigator` or `*Navigation`, except one whose name ends in `Entry` (the entry wrapper, as `GapDemoEntry` in `DemoEntries.kt`), which is exempt and is the only place the ViewModel is obtained (DI-02) | `PlantScreen(viewModel, modifier)`, and a composable taking a Store, a `Navigator` and a `DemoNavigation`; a `PlantEntry(viewModel)` passes and a `PlantBelow(viewModel)` fails |
+| NAV-01 | Each class or object that is a `NavKey`, directly or through a parent class or interface (a `sealed interface` that extends `NavKey` counts), outside tests (their keys are not saved, which closes the `UNVERIFIED.md` item on test keys): has the saving annotation, is in a package with an `api` segment, and takes only `String`, number, `Boolean`, `Char` or `*Id` constructor parameters | a route with a `List<String>`, in an `impl` package; a route without the annotation, under a `sealed interface` parent that extends `NavKey` |
+| NAV-02 | Each `feature/<f>/api` module declares exactly one interface called `<F>Navigation`; no `*Navigation` interface is declared elsewhere; a class that implements one is in `:composeApp`, or is a test class called `Fake<Interface>`, at most one per interface outside `:composeApp` | a second interface in `feature/demo/api`; one in `impl`; an implementer in `impl` main; a second fake and a differently named one in a test |
+| NAV-03 | The word `Navigator` is in no file of a `feature/*` module, tests included | an import and a parameter |
+| UI-01 | In every Kotlin file of the app outside `core:designsystem`, tests included (`ScreenStateLayoutTest` states its sizes as design-system tokens): `.dp`, `.sp`, `Color(`, `Color.<name>`, `Rounded`, `Cut` and `Absolute` corner shapes, `CircleShape`, `RectangleShape`, `GenericShape` | `16.dp`, `Color(0xFF...)`, `Color.Blue`, `RoundedCornerShape(8)`; `4.dp` in a `commonTest` file of `core:ui` |
+| UI-02 | `compose.material.` or `compose.material3.` in any file of the app outside `core:designsystem` | an import of `compose.material3.Text` |
+| UI-03 | In production code: a string literal as the first argument of `*Text(`, as `text =` in a call of a capitalised function, or as `contentDescription =` | `Text("...")`, `AppText(text = "...")`, `AppText(modifier = Modifier.padding(1), text = "...")`, `contentDescription = "..."`; `state.copy(text = "")` passes |
+| UI-05 | `Arrangement.Absolute` and `Alignment.Absolute`, and `Arrangement`, `TextAlign`, `Alignment` or `Absolute...` followed by `.Left`, `.Right` or `.TopLeft` and the like, `TopLeft` and the like on their own, `absolutePadding`, `absoluteOffset`, `absoluteSpacedBy`, `absoluteAligned`, `AbsoluteAlignment` and the absolute shapes, and `left =` or `right =` in `padding(`, `PaddingValues(`, `Rect(`, `WindowInsets(` or `Insets(` | `TextAlign.Left`, `Alignment.CenterLeft`, `absolutePadding`, `padding(left = 1)`, `AbsoluteAlignment.TopLeft`, `Arrangement.Absolute.Left`, `Arrangement.Absolute.spacedBy(1)`; `Direction.Left` and `isRight` pass |
+| UI-06 | A `when` whose subject, or a branch condition, names `phase` or `ScreenPhase` has no `else` branch of its own (an `else` of a nested `when` or lambda does not count) | `when (state.phase)` with `else`, and a `when` without subject with `else` |
+| UI-07 | Each feature file called `*Screen.kt` has at least one `@Preview`; each is private, calls `AppPreview(`, and has a `@PreviewParameter` that names `PreviewConfigProvider` or a non-abstract class of its module that extends `ThemedPreviewParameterProvider` | a file with no preview; a public preview; one with the abstract base, one with an abstract subclass, and one with no parameter; one that does not call `AppPreview` |
+| UI-15 (partial) | In production code outside `core:designsystem`: `.height(`, `.requiredHeight(` (except with an `IntrinsicSize`), and `.heightIn(` with a `max =`. `size` is not read: standards.md allows fixed sizes for icons, images, avatars, dividers and indicators. `Spacer(Modifier.height(...))` is not read, because a Spacer holds no content. An image, divider or indicator that needs a fixed height gets it through a design-system component or `size()`, so a raw `.height(` on it fails by design | `Box(Modifier.height(x))` and `heightIn(max = x)`; `.size(1)`, `heightIn(min = x)`, `height(IntrinsicSize.Min)` and `Spacer(Modifier.height(x))` pass |
+
+Limits, none allowlisted (no existing code broke a rule, so there are no allowlist entries):
+
+- The 2dp grid itself is not read: a raw `.dp` outside the design system is what fails, and the token values are
+  reviewed.
+- UI-01 reads tests too, so a test that needs a raw size would have to state it with a token or be reported.
+- UI-03 does not see a literal in another parameter (`label =`) or one built in a variable; `text =` is read only in
+  calls of capitalised functions, so a lowercase call (`copy`) and a data class constructor that is called in
+  lowercase pass, and one of an unrelated class with a `text` parameter fails.
+- UI-05 reads `Left` and `Right` after `Arrangement`, `TextAlign`, `Alignment` and `Absolute...` only, so another
+  layout API with those names passes.
+- UI-06 reads a `when` whose subject, or a branch condition on its line, names `phase` or `ScreenPhase`; a
+  subject-less `when` whose conditions do not name them, or a phase reached through a variable of another name, passes.
+- UI-07 requires every `@Preview` in a `*Screen.kt` file to be valid, which is stricter than "a private preview".
+- UI-15 reads `height`, `requiredHeight` and `heightIn(max =` outside the design system; a height that is passed to a
+  design-system component as a parameter, or set by a positional `heightIn` second argument, is not read.
+- MVI-01 finds a ViewModel as a class with a parent called `ViewModel`, so a ViewModel through a future base class, and
+  a property whose `StateFlow` type is inferred (no declared type) or a ViewModel that is `internal` and exposes it
+  without a type, are not counted; `MutableStateFlow` private fields are fine by design.
+- MVI-05 and MVI-06 find a Reducer that is a class or an object. A `Reducer { ... }` lambda passes, and review catches
+  it. MVI-14's entry-wrapper exemption is by the name suffix `Entry`.
+- NAV-01 follows `NavKey` through parents by simple name in the project's own types, interfaces included.
+- NAV-02 finds named classes and objects; an anonymous `object : DemoNavigation` is not read.
+
+detekt rules of the standards, each seen to fire on a planted compose file in `feature:demo:impl`
+(`:feature:demo:impl:detektMainJvm`), then removed: `MagicNumber` (on `0xFF112233` and `1234567` in a function),
+`ModifierMissing`, `MutableStateParam`, `ComposableParamOrder`, `MultipleEmitters` (two
+`Box` calls), `ModifierNotUsedAtRoot`, `ViewModelForwarding` and `ViewModelInjection`. `ViewModelInjection` fires on
+`viewModel<T>()` in a body; it did not fire on `viewModel()` as a default parameter or on `koinViewModel()`, which
+DI-02's architecture test covers for Koin lookups.
+
+`ModifierMissing` reads only public composables by default, and a feature's composables are `internal` (MOD-03), so
+`build-logic/detekt.yml` sets `checkModifiersForVisibility: public_and_internal` under `Compose: ModifierMissing`
+(2026-12-02). That tightens the rule and switches nothing off. Planted: an internal composable that emits a `Box`
+without a modifier was silent before the setting and fails with it; the real code passes in every module.
+
+`ViewModelInjection` has an option `viewModelFactories` (default `hiltViewModel`, `viewModel`, and similar). Adding
+`koinViewModel` to it makes the rule fire on a `koinViewModel<T>()` in a body, as planted, but it also fires on
+`GapDemoEntry` in `DemoEntries.kt`, the entry wrapper that is meant to obtain the ViewModel. The only ways to keep the
+real code passing are an `excludes` entry for entry files or a suppression, and `ViewModelInjection` is in
+`ForbiddenSuppress`'s list; so the option is not set (it would need an owner decision on an exclude such as
+`**/*Entries.kt`), and Koin lookups outside entry wrappers stay with DI-02.
 
 ## Design check
 

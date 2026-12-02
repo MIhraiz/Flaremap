@@ -23,12 +23,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import com.raddware.flaremap.core.designsystem.AppButton
 import com.raddware.flaremap.core.designsystem.AppIcons
 import com.raddware.flaremap.core.designsystem.AppTheme
+import com.raddware.flaremap.core.designsystem.AppThemeSpec
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
 import flaremap.core.ui.generated.resources.Res
@@ -322,8 +322,9 @@ class ScreenStateLayoutTest {
     private fun ComposeUiTest.assertIconAboveMessage(message: String) {
         val icon = onNodeWithTag(ERROR_ICON_TAG, useUnmergedTree = true).getBoundsInRoot()
         // The large icon of the foundation design.
-        assertEquals(48.dp, icon.height)
-        assertEquals(48.dp, icon.width)
+        // The large icon is 48dp, which is the `x12` step of the spacing; a change to either must update this test.
+        assertEquals(Spacing.x12, icon.height)
+        assertEquals(Spacing.x12, icon.width)
         assertTrue(icon.bottom <= onNodeWithText(message).getBoundsInRoot().top, "The icon sits above the message")
     }
 
@@ -334,9 +335,10 @@ class ScreenStateLayoutTest {
 
     private companion object {
         const val LAYOUT = "layout"
-        val NarrowWidth = 160.dp
-        val LayoutSize = 400.dp
-        val ItemSize = 40.dp
+        val Spacing = AppThemeSpec.spacing
+        val NarrowWidth = Spacing.x12 * 4
+        val LayoutSize = Spacing.x12 * 8
+        val ItemSize = Spacing.x8
     }
 }
 
