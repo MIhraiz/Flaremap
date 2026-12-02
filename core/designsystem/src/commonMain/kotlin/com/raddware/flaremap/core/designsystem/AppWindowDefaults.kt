@@ -25,7 +25,10 @@ public object AppWindowDefaults {
         height = InitialSize.height.value.coerceAtMost(usableHeight.toFloat()).dp,
     )
 
-    /** The minimum window size in dp: [MinimumSize], capped to the usable area so it never reaches under the taskbar. */
+    /**
+     * The minimum window size in dp: [MinimumSize], capped to the usable area so it never reaches under the
+     * taskbar.
+     */
     public fun minimumWithin(usableWidth: Int, usableHeight: Int): IntSize = IntSize(
         width = MinimumSize.width.value.toInt().coerceAtMost(usableWidth),
         height = MinimumSize.height.value.toInt().coerceAtMost(usableHeight),
