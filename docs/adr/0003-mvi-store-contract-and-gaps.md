@@ -289,6 +289,14 @@ absence rule would have taken for debug (an uber jar, say) no longer fails fast.
 Initial state and startup intents are constructor parameters (MVI-13). The Store scope is the
 ViewModel scope plus the injected main dispatcher, so it ends with the navigation entry (NAV-05).
 
+#### `core:ui` as built in C31
+
+`CollectEffects(effects, onEffect)` is the one collector of a screen's effects (MVI-14). It collects inside
+`repeatOnLifecycle(STARTED)` of `LocalLifecycleOwner` and stops when it leaves the composition, so an effect sent
+while the entry is stopped waits in the Store's channel and is delivered once on the next start, never replayed
+(MVI-10). The latest `onEffect` is called. Its 5 tests run on the JVM only; a real lifecycle owner is unproven
+(`UNVERIFIED.md`). It declares `lifecycle-runtime-compose` in `core:ui` (owner, 2026-12-02; ADR 0002).
+
 ## Options rejected
 
 - Put the candidate Store in `core:mvi` now: later work would silently depend on undecided parts.

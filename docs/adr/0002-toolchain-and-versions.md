@@ -74,6 +74,7 @@ table, before the commit that uses it.
 | `androidx.navigation3:navigation3-runtime` | 1.2.2 | Owner, 2026-11-25 | yes |
 | `org.jetbrains.androidx.navigation3:navigation3-ui` | 1.2.0 | Owner, 2026-11-25 | yes |
 | `lifecycle-viewmodel`, `lifecycle-viewmodel-navigation3` | 2.11.0 | Owner, 2026-11-25 | yes |
+| `lifecycle-runtime-compose` | 2.11.0 | Owner, 2026-12-02 (declared in `core:ui` for `CollectEffects`). In the project transitive since the wizard, at 2.11.0 since C11; declared in `core:ui` in C31 | yes |
 | `kotlinx-serialization-core`; Kotlin serialization plugin | 1.13.0; 2.4.21 | Owner, 2026-11-25 | yes; plugin build-time |
 | `koin-compose-viewmodel` | 4.2.2 | Owner, 2026-11-25 | yes |
 | KSP | 2.3.14 | Owner, 2026-11-25 | build-time |

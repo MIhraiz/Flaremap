@@ -167,7 +167,7 @@ Ships = packaged in the app. Approvals are recorded in ADR 0002 before the commi
 | `org.jetbrains.kotlinx:kotlinx-serialization-core` | 1.13.0 | Route serialization | yes | Approved 2026-11-25 | C10 |
 | `org.jetbrains.kotlin.plugin.serialization` | 2.4.21 | `@Serializable` routes | build-time | Approved 2026-11-25 | C10 |
 | `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel` | 2.11.0 | ViewModel without Compose | yes | Approved 2026-11-25 | C11 |
-| `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose`, `lifecycle-runtime-compose` | 2.11.0 | ViewModel, lifecycle | yes | In project | |
+| `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose`, `lifecycle-runtime-compose` | 2.11.0 | ViewModel, lifecycle | yes | In project, transitive since the wizard, at 2.11.0 since C11; `lifecycle-runtime-compose` is declared in `core:ui` in C31: owner, 2026-12-02 (declared in `core:ui` for `CollectEffects`) | C31 |
 | `io.insert-koin:koin-compose-viewmodel` | 4.2.2 | `koinViewModel`, `@KoinViewModel` support | yes | Approved 2026-11-25 | C11 |
 | `io.insert-koin:koin-android` | 4.2.2 | `androidContext()` for annotated Android classes (D14); brings `appcompat` 1.7.1, `activity-ktx`, `fragment-ktx`, `lifecycle-viewmodel-ktx` | yes (Android) | Approved 2026-11-25 | C11 |
 | `org.jetbrains.androidx.navigation3:navigation3-ui` | 1.2.0 | `NavDisplay` | yes | Approved 2026-11-25 | C11 |
@@ -718,6 +718,8 @@ commit does not start without it.
   until then), keeps `FakeDemoNavigation` (unused by tests from C27 until then) and has the four previews per screen.
   It no longer deletes the `sketch` and `candidate` packages: the gap demo, which stays as a debug-only developer
   screen, runs on them (owner, 2026-12-02, above).
+  If the owner chooses to rebuild the gap demo on the decided contract (open, above), its lab collection moves into
+  the screen, with case 6 driving a lifecycle owner; `CandidateStoreTest` also uses the demo's `collectEffects`.
 - `feature:demodetail` is deleted in the commit that adds the first P1 feature pair; `feature:demo` stays as the
   developer screen (owner, 2026-12-02).
 - The wrapper is not edited in this plan. Any future wrapper edit needs the owner's approval in a prompt.
