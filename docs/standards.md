@@ -72,7 +72,7 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 | MVI-09 | The Processor reads current state only through the Store's read-only accessor, the `state: () -> S` argument of `process(intent, state)`, never from a snapshot carried in an intent or its own copy, because a stale copy races with reduction. | K: Processor classes have no `var` and no state-typed constructor property; R. | |
 | MVI-10 | An Effect is only fire-and-forget UI output that is safe to lose (snackbar text, haptic); anything the user must see or act on is State acknowledged by an Intent, and navigation is never an Effect. | T: harness "effect without collector is delivered once, not replayed"; R: each Effect type is safe to lose. | A2 |
 | MVI-11 | Work that must finish (save, delete, export) runs in the repository on the injected application scope, not the Store scope, because the Store is cancelled when its entry leaves the back stack. | T: harness "cancel mid-save, write completes". | A5 |
-| MVI-12 | Every Intent that can repeat has a declared policy (collect once, cancel previous, or submission order), so observation flows are not duplicated and conflicting actions on one entity apply in order. The Store takes `policy: (I) -> IntentPolicy`, an exhaustive `when` per screen returning `Concurrent`, `Once(key)`, `Latest(key)` or `Ordered(key)`. | T: harness "repeated observe intent, one subscription"; a test per ordered screen. | |
+| MVI-12 | Every Intent that can repeat has a declared policy (collect once, cancel previous, or submission order), so observation flows are not duplicated and conflicting actions on one entity apply in order. The Store takes `policy: (I) -> IntentPolicy`, an exhaustive `when` per screen returning `Concurrent`, `Once(key)`, `Latest(key)` or `Ordered(key)`. | T: harness "repeated observe intent, one subscription"; a test per ordered screen; K: a feature function returning `IntentPolicy` is a `when` over the intent without `else`, and a `StoreLogic` gets its policy as a function reference. | |
 | MVI-13 | Initial state and startup intents are constructor parameters, never hardcoded in `init`, so restoration and tests can start anywhere. | T: Store test starts from a non-default state; R. | |
 | MVI-14 | A screen composable takes `(state, onIntent, modifier)` only; one entry wrapper per screen owns the ViewModel and collects state and effects, and no ViewModel, Store, Processor or Navigator is passed below it. | K: parameter types of `*Screen` functions; D: `ViewModelForwarding`, `ViewModelInjection`. | A6, CR |
 
@@ -192,15 +192,14 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 |---|---|---|
 | Kotlin compiler, Gradle | In use | MVI-01, MVI-04, MOD-03, UI-06, BUILD-02 |
 | Module-dependency check (`build-logic`) | Approved | ARCH-01, MOD-01, MOD-02, DI-01, KT-02, KMP-03, KMP-04, DATA-03, UI-04, TEST-01, BUILD-01, BUILD-03, BUILD-04, BUILD-05, SEC-02 |
-| Konsist tests (JVM test module) | Approved: `com.lemonappdev:konsist:0.18.1` | MVI-01, MVI-04 to MVI-07, MVI-09, MVI-14, NAV-01 to NAV-03, MOD-03, DI-02, KT-01 to KT-03, KT-05 to KT-07, KMP-01, KMP-02, DATA-01 to DATA-04, UI-01 to UI-03, UI-05 to UI-07, TEST-01, SEC-01 |
+| Konsist tests (JVM test module) | Approved: `com.lemonappdev:konsist:0.18.1` | MVI-01, MVI-04 to MVI-07, MVI-09, MVI-12, MVI-14, NAV-01 to NAV-03, MOD-03, DI-02, KT-01 to KT-03, KT-05 to KT-07, KMP-01, KMP-02, DATA-01 to DATA-04, UI-01 to UI-03, UI-05 to UI-07, TEST-01, SEC-01 |
 | detekt with compose-rules | Approved: `dev.detekt` 2.0.0-alpha.6 and `io.nlopez.compose.rules:detekt:0.6.8`. In use from C12: `detektAll`, settings in `build-logic/detekt.yml` (ADR 0009); iOS-only source sets run without type resolution | KT-01, KT-02, KT-04, KT-05, MVI-14, UI-01, UI-08 (each has a Konsist or reviewer gate meanwhile) |
 | ktlint | Approved: `io.github.ktlint.core:ktlint-cli:2.0.0-ALPHA-5`, run by a `build-logic` task | formatting |
 | Tests (`commonTest`, harness in `core:mvi`) | In use | ARCH-02 to ARCH-04, MVI-02, MVI-03, MVI-06 to MVI-08, MVI-10 to MVI-13, NAV-04, NAV-05, KMP-04, UI-11, UI-12, A11Y-01 to A11Y-03, A11Y-06 |
 | Reviewer only | | PROC-01 to PROC-09, TEST-02, UI-09, UI-10, UI-13 to UI-15, A11Y-04, A11Y-05 |
 
-Not verified yet, and recorded in `docs/UNVERIFIED.md` when the tools are wired: every Konsist
-assertion above is a proposal that has not been written or run; text-based assertions (`!!`,
-literals, left and right) may need a different mechanism. detekt type-resolution rules cover `commonMain`
+The Konsist assertions listed above are written and run in `:architecture-tests` (C07, C28, C33), text-based ones
+included; what each cannot see is listed in ADR 0009 and in `docs/UNVERIFIED.md`. detekt type-resolution rules cover `commonMain`
 through the JVM and Android compilations, and do not run on iOS-only source sets (ADR 0009).
 
 ## Sources

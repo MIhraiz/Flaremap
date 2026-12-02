@@ -48,7 +48,7 @@ Static checks, all registered by `flaremap.checks` except `checkRoomSchema`, whi
   whose `@PreviewParameter` names a concrete class: a feature-owned subclass of
   `ThemedPreviewParameterProvider`, or for a stateless component the design system's
   `PreviewConfigProvider`; never the abstract base; and whose body calls `AppPreview`), MVI-01, MVI-04, MVI-05, MVI-06,
-  MVI-14, NAV-01 to NAV-03. After the gate: MVI-07, MVI-09, and MVI-12 if not compiler-checked.
+  MVI-14, NAV-01 to NAV-03. After the gate: MVI-07, MVI-09 and MVI-12 (C33, below).
 - TEST-01 check: a test file is in `commonTest`, or in a platform test source set
   (`androidHostTest`, `androidDeviceTest`, `ios*Test`, `jvmTest`), or is a named exception. A test
   in a platform source set tests that platform's own code; review checks that. `jvmTest` also holds
@@ -180,7 +180,7 @@ Proven on 2026-11-26 from the plugin's and detekt's 2.0.0-alpha.6 sources and fr
 
 Written in `MviRulesTest`, `NavigationRulesTest` and `UiRulesTest`; `WhenBlock.kt` reads the branches of a `when`.
 Each was planted in a feature or core module, seen to fail with a message naming the plant, and reverted. They pass
-on the real code. MVI-07, MVI-09 and MVI-12 wait for the gate (C33).
+on the real code. MVI-07, MVI-09 and MVI-12 were added after the gate (C33, below).
 
 | Rule | What is read | Planted and seen to fail |
 |---|---|---|
@@ -222,6 +222,36 @@ Limits, none allowlisted (no existing code broke a rule, so there are no allowli
   it. MVI-14's entry-wrapper exemption is by the name suffix `Entry`.
 - NAV-01 follows `NavKey` through parents by simple name in the project's own types, interfaces included.
 - NAV-02 finds named classes and objects; an anonymous `object : DemoNavigation` is not read.
+
+## Processor and policy rules (C33, 2026-12-02)
+
+Added to `MviRulesTest`. Each was planted in `feature:demo:impl`, seen to fail with a message naming the plant, and
+reverted; they pass on the real code (the demo's `CandidateGapProcessor`, `SketchGapProcessor` and `gapPolicy`).
+
+| Rule | What is read | Planted and seen to fail |
+|---|---|---|
+| MVI-07 | Each class or object of the app with a parent called `Processor` or a name ending in `Processor` has a class `<Name>Test` in a test source set of its module, and its code mentions no `MutableStateFlow` | a Processor class and a `*Processor` object without tests; a `MutableStateFlow` field in a Processor whose name has a test |
+| MVI-09 | The same classes and objects have no `var`, and no primary-constructor parameter whose type names a `*State` type | a `var` field; a `GapState` and a `StateFlow<GapState>` constructor parameter |
+| MVI-12 | In feature code, each function declared to return `IntentPolicy` has, as its first `when`, one with a subject and no `else`; each `StoreLogic` call, with or without type arguments (nested ones included), gets its policy (named `policy =`, or the third argument) as a function reference whose name is such a checked function of the same module. `CallArguments.kt` finds the calls and splits their arguments outside brackets and type arguments (`CallArgumentsTest`) | an `else` branch, a constant `IntentPolicy.Concurrent`, a `when` without a subject; a lambda as the third and as the named argument, and no policy; a `val p` lambda referenced as `::p`; a function with an inferred return type referenced; a lambda in a `StoreLogic<ListState<Int>, ...>(` call. `StoreLogic(..., ::gapPolicy)` passes, positional and named. In `CallArgumentsTest`, splitting without type arguments, an arrow's `>` closing one, and a call with type arguments not found each failed a test |
+
+The `StoreLogic` check passes on an empty set until the first feature builds a `StoreLogic` (C34); only the plants
+show that it reads one (`UNVERIFIED.md`).
+
+Limits, none allowlisted:
+
+- A Processor is found as a class or object; a `Processor { ... }` lambda or an anonymous object is not read, as for
+  Reducers. A test called `<Name>Test` counts whatever it tests.
+- MVI-07's "never throws" is not read: the harness tests show the Store survives a throw, and review reads the catch
+  blocks.
+- MVI-09 reads a `var` and a `*State` constructor type only: a copy of State held under another type, or kept in a
+  local across emissions, is not seen; review reads that `state()` is called where the value is needed.
+- MVI-12 reads policy functions with a declared `IntentPolicy` return type and `StoreLogic(` calls in features. An
+  exhaustive `when` over a non-sealed subject (an `Int`) needs an `else`, so it fails by design; only the first
+  `when` of a function is read; whether a key is right (`Ordered` per entity) is for tests and review. A `Store(`
+  built directly in a feature is not read; features use `StoreViewModel` with a `StoreLogic`. The reference is resolved
+  by its simple name (after the last `::`) among the checked functions of the module, so a different function with the
+  same name elsewhere in the module, or an overload, is taken for it. A `<` counts as type arguments only right after
+  a name and before a name, `*` or `(`, so a comparison written without spaces (`a<b`) is read as type arguments.
 
 detekt rules of the standards, each seen to fire on a planted compose file in `feature:demo:impl`
 (`:feature:demo:impl:detektMainJvm`), then removed: `MagicNumber` (on `0xFF112233` and `1234567` in a function),

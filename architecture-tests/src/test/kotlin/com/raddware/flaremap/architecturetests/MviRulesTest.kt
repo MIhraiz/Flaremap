@@ -25,6 +25,14 @@ private val INTENT_CALLBACK = Regex("""^\(\s*[\w.<>?]+\s*\)\s*->\s*Unit$""")
 private val SCREEN_PARAMETERS = listOf("state", "onIntent", "modifier")
 private val CONTRACT_SUFFIXES = listOf("Intent", "Partial", "Effect")
 
+private val MUTABLE_STATE_FLOW = Regex("""\bMutableStateFlow\b""")
+
+/** A type that holds a screen's State, or a flow of it (MVI-09). */
+private val STATE_TYPED = Regex("""\b\w*State\b""")
+private const val POLICY_TYPE = "IntentPolicy"
+private val POLICY_ARGUMENT = Regex("""^policy\s*=\s*""")
+private const val POLICY_POSITION = 2
+
 class MviRulesTest {
     @Test
     fun `MVI-01 each State is a data class of vals with a phase that starts as Loading`() {
@@ -135,6 +143,101 @@ class MviRulesTest {
         assertNone(violations.map { "MVI-14: $it" })
     }
 
+    @Test
+    fun `MVI-07 each Processor has a test and declares no MutableStateFlow`() {
+        val tests = testClassesByModule()
+        val violations = processors().flatMap { processor ->
+            val name = "${processor.file.path}: ${processor.name}"
+            listOfNotNull(
+                "$name has no ${processor.name}Test in its module".takeUnless {
+                    (processor.file.module to "${processor.name}Test") in tests
+                },
+                "$name declares a MutableStateFlow".takeIf { MUTABLE_STATE_FLOW.containsMatchIn(processor.code) },
+            )
+        }
+
+        assertNone(violations.map { "MVI-07: $it" })
+    }
+
+    @Test
+    fun `MVI-09 a Processor has no var and takes no State in its constructor`() {
+        val violations = processors().flatMap { processor ->
+            val name = "${processor.file.path}: ${processor.name}"
+            listOfNotNull("$name has a var".takeIf { VAR.containsMatchIn(processor.code) }) +
+                processor.constructorTypes.filter { STATE_TYPED.containsMatchIn(it) }.map { "$name takes $it" }
+        }
+
+        assertNone(violations.map { "MVI-09: $it" })
+    }
+
+    @Test
+    fun `MVI-12 a policy function is an exhaustive when over the intent`() {
+        assertNone(policyFunctions().mapNotNull { it.violation }.map { "MVI-12: $it" })
+    }
+
+    /**
+     * Passes on an empty set until the first feature builds a `StoreLogic` (C34); the plants of ADR 0009 show it
+     * reads one.
+     */
+    @Test
+    fun `MVI-12 a StoreLogic is given a checked policy function by reference`() {
+        val checked = policyFunctions().filter { it.violation == null }.map { it.file.module to it.name }.toSet()
+        val violations = featureFiles().flatMap { file ->
+            storeLogicCalls(file.code).mapNotNull { open ->
+                val arguments = callArguments(file.code, open)
+                val policy = arguments.firstOrNull { POLICY_ARGUMENT.containsMatchIn(it) }
+                    ?.replace(POLICY_ARGUMENT, "")
+                    ?: arguments.getOrNull(POLICY_POSITION)?.takeUnless { it.contains('=') }
+                val line = file.code.take(open).count { it == '\n' } + 1
+                val where = "${file.path}:$line: StoreLogic policy"
+                when {
+                    policy == null -> "$where missing"
+
+                    !policy.contains("::") -> "$where $policy is not a function reference"
+
+                    (file.module to policy.substringAfterLast("::").trim()) !in checked ->
+                        "$where $policy is not a policy function of its module that returns $POLICY_TYPE " +
+                            "as a when without else"
+
+                    else -> null
+                }
+            }
+        }
+
+        assertNone(violations.map { "MVI-12: $it" })
+    }
+
+    /** Every feature function declared to return `IntentPolicy`, with what is wrong with it, if anything. */
+    private fun policyFunctions(): List<PolicyFunction> = featureFiles().flatMap { file ->
+        file.ko.functions(includeNested = true, includeLocal = true)
+            .filter { it.returnType?.text?.trim() == POLICY_TYPE }
+            .map { function ->
+                val first = whenBlocks(codeOf(function.text)).firstOrNull()
+                val name = "${file.path}: ${function.name}"
+                val violation = when {
+                    first == null -> "$name returns a policy without a when"
+                    first.subject.isNullOrBlank() -> "$name has a when without the intent as subject"
+                    first.hasElse -> "$name has an else branch"
+                    else -> null
+                }
+                PolicyFunction(file, function.name, violation)
+            }
+    }
+
+    private fun testClassesByModule(): Set<Pair<String, String>> = Sources.files.filter { it.isTest }
+        .flatMap { file -> file.ko.classes().map { file.module to it.name } }
+        .toSet()
+
+    /** Classes and objects of the app that implement a `Processor` or are called `...Processor`. */
+    private fun processors(): List<Processing> = Sources.production.flatMap { file ->
+        file.ko.classes(includeNested = false).map { type ->
+            val types = type.primaryConstructor?.parameters.orEmpty().map { it.type.text }
+            Processing(file, type.name, codeOf(type.text), types, hasParent(type, "Processor"))
+        } + file.ko.objects(includeNested = false).map { type ->
+            Processing(file, type.name, codeOf(type.text), emptyList(), hasParent(type, "Processor"))
+        }
+    }.filter { it.implements || it.name.endsWith("Processor") }.expectFound("Processors")
+
     /** The types of the features, which are the ones that carry screens. */
     private fun featureFiles(): List<SourceFile> =
         Sources.production.filter { it.module.startsWith("feature/") }.expectFound("feature files")
@@ -188,6 +291,18 @@ private class Declared(
 ) {
     val code: String = codeOf(ko.text)
 }
+
+/** A class or object that is a Processor, with the types its constructor takes. */
+private class Processing(
+    val file: SourceFile,
+    val name: String,
+    val code: String,
+    val constructorTypes: List<String>,
+    val implements: Boolean,
+)
+
+/** A feature function declared to return `IntentPolicy`; [violation] is null when it is a `when` without `else`. */
+private class PolicyFunction(val file: SourceFile, val name: String, val violation: String?)
 
 /** A class or object that is a Reducer. */
 private class Reducing(val file: SourceFile, val name: String, val text: String, val implements: Boolean)
