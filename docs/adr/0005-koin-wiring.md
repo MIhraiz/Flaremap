@@ -115,7 +115,7 @@ Checked on 2026-11-25 (plugin documentation, release notes and issue tracker):
 - Values that no document specified, assumed here for the owner to confirm (PROC-01): `platform` is
   "Android", "Desktop" or "iOS"; `appVersion` is the Android version name, the `jpackage.app-version`
   property on desktop and `CFBundleShortVersionString` on iOS, and an empty string where there is
-  none; desktop `isDebug` follows ADR 0003 as changed in C11.
+  none; desktop `isDebug` follows ADR 0003 as changed before C29 (`flaremap.debug` set by the run tasks).
 
 ## Done in C15
 

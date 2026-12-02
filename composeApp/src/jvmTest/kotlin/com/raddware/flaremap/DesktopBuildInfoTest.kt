@@ -13,6 +13,7 @@ class DesktopBuildInfoTest {
     @AfterTest
     fun clear() {
         System.clearProperty(VERSION_PROPERTY)
+        System.clearProperty(DEBUG_PROPERTY)
     }
 
     @Test
@@ -24,11 +25,25 @@ class DesktopBuildInfoTest {
     }
 
     @Test
-    fun withoutAPackageItIsADebugBuildWithNoVersion() {
+    fun withoutTheRunPropertyItIsAReleaseBuildWithNoVersion() {
         val buildInfo = DesktopBuildInfo()
 
-        assertTrue(buildInfo.isDebug)
+        assertFalse(buildInfo.isDebug)
         assertEquals("", buildInfo.appVersion)
+    }
+
+    @Test
+    fun theRunPropertyMakesItADebugBuild() {
+        System.setProperty(DEBUG_PROPERTY, "true")
+
+        assertTrue(DesktopBuildInfo().isDebug)
+    }
+
+    @Test
+    fun anyOtherValueOfTheRunPropertyIsAReleaseBuild() {
+        System.setProperty(DEBUG_PROPERTY, "yes")
+
+        assertFalse(DesktopBuildInfo().isDebug)
     }
 
     @Test
@@ -43,5 +58,6 @@ class DesktopBuildInfoTest {
 
     private companion object {
         const val VERSION_PROPERTY = "jpackage.app-version"
+        const val DEBUG_PROPERTY = "flaremap.debug"
     }
 }

@@ -189,7 +189,10 @@ the Xcode build setting `FLAREMAP_DEBUG_BUILD` (YES in Debug, NO in Release), be
 debug-binary flag is an experimental API (KT-02). Changed in C11, for the owner to confirm: a module build file may not
 configure a `JavaExec` task (BUILD-04), so the run task sets nothing; desktop is a debug build when
 the packaged launcher's `jpackage.app-version` property is absent, which is also where
-`BuildInfo.appVersion` comes from. `onFailure` writes a typed log event. The demo has a switch for
+`BuildInfo.appVersion` comes from. Changed before C29 (plan section 0, item 8, option (b)): `flaremap.desktopApp` sets
+`flaremap.debug=true` on the `run` and hot run tasks only, and desktop is a debug build only when it is `true`. Any
+other launch (a packaged app, `runRelease`, a test JVM, an IDE run of `main`) is a release build, so a launch the
+absence rule would have taken for debug (an uber jar, say) no longer fails fast. `onFailure` writes a typed log event. The demo has a switch for
 `failFast`, so the owner sees both behaviours of gap 2.
 
 Initial state and startup intents are constructor parameters (MVI-13). The Store scope is the

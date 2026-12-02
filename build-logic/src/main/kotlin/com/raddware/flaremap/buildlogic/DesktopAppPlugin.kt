@@ -10,10 +10,20 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 /** The Compose Hot Reload run tasks (`hotRun`, `hotDev`), which choose their own JetBrains Runtime by default. */
 private const val HOT_RUN_PREFIX = "hot"
 
+/** Compose's run task from the sources, as opposed to `runRelease` and the packaged runs. */
+private const val RUN_TASK = "run"
+
+/**
+ * Set to `true` on the runs from the sources only; `DesktopBuildInfo` in `:composeApp` reads it as `isDebug`, so any
+ * other launch, a packaged app included, is a release build (plan section 0, item 8; ADR 0003).
+ */
+private const val DEBUG_PROPERTY = "flaremap.debug"
+
 /**
  * The desktop shell, `:desktopApp` (plan section 0, item 8; ADR 0001): Kotlin JVM with Compose, compiled, run, hot
  * run and packaged on the [DesktopJdk] with native access (owner, 2026-11-30; ADR 0002), and `flaremap.checks`. The
- * module's build file keeps its dependencies and its application (main class, distributions).
+ * run and hot run tasks set [DEBUG_PROPERTY]. The module's build file keeps its dependencies and its application (main
+ * class, distributions).
  */
 class DesktopAppPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -39,5 +49,8 @@ class DesktopAppPlugin : Plugin<Project> {
                 task.javaLauncher.set(launcher)
                 task.jvmArgs(DesktopJdk.NATIVE_ACCESS_ARGUMENT)
             }
+        target.tasks.withType(JavaExec::class.java)
+            .matching { it.name == RUN_TASK || it.name.startsWith(HOT_RUN_PREFIX) }
+            .configureEach { task -> task.systemProperty(DEBUG_PROPERTY, "true") }
     }
 }
