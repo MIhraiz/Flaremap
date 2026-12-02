@@ -95,6 +95,9 @@ Still open:
    and Check column and allowlists the one window-root file in the KT-02 architecture test.
 15. Follow-up (2026-12-02): guard against a second open or back in a later frame (double tap); `Once` only covers
    the same event (the proof slice's `Open` and `Back`, C34).
+16. Follow-up (owner, 2026-12-02): a dev settings screen is required. It replaces the gap demo as the developer
+   screen, is debug-only and is reached through the hidden easter egg; release builds can neither include nor reach
+   it. A later plan designs it.
 
 ## 1. Blockers and contradictions found
 
@@ -727,7 +730,7 @@ commit does not start without it.
       okay for now"). After review the case buttons are `OnCardAppButton` (`surface` on the card's
       `surfaceContainer`, `DESIGN_SYSTEM.md` section 3.2), the gaps inside a card are 8dp as in the frames, and
       only cases 4 and 6 have a second button row.
-- Superseded (owner, 2026-12-02: "Lets remove the gap demo now and go with 1 [the proof list becomes the start route]. But add to the project backlog a dev settings screen is required"): the gap demo, its `sketch` and `candidate` packages, tests, previews and Koin bindings are
+- Superseded (owner, 2026-12-02: "Lets remove the gap demo now and go with 1 [the proof list becomes the start route]. But add to the project backlog a dev settings screen is required"; the backlog item is plan section 0, item 16): the gap demo, its `sketch` and `candidate` packages, tests, previews and Koin bindings are
   deleted in the step that lands the proof list screen, which then becomes the start route. Earlier:
   The gap demo stays (owner, 2026-12-02: "the dev setting screen should stay in the debug mode and will be accessible
   via hidden easter egg we will do later on"). It becomes a developer screen in debug builds only, reached through a
@@ -754,7 +757,7 @@ commit does not start without it.
   screen, runs on them (owner, 2026-12-02, above).
   If the owner chooses to rebuild the gap demo on the decided contract (open, above), its lab collection moves into
   the screen, with case 6 driving a lifecycle owner; `CandidateStoreTest` also uses the demo's `collectEffects`.
-- Superseded for `feature:demo` (owner, 2026-12-02: "Lets remove the gap demo now and go with 1 [the proof list becomes the start route]. But add to the project backlog a dev settings screen is required"): the gap demo goes in the step that lands the proof list screen. Earlier:
+- Superseded for `feature:demo` (owner, 2026-12-02: "Lets remove the gap demo now and go with 1 [the proof list becomes the start route]. But add to the project backlog a dev settings screen is required"; the backlog item is plan section 0, item 16): the gap demo goes in the step that lands the proof list screen. Earlier:
   `feature:demodetail` is deleted in the commit that adds the first P1 feature pair; `feature:demo` stays as the
   developer screen (owner, 2026-12-02).
 - The wrapper is not edited in this plan. Any future wrapper edit needs the owner's approval in a prompt.
