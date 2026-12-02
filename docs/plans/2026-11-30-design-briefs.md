@@ -45,6 +45,14 @@ In `docs/designs/briefs/`, in run order:
     updated from this step's result.
 18. `2026-11-29-gap-demo.md`: optional, the temporary demo screen (C27). Moved from 17 to 18 so the
     optional step stays last.
+19. Desktop density: a second, Compact density for pointer input (owner, 2026-12-02). Its result is
+    in `docs/designs/desktop-density/`.
+20. Proof slice: the temporary proof slice (a list and a detail, every phase, two
+    panes on wide windows, Compact density on desktop) and a debug-only error banner shown over
+    any screen when an unhandled crash is recorded (owner, 2026-12-02). Developer-only designs, no
+    product feature. Out of scope, designed later: the developer settings screen and its hidden
+    entry, the "something is still running and will be cancelled" dialog, and the toasts (17).
+    The brief lives in the design pack, not in `docs/designs/briefs/`.
 
 H3, J3 and J4 are written into every brief. Each shared component and icon has one owning brief,
 and owners run before the briefs that reuse them.
