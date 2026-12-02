@@ -272,7 +272,14 @@ PROC-01):
   JVM's own "Exception in thread" trace on the console no longer appears; the app cannot print it itself without
   writing unmasked messages (SEC-01), so it stays silent (recommended; the record is there), while Android and
   iOS still hand the crash to the platform's own reporting. An exception on the desktop's event thread is recorded,
-  and AWT keeps the thread, so the window may stay open after the record. The start's own call of `installCrashHook`
+  and AWT keeps the thread, so the window may stay open after the record. Changed with C29 (main-session decision, C29
+  review): in a debug build (`BuildInfo.isDebug`) `DesktopCrashHook` ends the process with status 1 after the record and
+  the previous handler, so a crash, the Store's fail-fast rethrow included (ADR 0003), is fatal and visible; a release
+  build keeps the behaviour above. The handler is `RecordingHandler`, given the end as a function so the JVM tests call
+  it without ending the test JVM: it ends after the record and the previous handler, and also when either throws; the
+  hook installs an ending handler only in a debug build, and the started test application, a release build, does not.
+  Planted, each reverted: never ending, ending before the previous handler, no `finally` around the previous handler,
+  and ignoring `isDebug` each failed a test. That `exitProcess` really ends the desktop app is not run. The start's own call of `installCrashHook`
   has no test, because it starts the graph over the user's real directories; it is a reviewer item in
   `UNVERIFIED.md`.
 

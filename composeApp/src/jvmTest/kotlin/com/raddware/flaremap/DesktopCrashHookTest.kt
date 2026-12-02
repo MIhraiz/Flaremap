@@ -1,6 +1,7 @@
 package com.raddware.flaremap
 
 import com.raddware.flaremap.core.common.AppDirectories
+import com.raddware.flaremap.core.common.BuildInfo
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.logging.CrashIssueLink
 import com.raddware.flaremap.core.logging.CrashRecorder
@@ -15,6 +16,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -144,7 +146,7 @@ class DesktopCrashHookTest {
 
     @Test
     fun aRecorderThatThrowsStillHandsTheCrashOn() {
-        DesktopCrashHook(ThrowingRecorder()).install()
+        DesktopCrashHook(ThrowingRecorder(), FixedBuildInfo(isDebug = false)).install()
         val crashed = personalCrash()
 
         val thread = crash(crashed)
@@ -152,6 +154,47 @@ class DesktopCrashHookTest {
         assertEquals(1, previous.calls)
         assertSame(crashed, previous.throwable)
         assertSame(thread, previous.thread)
+    }
+
+    @Test
+    fun aReleaseBuildKeepsTheProcessAfterACrash() {
+        val koin = startAppWithTheHook()
+        assertFalse(koin.get<BuildInfo>().isDebug)
+
+        assertFalse(assertIs<RecordingHandler>(Thread.getDefaultUncaughtExceptionHandler()).endsProcess)
+    }
+
+    @Test
+    fun aDebugBuildInstallsAHandlerThatEndsTheProcess() {
+        DesktopCrashHook(ThrowingRecorder(), FixedBuildInfo(isDebug = true)).install()
+
+        assertTrue(assertIs<RecordingHandler>(Thread.getDefaultUncaughtExceptionHandler()).endsProcess)
+        // Put back before any crash: this handler would end the test JVM.
+        Thread.setDefaultUncaughtExceptionHandler(previous)
+    }
+
+    @Test
+    fun theProcessEndsAfterTheRecordAndThePreviousHandler() {
+        val koin = startAppWithTheHook()
+        val order = mutableListOf<String>()
+        val recorder = koin.get<CrashRecorder>()
+        val handler = RecordingHandler(recorder, { _, _ -> order += "previous" }) {
+            order += if (koin.crashMarker().exists()) "end after record" else "end before record"
+        }
+
+        handler.uncaughtException(Thread.currentThread(), personalCrash())
+
+        assertEquals(listOf("previous", "end after record"), order)
+    }
+
+    @Test
+    fun theProcessEndsEvenWhenTheRecorderAndThePreviousHandlerThrow() {
+        var ended = 0
+        val handler = RecordingHandler(ThrowingRecorder(), { _, _ -> error("previous failed") }) { ended++ }
+
+        assertFails { handler.uncaughtException(Thread.currentThread(), personalCrash()) }
+
+        assertEquals(1, ended)
     }
 
     private fun startAppWithTheHook(): Koin = startTestApp().also { koin ->
@@ -193,6 +236,11 @@ class DesktopCrashHookTest {
             this.throwable = throwable
             markerExisted = marker?.exists() == true
         }
+    }
+
+    private class FixedBuildInfo(override val isDebug: Boolean) : BuildInfo {
+        override val appVersion: String = ""
+        override val platform: String = "Desktop"
     }
 
     private class ThrowingRecorder : CrashRecorder {

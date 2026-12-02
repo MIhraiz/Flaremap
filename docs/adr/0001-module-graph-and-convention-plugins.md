@@ -25,7 +25,7 @@ Option 3.
 | Module | Holds | May depend on |
 |---|---|---|
 | `:core:common` | `AppDispatchers`, `AppDirectories`, `BuildInfo`, `Outcome`; an application scope only after the gate in ADR 0003 | nothing |
-| `:core:mvi` | `ScreenPhase`, `ScreenError`, `Reducer`; `Output`, `Processor`, `Store`, `StoreViewModel` after the gate in ADR 0003 | nothing |
+| `:core:mvi` | `ScreenPhase`, `ScreenError`, `Reducer`; from C29 `Output`, `Processor`, `IntentPolicy`, `StoreConfig`, `StoreLogic`, `Store`, `StoreViewModel` (ADR 0003) | nothing |
 | `:core:navigation` | `Navigator`, re-exported `NavKey`; `NavigationSnapshot` when restore is added (then it applies `flaremap.serialization`, C24) | nothing |
 | `:core:logging` | `AppLogger`, `LogArchive`, `CrashReport`; Kermit inside | `core:common` |
 | `:core:data` | Room database (internal), repositories and shared models (public) | `core:common`; `core:logging` from the first repository that logs |

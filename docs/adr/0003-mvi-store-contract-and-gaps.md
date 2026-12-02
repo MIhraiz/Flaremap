@@ -166,6 +166,8 @@ a Processor member. The same count affects C29: the `StoreViewModel` below has s
 
 ### After the gate (decided 2026-12-02; signatures proven in C29)
 
+The sketch before C29, kept for the record; C29 changed it as below.
+
 ```kotlin
 public abstract class StoreViewModel<S, I, P, E>(
     initialState: S,
@@ -180,6 +182,95 @@ public abstract class StoreViewModel<S, I, P, E>(
     public fun dispatch(intent: I)
 }
 ```
+
+#### `core:mvi` as built in C29
+
+Main-session choices (2026-12-02, delegated at the gate; not owner decisions):
+
+```kotlin
+public sealed interface Output<out P, out E> {
+    public data class Partial<out P>(public val value: P) : Output<P, Nothing>
+    public data class Effect<out E>(public val value: E) : Output<Nothing, E>
+}
+
+public fun interface Processor<in I, in S, out P, out E> {
+    public fun process(intent: I, state: () -> S): Flow<Output<P, E>>
+    public fun failureOutput(intent: I, failure: Throwable): Output<P, E>? = null
+}
+
+public sealed interface IntentPolicy { Concurrent; Once(key); Latest(key); Ordered(key) } // as in the gaps table
+
+public class StoreConfig(public val failFast: Boolean, public val onFailure: (StoreFailure) -> Unit)
+public sealed interface StoreFailure { InProcessor(cause); InReducer(cause) }
+
+public class StoreLogic<S, I, P, E>(
+    public val processor: Processor<I, S, P, E>,
+    public val reducer: Reducer<S, P>,
+    public val policy: (I) -> IntentPolicy,
+)
+
+public class Store<S, I, P, E>(
+    initialState: S,
+    logic: StoreLogic<S, I, P, E>,
+    config: StoreConfig,
+    scope: CoroutineScope,
+    startIntents: List<I> = emptyList(),
+) {
+    public val state: StateFlow<S>
+    public val effects: Flow<E>
+    public fun dispatch(intent: I)
+}
+
+public open class StoreViewModel<S, I, P, E>(
+    initialState: S,
+    logic: StoreLogic<S, I, P, E>,
+    config: StoreConfig,
+    main: CoroutineDispatcher,
+    startIntents: List<I> = emptyList(),
+) : ViewModel() {
+    public val state: StateFlow<S>
+    public val effects: Flow<E>
+    public fun dispatch(intent: I)
+}
+```
+
+- Changed from the pre-C29 sketch above: the Processor, Reducer and policy are one `StoreLogic`, so the Store and the
+  ViewModel have five constructor parameters each. Flat, the Store with its scope has seven, which detekt's default
+  `LongParameterList` fails (BUILD-04). Initial state and start intents stay constructor parameters of their own
+  (MVI-13); the Store dispatches the start intents in order when it is built.
+- `StoreViewModel` takes the main dispatcher, because dispatchers are injected (KT-05) and `core:mvi` cannot see
+  `AppDispatchers`; the Store runs on `viewModelScope` plus that dispatcher, as `GapDemoViewModel` does. A feature
+  ViewModel passes `dispatchers.main`.
+- `StoreViewModel` is `open`, not `abstract`: it has no abstract member, and detekt's default
+  `AbstractClassCanBeConcreteClass` fails an abstract class without one (BUILD-04). Features subclass it to construct it
+  and to give Koin one type per screen.
+- `Store` is public, so the Store test helper (C32) and the harness tests run against it. Its `dispatch` is called on
+  the thread of its scope's dispatcher, the main thread, so its policy bookkeeping needs no lock.
+- `core:mvi` has `kotlinx-coroutines-core` and `lifecycle-viewmodel` as `api` (both approved, ADR 0002) and
+  `kotlinx-coroutines-test` in `commonTest`; it still depends on no project module.
+- With fail fast, a Reducer failure stops the Store (main-session decision, C29 review): the Processors run in a
+  child scope of the Store's own, which is cancelled, so every running Processor ends and `dispatch` launches nothing
+  from then on; then the failure is rethrown from the reduce loop, which ends it, to the scope's uncaught-exception
+  handling. On desktop that is `DesktopCrashHook`, which ends the process in a debug build (ADR 0008); on Android the
+  platform's handler ends it after the record; iOS is unverified.
+- The Reducer is synchronous, so a `CancellationException` it throws is a failure, not a cancellation
+  (main-session decision, C29 review): it is reported as `StoreFailure.InReducer`, and under fail fast rethrown wrapped
+  in an `IllegalStateException`, so it is not taken for cancellation and does not end the loop silently.
+- Not in C29 and not yet assigned to a commit: providing `StoreConfig` in `:composeApp` from `BuildInfo.isDebug`, and
+  the typed log event `onFailure` writes (a new `core:logging` event). The first feature ViewModel needs both.
+- Tests (`core:mvi` `commonTest`, run on the JVM), 26: the harness names of `standards.md` ("processor throws",
+  "processor throws, next intent reduces", "reducer throws", "effect without collector is delivered once, not
+  replayed", "cancel mid-save, write completes", "repeated observe intent, one subscription", "dispatch after cancel
+  does nothing", "starts from a non-default state"), fail fast on and off for each failure (with fail fast, a running
+  Processor cancelled and nothing launched afterwards), a Reducer's cancellation reported and, under fail fast,
+  rethrown wrapped, a Processor's cancellation not reported, State read at the moment the Processor asks, start intents in order, each policy on a queued and an eager
+  dispatcher, an ordered intent after an earlier one failed, and the ViewModel (start intents on the injected
+  dispatcher, effects, nothing after it is cleared). "cancel mid-save, write completes" uses a test scope that outlives
+  the Store; the application scope is C30's. Each of 19 plants failed at least one test: no Processor catch, no failure
+  output, a cancellation reported, fail fast ignored, always rethrown, fail fast without cancelling the Processors,
+  fail fast that only rethrows, a Reducer's cancellation ending the loop, that cancellation rethrown unwrapped, a State snapshot, `Once`, `Latest` and `Ordered`
+  each ignored, no start intents, start intents reversed, an effect dropped, an effect replayed, the ViewModel's scope
+  not `viewModelScope`, and the injected dispatcher ignored.
 
 `StoreConfig(failFast: Boolean, onFailure: (StoreFailure) -> Unit)` is one object provided by
 `:composeApp`. `failFast` is `BuildInfo.isDebug`, which each platform entry supplies: the debuggable flag
@@ -196,7 +287,7 @@ absence rule would have taken for debug (an uber jar, say) no longer fails fast.
 `failFast`, so the owner sees both behaviours of gap 2.
 
 Initial state and startup intents are constructor parameters (MVI-13). The Store scope is the
-ViewModel scope, so it ends with the navigation entry (NAV-05).
+ViewModel scope plus the injected main dispatcher, so it ends with the navigation entry (NAV-05).
 
 ## Options rejected
 

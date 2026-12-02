@@ -297,7 +297,7 @@ gap 4 and arrives after the gate (C30).
 ### `core:mvi`
 
 Before the gate (C17): `ScreenPhase`, `ScreenError`, `Reducer`. After the gate (C29): `Output`,
-`Processor`, `Store`, `StoreConfig`, `IntentPolicy`, `StoreViewModel`. See ADR 0003.
+`Processor`, `Store`, `StoreConfig`, `StoreFailure`, `StoreLogic`, `IntentPolicy`, `StoreViewModel`. See ADR 0003.
 
 ### `core:navigation` (C09; snapshot in C24)
 
