@@ -1,10 +1,14 @@
 package com.raddware.flaremap.core.designsystem
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -14,6 +18,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -26,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 private const val TAG = "control"
@@ -45,6 +51,37 @@ class ControlsTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             .performClick()
         assertEquals(1, clicks)
+    }
+
+    @Test
+    fun theOnCardButtonIsAButtonOfAtLeastTheTouchTargetThatClicks() = runComposeUiTest {
+        var clicks = 0
+        setContent { Themed { OnCardAppButton("A", onClick = { clicks++ }, modifier = Modifier.testTag(TAG)) } }
+
+        onNodeWithTag(TAG)
+            .assertHeightIsAtLeast(MinTarget)
+            .assertWidthIsAtLeast(MinTarget)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performClick()
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun theButtonFillsWithSurfaceContainerAndTheOnCardButtonWithSurface() = runComposeUiTest {
+        var colors: AppColors? = null
+        setContent {
+            Themed {
+                colors = AppTheme.colors
+                Column {
+                    AppButton("A", onClick = {}, modifier = Modifier.testTag(TAG))
+                    OnCardAppButton("A", onClick = {}, modifier = Modifier.testTag(ON_CARD_TAG))
+                }
+            }
+        }
+        val theme = assertNotNull(colors)
+
+        assertEquals(theme.surfaceContainer, fillOf(onNodeWithTag(TAG).captureToImage().toPixelMap()))
+        assertEquals(theme.surface, fillOf(onNodeWithTag(ON_CARD_TAG).captureToImage().toPixelMap()))
     }
 
     @Test
@@ -142,3 +179,8 @@ class ControlsTest {
         return height
     }
 }
+
+/** The button's fill, read inside its rounded start, clear of the label and the edge. */
+private fun fillOf(pixels: PixelMap): Color = pixels[pixels.height / 2, pixels.height / 2]
+
+private const val ON_CARD_TAG = "onCard"

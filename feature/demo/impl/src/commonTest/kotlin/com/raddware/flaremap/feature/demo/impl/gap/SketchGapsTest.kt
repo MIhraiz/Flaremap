@@ -112,7 +112,7 @@ class SketchGapsTest {
         lab.leave()
         advanceUntilIdle()
 
-        assertEquals(WriteStatus.Running, lab.report.value.write)
+        assertEquals(WriteStatus.Cancelled, lab.report.value.write)
         assertEquals(true, lab.report.value.leftDuringWrite)
     }
 

@@ -29,14 +29,27 @@ internal val routeSerializers: SerializersModule = SerializersModule {
     }
 }
 
-/** The saved-state format with [routeSerializers]; the only configuration the back stack is saved with. */
+/** The saved-state format with [routeSerializers], which the app always saves the back stack with. */
 private val backStackConfiguration = SavedStateConfiguration { serializersModule = routeSerializers }
 
-internal fun encodeBackStack(snapshot: NavigationSnapshot): SavedState =
-    encodeToSavedState(NavigationSnapshot.serializer(), snapshot, backStackConfiguration)
+/**
+ * The format for [serializers]: the app's own unless a test gives a module with its own routes (changed in C27, for
+ * the owner to confirm, ADR 0004).
+ */
+private fun configurationOf(serializers: SerializersModule): SavedStateConfiguration =
+    if (serializers === routeSerializers) {
+        backStackConfiguration
+    } else {
+        SavedStateConfiguration { serializersModule = serializers }
+    }
 
-internal fun decodeBackStack(saved: SavedState): NavigationSnapshot =
-    decodeFromSavedState(NavigationSnapshot.serializer(), saved, backStackConfiguration)
+internal fun encodeBackStack(
+    snapshot: NavigationSnapshot,
+    serializers: SerializersModule = routeSerializers,
+): SavedState = encodeToSavedState(NavigationSnapshot.serializer(), snapshot, configurationOf(serializers))
+
+internal fun decodeBackStack(saved: SavedState, serializers: SerializersModule = routeSerializers): NavigationSnapshot =
+    decodeFromSavedState(NavigationSnapshot.serializer(), saved, configurationOf(serializers))
 
 /**
  * Why a saved back stack was not restored, named after the failure's type. The exception is not logged, because its
@@ -61,24 +74,37 @@ internal enum class SavedBackStackEvent : LogEvent {
  * which at a cold start is the start route (owner, 2026-11-30).
  */
 @Composable
-internal fun SavedBackStack(navigator: Navigator, logger: AppLogger) {
-    val saver = remember(navigator, logger) { backStackSaver(navigator, logger) }
+internal fun SavedBackStack(
+    navigator: Navigator,
+    logger: AppLogger,
+    serializers: SerializersModule = routeSerializers,
+) {
+    val saver = remember(navigator, logger, serializers) { backStackSaver(navigator, logger, serializers) }
     rememberSaveable(saver = saver) { navigator }
 }
 
 /** Saves the stack as it is at save time, not as it was when first composed. */
-private fun backStackSaver(navigator: Navigator, logger: AppLogger): Saver<Navigator, SavedState> = Saver(
-    save = { encodeBackStack(it.snapshot()) },
+private fun backStackSaver(
+    navigator: Navigator,
+    logger: AppLogger,
+    serializers: SerializersModule,
+): Saver<Navigator, SavedState> = Saver(
+    save = { encodeBackStack(it.snapshot(), serializers) },
     restore = { saved ->
-        restoreBackStack(navigator, saved, logger)
+        restoreBackStack(navigator, saved, logger, serializers)
         navigator
     },
 )
 
 /** Restores [saved] into [navigator], or logs why it cannot and leaves [navigator] as it is. */
-internal fun restoreBackStack(navigator: Navigator, saved: SavedState, logger: AppLogger) {
+internal fun restoreBackStack(
+    navigator: Navigator,
+    saved: SavedState,
+    logger: AppLogger,
+    serializers: SerializersModule = routeSerializers,
+) {
     val snapshot = try {
-        decodeBackStack(saved)
+        decodeBackStack(saved, serializers)
     } catch (_: SerializationException) {
         logger.warn(LogTag.Navigation, SavedBackStackEvent.UnreadableSerialization)
         return

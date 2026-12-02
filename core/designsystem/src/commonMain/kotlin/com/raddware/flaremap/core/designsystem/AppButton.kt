@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 
@@ -31,6 +32,37 @@ public fun AppButton(
     enabled: Boolean = true,
     leadingIcon: AppIconSource? = null,
 ) {
+    TonalButton(ButtonLabel(text, leadingIcon), onClick, AppTheme.colors.surfaceContainer, modifier, enabled)
+}
+
+/**
+ * [AppButton] for a control sitting on a card: the same tonal button on `surface`, so it stands out from the card's
+ * `surfaceContainer` (`DESIGN_SYSTEM.md` sections 3.2 and 11). A separate function, not a parameter, because a sixth
+ * parameter would fail detekt's `LongParameterList` (BUILD-04).
+ */
+@Composable
+public fun OnCardAppButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leadingIcon: AppIconSource? = null,
+) {
+    TonalButton(ButtonLabel(text, leadingIcon), onClick, AppTheme.colors.surface, modifier, enabled)
+}
+
+/** What a tonal button shows. */
+private class ButtonLabel(val text: String, val leadingIcon: AppIconSource?)
+
+@Composable
+private fun TonalButton(
+    label: ButtonLabel,
+    onClick: () -> Unit,
+    container: Color,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val leadingIcon = label.leadingIcon
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = AppTheme.shapes.full
@@ -42,7 +74,7 @@ public fun AppButton(
         enabled = enabled,
         shape = shape,
         colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = AppTheme.colors.surfaceContainer,
+            containerColor = container,
             contentColor = AppTheme.colors.onSurface,
         ),
         // With an icon: 16dp before it and 24dp after the label, as in the foundation design.
@@ -57,6 +89,6 @@ public fun AppButton(
             AppIcon(leadingIcon, contentDescription = null, modifier = Modifier.testTag(BUTTON_ICON_TAG))
             Spacer(Modifier.width(AppTheme.spacing.x2))
         }
-        AppText(text = text, style = AppTheme.typography.labelLarge.copy(textAlign = TextAlign.Center))
+        AppText(text = label.text, style = AppTheme.typography.labelLarge.copy(textAlign = TextAlign.Center))
     }
 }

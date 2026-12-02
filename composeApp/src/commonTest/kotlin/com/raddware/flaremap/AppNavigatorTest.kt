@@ -3,7 +3,6 @@ package com.raddware.flaremap
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.testing.TestAppDispatchers
-import com.raddware.flaremap.feature.demo.api.DemoDetailRoute
 import com.raddware.flaremap.feature.demo.api.DemoRoute
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Runnable
@@ -32,13 +31,13 @@ class AppNavigatorTest {
         var seenByCaller = emptyList<NavKey>()
 
         launch(dispatchers.io) {
-            navigator.navigate(DemoDetailRoute(itemId = "1"))
+            navigator.navigate(TestDetailRoute(itemId = "1"))
             seenByCaller = navigator.backStack.toList()
         }
         testScheduler.runCurrent()
 
         assertEquals(listOf<NavKey>(DemoRoute), seenByCaller)
-        assertEquals(listOf(DemoRoute, DemoDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(listOf(DemoRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
         assertTrue(navigator.canGoBack)
         assertEquals(1, dispatchers.mainDispatches)
     }
@@ -47,7 +46,7 @@ class AppNavigatorTest {
     fun goBackFromAnotherDispatcherRemovesTheTopRouteOnTheMainDispatcher() = runTest {
         val dispatchers = RecordingMainDispatchers(testScheduler)
         val navigator = AppNavigator(dispatchers)
-        navigator.navigate(DemoDetailRoute(itemId = "1"))
+        navigator.navigate(TestDetailRoute(itemId = "1"))
         testScheduler.runCurrent()
         var seenByCaller = emptyList<NavKey>()
 
@@ -57,7 +56,7 @@ class AppNavigatorTest {
         }
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoRoute, DemoDetailRoute(itemId = "1")), seenByCaller)
+        assertEquals(listOf(DemoRoute, TestDetailRoute(itemId = "1")), seenByCaller)
         assertEquals(listOf<NavKey>(DemoRoute), navigator.backStack)
         assertFalse(navigator.canGoBack)
         assertEquals(2, dispatchers.mainDispatches)
@@ -67,12 +66,12 @@ class AppNavigatorTest {
     fun callsApplyInTheOrderTheyWereMade() = runTest {
         val navigator = AppNavigator(TestAppDispatchers(testScheduler))
 
-        navigator.navigate(DemoDetailRoute(itemId = "1"))
-        navigator.navigate(DemoDetailRoute(itemId = "2"))
+        navigator.navigate(TestDetailRoute(itemId = "1"))
+        navigator.navigate(TestDetailRoute(itemId = "2"))
         navigator.goBack()
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoRoute, DemoDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(listOf(DemoRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
     }
 
     @Test

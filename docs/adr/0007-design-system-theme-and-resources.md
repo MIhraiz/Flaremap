@@ -98,7 +98,11 @@ Dark on a light system would see light illustrations on a dark screen.
   `:composeApp` reads the platform's reduced-motion setting and passes it to `AppTheme`.
 - Components are `App*` composables (`AppText`, `AppButton`, `AppIcon`, `AppScaffold`,
   `AppTextField`, `AppProgressIndicator`, `AppSwitch` first). Each takes `modifier`, enforces the 48dp
-  target, and is tested at 200% font scale and in right-to-left (A11Y-05, UI-05).
+  target, and is tested at 200% font scale and in right-to-left (A11Y-05, UI-05). Added in C27, for the owner to
+  confirm: `OnCardAppButton(text, onClick, modifier, enabled, leadingIcon)`, the tonal button on `surface` for a
+  control on a card (`DESIGN_SYSTEM.md` sections 3.2 and 11); a separate function, because a sixth parameter on
+  `AppButton` would fail detekt's `LongParameterList` (BUILD-04). Both share one private implementation; a test reads
+  each one's fill.
 - Icons: `AppIcons` exposes drawable resources; the generated resource class stays internal.
   `AppIcon` mirrors directional icons from the layout direction in code, not through `autoMirrored`.
 - Fonts (owner, 2026-11-30, revising D11): the spec's typography holds sizes, weights, line heights, zero

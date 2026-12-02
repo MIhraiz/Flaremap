@@ -30,7 +30,6 @@ import com.raddware.flaremap.core.logging.LogTag
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.testing.RecordingLogger
 import com.raddware.flaremap.core.testing.TestAppDispatchers
-import com.raddware.flaremap.feature.demo.api.DemoDetailRoute
 import com.raddware.flaremap.feature.demo.api.DemoRoute
 import com.raddware.flaremap.feature.demo.api.demoRoutes
 import kotlinx.coroutines.CoroutineDispatcher
@@ -59,7 +58,7 @@ import kotlin.test.fail
  */
 class SavedBackStackTest {
     /** One value of every route of every feature. A feature adds its routes here when it registers them. */
-    private val everyRoute: List<NavKey> = listOf(DemoRoute, DemoDetailRoute(itemId = "1"))
+    private val everyRoute: List<NavKey> = listOf(DemoRoute)
 
     @Test
     fun everyRegisteredRouteIsInTheRoundTrip() {
@@ -68,9 +67,16 @@ class SavedBackStackTest {
 
     @Test
     fun aBackStackOfEveryRouteComesBackFromSavedStateUnchanged() {
-        val snapshot = NavigationSnapshot(everyRoute + DemoDetailRoute(itemId = "2"))
+        val snapshot = NavigationSnapshot(everyRoute + everyRoute)
 
         assertEquals(snapshot, decodeBackStack(encodeBackStack(snapshot)))
+    }
+
+    @Test
+    fun aBackStackWithRouteArgumentsComesBackUnchangedWithTheModuleItIsSavedWith() {
+        val snapshot = NavigationSnapshot(everyRoute + TestDetailRoute(itemId = "1") + TestDetailRoute(itemId = "2"))
+
+        assertEquals(snapshot, decodeBackStack(encodeBackStack(snapshot, testRouteSerializers), testRouteSerializers))
     }
 
     @Test
@@ -83,10 +89,10 @@ class SavedBackStackTest {
     @Test
     fun aNewNavigatorStartsOnTheSavedBackStackWithItsEntriesState() {
         val saved = savedAfter { navigator ->
-            navigator.navigate(DemoDetailRoute(itemId = "1"))
+            navigator.navigate(TestDetailRoute(itemId = "1"))
             waitForIdle()
             onNodeWithTag(DETAIL).performClick().assertTextEquals("1: 1")
-            navigator.navigate(DemoDetailRoute(itemId = "2"))
+            navigator.navigate(TestDetailRoute(itemId = "2"))
             waitForIdle()
         }
 
@@ -96,7 +102,7 @@ class SavedBackStackTest {
             val navigator = AppNavigator(TestAppDispatchers(main))
             show(navigator, saved)
 
-            assertEquals(listOf(DemoRoute, DemoDetailRoute("1"), DemoDetailRoute("2")), navigator.backStack)
+            assertEquals(listOf(DemoRoute, TestDetailRoute("1"), TestDetailRoute("2")), navigator.backStack)
             onNodeWithTag(DETAIL).assertTextEquals("2: 0")
 
             navigator.goBack()
@@ -107,17 +113,42 @@ class SavedBackStackTest {
     }
 
     @Test
+    fun theAppSavesAndRestoresItsOwnRoutesWithTheDefaultModule() {
+        // No host: the stack may hold the start route twice, so the restored stack differs from a new navigator's.
+        val first = AppNavigator(ImmediateDispatchers)
+        first.navigate(DemoRoute)
+        val registry = SaveableStateRegistry(restoredValues = null) { true }
+        var values: Map<String, List<Any?>> = emptyMap()
+        runComposeUiTest {
+            showSavingOnly(first, registry, RecordingLogger())
+            runOnIdle { values = registry.performSave() }
+        }
+        val saved = values.values.flatten().filterIsInstance<SavedState>().single()
+        assertEquals(NavigationSnapshot(listOf(DemoRoute, DemoRoute)), decodeBackStack(saved))
+
+        val navigator = AppNavigator(ImmediateDispatchers)
+        val logger = RecordingLogger()
+        runComposeUiTest {
+            showSavingOnly(navigator, SaveableStateRegistry(values) { true }, logger)
+            waitForIdle()
+        }
+
+        assertEquals(listOf<NavKey>(DemoRoute, DemoRoute), navigator.backStack)
+        assertEquals(emptyList(), logger.entries)
+    }
+
+    @Test
     fun theSameNavigatorKeepsItsBackStackWhenTheRootIsRecreated() {
         val navigator = AppNavigator(ImmediateDispatchers)
         val saved = savedAfter(navigator) {
-            navigator.navigate(DemoDetailRoute(itemId = "1"))
+            navigator.navigate(TestDetailRoute(itemId = "1"))
             waitForIdle()
         }
 
         runComposeUiTest {
             show(navigator, saved)
 
-            assertEquals(listOf(DemoRoute, DemoDetailRoute("1")), navigator.backStack)
+            assertEquals(listOf(DemoRoute, TestDetailRoute("1")), navigator.backStack)
             onNodeWithTag(DETAIL).assertTextEquals("1: 0")
         }
     }
@@ -135,7 +166,7 @@ class SavedBackStackTest {
     fun aSavedBackStackThatCannotBeReadStartsAtTheRootAndIsLogged() {
         val unreadable = encodeToSavedState(NotABackStack.serializer(), NotABackStack(1))
         val saved = savedAfter(replaceBackStack = { unreadable }) { navigator ->
-            navigator.navigate(DemoDetailRoute(itemId = "1"))
+            navigator.navigate(TestDetailRoute(itemId = "1"))
             waitForIdle()
         }
         val logger = RecordingLogger()
@@ -190,12 +221,12 @@ class SavedBackStackTest {
     /** [saved] leaves a navigator on its detail where it is, and one warning without the exception is logged. */
     private fun assertNotRestored(saved: SavedState, event: SavedBackStackEvent) {
         val navigator = AppNavigator(ImmediateDispatchers)
-        navigator.navigate(DemoDetailRoute(itemId = "1"))
+        navigator.navigate(TestDetailRoute(itemId = "1"))
         val logger = RecordingLogger()
 
-        restoreBackStack(navigator, saved, logger)
+        restoreBackStack(navigator, saved, logger, testRouteSerializers)
 
-        assertEquals(listOf(DemoRoute, DemoDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(listOf(DemoRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
         assertEquals(listOf(warning(event)), logger.entries)
     }
 
@@ -229,7 +260,24 @@ class SavedBackStackTest {
         return restored
     }
 
-    private fun isBackStack(value: SavedState): Boolean = runCatching { decodeBackStack(value) }.isSuccess
+    private fun isBackStack(value: SavedState): Boolean =
+        runCatching { decodeBackStack(value, testRouteSerializers) }.isSuccess
+
+    /**
+     * Only the root's saving, with the app's own module. One function for both compositions, so their saved values
+     * have the same keys.
+     */
+    private fun ComposeUiTest.showSavingOnly(
+        navigator: AppNavigator,
+        registry: SaveableStateRegistry,
+        logger: AppLogger,
+    ) {
+        setContent {
+            CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
+                SavedBackStack(navigator, logger)
+            }
+        }
+    }
 
     /** The app root's saving and host, as `App` composes them, with entries that need no Koin. */
     private fun ComposeUiTest.show(
@@ -245,11 +293,11 @@ class SavedBackStackTest {
                 LocalSaveableStateRegistry provides registry,
                 LocalViewModelStoreOwner provides owner,
             ) {
-                SavedBackStack(navigator, logger)
+                SavedBackStack(navigator, logger, testRouteSerializers)
                 AppTheme(darkTheme = false, reducedMotion = true) {
                     AppNavHost(navigator = navigator) {
                         entry<DemoRoute> { BasicText("root", Modifier.testTag(ROOT)) }
-                        entry<DemoDetailRoute> { route ->
+                        entry<TestDetailRoute> { route ->
                             var taps by rememberSaveable { mutableIntStateOf(0) }
                             BasicText("${route.itemId}: $taps", Modifier.testTag(DETAIL).clickable { taps++ })
                         }

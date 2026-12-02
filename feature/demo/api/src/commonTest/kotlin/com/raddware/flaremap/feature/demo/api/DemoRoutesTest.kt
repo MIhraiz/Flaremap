@@ -15,13 +15,11 @@ class DemoRoutesTest {
     @Test
     fun everyRouteIsRegisteredForItsValue() {
         assertEquals(DemoRoute.serializer(), module.getPolymorphic(NavKey::class, DemoRoute))
-        assertEquals(DemoDetailRoute.serializer(), module.getPolymorphic(NavKey::class, DemoDetailRoute(itemId = "1")))
     }
 
     @Test
     fun everyRouteIsRegisteredForItsSerialName() {
-        listOf(DemoRoute.serializer(), DemoDetailRoute.serializer()).forEach { serializer ->
-            assertEquals(serializer, module.getPolymorphic(NavKey::class, serializer.descriptor.serialName))
-        }
+        val serializer = DemoRoute.serializer()
+        assertEquals(serializer, module.getPolymorphic(NavKey::class, serializer.descriptor.serialName))
     }
 }

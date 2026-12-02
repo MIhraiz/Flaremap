@@ -1,7 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="demo_title">Demo</string>
-    <string name="demo_open_detail">Open detail</string>
-    <string name="demo_detail_title">Detail %1$s</string>
-    <string name="demo_back">Back</string>
+    <string name="gap_title">Gap demo</string>
+    <string name="gap_candidate">Candidate</string>
+    <string name="gap_candidate_hint">Off runs the sketch</string>
+    <string name="gap_fail_fast">Fail fast</string>
+
+    <string name="gap_case_processor_throws">1. Processor throws</string>
+    <string name="gap_case_reducer_throws">2. Reducer throws</string>
+    <string name="gap_case_save_form">3. Save form</string>
+    <string name="gap_case_save_then_leave">4. Save then leave</string>
+    <string name="gap_case_same_twice">5. Same twice</string>
+    <string name="gap_case_undo_offer">6. Undo offer</string>
+    <string name="gap_leave">Leave</string>
+    <string name="gap_send_tick">Send tick</string>
+    <string name="gap_acknowledge">Acknowledge</string>
+
+    <string name="gap_status_not_run">Not run</string>
+    <string name="gap_status_running">Running</string>
+    <string name="gap_status_no_response">No response: the store is stopped</string>
+    <string name="gap_status_store_stopped">Store stopped: %1$s</string>
+    <string name="gap_status_still_working">Failure reported · still working</string>
+    <string name="gap_status_stopped_updating">Stopped updating after the throw</string>
+    <string name="gap_status_stopped_on_purpose">Stopped on purpose: fail fast is on</string>
+    <string name="gap_status_kept_old_state">Kept the old state · failure reported · counted %1$d</string>
+    <string name="gap_status_saved_stale">Saved a stale value: &quot;%1$s&quot;</string>
+    <string name="gap_status_saved_current">Saved the current value: &quot;%1$s&quot;</string>
+    <string name="gap_status_writing_press_leave">Writing · press Leave</string>
+    <string name="gap_status_writing_after_leaving">Still writing after leaving</string>
+    <string name="gap_status_left_before_finish">Left before the write finished</string>
+    <string name="gap_status_finished_after_leaving">Write finished after leaving</string>
+    <string name="gap_status_finished_before_leaving">Write finished before leaving</string>
+    <plurals name="gap_status_subscriptions_right">
+        <item quantity="one">%1$d subscription · final value right (%2$d)</item>
+        <item quantity="other">%1$d subscriptions · final value right (%2$d)</item>
+    </plurals>
+    <plurals name="gap_status_subscriptions_wrong">
+        <item quantity="one">%1$d subscription · final value wrong (%2$d)</item>
+        <item quantity="other">%1$d subscriptions · final value wrong (%2$d)</item>
+    </plurals>
+    <string name="gap_status_undo_never_arrived">Undo offer never arrived · tick %1$d</string>
+    <string name="gap_status_undo_arrived">Undo offer arrived as an effect · tick %1$d</string>
+    <string name="gap_status_undo_held">Undo offer held until acknowledged · tick %1$d</string>
+    <string name="gap_status_undo_acknowledged">Undo offer acknowledged · tick %1$d</string>
+    <string name="gap_status_ticks_only">Tick %1$d</string>
 </resources>

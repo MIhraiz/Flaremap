@@ -1,7 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="demo_title">عرض تجريبي</string>
-    <string name="demo_open_detail">افتح التفاصيل</string>
-    <string name="demo_detail_title">التفاصيل %1$s</string>
-    <string name="demo_back">رجوع</string>
+    <string name="gap_title">عرض الثغرات</string>
+    <string name="gap_candidate">المرشّح</string>
+    <string name="gap_candidate_hint">عند الإيقاف تعمل المسوّدة</string>
+    <string name="gap_fail_fast">إيقاف فوري</string>
+
+    <string name="gap_case_processor_throws">1. المعالج يرمي استثناءً</string>
+    <string name="gap_case_reducer_throws">2. المختزل يرمي استثناءً</string>
+    <string name="gap_case_save_form">3. حفظ النموذج</string>
+    <string name="gap_case_save_then_leave">4. حفظ ثم مغادرة</string>
+    <string name="gap_case_same_twice">5. الأمر نفسه مرتين</string>
+    <string name="gap_case_undo_offer">6. عرض التراجع</string>
+    <string name="gap_leave">مغادرة</string>
+    <string name="gap_send_tick">إرسال نبضة</string>
+    <string name="gap_acknowledge">تمّ الاطلاع</string>
+
+    <string name="gap_status_not_run">لم يُشغَّل</string>
+    <string name="gap_status_running">قيد التشغيل</string>
+    <string name="gap_status_no_response">لا استجابة: المخزن متوقف</string>
+    <string name="gap_status_store_stopped">توقف المخزن: %1$s</string>
+    <string name="gap_status_still_working">أُبلغ عن الخطأ · ما زال يعمل</string>
+    <string name="gap_status_stopped_updating">توقف التحديث بعد الاستثناء</string>
+    <string name="gap_status_stopped_on_purpose">توقف عمدًا: الإيقاف الفوري مفعّل</string>
+    <string name="gap_status_kept_old_state">بقيت الحالة السابقة · أُبلغ عن الخطأ · العدد %1$d</string>
+    <string name="gap_status_saved_stale">حُفظت قيمة قديمة: &quot;%1$s&quot;</string>
+    <string name="gap_status_saved_current">حُفظت القيمة الحالية: &quot;%1$s&quot;</string>
+    <string name="gap_status_writing_press_leave">جارٍ الحفظ · اضغط مغادرة</string>
+    <string name="gap_status_writing_after_leaving">ما زال الحفظ جاريًا بعد المغادرة</string>
+    <string name="gap_status_left_before_finish">غادرت قبل انتهاء الحفظ</string>
+    <string name="gap_status_finished_after_leaving">انتهى الحفظ بعد المغادرة</string>
+    <string name="gap_status_finished_before_leaving">انتهى الحفظ قبل المغادرة</string>
+    <plurals name="gap_status_subscriptions_right">
+        <item quantity="zero">%1$d اشتراك · القيمة النهائية صحيحة (%2$d)</item>
+        <item quantity="one">اشتراك واحد (%1$d) · القيمة النهائية صحيحة (%2$d)</item>
+        <item quantity="two">اشتراكان (%1$d) · القيمة النهائية صحيحة (%2$d)</item>
+        <item quantity="few">%1$d اشتراكات · القيمة النهائية صحيحة (%2$d)</item>
+        <item quantity="many">%1$d اشتراكًا · القيمة النهائية صحيحة (%2$d)</item>
+        <item quantity="other">%1$d اشتراك · القيمة النهائية صحيحة (%2$d)</item>
+    </plurals>
+    <plurals name="gap_status_subscriptions_wrong">
+        <item quantity="zero">%1$d اشتراك · القيمة النهائية خاطئة (%2$d)</item>
+        <item quantity="one">اشتراك واحد (%1$d) · القيمة النهائية خاطئة (%2$d)</item>
+        <item quantity="two">اشتراكان (%1$d) · القيمة النهائية خاطئة (%2$d)</item>
+        <item quantity="few">%1$d اشتراكات · القيمة النهائية خاطئة (%2$d)</item>
+        <item quantity="many">%1$d اشتراكًا · القيمة النهائية خاطئة (%2$d)</item>
+        <item quantity="other">%1$d اشتراك · القيمة النهائية خاطئة (%2$d)</item>
+    </plurals>
+    <string name="gap_status_undo_never_arrived">لم يصل عرض التراجع · نبضات %1$d</string>
+    <string name="gap_status_undo_arrived">وصل عرض التراجع كأثر · نبضات %1$d</string>
+    <string name="gap_status_undo_held">عرض التراجع محفوظ حتى الاطلاع · نبضات %1$d</string>
+    <string name="gap_status_undo_acknowledged">تمّ الاطلاع على عرض التراجع · نبضات %1$d</string>
+    <string name="gap_status_ticks_only">نبضات %1$d</string>
 </resources>

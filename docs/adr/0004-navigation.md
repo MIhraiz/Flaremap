@@ -160,6 +160,16 @@ arrives. `checkModuleRules` fails a module whose sources name serialization with
   the unregistered-route test; logging the exception as the cause failed the other three unreadable-value tests.
 - Android process death, activity recreation on a device and the iOS run of the common tests are in
   `docs/UNVERIFIED.md`. iOS and desktop start cold (plan, D3).
+- Changed in C27 (main-session choice, 2026-12-01, for the owner to confirm): C27 removes `DemoDetailRoute`, so the
+  app has one route and the tests above have no second, registered route with an argument. `encodeBackStack`,
+  `decodeBackStack`, `restoreBackStack` and `SavedBackStack` take a `serializers` module that defaults to
+  `routeSerializers`; the app never passes one. The tests use `TestDetailRoute(itemId)`, `@Serializable`, registered
+  with the app's routes in `testRouteSerializers` (`composeApp` `commonTest`), so entries are still told apart and
+  each keeps its own saved state. "A snapshot of every route" now checks the app's module (only `DemoRoute`), and a
+  new test round-trips a stack with route arguments through the test module. `AppNavigatorTest`, `AppNavHostTest`
+  and `AppDemoNavigationTest` use the same test route. Planted, each reverted: the format ignoring the given module
+  failed four tests, the composable passing the app's module failed three, and `DemoRoute` left out of
+  `demoRoutes()` failed the route tests and every test that starts the app.
 
 ## Detail pane motion: the project's own list-detail scene (owner, 2026-11-30)
 

@@ -61,6 +61,7 @@ internal class GapLab(private val setup: GapSetup, scope: CoroutineScope, applic
     fun run(case: GapCase) {
         lastCase = case
         val current = store
+        records.update { it.copy(runs = it.runs + (case to (it.runs[case] ?: 0) + 1)) }
         when (case) {
             GapCase.ProcessorThrows -> {
                 current.dispatch(GapIntent.ThrowInProcessor)
@@ -77,6 +78,7 @@ internal class GapLab(private val setup: GapSetup, scope: CoroutineScope, applic
                 // The screen makes the intent from the form it shows; the form changes while the save runs, to the
                 // other draft, so that every press shows the difference.
                 val shown = current.state.value.form
+                records.update { it.copy(savesRequested = it.savesRequested + 1) }
                 current.dispatch(GapIntent.SaveForm(snapshot = shown))
                 current.dispatch(GapIntent.EditForm(if (shown == FIRST_DRAFT) SECOND_DRAFT else FIRST_DRAFT))
             }
@@ -84,7 +86,7 @@ internal class GapLab(private val setup: GapSetup, scope: CoroutineScope, applic
             GapCase.SaveThenLeave -> current.dispatch(GapIntent.Write)
 
             GapCase.SameTwice -> {
-                records.update { it.copy(rightValue = FAST_VALUE) }
+                records.update { it.copy(rightValue = FAST_VALUE, valuesRequested = it.valuesRequested + 2) }
                 current.dispatch(GapIntent.Observe)
                 current.dispatch(GapIntent.Observe)
                 current.dispatch(GapIntent.SetValue(SLOW_VALUE))

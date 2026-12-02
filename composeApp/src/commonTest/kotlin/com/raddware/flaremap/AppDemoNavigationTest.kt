@@ -3,7 +3,6 @@ package com.raddware.flaremap
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
-import com.raddware.flaremap.feature.demo.api.DemoDetailRoute
 import com.raddware.flaremap.feature.demo.api.DemoRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,15 +12,8 @@ class AppDemoNavigationTest {
     private val navigation = AppDemoNavigation(navigator)
 
     @Test
-    fun openDetailNavigatesToTheDetailOfThatItem() {
-        navigation.openDetail(itemId = "7")
-
-        assertEquals(listOf(DemoRoute, DemoDetailRoute(itemId = "7")), navigator.backStack)
-    }
-
-    @Test
     fun backGoesBack() {
-        navigation.openDetail(itemId = "7")
+        navigator.navigate(TestDetailRoute(itemId = "7"))
 
         navigation.back()
 

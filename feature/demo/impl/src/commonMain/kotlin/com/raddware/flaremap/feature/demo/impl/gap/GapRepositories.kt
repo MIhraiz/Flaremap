@@ -30,7 +30,8 @@ internal class DemoDraftRepository {
     }
 }
 
-internal enum class WriteStatus { NotStarted, Running, Finished }
+/** Case 4: [Cancelled] is a write stopped before it finished, as when its caller's Store is cancelled. */
+internal enum class WriteStatus { NotStarted, Running, Finished, Cancelled }
 
 /** Case 4's fake: a write that must finish. */
 internal interface DemoWriteRepository {
@@ -61,8 +62,12 @@ private class WriteWork {
 
     suspend fun run() {
         _status.value = WriteStatus.Running
-        delay(WRITE_TIME)
-        _status.value = WriteStatus.Finished
+        try {
+            delay(WRITE_TIME)
+            _status.value = WriteStatus.Finished
+        } finally {
+            if (_status.value != WriteStatus.Finished) _status.value = WriteStatus.Cancelled
+        }
     }
 }
 

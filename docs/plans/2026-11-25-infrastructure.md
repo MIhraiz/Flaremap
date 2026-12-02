@@ -61,7 +61,9 @@ Still open:
 9. Accepted (owner, 2026-11-26), time-boxed to C27: the demo placeholder screens break A11Y-01 (no
    48dp tap targets before the design system, C19), MVI-14 (`DemoDetailScreen` takes a route value; no
    State before the Store work) and UI-07 (no previews before C19). C27 removes the detail placeholder and
-   gives the demo screen State, design-system components and its four previews.
+   gives the demo screen State, design-system components and its four previews. Done in C27: `DemoDetailRoute`,
+   `openDetail`, `DemoDetailScreen` and the placeholder `DemoProcessor`, `DemoViewModel` and `DemoIntent` are gone;
+   the navigation tests use a test route (ADR 0004).
 10. Closed (owner, 2026-11-26): the owner ran the desktop app and the Android app on a phone (Xiaomi,
    Android 16); both started and showed the demo screen. The owner accepts this as the C11 run, and accepts
    the D14 spike on Android on that start plus the `AndroidBuildInfo` registration read in the bytecode;
@@ -542,7 +544,8 @@ validating come with the first version bump and its first real migration test.
 `feature:demo` exists from C10 as two placeholder routes whose only behaviour is "open detail" and
 "back", driven by a Processor written against the sketch contract. C27 removes the detail
 placeholder and `openDetail` (a placeholder cannot pass the screen rules added in C28);
-`DemoNavigation` keeps `back`, used by the demo's "leave" button. C26 and C27 turn it into the demo,
+`DemoNavigation` keeps `back`, with no caller from C27 until C34 (main-session choice, 2026-12-01): the demo's
+"Leave" calls `GapLab.leave()` instead. C26 and C27 turn it into the demo,
 shown in the desktop app (`:desktopApp:run`) and on Android.
 
 - One screen, a switch between "sketch" and "candidate", a "fail fast" switch, and one button per gap:
@@ -671,10 +674,40 @@ commit does not start without it.
     drops the indicator.
   - Case 6's candidate line reads tick 0 (section 13). `GapLab.sendTick()` is there if the screen shows a delivered
     tick; C27 decides whether it gets a control.
+  - As built in C27, for the owner to confirm (design: brief 18 hand-off, read from the design pack):
+    - Running signal: no progress indicator; a case still under way reads "Running" in its status line (the line is a
+      polite live region), and case 4 reads "Writing · press Leave" and "Still writing after leaving". Only case 4
+      outlasts `LoadingIndicatorDelay`. Lines come from observed facts (a save or value write still pending, the write
+      cancelled, finished or running), so no line shows a result before it is reached.
+    - The counter is the number of presses of the case's button since the Store was last opened fresh; the frames'
+      counters follow no single rule.
+    - Case 6 has two more tonal buttons, "Send tick" (`GapLab.sendTick()`) and "Acknowledge" (enabled only while the
+      offer is held); the design has none, and without "Acknowledge" the candidate's offer could not be cleared.
+    - Deviations from the design, because `DESIGN_SYSTEM.md` and `core:designsystem` win: no top bar with `ic_back`
+      (there is no top-bar or icon-button component; the title is a `titleLarge` heading); the switch rows are
+      `AppSwitch`, 48dp and growing, not 56dp; no 560dp centred column on desktop (no token for it; the column uses
+      the screen margin); the "Off runs the sketch" line sits under the Candidate switch in `onSurfaceVariant`.
+    - "Try again" on the screen-state error slot rebuilds the lab with the same switches (the demo has no error
+      phase; the slot is never empty, MVI-03).
+    - The switches stay enabled when the Store stopped: switching is how a stopped Store is replaced.
+    - Approved by the owner, 2026-12-02 (UI-13): the step-18 gap demo layout with the deviations above ("it is
+      okay for now"). After review the case buttons are `OnCardAppButton` (`surface` on the card's
+      `surfaceContainer`, `DESIGN_SYSTEM.md` section 3.2), the gaps inside a card are 8dp as in the frames, and
+      only cases 4 and 6 have a second button row.
+- The gap demo stays (owner, 2026-12-02: "the dev setting screen should stay in the debug mode and will be accessible
+  via hidden easter egg we will do later on"). It becomes a developer screen in debug builds only, reached through a
+  hidden entry that a later plan designs; until then `DemoRoute` stays the start route. Release builds must neither
+  include it nor be able to reach it; this is enforced when the entry is built (`BuildInfo.isDebug` exists, ADR
+  0003), and is in `docs/UNVERIFIED.md` until then. This supersedes the deletions below for `feature:demo` and for
+  the `sketch` and `candidate` packages the screen runs on; whether the screen keeps them or is rebuilt on the decided
+  contract after the gate is for the owner to confirm.
 - C34 adds `feature:demodetail` with a complete screen (State, Reducer, Processor, previews),
-  restores `openDetail`, navigates from the Processor through `DemoNavigation`, keeps `FakeDemoNavigation`, has the four previews per screen, and deletes the
-  `sketch` and `candidate` packages.
-- Both demo features are deleted in the commit that adds the first P1 feature pair.
+  restores `openDetail`, navigates from the Processor through `DemoNavigation` (whose `back` has no caller from C27
+  until then), keeps `FakeDemoNavigation` (unused by tests from C27 until then) and has the four previews per screen.
+  It no longer deletes the `sketch` and `candidate` packages: the gap demo, which stays as a debug-only developer
+  screen, runs on them (owner, 2026-12-02, above).
+- `feature:demodetail` is deleted in the commit that adds the first P1 feature pair; `feature:demo` stays as the
+  developer screen (owner, 2026-12-02).
 - The wrapper is not edited in this plan. Any future wrapper edit needs the owner's approval in a prompt.
 
 ## 15. Decisions

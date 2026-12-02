@@ -32,7 +32,6 @@ import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
-import com.raddware.flaremap.feature.demo.api.DemoDetailRoute
 import com.raddware.flaremap.feature.demo.api.DemoRoute
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Runnable
@@ -151,11 +150,11 @@ class AppNavHostTest {
         val appNavigator = AppNavigator(ImmediateMainDispatchers)
         show(appNavigator) {
             entry<DemoRoute> { BasicText("root", Modifier.testTag(FIRST)) }
-            entry<DemoDetailRoute> { route -> BasicText(route.itemId, Modifier.testTag(SECOND)) }
+            entry<TestDetailRoute> { route -> BasicText(route.itemId, Modifier.testTag(SECOND)) }
         }
         onNodeWithTag(FIRST).assertIsDisplayed()
 
-        appNavigator.navigate(DemoDetailRoute(itemId = "2"))
+        appNavigator.navigate(TestDetailRoute(itemId = "2"))
 
         onNodeWithTag(SECOND).assertTextEquals("2")
 

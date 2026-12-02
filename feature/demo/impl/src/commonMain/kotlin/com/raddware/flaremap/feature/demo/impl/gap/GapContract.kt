@@ -18,7 +18,9 @@ internal const val FAST_VALUE = 2
  * @property count case 2: the counter.
  * @property form case 3: the form's current text.
  * @property saved case 3: the text the save wrote.
+ * @property saves case 3: saves finished, so the demo can tell one still under way.
  * @property value case 5: the value last applied.
+ * @property valuesApplied case 5: values applied, so the demo can tell writes still under way.
  * @property undoOffered case 6: the candidate's undo offer, held until acknowledged.
  * @property offersMade case 6: undo offers sent, as an effect (sketch) or into State (candidate).
  */
@@ -29,7 +31,9 @@ internal data class GapState(
     val count: Int = 0,
     val form: String = FIRST_DRAFT,
     val saved: String? = null,
+    val saves: Int = 0,
     val value: Int = 0,
+    val valuesApplied: Int = 0,
     val undoOffered: Boolean = false,
     val offersMade: Int = 0,
 )

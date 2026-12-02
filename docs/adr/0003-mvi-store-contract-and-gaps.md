@@ -188,7 +188,10 @@ ViewModel scope, so it ends with the navigation entry (NAV-05).
   collector, the Store helper in `core:testing`, the Konsist checks for MVI-07, MVI-09 and MVI-12,
   and the proof slice.
 - Not blocked: every other `core:*` module, `:composeApp`, navigation, the shared screen-state composable.
-- The demo packages `sketch` and `candidate` are deleted in the proof-slice commit.
+- The demo packages `sketch` and `candidate` are deleted in the proof-slice commit. Superseded by the owner, 2026-12-02:
+  the gap demo stays as a developer screen in debug builds only, reached through a hidden entry built later, so the
+  packages it runs on stay with it unless the owner decides to rebuild it on the decided contract (plan, section 14).
+  The owner approved the C27 demo screen's layout with its listed deviations on 2026-12-02 (UI-13).
 - The exhaustive `when` in the policy function makes MVI-12 a compiler check for sealed intents.
 
 ## Design check

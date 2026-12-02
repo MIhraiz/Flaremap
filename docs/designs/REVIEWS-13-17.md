@@ -4,7 +4,7 @@
 - Areas: 13 illness detail, 14 analytics (Insights), 15 reminders, 16 settings, 17 toasts. Each has a full
   `REVIEW.md` in its own folder (`illness-detail/`, `analytics/`, `reminders/`, `settings/`, `toasts/`),
   with the designer's `HANDOFF.md` and the new icons (SVG masters, XML drawables, preview sheet).
-- Area 18 (gap demo) was not reviewed. The pack holds `18-gap-demo/results/` with `HANDOFF.md`,
+- Area 18 (gap demo) was not reviewed here; the owner approved it on 2026-12-02 (`gap-demo/REVIEW.md`). The pack holds `18-gap-demo/results/` with `HANDOFF.md`,
   `frames/gapdemo-phone-light.html` and `frames/gapdemo-phone-dark.html`, and a results zip. It may still be
   in progress.
 - The frames already use Atkinson Hyperlegible Next, the 2dp grid and the 6dp step. The briefs the designer

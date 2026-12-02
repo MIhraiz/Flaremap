@@ -44,10 +44,13 @@ internal enum class UndoStatus {
  *    [stillWorking] (candidate).
  * 2. [stop] during [GapCase.ReducerThrows], with [StoreStop.onPurpose] for fail fast, or [reducerFailuresReported];
  *    [count] either way.
- * 3. [saved] against [form]: stale when they differ.
+ * 3. [saved] against [form]: stale when they differ; [savePending] while a save is under way.
  * 4. [write], and [leftDuringWrite] once "Leave" was pressed.
- * 5. [subscriptions], and [value] against [rightValue], the value submitted last.
+ * 5. [subscriptions], and [value] against [rightValue], the value submitted last; [valuesPending] while writes are
+ *    under way.
  * 6. [undo] and [ticks].
+ *
+ * [runs] counts the presses of each case's button since the Store was last opened fresh.
  */
 internal data class GapReport(
     val mode: GapMode,
@@ -61,13 +64,16 @@ internal data class GapReport(
     val count: Int,
     val form: String,
     val saved: String?,
+    val savePending: Boolean,
     val write: WriteStatus,
     val leftDuringWrite: Boolean?,
     val subscriptions: Int,
     val value: Int,
     val rightValue: Int?,
+    val valuesPending: Boolean,
     val undo: UndoStatus,
     val ticks: Int,
+    val runs: Map<GapCase, Int>,
 )
 
 /** What the demo itself observed, outside the Store's State. */
@@ -79,6 +85,9 @@ internal data class GapRecords(
     val ticks: Int = 0,
     val leftDuringWrite: Boolean? = null,
     val rightValue: Int? = null,
+    val runs: Map<GapCase, Int> = emptyMap(),
+    val savesRequested: Int = 0,
+    val valuesRequested: Int = 0,
 )
 
 internal fun gapReport(
@@ -99,13 +108,16 @@ internal fun gapReport(
     count = state.count,
     form = state.form,
     saved = state.saved,
+    savePending = records.savesRequested > state.saves,
     write = write,
     leftDuringWrite = records.leftDuringWrite,
     subscriptions = subscriptions,
     value = state.value,
     rightValue = records.rightValue,
+    valuesPending = records.valuesRequested > state.valuesApplied,
     undo = undoStatus(setup.mode, state, records),
     ticks = records.ticks,
+    runs = records.runs,
 )
 
 private fun undoStatus(mode: GapMode, state: GapState, records: GapRecords): UndoStatus = when {
