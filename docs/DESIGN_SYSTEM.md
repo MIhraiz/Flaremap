@@ -639,6 +639,15 @@ Navigation 3 scenes: the list-detail scene in `core:designsystem`, built on Mate
   for the four destinations and Quick log, scroll bars, and a minimum window of 400 x 600dp. The
   shortcuts are Ctrl (Cmd on macOS) with 1, 2 and 3 for Today, Illnesses and Insights, and with N
   for Quick log (owner, 2026-11-30; design review 03-b12).
+- Desktop window: it opens 1280 x 800dp, centred on the screen, and cannot be resized below the
+  400 x 600dp minimum (owner, 2026-12-02 for "1280 x 800, centred"; Compose's default of 800 x 600
+  was too small). Main-session choice, 2026-12-02, for the owner to confirm: on a screen whose usable
+  area (without the taskbar) is smaller, the window opens at that area's size instead, and the minimum
+  is capped to that area too (a usable height of 580dp gives a 580dp minimum height), so the title
+  bar and the window stay on screen. The
+  sizes are `AppWindowDefaults` in `core:designsystem` (UI-01); `:desktopApp` only reads them and
+  the screen's usable bounds, and the layout still follows the window size class (UI-09). The
+  window does not remember its size or place between launches yet.
 - Bento tiles keep their aspect and reflow; they never stretch into wide strips. When two columns do
   not fit, for example at 200% font on a phone, the grid falls to one column (owner, 2026-11-30).
 

@@ -1,10 +1,16 @@
 package com.raddware.flaremap
 
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
+import com.raddware.flaremap.core.designsystem.AppWindowDefaults
 import org.jetbrains.skia.Image
+import java.awt.Dimension
+import java.awt.GraphicsEnvironment
 
 private const val WINDOW_ICON = "flaremap-512.png"
 
@@ -12,11 +18,19 @@ fun main() {
     startFlaremap()
     val windowIcon = loadWindowIcon()
     application {
+        val usable = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+        val windowState = rememberWindowState(
+            size = AppWindowDefaults.initialSizeWithin(usable.width, usable.height),
+            position = WindowPosition.Aligned(Alignment.Center),
+        )
         Window(
             onCloseRequest = ::exitApplication,
+            state = windowState,
             title = "Flaremap",
             icon = windowIcon,
         ) {
+            val minimum = AppWindowDefaults.minimumWithin(usable.width, usable.height)
+            window.minimumSize = Dimension(minimum.width, minimum.height)
             App()
         }
     }

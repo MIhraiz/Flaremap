@@ -101,6 +101,7 @@ decision.
 | DR10 | `ic_skip`, `ic_retry` and `ic_repeat` are told apart at 24dp; `ic_skip` always has its label (design review 10-b11) | Look at the three side by side on a phone in both themes | With the icon commit that imports them |
 | DR11 | Ctrl+N (Cmd+N) for quick log does not clash with a platform shortcut on Windows, macOS or Linux (design review 03-b12) | Press it in the desktop app on each system | With the navigation shell on desktop |
 | DR12 | The 48dp avatar in the Today top bar does not crowd the bar at 200% font; if it does, 40dp in the bar is the fallback (design review 03-b4) | Open Today at 200% font on a phone | With the Today top bar |
+| DR13 | The desktop window opens 1280 x 800dp, centred, with the title bar on screen, and cannot be dragged below 400 x 600dp; on a small screen it opens at the usable size without the taskbar (1366 x 768 at 100%, 1920 x 1080 at 150%; and 1366 x 768 at 125%, where the usable height is under 600dp and the minimum is capped to it, so the window never reaches under the taskbar); the minimum and bounds are in AWT units, so check also 200% scaling and a second monitor of a different size or scale (owner decision 2026-12-02; the size rule is unit-tested in `core:designsystem`, `AppWindowDefaultsTest`; reading the real screen bounds is not) | Open the desktop app on each monitor, drag the edges in | With the desktop app |
 
 ## Proven by a planned commit
 

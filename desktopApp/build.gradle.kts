@@ -6,6 +6,7 @@ plugins {
 
 dependencies {
     implementation(project(":composeApp"))
+    implementation(project(":core:designsystem"))
 
     implementation(compose.desktop.currentOs)
     implementation(libs.kotlinx.coroutinesSwing)

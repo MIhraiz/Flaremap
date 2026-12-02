@@ -58,6 +58,10 @@ Still open:
    property on its run task, before the Store uses `failFast` (C29). C23 created it as `flaremap.desktopApp`
    (review, 2026-11-30) for the desktop JDK only (ADR 0001, ADR 0002); the run-task property is not set yet, because
    `DesktopBuildInfo` still reads the absence of `jpackage.app-version` and would ignore it; it is still due before C29.
+   Window (owner, 2026-12-02): `:desktopApp`'s `Main.kt` also sets the initial window, 1280 x 800dp centred, with a
+   400 x 600dp minimum (the owner's decision is "1280 x 800, centred"; shrinking to the screen's usable area and capping the minimum to it are a main-session choice, 2026-12-02, for the owner to confirm; `DESIGN_SYSTEM.md` section 10). The sizes and the fitting rule
+   are `AppWindowDefaults` in `core:designsystem` (UI-01), tested there; `:desktopApp` has no test setup. The owner
+   check is DR13 in `UNVERIFIED.md`.
 9. Accepted (owner, 2026-11-26), time-boxed to C27: the demo placeholder screens break A11Y-01 (no
    48dp tap targets before the design system, C19), MVI-14 (`DemoDetailScreen` takes a route value; no
    State before the Store work) and UI-07 (no previews before C19). C27 removes the detail placeholder and
