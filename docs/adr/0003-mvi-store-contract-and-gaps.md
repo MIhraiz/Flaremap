@@ -258,6 +258,10 @@ public open class StoreViewModel<S, I, P, E>(
   in an `IllegalStateException`, so it is not taken for cancellation and does not end the loop silently.
 - Not in C29 and not yet assigned to a commit: providing `StoreConfig` in `:composeApp` from `BuildInfo.isDebug`, and
   the typed log event `onFailure` writes (a new `core:logging` event). The first feature ViewModel needs both.
+- A `failureOutput` that throws (after C33, review): the Store reports that failure to `onFailure` as well, as
+  `StoreFailure.InProcessor`, and emits nothing for the intent; a `CancellationException` is rethrown as before
+  (`StoreTest.aFailureOutputThatThrowsIsReportedTooAndNothingIsEmitted`; planted without the report and without the
+  guard, each failed it).
 - Tests (`core:mvi` `commonTest`, run on the JVM), 26: the harness names of `standards.md` ("processor throws",
   "processor throws, next intent reduces", "reducer throws", "effect without collector is delivered once, not
   replayed", "cancel mid-save, write completes", "repeated observe intent, one subscription", "dispatch after cancel

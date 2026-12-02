@@ -96,6 +96,31 @@ class StoreTest {
     }
 
     @Test
+    fun aFailureOutputThatThrowsIsReportedTooAndNothingIsEmitted() = runTest {
+        val first = IllegalStateException("process")
+        val second = IllegalArgumentException("failure output")
+        val broken = object : Processor<Work, List<Int>, Int, String> {
+            override fun process(intent: Work, state: () -> List<Int>): Flow<Output<Int, String>> = flow {
+                if (intent.value < 0) throw first
+                emit(Output.Partial(intent.value))
+            }
+
+            override fun failureOutput(intent: Work, failure: Throwable): Output<Int, String> = throw second
+        }
+        val scope = childScope()
+        val store =
+            Store(emptyList(), StoreLogic(broken, reducer, Work::policy), StoreConfig(false) { failures += it }, scope)
+
+        store.dispatch(Work(-5))
+        advanceUntilIdle()
+        store.dispatch(Work(2))
+        advanceUntilIdle()
+
+        assertEquals(listOf<StoreFailure>(StoreFailure.InProcessor(first), StoreFailure.InProcessor(second)), failures)
+        assertEquals(listOf(2), store.state.value)
+    }
+
+    @Test
     fun processorThrowsNextIntentReduces() = runTest {
         val (store) = store()
 

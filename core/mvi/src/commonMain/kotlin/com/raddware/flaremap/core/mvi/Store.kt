@@ -22,7 +22,8 @@ import kotlinx.coroutines.launch
  * effects go to one collector (ADR 0003).
  *
  * - A Processor throw, except `CancellationException`, is reported to [StoreConfig.onFailure] and
- *   [Processor.failureOutput] is emitted if it gives one; later intents still run (MVI-07).
+ *   [Processor.failureOutput] is emitted if it gives one; a failure output that throws is reported as well and nothing
+ *   is emitted. Later intents still run (MVI-07).
  * - A Reducer throw leaves State unchanged and is reported; with [StoreConfig.failFast] the Store stops instead: every
  *   running Processor is cancelled, [dispatch] does nothing from then on, and the failure is rethrown to the scope's
  *   uncaught-exception handling (MVI-08). The Reducer is synchronous, so a `CancellationException` it throws is a
@@ -124,7 +125,14 @@ public class Store<S, I, P, E>(
         .catch { failure ->
             if (failure is CancellationException) throw failure
             config.onFailure(StoreFailure.InProcessor(failure))
-            processor.failureOutput(intent, failure)?.let { emit(it) }
+            // A failure output that throws is reported too, and nothing is emitted for the intent.
+            val output = runCatching { processor.failureOutput(intent, failure) }
+                .onFailure { broken ->
+                    if (broken is CancellationException) throw broken
+                    config.onFailure(StoreFailure.InProcessor(broken))
+                }
+                .getOrNull()
+            output?.let { emit(it) }
         }
 
     private fun reduce(partial: P) {
