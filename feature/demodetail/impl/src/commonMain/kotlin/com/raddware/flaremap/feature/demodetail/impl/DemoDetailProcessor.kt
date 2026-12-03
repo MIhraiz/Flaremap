@@ -12,18 +12,21 @@ import kotlinx.coroutines.flow.flow
 
 private const val LOAD_KEY = "load"
 private const val BACK_KEY = "back"
+private const val DISMISS_KEY = "dismiss"
 
 /** Loads the State's item and leaves through [navigation] (NAV-03); it never writes State (MVI-07). */
 internal class DemoDetailProcessor(
     private val source: DemoDetailSource,
     private val navigation: DemoDetailNavigation,
-) : Processor<DemoDetailIntent, DemoDetailState, DemoDetailPartial, DemoDetailEffect> {
+) : Processor<DemoDetailIntent, DemoDetailState, DemoDetailPartial, Nothing> {
     override fun process(
         intent: DemoDetailIntent,
         state: () -> DemoDetailState,
-    ): Flow<Output<DemoDetailPartial, DemoDetailEffect>> = flow {
+    ): Flow<Output<DemoDetailPartial, Nothing>> = flow {
         when (intent) {
             DemoDetailIntent.Load, DemoDetailIntent.Retry -> {
+                // `Retry` is the notice's action too, so it clears the notice first; the start `Load` has none.
+                if (intent == DemoDetailIntent.Retry) emit(Output.Partial(DemoDetailPartial.NoticeCleared))
                 emit(Output.Partial(DemoDetailPartial.Loading))
                 // The id from State, read when it is needed (MVI-09).
                 val partial = when (val detail = source.detail(state().itemId)) {
@@ -32,27 +35,22 @@ internal class DemoDetailProcessor(
 
                     is Outcome.Failure -> DemoDetailPartial.Failed(detail.error.toDetailFailure())
                 }
-                // A detail already shown stays (MVI-02); the failure is told in an effect, safe to lose (MVI-10). A
-                // removed item replaces the detail with its error instead, so it needs no effect (ADR 0010).
-                val shown = state().detail != null
                 emit(Output.Partial(partial))
-                val refreshFailed = partial is DemoDetailPartial.Failed && partial.error != DemoDetailFailure.Removed
-                if (shown && refreshFailed) emit(Output.Effect(DemoDetailEffect.LoadFailed))
             }
 
             DemoDetailIntent.Back -> navigation.back()
+
+            DemoDetailIntent.DismissNotice -> emit(Output.Partial(DemoDetailPartial.NoticeCleared))
         }
     }
 
-    override fun failureOutput(
-        intent: DemoDetailIntent,
-        failure: Throwable,
-    ): Output<DemoDetailPartial, DemoDetailEffect>? = when (intent) {
-        DemoDetailIntent.Load, DemoDetailIntent.Retry ->
-            Output.Partial(DemoDetailPartial.Failed(ScreenError.Unexpected))
+    override fun failureOutput(intent: DemoDetailIntent, failure: Throwable): Output<DemoDetailPartial, Nothing>? =
+        when (intent) {
+            DemoDetailIntent.Load, DemoDetailIntent.Retry ->
+                Output.Partial(DemoDetailPartial.Failed(ScreenError.Unexpected))
 
-        DemoDetailIntent.Back -> null
-    }
+            DemoDetailIntent.Back, DemoDetailIntent.DismissNotice -> null
+        }
 }
 
 /** A missing item was removed (E3); every other error of the source means the detail did not load (E2). A new error
@@ -62,9 +60,10 @@ private fun AppError.toDetailFailure(): DemoDetailFailure = when (this) {
     AppError.Invalid, AppError.Storage, AppError.NotAvailable, AppError.Unexpected -> DemoDetailFailure.DidNotLoad
 }
 
-/** How each detail intent runs (MVI-12): a new load replaces a running one, and a second back in the same event
- * does nothing more. */
+/** How each detail intent runs (MVI-12): a new load replaces a running one, and a second back or dismissal in the
+ * same event does nothing more. */
 internal fun demoDetailPolicy(intent: DemoDetailIntent): IntentPolicy = when (intent) {
     DemoDetailIntent.Load, DemoDetailIntent.Retry -> IntentPolicy.Latest(LOAD_KEY)
     DemoDetailIntent.Back -> IntentPolicy.Once(BACK_KEY)
+    DemoDetailIntent.DismissNotice -> IntentPolicy.Once(DISMISS_KEY)
 }

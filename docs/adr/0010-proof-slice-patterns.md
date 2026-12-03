@@ -305,7 +305,7 @@ The four main-session choices put to the owner, one later question (5), and the 
 | The pill names the item the pane shows | One `:composeApp` host test at two panes: open, back, and a restored stack |
 | The restored stack gives the first `openItemId` | A case in `SavedBackStackTest` |
 | The narrowing helper can be written as one function that takes a composable for a feature's type | Proven on the JVM by plan step 3 (`SpecificErrorSlotTest`): `specificErrorSlot<F>`, an inline function whose only work is the type test, handing over to an internal `@PublishedApi` function that holds the composable; iOS with the rest of iOS |
-| An entry with `Nothing` as its Effect type passes the MVI checks | `:architecture-tests` after the Effect types go |
+| An entry with `Nothing` as its Effect type passes the MVI checks | Proven by plan steps 15 and 16: `:architecture-tests:test` passes with both proof slice entries on `Nothing` |
 | Whether a crash inside the desktop window is also recorded by `DesktopCrashHook` before Compose's dialog closes the app | The owner, by hand (`UNVERIFIED.md`) |
 | The overlay draws above dialogs and sheets on every platform | By hand; a dialog is its own window on desktop |
 | The flag's two directories compile under Koin `strictSafety`, and Konsist reads the new directory as common code | The build step: both flag values compile and `:architecture-tests` passes |

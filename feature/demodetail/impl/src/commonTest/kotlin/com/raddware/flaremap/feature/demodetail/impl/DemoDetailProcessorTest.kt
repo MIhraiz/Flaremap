@@ -44,7 +44,7 @@ class DemoDetailProcessorTest {
     }
 
     @Test
-    fun aFailedLoadWithTheDetailShownKeepsItAndIsAnEffect() = runTest {
+    fun aFailedRetryWithTheDetailShownKeepsItAndIsTheRefreshNotice() = runTest {
         val source = FakeSource(Outcome.Success(detail))
         val harness = harness(source)
         advanceUntilIdle()
@@ -53,16 +53,15 @@ class DemoDetailProcessorTest {
         harness.dispatch(DemoDetailIntent.Retry)
         advanceUntilIdle()
 
-        assertEquals(DemoDetailState("1", ScreenPhase.Content(), detail), harness.state)
-        assertEquals(listOf<DemoDetailEffect>(DemoDetailEffect.LoadFailed), harness.effects)
+        assertEquals(DemoDetailState("1", ScreenPhase.Content(), detail, DemoDetailNotice.RefreshFailed), harness.state)
     }
 
     @Test
-    fun aFailedLoadWithNothingShownIsNoEffect() = runTest {
+    fun aFailedLoadWithNothingShownIsNoNotice() = runTest {
         val harness = harness(FakeSource(Outcome.Failure(AppError.Storage)))
         advanceUntilIdle()
 
-        assertEquals(emptyList(), harness.effects)
+        assertEquals(DemoDetailState("1", ScreenPhase.Error(DemoDetailFailure.DidNotLoad)), harness.state)
     }
 
     @Test
@@ -74,7 +73,7 @@ class DemoDetailProcessorTest {
     }
 
     @Test
-    fun anItemFoundRemovedWhileShownReplacesTheDetailWithNoEffect() = runTest {
+    fun anItemFoundRemovedWhileShownReplacesTheDetailWithNoNotice() = runTest {
         val source = FakeSource(Outcome.Success(detail))
         val harness = harness(source)
         advanceUntilIdle()
@@ -84,7 +83,6 @@ class DemoDetailProcessorTest {
         advanceUntilIdle()
 
         assertEquals(DemoDetailState("1", ScreenPhase.Error(DemoDetailFailure.Removed)), harness.state)
-        assertEquals(emptyList(), harness.effects)
     }
 
     @Test
@@ -127,6 +125,58 @@ class DemoDetailProcessorTest {
 
         assertEquals(DemoDetailState("1", ScreenPhase.Content(), detail), harness.state)
         assertEquals(listOf("1", "1"), source.asked)
+    }
+
+    /** A throw while the detail is shown goes through the Store's `failureOutput`, and the user is still told (E5). */
+    @Test
+    fun aSourceThatThrowsWhileTheDetailIsShownKeepsItAndIsTheRefreshNotice() = runTest {
+        var throws = false
+        val source = object : DemoDetailSource {
+            override suspend fun detail(id: String): Outcome<DemoDetail?> =
+                if (throws) error("source") else Outcome.Success(detail)
+        }
+        val harness = harness(source)
+        advanceUntilIdle()
+
+        throws = true
+        harness.dispatch(DemoDetailIntent.Retry)
+        advanceUntilIdle()
+
+        assertEquals(DemoDetailState("1", ScreenPhase.Content(), detail, DemoDetailNotice.RefreshFailed), harness.state)
+        assertEquals(1, harness.failures.size)
+    }
+
+    @Test
+    fun dismissingTheNoticeClearsIt() = runTest {
+        val source = FakeSource(Outcome.Success(detail))
+        val harness = harness(source)
+        advanceUntilIdle()
+        source.result = Outcome.Failure(AppError.Storage)
+        harness.dispatch(DemoDetailIntent.Retry)
+        advanceUntilIdle()
+
+        harness.dispatch(DemoDetailIntent.DismissNotice)
+        advanceUntilIdle()
+
+        assertEquals(DemoDetailState("1", ScreenPhase.Content(), detail), harness.state)
+    }
+
+    /** "Try again" on E5 is `Retry`: it clears the notice and loads again. */
+    @Test
+    fun retryClearsTheNoticeAndLoadsAgain() = runTest {
+        val source = FakeSource(Outcome.Success(detail))
+        val harness = harness(source)
+        advanceUntilIdle()
+        source.result = Outcome.Failure(AppError.Storage)
+        harness.dispatch(DemoDetailIntent.Retry)
+        advanceUntilIdle()
+
+        source.result = Outcome.Success(detail)
+        harness.dispatch(DemoDetailIntent.Retry)
+        advanceUntilIdle()
+
+        assertEquals(DemoDetailState("1", ScreenPhase.Content(), detail), harness.state)
+        assertEquals(listOf("1", "1", "1"), source.asked)
     }
 
     @Test

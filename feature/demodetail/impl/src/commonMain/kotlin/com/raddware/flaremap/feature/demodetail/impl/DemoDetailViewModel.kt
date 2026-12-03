@@ -16,7 +16,7 @@ internal class DemoDetailViewModel(
     navigation: DemoDetailNavigation,
     config: StoreConfig,
     dispatchers: AppDispatchers,
-) : StoreViewModel<DemoDetailState, DemoDetailIntent, DemoDetailPartial, DemoDetailEffect>(
+) : StoreViewModel<DemoDetailState, DemoDetailIntent, DemoDetailPartial, Nothing>(
     initialState = DemoDetailState(itemId),
     logic = StoreLogic(DemoDetailProcessor(source, navigation), DemoDetailReducer, ::demoDetailPolicy),
     config = config,
