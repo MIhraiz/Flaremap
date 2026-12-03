@@ -5,4 +5,6 @@
     <string name="preview_value">آدا</string>
     <string name="preview_switch">التذكيرات</string>
     <string name="preview_loading">جارٍ التحميل</string>
+    <string name="preview_title">عناصر تجريبية</string>
+    <string name="preview_back">رجوع</string>
 </resources>

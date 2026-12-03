@@ -6,4 +6,6 @@
     <string name="preview_value">Ada</string>
     <string name="preview_switch">Reminders</string>
     <string name="preview_loading">Loading</string>
+    <string name="preview_title">Sample items</string>
+    <string name="preview_back">Back</string>
 </resources>

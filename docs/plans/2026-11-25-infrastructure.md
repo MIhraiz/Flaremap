@@ -807,9 +807,15 @@ commit does not start without it.
   5. `AppListRow` with the selected pill and the leading letter circle (c3, c4).
   6. `AppCard`, at most 720dp wide at the start of its pane (c5, n3).
   7. `AppUpdatingPill` (c7).
+  7a. The focus-ring and colour test helpers copied into `TopBarTest` in step 4 (`CHANNEL_TOLERANCE`, `isNear`,
+      `ringIsDrawn`) move to `ComponentTestSupport.kt`, shared with `FoundationComponentsTest`, in their own small
+      commit. Check: `:core:designsystem:jvmTest`.
   8. The list-detail scene (c9): placeholder slot, list pane width, margins and gap from tokens, and the read that
      tells a list it sits beside a detail (ADR 0010, decision 1). Check: `:core:designsystem:jvmTest`,
-     `:composeApp:jvmTest`.
+     `:composeApp:jvmTest`. The scene supplies the margin around each pane; a pane's own content (the top bar,
+     rows, card) keeps 16dp inside the pane edge (owner, 2026-12-03, "Follow the frames"; `REVIEW.md` d10). The
+     scene also decides who consumes the side system-bar insets on two panes: today each pane's `AppTopBar` pads
+     for both sides (`UNVERIFIED.md`).
   9. Escape closes the open detail through the scene's back event (L6); the order with the banner and the record is
      finished in step 34. Check: `:core:designsystem:jvmTest`, `:composeApp:jvmTest`.
   10. The one-pane push per `DESIGN_SYSTEM.md` section 7 (c10, b9), checked against the C23 push. Check:
