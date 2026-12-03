@@ -73,10 +73,14 @@ internal class SourceFile(val path: String, val ko: KoFileDeclaration) {
 
 internal fun List<SourceFile>.code(): Map<String, String> = associate { it.path to it.code }
 
-/** The names [simpleName] goes by in [code]: itself, and any import alias. */
-internal fun namesIn(code: String, simpleName: String): Set<String> =
-    Regex("""\bimport\s+[\w.]*\b$simpleName\s+as\s+(\w+)""").findAll(code).map { it.groupValues[1] }.toSet() +
-        simpleName
+/**
+ * The names [simpleName] goes by in [code]: itself, and any import alias. A qualified name finds the aliases of that
+ * import only.
+ */
+internal fun namesIn(code: String, simpleName: String): Set<String> {
+    val alias = Regex("""\bimport\s+[\w.]*\b${Regex.escape(simpleName)}\s+as\s+(\w+)""")
+    return alias.findAll(code).map { it.groupValues[1] }.toSet() + simpleName
+}
 
 /** Every match as `path:line: text`. */
 internal fun matches(code: Map<String, String>, pattern: Regex): List<String> = code.flatMap { (path, text) ->

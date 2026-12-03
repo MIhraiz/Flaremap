@@ -10,6 +10,11 @@ private const val SAVED_ROUTE_ANNOTATION = "Serializable"
 private val SMALL_VALUES = setOf("String", "Int", "Long", "Short", "Byte", "Boolean", "Float", "Double", "Char")
 private const val APP_MODULE = "composeApp"
 
+private const val FLOW = "kotlinx.coroutines.flow.Flow"
+
+/** `Name<T>` or `Name<T?>`, with the type's name and its one argument captured. */
+private val ONE_ARGUMENT_TYPE = Regex("""^([\w.]+)<\s*([\w.]+\??)\s*>$""")
+
 class NavigationRulesTest {
     @Test
     fun `NAV-01 a route is saved, in an api package, and carries ids and small values`() {
@@ -74,11 +79,61 @@ class NavigationRulesTest {
         assertNone(violations.map { "NAV-02: $it" })
     }
 
+    /**
+     * A wish is a function of ids or small values that returns nothing (NAV-04); read-only navigation state is a `val`
+     * `Flow` of an id or a small value (ADR 0010, decision 1). No route, back stack or other type crosses here.
+     */
+    @Test
+    fun `NAV-02 a Navigation interface has only functions and Flows of ids or small values`() {
+        val interfaces = Sources.production.flatMap { file ->
+            file.ko.interfaces().filter { it.name.endsWith(NAVIGATION) }.map { file to it }
+        }.expectFound("Navigation interfaces")
+        val violations = interfaces.flatMap { (file, navigation) ->
+            val where = "${file.path}: ${navigation.name}"
+            val functions = navigation.functions(includeNested = false, includeLocal = false).flatMap { function ->
+                val returned = function.returnType?.text?.takeUnless { it == "Unit" }
+                listOfNotNull(
+                    "$where.${function.name} returns $returned, not nothing".takeIf { returned != null },
+                    "$where.${function.name} is suspend".takeIf { function.hasSuspendModifier },
+                ) + function.parameters.filterNot { isSmallValue(it.type.text) }
+                    .map { "$where.${function.name} takes ${it.name}: ${it.type.text}, not an id or a small value" }
+            }
+            val flowNames = flowNamesIn(file)
+            val properties = navigation.properties(includeNested = false).flatMap { property ->
+                val type = property.type?.text.orEmpty()
+                val element = ONE_ARGUMENT_TYPE.find(type)?.groupValues
+                    ?.takeIf { it[1] in flowNames }
+                    ?.get(2)
+                listOfNotNull(
+                    "$where.${property.name} is a var".takeIf { property.hasVarModifier },
+                    "$where.${property.name} is $type, not a Flow of an id or a small value"
+                        .takeUnless { element != null && isSmallValue(element) },
+                )
+            }
+            val nested = (navigation.classes() + navigation.objects() + navigation.interfaces()).map {
+                "$where declares ${it.name}; only functions and Flow properties belong here"
+            }
+            functions + properties + nested
+        }
+
+        assertNone(violations.map { "NAV-02: $it" })
+    }
+
     @Test
     fun `NAV-03 no feature module mentions Navigator`() {
         val files = Sources.files.filter { it.module.startsWith("feature/") }.expectFound("feature files")
 
         assertNone(matches(files.code(), Regex("""\bNavigator\b""")).map { "NAV-03: $it" })
+    }
+
+    /**
+     * What `kotlinx.coroutines.flow.Flow` is called in [file]: its qualified name, an alias of its import, and `Flow`
+     * only when that import is there without an alias. So a project type or `StateFlow` imported as `Flow` is not it.
+     */
+    private fun flowNamesIn(file: SourceFile): Set<String> {
+        val unaliased = Regex("""^\s*import\s+${Regex.escape(FLOW)}\s*$""", RegexOption.MULTILINE)
+        val imported = unaliased.containsMatchIn(file.code)
+        return file.namesOf(FLOW) + listOfNotNull("Flow".takeIf { imported })
     }
 
     private fun isSmallValue(type: String): Boolean =
