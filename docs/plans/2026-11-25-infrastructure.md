@@ -807,7 +807,8 @@ commit does not start without it.
   5. `AppListRow` with the selected pill and the leading letter circle (c3, c4).
   6. `AppCard`, at most 720dp wide at the start of its pane (c5, n3).
   7. `AppUpdatingPill` (c7).
-  7a. The focus-ring and colour test helpers copied into `TopBarTest` (step 4) and `ListRowTest` (step 5)
+  7a. The focus-ring and colour test helpers copied into `TopBarTest` (step 4), `ListRowTest` (step 5), `CardTest`
+      (step 6) and `UpdatingPillTest` (step 7)
       (`CHANNEL_TOLERANCE`, `isNear`, `ringIsDrawn`, and `fromStart` and `fromEnd`) move to `ComponentTestSupport.kt`,
       shared with `FoundationComponentsTest`, in their own small commit. The shared `isNear` takes a tolerance
       parameter: antialiased edges such as the ring need about 0.06, while flat fills need 0.01, because neighbouring
