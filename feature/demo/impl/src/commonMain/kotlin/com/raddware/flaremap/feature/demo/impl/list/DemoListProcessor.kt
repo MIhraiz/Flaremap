@@ -13,11 +13,12 @@ import kotlinx.coroutines.flow.flow
 private const val LOAD_KEY = "load"
 private const val OPEN_KEY = "open"
 private const val DISMISS_KEY = "dismiss"
+private const val OPEN_ITEM_KEY = "openItem"
 
 /**
  * Observes the sample items and opens a detail through [navigation] (NAV-03); it never writes State (MVI-07). `Load`
  * and `Retry` collect the source's stream until a newer one replaces them, so a removed item leaves the list without a
- * reload (ADR 0010, L11).
+ * reload (ADR 0010, L11). `ObserveOpenItem` follows the open detail from [navigation] (ADR 0010, decision 1).
  */
 internal class DemoListProcessor(private val source: DemoItemSource, private val navigation: DemoNavigation) :
     Processor<DemoListIntent, DemoListState, DemoListPartial, Nothing> {
@@ -45,13 +46,16 @@ internal class DemoListProcessor(private val source: DemoItemSource, private val
                 }
 
                 DemoListIntent.DismissNotice -> emit(Output.Partial(DemoListPartial.NoticeCleared))
+
+                DemoListIntent.ObserveOpenItem ->
+                    navigation.openItemId.collect { emit(Output.Partial(DemoListPartial.OpenItemChanged(it))) }
             }
         }
 
     override fun failureOutput(intent: DemoListIntent, failure: Throwable): Output<DemoListPartial, Nothing>? =
         when (intent) {
             DemoListIntent.Load, DemoListIntent.Retry -> Output.Partial(DemoListPartial.Failed(ScreenError.Unexpected))
-            is DemoListIntent.Open, DemoListIntent.DismissNotice -> null
+            is DemoListIntent.Open, DemoListIntent.DismissNotice, DemoListIntent.ObserveOpenItem -> null
         }
 }
 
@@ -62,9 +66,10 @@ private fun AppError.toListFailure(): DemoListFailure = when (this) {
 }
 
 /** How each list intent runs (MVI-12): a new load ends the running one's subscription and takes its place, and a
- * second tap or dismissal in the same event does nothing more. */
+ * second tap or dismissal in the same event does nothing more. The open item is observed once, for the Store's life. */
 internal fun demoListPolicy(intent: DemoListIntent): IntentPolicy = when (intent) {
     DemoListIntent.Load, DemoListIntent.Retry -> IntentPolicy.Latest(LOAD_KEY)
     is DemoListIntent.Open -> IntentPolicy.Once(OPEN_KEY)
     DemoListIntent.DismissNotice -> IntentPolicy.Once(DISMISS_KEY)
+    DemoListIntent.ObserveOpenItem -> IntentPolicy.Once(OPEN_ITEM_KEY)
 }

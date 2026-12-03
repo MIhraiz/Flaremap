@@ -27,6 +27,8 @@ internal object DemoListReducer : Reducer<DemoListState, DemoListPartial> {
         DemoListPartial.ItemGone -> state.copy(notice = DemoListNotice.ItemGone)
 
         DemoListPartial.NoticeCleared -> state.copy(notice = null)
+
+        is DemoListPartial.OpenItemChanged -> state.copy(openItemId = partial.id)
     }
 
     private val refreshing = ScreenPhase.Content(isRefreshing = true)

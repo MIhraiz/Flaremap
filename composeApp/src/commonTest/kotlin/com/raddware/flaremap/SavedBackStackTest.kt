@@ -36,7 +36,9 @@ import com.raddware.flaremap.feature.demo.api.demoRoutes
 import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -136,6 +138,19 @@ class SavedBackStackTest {
         }
 
         assertEquals(listOf<NavKey>(DemoRoute, DemoRoute), navigator.backStack)
+        assertEquals(emptyList(), logger.entries)
+    }
+
+    /** A restored back stack gives the list its open item before anything is tapped (ADR 0010, decision 1; L4). */
+    @Test
+    fun theRestoredBackStackGivesTheFirstOpenItem() = runTest {
+        val saved = encodeBackStack(NavigationSnapshot(listOf(DemoListRoute, DemoDetailRoute(itemId = "3"))))
+        val navigator = AppNavigator(ImmediateDispatchers)
+        val logger = RecordingLogger()
+
+        restoreBackStack(navigator, saved, logger)
+
+        assertEquals("3", AppDemoNavigation(navigator).openItemId.first())
         assertEquals(emptyList(), logger.entries)
     }
 

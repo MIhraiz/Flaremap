@@ -7,7 +7,8 @@ import com.raddware.flaremap.core.mvi.StoreViewModel
 import com.raddware.flaremap.feature.demo.api.DemoNavigation
 import org.koin.core.annotation.KoinViewModel
 
-/** The list's ViewModel: its Store on the entry's scope, loading the items at start (MVI-13, NAV-05). */
+/** The list's ViewModel: its Store on the entry's scope, loading the items and following the open item at start
+ * (MVI-13, NAV-05). */
 @KoinViewModel
 internal class DemoListViewModel(
     source: DemoItemSource,
@@ -19,5 +20,5 @@ internal class DemoListViewModel(
     logic = StoreLogic(DemoListProcessor(source, navigation), DemoListReducer, ::demoListPolicy),
     config = config,
     main = dispatchers.main,
-    startIntents = listOf(DemoListIntent.Load),
+    startIntents = listOf(DemoListIntent.Load, DemoListIntent.ObserveOpenItem),
 )

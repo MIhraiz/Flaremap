@@ -42,7 +42,7 @@ class DemoListProcessorTest {
         this,
         DemoListState(),
         StoreLogic(DemoListProcessor(source, navigation), DemoListReducer, ::demoListPolicy),
-        startIntents = listOf<DemoListIntent>(DemoListIntent.Load),
+        startIntents = listOf(DemoListIntent.Load, DemoListIntent.ObserveOpenItem),
     )
 
     @Test
@@ -51,6 +51,47 @@ class DemoListProcessorTest {
         advanceUntilIdle()
 
         assertEquals(DemoListState(ScreenPhase.Content(), items), harness.state)
+    }
+
+    /** The highlight follows the detail that navigation has open, and its closing (ADR 0010, decision 1; L4). */
+    @Test
+    fun theOpenItemFollowsNavigation() = runTest {
+        val harness = harness(FakeSource(Outcome.Success(items)))
+        advanceUntilIdle()
+        assertEquals(null, harness.state.openItemId)
+
+        navigation.openItem.value = "2"
+        advanceUntilIdle()
+        assertEquals(DemoListState(ScreenPhase.Content(), items, openItemId = "2"), harness.state)
+
+        navigation.openItem.value = null
+        advanceUntilIdle()
+        assertEquals(DemoListState(ScreenPhase.Content(), items), harness.state)
+    }
+
+    @Test
+    fun theOpenItemIsObservedOnceAndRetryDoesNotEndIt() = runTest {
+        val harness = harness(FakeSource(Outcome.Success(items)))
+        advanceUntilIdle()
+
+        harness.dispatch(DemoListIntent.ObserveOpenItem)
+        harness.dispatch(DemoListIntent.Retry)
+        advanceUntilIdle()
+        navigation.openItem.value = "1"
+        advanceUntilIdle()
+
+        assertEquals(1, navigation.openItemSubscriptions)
+        assertEquals("1", harness.state.openItemId)
+    }
+
+    /** A restored back stack gives its open item before anything is tapped. */
+    @Test
+    fun anItemAlreadyOpenAtTheStartIsTheFirstOpenItem() = runTest {
+        navigation.openItem.value = "3"
+        val harness = harness(FakeSource(Outcome.Success(items)))
+        advanceUntilIdle()
+
+        assertEquals("3", harness.state.openItemId)
     }
 
     @Test

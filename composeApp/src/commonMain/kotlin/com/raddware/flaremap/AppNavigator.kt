@@ -7,28 +7,43 @@ import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
 import com.raddware.flaremap.feature.demo.api.DemoRoute
 import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.koin.core.annotation.Single
 import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * The one back stack, held in snapshot state for the host. Every change is handed to the main
  * dispatcher, whichever dispatcher the caller is on, and changes apply in call order (NAV-04).
- * No coroutine scope is needed: each change is a plain block given to the dispatcher (KT-05).
+ * No coroutine scope is needed: each change is a plain block given to the dispatcher (KT-05). The stack is mirrored
+ * into [backStackFlow] in the same block, because snapshot state is not seen as a `Flow` without a composition
+ * (ADR 0010, "Not verified").
  */
 @Single
 internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator {
     private val stack = mutableStateListOf<NavKey>(DemoRoute)
+    private val mirror = MutableStateFlow(stack.toList())
+
+    /** The back stack as a `Flow`, for app code that observes it outside a composition, such as the open item. */
+    val backStackFlow: StateFlow<List<NavKey>> = mirror.asStateFlow()
 
     override val backStack: List<NavKey> get() = stack
 
     override val canGoBack: Boolean get() = stack.size > 1
 
     override fun navigate(route: NavKey) {
-        onMain { stack.add(route) }
+        onMain {
+            stack.add(route)
+            mirror.value = stack.toList()
+        }
     }
 
     override fun goBack() {
-        onMain { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+        onMain {
+            if (stack.size > 1) stack.removeAt(stack.lastIndex)
+            mirror.value = stack.toList()
+        }
     }
 
     override fun snapshot(): NavigationSnapshot = NavigationSnapshot(stack.toList())
@@ -40,6 +55,7 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
     override fun restore(snapshot: NavigationSnapshot) {
         stack.clear()
         stack.addAll(snapshot.stack)
+        mirror.value = stack.toList()
     }
 
     private fun onMain(change: () -> Unit) {

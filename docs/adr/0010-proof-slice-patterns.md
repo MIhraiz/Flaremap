@@ -301,9 +301,9 @@ The four main-session choices put to the owner, one later question (5), and the 
 
 | Claim | Proof |
 |---|---|
-| A snapshot-backed back stack can be read as a `Flow` outside a composition | An `AppDemoNavigation` test with no Compose host: navigate, run the main dispatcher, expect an emission. If it needs a composition, `AppNavigator` mirrors the stack into an app-internal `StateFlow` written in the same main-thread block |
+| A snapshot-backed back stack can be read as a `Flow` outside a composition | Answered by plan step 17: it cannot. With no Compose host, `snapshotFlow` over the stack saw only the start route, because nothing sends the snapshot apply notifications. So `AppNavigator` mirrors the stack into an app-internal `StateFlow` in the same main-thread block, and `AppDemoNavigation` reads that; `AppDemoNavigationTest` proves it on the JVM |
 | The pill names the item the pane shows | One `:composeApp` host test at two panes: open, back, and a restored stack |
-| The restored stack gives the first `openItemId` | A case in `SavedBackStackTest` |
+| The restored stack gives the first `openItemId` | Proven by plan step 17: `theRestoredBackStackGivesTheFirstOpenItem` in `SavedBackStackTest`, through `restoreBackStack` |
 | The narrowing helper can be written as one function that takes a composable for a feature's type | Proven on the JVM by plan step 3 (`SpecificErrorSlotTest`): `specificErrorSlot<F>`, an inline function whose only work is the type test, handing over to an internal `@PublishedApi` function that holds the composable; iOS with the rest of iOS |
 | An entry with `Nothing` as its Effect type passes the MVI checks | Proven by plan steps 15 and 16: `:architecture-tests:test` passes with both proof slice entries on `Nothing` |
 | Whether a crash inside the desktop window is also recorded by `DesktopCrashHook` before Compose's dialog closes the app | The owner, by hand (`UNVERIFIED.md`) |

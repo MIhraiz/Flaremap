@@ -1,61 +1,90 @@
 package com.raddware.flaremap
 
 import androidx.navigation3.runtime.NavKey
-import com.raddware.flaremap.core.navigation.NavigationSnapshot
-import com.raddware.flaremap.core.navigation.Navigator
+import com.raddware.flaremap.core.testing.TestAppDispatchers
+import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import com.raddware.flaremap.feature.demo.api.DemoRoute
 import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+/** The demo's navigation on the real navigator, with no Compose host (ADR 0010, decision 1). */
 class AppDemoNavigationTest {
-    private val navigator = ImmediateNavigator()
-    private val navigation = AppDemoNavigation(navigator)
+    private fun TestScope.navigator() = AppNavigator(TestAppDispatchers(testScheduler))
 
     @Test
-    fun openDetailOpensTheProofSlicesDetailOfThatItem() {
-        navigation.openDetail("2")
+    fun openDetailOpensTheProofSlicesDetailOfThatItem() = runTest {
+        val navigator = navigator()
+
+        AppDemoNavigation(navigator).openDetail("2")
+        testScheduler.runCurrent()
 
         assertEquals(listOf(DemoRoute, DemoDetailRoute(itemId = "2")), navigator.backStack)
     }
 
     @Test
-    fun theDetailsBackGoesBack() {
-        navigation.openDetail("2")
+    fun theDetailsBackGoesBack() = runTest {
+        val navigator = navigator()
+        AppDemoNavigation(navigator).openDetail("2")
+        testScheduler.runCurrent()
 
         AppDemoDetailNavigation(navigator).back()
+        testScheduler.runCurrent()
 
         assertEquals(listOf<NavKey>(DemoRoute), navigator.backStack)
     }
 
     @Test
-    fun backGoesBack() {
+    fun backGoesBack() = runTest {
+        val navigator = navigator()
         navigator.navigate(TestDetailRoute(itemId = "7"))
+        testScheduler.runCurrent()
 
-        navigation.back()
+        AppDemoNavigation(navigator).back()
+        testScheduler.runCurrent()
 
         assertEquals(listOf<NavKey>(DemoRoute), navigator.backStack)
     }
-}
 
-/** Applies each call at once, with no dispatcher. */
-private class ImmediateNavigator : Navigator {
-    override var backStack: List<NavKey> = listOf(DemoRoute)
-        private set
+    /** Navigate, run the main dispatcher, expect an emission: no composition is needed (ADR 0010, "Not verified"). */
+    @Test
+    fun theOpenItemIsTheTopDetailsIdAndFollowsTheStack() = runTest {
+        val navigator = navigator()
+        val navigation = AppDemoNavigation(navigator)
+        val seen = mutableListOf<String?>()
+        backgroundScope.launch { navigation.openItemId.collect { seen += it } }
+        testScheduler.runCurrent()
 
-    override val canGoBack: Boolean get() = backStack.size > 1
+        navigator.navigate(DemoListRoute)
+        testScheduler.runCurrent()
+        navigation.openDetail("1")
+        testScheduler.runCurrent()
+        navigation.openDetail("2")
+        testScheduler.runCurrent()
+        navigation.back()
+        testScheduler.runCurrent()
+        navigation.back()
+        testScheduler.runCurrent()
 
-    override fun navigate(route: NavKey) {
-        backStack = backStack + route
+        // `[list]`, `[list, 1]`, `[list, 1, 2]`, `[list, 1]`, `[list]`; the list itself opens nothing.
+        assertEquals(listOf(null, "1", "2", "1", null), seen)
     }
 
-    override fun goBack() {
-        if (canGoBack) backStack = backStack.dropLast(1)
-    }
+    @Test
+    fun anotherRouteOnTopIsNoOpenItem() = runTest {
+        val navigator = navigator()
+        val navigation = AppDemoNavigation(navigator)
+        val seen = mutableListOf<String?>()
+        backgroundScope.launch { navigation.openItemId.collect { seen += it } }
+        navigation.openDetail("1")
+        testScheduler.runCurrent()
 
-    override fun snapshot(): NavigationSnapshot = NavigationSnapshot(backStack)
+        navigator.navigate(TestDetailRoute(itemId = "1"))
+        testScheduler.runCurrent()
 
-    override fun restore(snapshot: NavigationSnapshot) {
-        backStack = snapshot.stack
+        assertEquals(listOf(null, "1", null), seen)
     }
 }

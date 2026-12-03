@@ -101,5 +101,21 @@ class DemoListReducerTest {
         }
     }
 
+    /** The open item is observed from navigation and changes nothing else, in every phase (ADR 0010, decision 1). */
+    @Test
+    fun theOpenItemChangesOnlyItself() {
+        for (notice in notices) {
+            for (state in all) {
+                for (id in listOf("2", null)) {
+                    val before = state.with(notice).copy(openItemId = "1")
+                    assertEquals(
+                        before.copy(openItemId = id),
+                        DemoListReducer.reduce(before, DemoListPartial.OpenItemChanged(id)),
+                    )
+                }
+            }
+        }
+    }
+
     private fun DemoListState.with(notice: DemoListNotice?) = copy(notice = notice)
 }

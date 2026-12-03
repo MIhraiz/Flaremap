@@ -5,12 +5,15 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
 
 /**
  * The proof slice's list screen (plan, C34): sample items, each opening its detail. [notice] is a message shown while
- * the list stays, cleared only by an intent (ADR 0010, decision 2; MVI-10).
+ * the list stays, cleared only by an intent (ADR 0010, decision 2; MVI-10). [openItemId] is the item whose detail is
+ * open above the list, observed from navigation; the screen highlights it only beside the detail (ADR 0010, decision
+ * 1; UI-09).
  */
 internal data class DemoListState(
     val phase: ScreenPhase = ScreenPhase.Loading,
     val items: List<DemoItem> = emptyList(),
     val notice: DemoListNotice? = null,
+    val openItemId: String? = null,
 )
 
 /**
@@ -38,8 +41,11 @@ internal sealed interface DemoListFailure : ScreenError.Specific {
 }
 
 internal sealed interface DemoListIntent {
-    /** The start intent: loads the items. */
+    /** A start intent: loads the items. */
     data object Load : DemoListIntent
+
+    /** A start intent: follows which item's detail is open. */
+    data object ObserveOpenItem : DemoListIntent
 
     /** Clears the notice, then loads the items again: "Try again" and the notices' actions. */
     data object Retry : DemoListIntent
@@ -63,4 +69,6 @@ internal sealed interface DemoListPartial {
     data object ItemGone : DemoListPartial
 
     data object NoticeCleared : DemoListPartial
+
+    data class OpenItemChanged(val id: String?) : DemoListPartial
 }
