@@ -279,7 +279,15 @@ PROC-01):
   only), so the debug exit covered only crashes from elsewhere. Removed by the owner's answer of 2026-12-02 ("record,
   keep running, banner"; plan, section 0, item 13): `DesktopCrashHook` records the crash and calls the previous handler,
   and the hook itself never ends the process in any build. A crash inside the Compose window still goes through Compose's default `WindowExceptionHandlerFactory`, in every build: it shows an error dialog with the raw message, closes the window, and the app exits through `exitApplication`, so a window crash still closes the app until
-  the follow-up (plan, section 0, item 14) records it at the window root and keeps the window open. A visible error
+  the follow-up (plan, section 0, item 14) records it at the window root and keeps the window open. That follow-up is
+  withdrawn (owner, 2026-12-03: "remove it totally lets just be same as mobile"; ADR 0010): no window exception
+  handler is written, so a crash inside the Compose window shows Compose's dialog and the app closes, in every build,
+  for good. The dialog's raw message is not masked. Asked "Today, without it, a crash inside the desktop window shows
+  Compose's own error dialog with the raw error text (it may contain private details), then closes the app. Phones
+  just close. Which?", the owner answered "Keep Compose's dialog"; SEC-01 names that dialog as its one exception.
+  For the debug banner, `core:logging` gains a public seam that builds a masked `CrashReport` whatever the logging
+  setting, and the banner's only sources are `DesktopCrashHook` and the Store failure reporter (ADR 0010).
+  A visible error
   banner in debug builds is a follow-up too, designed in design brief step 20 (`docs/plans/2026-11-30-design-briefs.md`). `DesktopCrashHookTest.aDebugBuildKeepsRunningAfterACrash` crashes a thread with the
   started app in a debug build (`flaremap.debug=true`) and goes on; a planted `exitProcess` in debug builds ended the
   test JVM and failed the run. The start's own call of `installCrashHook`

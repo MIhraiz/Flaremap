@@ -11,7 +11,8 @@
   route and the gap demo is deleted when the list screen lands; the developer screen becomes the dev
   settings screen (plan section 0, item 16); a recorded crash no longer ends a debug desktop build
   and a visible banner follows (section 0, item 13); a window-root `WindowExceptionHandlerFactory`
-  is approved under KT-02 (section 0, item 14).
+  is approved under KT-02 (section 0, item 14). Superseded 2026-12-03, ADR 0010: the owner removed
+  the window handler; Compose's default dialog stays.
 - Status: answered by the owner on 2026-12-03 (see "Owner decisions (2026-12-03)" at the end). No
   code has changed. The owner accepted the recommendations, with the changes there, and said "work
   on what you can until the desktop designs are ready"; phone and tablet are built on that basis.
@@ -239,7 +240,7 @@ New logic for the banner (not in C34):
 
 | # | Change | Rule |
 |---|---|---|
-| B1 | An in-memory crash list for this run (b2), fed by `DesktopCrashHook`, by the window-root `WindowExceptionHandlerFactory` (plan section 0, item 14, which adds the KT-02 exception text and allowlists that one file), and by `StoreConfig.onFailure` (b1) | KT-02, MVI-08 |
+| B1 | An in-memory crash list for this run (b2), fed by `DesktopCrashHook`, by the window-root `WindowExceptionHandlerFactory` (plan section 0, item 14, which adds the KT-02 exception text and allowlists that one file), and by `StoreConfig.onFailure` (b1). Superseded 2026-12-03, ADR 0010: no window handler; the sources are `DesktopCrashHook` and `StoreConfig.onFailure` only | KT-02, MVI-08 |
 | B2 | Banner State held at the window root: the crashes, whether the banner is shown, whether the record is open. Intents: dismiss, open details, close details, copy. It is State, not an Effect, because it must be seen. Which store holds it is for the architect | MVI-10 |
 | B3 | The banner line, the record and Copy use the masked message (`MessageMasker`), as the saved report does. Copy gives time, type, message and trace | SEC-01 |
 | B4 | No "Debug" label (b8). Debug builds only, switched on at the window root with `BuildInfo.isDebug`. Whether release builds leave the code out or only never show it is for the architect; until checked it goes in `UNVERIFIED.md` | PROC-05 |

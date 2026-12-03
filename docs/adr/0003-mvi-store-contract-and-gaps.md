@@ -73,6 +73,11 @@ writes that must finish is gap 4 and is also absent from `core:*` until the gate
 
 `ScreenError` carries no text (UI-03, SEC-01); `core:ui` maps it to strings. A screen that needs a
 different message overrides the error slot. A new case is added here when a screen needs one.
+Superseded for that last sentence (2026-12-03, ADR 0010; UI-16): a feature's failures are its own
+sealed type implementing the open `ScreenError.Specific`, mapped to words in the feature's error
+slot; a case is added to `ScreenError` itself only for a failure every screen words the same way.
+A message shown while content stays is a sealed `notice` field in State, not an Effect, once it
+carries an action (ADR 0010; MVI-10).
 
 #### `core:ui` as built in C21
 
@@ -257,7 +262,8 @@ public open class StoreViewModel<S, I, P, E>(
   from then on; then the failure is rethrown from the reduce loop, which ends it, to the scope's uncaught-exception
   handling. On desktop that is `DesktopCrashHook`, which records it and itself never ends the process (owner,
   2026-12-02; ADR 0008), though a crash inside the Compose window still closes the app through Compose's default
-  window handler until the follow-up (plan, section 0, item 14); on Android the platform's handler ends the process after the record; iOS is unverified. The
+  window handler (the follow-up of plan section 0, item 14, was withdrawn by the owner, 2026-12-03; ADR 0010);
+  on Android the platform's handler ends the process after the record; iOS is unverified. The
   app never fails fast, so this is reached in tests only.
 - The Reducer is synchronous, so a `CancellationException` it throws is a failure, not a cancellation
   (owner decision, 2026-12-02; `standards.md` KT-04): it is reported as `StoreFailure.InReducer`, and under fail fast rethrown wrapped

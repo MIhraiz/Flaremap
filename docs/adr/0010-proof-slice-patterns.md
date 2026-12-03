@@ -1,0 +1,321 @@
+# 0010: Proof slice patterns: the open item, specific failures and notices, the debug crash banner
+
+- Status: Accepted by the main session on the architect's proposal, 2026-12-03. Accepted by the
+  owner, 2026-12-03, for the release cut ("Build flag, code left out") and for the four choices
+  first left to confirm (below, "Owner answers"): two confirmed, two changed. Nothing is built; every
+  mechanism named here is proven by the plan step that builds it (plan, section 14, "C34, remaining
+  work").
+- Date: 2026-12-03
+- Rules: NAV-01 to NAV-03, MVI-01 to MVI-04, MVI-06 to MVI-10, MVI-12 to MVI-14, MOD-01, UI-03,
+  UI-06, UI-09, UI-11, UI-16, SEC-01, KT-02, KT-04 to KT-06, KT-08, DI-01, KMP-02, BUILD-01,
+  PROC-04.
+- Amends: ADR 0001 (a feature `api` sees coroutines; the debug-tools flag), ADR 0003 (`ScreenError`),
+  ADR 0004 (the open item), ADR 0008 (a public masked report; no window exception handler).
+
+## Context
+
+The proof slice is temporary, but the first real list-detail feature copies what it does. The
+design reviews (`docs/designs/proof-slice/REVIEW.md` and `REVIEW-21.md`, owner decisions of
+2026-12-03) left three mechanisms to the architect: how a list learns which item is open in the
+detail pane (b3, L4), how State carries a specific failure (UI-16, L7, L8), and where the debug
+crash banner's State lives, how crashes reach it and how release builds leave it out (B1 to B6).
+`REVIEW-21.md` added L11: a removed item leaves the list without a manual reload.
+
+Read in the code on 2026-12-03:
+
+- The MVI-14 Konsist test fixes a `*Screen` function's parameters to `state, onIntent, modifier`. A
+  feature `impl` may not import `Navigator` (NAV-03) or another feature's `api` (MOD-01), so a
+  list's entry can see neither the back stack nor the detail's route.
+- `ScreenError` is sealed in `core:mvi` (`Offline`, `Unexpected`) and carries no text. The error
+  slot of `ScreenStateLayout` gets the error and `onRetry` only.
+- `BuildInfo.isDebug` is a runtime value on every platform. `:androidApp` has only a `main` source
+  set, with minify off; desktop debug is a property set on the run tasks; the iOS framework is
+  configured once in `flaremap.composeApp`. No build today leaves code out of a release.
+- `MarkerCrashStore.record` returns before it builds the report when logging is off, and
+  `exceptionRecords` and `MessageMasker` are internal to `core:logging`.
+- `Store.dispatch` does its bookkeeping without a lock and must be called on the main thread.
+- `flaremap.feature.api` gives an `api` module `core:navigation` and serialization, and does not
+  declare `kotlinx-coroutines-core`.
+
+## Decision 1: the open item is navigation state, observed through `<Feature>Navigation`
+
+- `DemoNavigation` gains `val openItemId: Flow<String?>`: the id of the item whose detail is open
+  above this list, or null.
+- `AppDemoNavigation` derives it from the back stack: the id of the top entry when that entry is a
+  `DemoDetailRoute`, otherwise null. With L5 (opening replaces the open detail) the stack is
+  `[list, detail]`; the rule also holds for `[list, d1, d2]`. The scene's own rule is internal to
+  `core:designsystem` and reads entry metadata, so `:composeApp` states it by route type and one
+  test pins the two together (below).
+- The list gets a start intent `ObserveOpenItem` (policy `Once`), a partial `OpenItemChanged(id)`
+  and `DemoListState.openItemId: String?`. The start intents are `Load` and `ObserveOpenItem`.
+- State always carries the id; the logic never asks about the window (UI-09). The Screen draws the
+  selected pill only while the list sits beside a detail. It learns that from a new read in
+  `core:designsystem`, provided by the list-detail scene; `AppWindowSize` is not the scene's rule
+  (partitions, hinge) and must not stand in for it.
+
+Why:
+
+- The back stack stays the one source of truth. Back, Escape, system back, a predictive back and a
+  restored stack all set or clear the highlight with no code of their own.
+- `openItemId` in State is not a stored derived value (MVI-01): it is not computed from other State
+  fields, it is observed from outside, as a repository's flow is.
+- A `StoreHarness` test drives it with a flow in `FakeDemoNavigation`, with no Compose host.
+- Process death: State is not saved. The back stack is restored before the host reads it (ADR
+  0004), so the new ViewModel's first emission is the restored id.
+- The member sits on the one navigation interface, so the NAV-02 checks, the Koin binding and the
+  recording fake already cover it.
+
+Options rejected:
+
+- The entry passes the id to the Screen as a parameter: breaks the MVI-14 check; the entry cannot
+  see the stack (NAV-03) or the detail's route (MOD-01); a value the harness cannot test.
+- The list remembers what it opened: stale after Back, wrong after a restore.
+- A second `api` interface for the stream: a new binding, a new "only the app implements it" check
+  and a second fake, for no gain.
+- A composition local of the open route from the scene: the list cannot read another feature's
+  route (MOD-01), and it is UI-only state.
+
+L11 (a removed item leaves the list by itself): the list's source is observed as a stream.
+
+- `DemoItemSource.items()` becomes a `Flow<Outcome<List<DemoItem>>>` (KT-06: `Flow` for change over
+  time, as Room repositories give it). `Load` and `Retry` collect it under `Latest`, so `Retry` and
+  the E4 toast's "Reload" subscribe again.
+- Rejected: loading again when `openItemId` turns null. It ties data freshness to navigation, misses
+  a removal that happens while no detail closes, and real repositories are streams anyway.
+- Limit: the two sample sources are separate objects, because an `impl` may not depend on another,
+  so the running slice cannot remove an item in both. A test with a fake source that emits a
+  shorter list proves it; the app shows it with the first real repository.
+
+Design check:
+
+- Patterns: Observer as `Flow`, and the existing Mediator (`:composeApp` maps features). None new.
+- SOLID: interface segregation is under pressure, one query beside the commands; accepted because
+  the interface is per feature and the query is that feature's own view of navigation.
+- Clean Architecture: no new type or boundary; ids only cross the `api` (NAV-01).
+
+## Decision 2: features own their failure kinds; notices are State
+
+Failures that leave nothing to show:
+
+- `core:mvi`: `ScreenError` gains one member that is not sealed, the interface
+  `ScreenError.Specific`. `Offline` and `Unexpected` stay. `Unexpected` is only for a failure the
+  code has no kind for, which in practice is `failureOutput` (E6). `ScreenPhase` stays as it is.
+- A feature declares its kinds as an internal sealed interface that implements
+  `ScreenError.Specific`: the list `DemoListFailure { DidNotLoad }`, the detail
+  `DemoDetailFailure { DidNotLoad, Removed }`. The Processor maps the source's `AppError`
+  (`NotFound` to `Removed`, the rest to `DidNotLoad`).
+- `core:ui`: a public `ErrorState` (icon, message, action), shaped like `EmptyState`, and one helper
+  that builds the error slot for a feature's failure type. The helper holds the only type test: it
+  hands the feature's composable a value of its own sealed type, and gives every other
+  `ScreenError` to the default slot. The slot's signature does not change.
+- The feature's `when` over its own sealed type has no `else`, so a new kind does not compile until
+  it has a message and an action (UI-16).
+- The slot is built inside the Screen, so it closes over `onIntent`; E3's "Back" sends the `Back`
+  intent that way. `onRetry` stays for the shared cases.
+- Planned Konsist check (UI-16): a feature module that declares a subtype of `ScreenError.Specific`
+  builds its error slot through the helper. Without it, a kind with no mapping would quietly show
+  the generic message, and the code may not throw instead (MVI-08).
+- A Reducer test maps each kind to its State (UI-16, MVI-06).
+
+Notices (a failure or a message while content stays):
+
+- `notice: <Feature>Notice?` in State, a feature-owned sealed type, with a `DismissNotice` intent.
+  In the slice: the list's `DemoListNotice { ItemGone, RefreshFailed }` and the detail's
+  `DemoDetailNotice { RefreshFailed }`. The Effect `LoadFailed` of both screens is renamed
+  `RefreshFailed` as it becomes a notice, because it only ever meant a failed refresh while content
+  stays; `ItemGone` keeps its name.
+- A newer notice replaces the older one. A notice is cleared only by an Intent: `DismissNotice`, and
+  the notice's own action (`Retry`, which is also "Reload"). The Processor emits the clearing partial
+  first for those intents. No phase change clears it, so MVI-02 holds as worded ("a phase change
+  never resets the other State fields"); the start `Load` has nothing to clear.
+- `ItemGone` and `LoadFailed` stop being Effects: each carries an action now, so it is not safe to
+  lose (MVI-10). `ARCHITECTURE_REFERENCES.md` says the same ("a sealed inline error", "prefer
+  state", gap 6 "held as state"), and the toast design keeps an Error toast until it is closed.
+- `notice` is not the error flag MVI-01 bans: it repeats nothing that `phase` says. It is MVI-02's
+  sealed inline error.
+- A timed message with no action may still be an Effect. The crash record's "Copied" for two
+  seconds is local screen state, not Store State (`REVIEW-21.md`, B6).
+- A screen with no Effect left declares no `*Effect` type, uses `Nothing` for it, and its entry
+  does not call `CollectEffects`.
+- The toast library draws a notice; how is for its own plan, with the owner's technical details
+  (plan, section 0, item 17). Only the split is decided here: a notice whose action is a screen
+  Intent lives in that screen's State and ends with its entry (NAV-05); a message that outlives a
+  screen (a lost write, a cross-screen undo, UI-11) belongs to the toast library's own holder.
+  Until the library exists the notices are State with tests and nothing draws them.
+
+Options rejected:
+
+- A generic `ScreenPhase<F>`: `Loading` and `Empty` would need the `Nothing`-based generic state
+  the owner rejected (ADR 0003), and every State and check would change.
+- Every feature's failure as a case of the sealed `ScreenError`: `core:mvi` would know every
+  feature. This supersedes ADR 0003's "A new case is added here when a screen needs one".
+- A failure field beside a `ScreenPhase.Error` without a value: allows `Error` with no failure,
+  against MVI-01's non-null error.
+- Text or a string resource in State: UI-03 and SEC-01; `core:mvi` has no resources.
+- Notices as Effects with an action: lost when nothing collects.
+
+Design check:
+
+- Patterns: a sealed hierarchy with one open marker, the Kotlin idiom; Strategy is the existing
+  slot. No visitor: the exhaustive `when` does that work.
+- SOLID: open-closed (a feature adds failures without touching `core:*`). Liskov is the pressure
+  (any `Specific` can reach any slot); the single narrowing helper and the planned check answer it.
+- Clean Architecture: no domain type; failure kinds are presentation. `AppError` stays the data
+  boundary's type (ARCH-03), mapped in the Processor.
+
+## Decision 3: the debug crash banner
+
+Masking (SEC-01):
+
+- `core:logging` gets a public seam that turns a `Throwable` into a masked `CrashReport`, whatever
+  the logging setting, because the banner's list is kept whether or not logging is on (b2).
+  `MarkerCrashStore` builds its record through the same code.
+- The banner's State, its line, the record and Copy use only `CrashReport` and `CrashReport.text()`.
+  No banner code holds a `Throwable` in State or reads `message`, `toString()` or
+  `stackTraceToString()`. A redaction test sends a marker email and number through every source and
+  finds neither in State nor in the copied text.
+
+The feed:
+
+- One sink interface in `:composeApp` common code is always in the Koin graph: it is told of a
+  caught failure. Its debug implementation builds the masked report on the calling thread and
+  appends it to a list held in a `MutableStateFlow`, updated atomically, capped (about 20, oldest
+  dropped; nothing is kept without a bound, ADR 0008), with a repeat of the newest record counted
+  instead of added, so a crash on every frame cannot flood it. It never calls `dispatch`, because
+  its callers are the crash thread and whichever thread a Store runs on.
+- The sink never throws, because it is called on the crash path. KT-08 (owner, 2026-12-03,
+  "Last-resort boundary"): code catches only specific types, except at a few named top-level
+  boundaries, which log an unknown error after all the specific types and fall back. The sink
+  catches specific types only if building the masked report and appending to the list can be
+  limited to them; if not, the sink is one of KT-08's named boundaries, and its fallback is to drop
+  that record. The step that builds the sink decides which, from what that code can throw (plan,
+  "C34, remaining work").
+- Sources, each calling the sink after its own record or log line: `DesktopCrashHook` and the Store
+  failure reporter, and nothing else (owner, 2026-12-03): the banner shows only crashes and Store
+  failures. Android and iOS have the Store source only; a real crash there still ends the process
+  (b1).
+- A lost write does not feed the banner (owner, 2026-12-03; below, "Owner answers", 1). It is
+  logged, and the user is told by a toast (plan, section 0, items 11 and 12).
+- There is no window exception handler (owner, 2026-12-03: "remove it totally lets just be same as
+  mobile"). A crash inside the desktop window goes to Compose's default handler: its error dialog,
+  then the app closes. So that crash never reaches the banner. The dialog shows the exception's raw
+  message, which is not masked. Asked "Today, without it, a crash inside the desktop window shows
+  Compose's own error dialog with the raw error text (it may contain private details), then closes
+  the app. Phones just close. Which?", the owner answered "Keep Compose's dialog". SEC-01 names that
+  dialog as its one exception. No `WindowExceptionHandlerFactory` is written and KT-02 gets no
+  exception for one.
+
+State at the window root:
+
+- A plain `core:mvi` `Store`, not a ViewModel: there is no navigation entry at the root. It is a
+  Koin single for the life of the process, on a main-dispatcher scope created in the DI file
+  (KT-05), so it also survives an Android activity being recreated. A root ViewModel was rejected
+  because a root `ViewModelStoreOwner` on desktop and iOS is unchecked.
+- State: the records, whether the banner is shown, whether the record is open. A start intent
+  observes the feed (`Once`); intents dismiss, open and close the record. Dismiss only hides; a
+  later crash shows the banner again. Copy copies every record of this run, newest first, as masked
+  text.
+- This State is not a screen's: it has no `ScreenPhase`, and MVI-01's check covers `impl` modules.
+- Its `StoreConfig` logs a failure and does not tell the sink, so the banner cannot feed itself.
+- `App()` draws the overlay above `AppNavHost`, inside the theme.
+
+Release cut (owner, 2026-12-03: "Build flag, code left out"):
+
+- `flaremap.composeApp` reads one build flag. On, `:composeApp` compiles a debug-tools source
+  directory: the feed, the banner's Store and the overlay. Off, it compiles an empty directory in
+  its place, which holds only what the rest of the module names: a sink that does nothing and an
+  overlay that draws nothing. Both are found by `AppModule`'s scan, so the flat `@KoinApplication`
+  list is the same in either build.
+- A guard fails every release packaging task while the flag is on (Android release assemble and
+  bundle, desktop packaging and `runRelease`, the iOS Release framework). One Gradle run can ask for
+  debug and release together; it then fails instead of shipping the code.
+- The runtime gate stays too: with the code compiled in, the feed and the overlay still do nothing
+  unless `BuildInfo.isDebug`.
+- The developer settings screen (plan, section 0, item 16) uses the same directory and flag. Its
+  route, entries and Koin module are for its own plan.
+- The flag's name and default, the directory names and the exact guarded tasks are fixed by the
+  step that builds them. Until that step has run, no document may say a release build leaves the
+  banner out.
+
+Options rejected:
+
+- A runtime gate alone: a release cannot reach the code but still includes it.
+- A debug-only module linked by the shells: clean on Android only; desktop has no variants, the iOS
+  framework cannot link by configuration, and the flat annotation-only Koin list cannot take it.
+- The banner as a navigation entry or an Effect: it sits over every screen and must be seen.
+- Sources dispatching to the Store: `dispatch` is main-thread only.
+- Keeping several saved records: decided against in b2; the saved record is unchanged.
+- A window exception handler that records the crash and keeps the window open, in `:desktopApp` or
+  in `:composeApp`: withdrawn by the owner (2026-12-03). It needed an experimental API and a KT-02
+  exception, and a window that keeps drawing after a swallowed composition crash was unproven.
+- The lost-write reporter as a banner source: rejected by the owner (2026-12-03).
+
+Design check:
+
+- Patterns: Observer (the feed as a `StateFlow`), Null Object (the sink and overlay of the empty
+  directory), Adapter (the platform hooks, as before). No event bus: one typed sink is enough.
+- SOLID: dependency inversion (sources know only the sink); single responsibility (the feed masks
+  and bounds, the Store presents).
+- Clean Architecture: the sink is a boundary worth its cost, because it is the line the release
+  cut follows. No domain type beyond the existing `CrashReport`.
+
+## Owner answers (2026-12-03)
+
+The four main-session choices put to the owner, and the answers.
+
+1. Lost writes: changed. The proposal was that the lost-write reporter feeds the banner; it does
+   not. In the owner's words: "We should tell the user if he leaves the save will fail so it needs a
+   confirmation dialog. and if he choose to leave we show toast of failure but we can't be 100% sure
+   since the API request is already out unless if we are talking about a DB write which we know for
+   sure will fail, however as I said before it could be done on global scope with retry toast cta."
+   Recorded as:
+   - Work that must finish runs on the application scope (MVI-11), and its failure shows a toast
+     with Retry (plan, section 0, item 11; waits for the toast library, item 17).
+   - Screen-scoped work the user abandons gets the leave confirmation dialog (item 12). If the user
+     leaves anyway, a failure toast shows.
+   - The app is local-only, so the writes are database writes. The owner takes a database write
+     the user abandons as certain to fail; that a cancelled Room write is never applied is not
+     verified (`UNVERIFIED.md`), so the dialog's and the toast's wording wait for that proof. The
+     owner's caveat is for any later remote work: a request already sent may still succeed, so that
+     toast cannot claim the failure for certain.
+   - The banner shows only crashes and Store failures.
+2. Window exception handler: removed. The proposal was to move it from `:desktopApp` to
+   `:composeApp` `jvmMain`. Owner: "remove it totally lets just be same as mobile". Asked "Today,
+   without it, a crash inside the desktop window shows Compose's own error dialog with the raw error
+   text (it may contain private details), then closes the app. Phones just close. Which?", the owner
+   answered "Keep Compose's dialog". Plan item 14 is withdrawn; a crash inside the desktop window
+   shows Compose's dialog and the app closes.
+3. The pill on phones. Asked "(3) on phones, no highlight on the list while you swipe back from a
+   detail", the owner answered "ok".
+4. A feature `api` may use `kotlinx-coroutines-core`'s `Flow` for live read-only values: confirmed
+   ("Allow it"). `flaremap.feature.api` declares the approved artifact (ADR 0001, ADR 0002).
+
+## Not verified, and what proves each
+
+| Claim | Proof |
+|---|---|
+| A snapshot-backed back stack can be read as a `Flow` outside a composition | An `AppDemoNavigation` test with no Compose host: navigate, run the main dispatcher, expect an emission. If it needs a composition, `AppNavigator` mirrors the stack into an app-internal `StateFlow` written in the same main-thread block |
+| The pill names the item the pane shows | One `:composeApp` host test at two panes: open, back, and a restored stack |
+| The restored stack gives the first `openItemId` | A case in `SavedBackStackTest` |
+| The narrowing helper can be written as one function that takes a composable for a feature's type | The `core:ui` test of the helper; otherwise each screen writes the same two-branch `when` and the Konsist check looks for that |
+| An entry with `Nothing` as its Effect type passes the MVI checks | `:architecture-tests` after the Effect types go |
+| Whether a crash inside the desktop window is also recorded by `DesktopCrashHook` before Compose's dialog closes the app | The owner, by hand (`UNVERIFIED.md`) |
+| The overlay draws above dialogs and sheets on every platform | By hand; a dialog is its own window on desktop |
+| The flag's two directories compile under Koin `strictSafety`, and Konsist reads the new directory as common code | The build step: both flag values compile and `:architecture-tests` passes |
+| The guard stops every release packaging path | The build step, per platform; the iOS path only on a Mac |
+| A cancelled Room write is never applied, so "the save will fail" is true when the user leaves | A `core:data` test, or by hand, before the leave dialog (plan, section 0, item 12) is worded |
+| Everything on iOS | A Mac build |
+
+The same rows are in `UNVERIFIED.md`, each with the build step that proves it.
+
+## Consequences
+
+- `standards.md`: NAV-02, MVI-01 and MVI-10 carry the new text; the Konsist check for the error
+  slot is listed as planned under UI-16, and the one for `*Navigation` members under NAV-02; MVI-04
+  and MVI-14 allow a screen with no Effect type; MVI-11 says how a failed or abandoned write
+  reaches the user; SEC-01 names Compose's default desktop window error dialog as its one exception
+  (owner, 2026-12-03). KT-02 is unchanged: no window exception handler is written.
+- A feature that has a list beside a detail copies Decision 1; every screen copies Decision 2.
+- `core:mvi` and `core:ui` change before any screen is written (plan, "C34, remaining work").
+- A release is built with the debug-tools flag off; the release steps of every platform say so
+  once the flag exists.

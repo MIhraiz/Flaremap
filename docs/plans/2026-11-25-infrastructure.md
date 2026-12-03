@@ -79,10 +79,20 @@ Still open:
 11. Follow-up (owner, 2026-12-02): a lost write failure shows a toast with Retry once the toast library lands; the
    reporter is the hook (`lostWriteReporter` in `:composeApp`, given to `ApplicationScope` as `onLostFailure`; ADR
    0003, gap 4). Until then it is logged. The owner supplies the toast details later.
+   Owner, 2026-12-03 (ADR 0010, "Owner answers"): the lost-write reporter does not feed the debug crash banner, which
+   shows only crashes and Store failures. The app is local-only, so these are database writes; for any later remote
+   work the owner's caveat applies: a request already sent may still succeed, so its toast cannot be certain. That a
+   cancelled Room write is never applied, which the owner takes as known, is unverified (`UNVERIFIED.md`).
 12. Follow-up (owner, 2026-12-02): when the user leaves a screen while its ViewModel-scope work is still running,
    show a confirmation dialog ("something is still running and will be cancelled"); that is the preferred flow,
    otherwise an error message, and never a crash. It needs a dialog design. Work that must outlive the screen uses
-   `ApplicationScope` (MVI-11).
+   `ApplicationScope` (MVI-11). Owner, 2026-12-03: "We should tell the user if he leaves the save will fail so it
+   needs a confirmation dialog. and if he choose to leave we show toast of failure but we can't be 100% sure since
+   the API request is already out unless if we are talking about a DB write which we know for sure will fail, however
+   as I said before it could be done on global scope with retry toast cta." So: the dialog says the save will fail if
+   the user leaves; if the user leaves anyway, a failure toast shows (waits for the toast library, item 17). That a
+   cancelled Room write is never applied, which the owner takes as known, is unverified (`UNVERIFIED.md`); the
+   dialog's and the toast's wording wait for that proof.
 13. Closed (owner, 2026-12-02: "record, keep running, banner"): a debug desktop build no longer ends the process after
    recording an uncaught crash; no build does (`DesktopCrashHook`, ADR 0008). Follow-up: a visible error banner in
    debug builds, designed in design brief step 20 (`docs/plans/2026-11-30-design-briefs.md`).
@@ -93,11 +103,19 @@ Still open:
    the one `@OptIn` it needs at the window root is approved as a KT-02 exception (owner, 2026-12-02). It is built with
    the debug banner, after the results of design brief step 20; that commit adds the exception to KT-02's rule text
    and Check column and allowlists the one window-root file in the KT-02 architecture test.
+   Withdrawn and superseded (owner, 2026-12-03: "remove it totally lets just be same as mobile"; ADR 0010): no
+   `WindowExceptionHandlerFactory` is written, in `:desktopApp` or anywhere, and KT-02 gets no exception or allowlist
+   entry for one. A crash inside the desktop window shows Compose's default error dialog and the app closes, in every
+   build. The dialog shows the raw message, which is not masked. Asked "Today, without it, a crash inside the desktop
+   window shows Compose's own error dialog with the raw error text (it may contain private details), then closes the
+   app. Phones just close. Which?", the owner answered "Keep Compose's dialog"; SEC-01 names that dialog as its one
+   exception. Such a crash does not reach the debug banner.
 15. Follow-up (2026-12-02): guard against a second open or back in a later frame (double tap); `Once` only covers
    the same event (the proof slice's `Open` and `Back`, C34).
 16. Follow-up (owner, 2026-12-02): a dev settings screen is required. It replaces the gap demo as the developer
    screen, is debug-only and is reached through the hidden easter egg; release builds can neither include nor reach
-   it. A later plan designs it.
+   it. A later plan designs it. The release cut is the debug-tools build flag of ADR 0010 (owner, 2026-12-03: "Build
+   flag, code left out"), built first for the crash banner.
 17. Follow-up (owner, 2026-12-03): the toast library. In the owner's words: "note that we have toasts designed in
    the design folder if you need to implement their UI and I'll provide more details about our toasts library, we
    will build it as a separate module that will be injected to the root module of the app so every module will have
@@ -771,6 +789,100 @@ commit does not start without it.
 - Superseded for `feature:demo` (owner, 2026-12-02: "Lets remove the gap demo now and go with 1 [the proof list becomes the start route]. But add to the project backlog a dev settings screen is required"): the gap demo goes in the
   step that lands the proof list screen, and the developer screen becomes the dev settings screen (section 0, item
   16). Superseded earlier text: "`feature:demo` stays as the developer screen (owner, 2026-12-02)".
+- C34, remaining work (2026-12-03): the build order after the design reviews (`docs/designs/proof-slice/REVIEW.md`
+  section 8 and `REVIEW-21.md` section 8) and ADR 0010, which decides the mechanisms. Each line is one commit with
+  its narrowest check (PROC-05, PROC-06); what a step cannot prove goes to `UNVERIFIED.md` in that commit. The final
+  strings of `REVIEW-21.md` section 2 are used from the start. Phone and tablet sizes (Default density) first.
+
+  Contracts, before any screen:
+  1. `build`: `flaremap.feature.api` declares `kotlinx-coroutines-core` as `api` (ADR 0001; owner, 2026-12-03:
+     "Allow it"). Check: `:feature:demo:api:checkModuleRules`, `:feature:demo:api:compileKotlinJvm`.
+  2. `core:mvi`: `ScreenError.Specific` (ADR 0010, decision 2). Check: `:core:mvi:jvmTest`.
+  3. `core:ui`: public `ErrorState` with its action, and the helper that builds an error slot for a feature's
+     failure type, with a test per branch. Check: `:core:ui:jvmTest`.
+
+  Design system, Default density, each with tests and previews (`REVIEW.md` section 7). Check for 4 to 7:
+  `:core:designsystem:jvmTest`.
+  4. `AppTopBar` and `AppIconButton` (c1, c2; the desktop tooltip waits for step 36).
+  5. `AppListRow` with the selected pill and the leading letter circle (c3, c4).
+  6. `AppCard`, at most 720dp wide at the start of its pane (c5, n3).
+  7. `AppUpdatingPill` (c7).
+  8. The list-detail scene (c9): placeholder slot, list pane width, margins and gap from tokens, and the read that
+     tells a list it sits beside a detail (ADR 0010, decision 1). Check: `:core:designsystem:jvmTest`,
+     `:composeApp:jvmTest`.
+  9. Escape closes the open detail through the scene's back event (L6); the order with the banner and the record is
+     finished in step 34. Check: `:core:designsystem:jvmTest`, `:composeApp:jvmTest`.
+  10. The one-pane push per `DESIGN_SYSTEM.md` section 7 (c10, b9), checked against the C23 push. Check:
+      `:composeApp:jvmTest`.
+
+  Logic, on `StoreHarness`. Check, unless a step names more: the feature's own `:feature:demo:impl:jvmTest` or
+  `:feature:demodetail:impl:jvmTest`.
+  11. Sample data: `DemoItem.line`, the five ids in both sources, one item without text (L1). Check: both features'
+      tests.
+  12. The list's source as a stream, collected by `Load` and `Retry` under `Latest`; a fake source that emits a
+      shorter list proves a removed item leaves the list (L11; ADR 0010).
+  13. The list's specific failure: `DemoListFailure`, a Reducer test per kind (L7).
+  14. The detail's specific failures: `DemoDetailFailure`, Empty as "found, no text", `Removed` for a missing item,
+      a Reducer test per kind (L2, L7).
+  15. The list's notices as State: `DemoListNotice { ItemGone, RefreshFailed }`, `DismissNotice`, cleared only by
+      `DismissNotice` and `Retry`; the Effect type and the entry's `CollectEffects` go (L8). Check: the list's
+      tests and `:architecture-tests:test` (an entry with no Effect type).
+  16. The detail's notice as State: `DemoDetailNotice { RefreshFailed }`, the same way (L8). Check: the detail's
+      tests and `:architecture-tests:test`. Nothing draws a notice until the toast library exists.
+  17. The open item: `DemoNavigation.openItemId`, `AppDemoNavigation` deriving it from the back stack,
+      `ObserveOpenItem`, `openItemId` in State; with the test that has no Compose host and the restored-stack case
+      in `SavedBackStackTest` (L4). Check: `:feature:demo:impl:jvmTest`, `:composeApp:jvmTest`.
+  18. The Konsist check for `*Navigation` members (NAV-02): only functions or `Flow`s of ids or primitives. Check:
+      `:architecture-tests:test`.
+  19. Opening an item while a detail is open replaces it (L5). Check: `:composeApp:jvmTest`.
+
+  Screens:
+  20. `DemoListScreen` with its previews and its entry (L9, L3), and the host test at two panes that the pill names
+      the item the pane shows: open, back, a restored stack, and no pill on one pane. Check:
+      `:feature:demo:impl:jvmTest`, `:composeApp:jvmTest`.
+  21. `DemoDetailScreen` with its previews and its entry (L9). Check: `:feature:demodetail:impl:jvmTest`.
+  22. The Konsist check for the error slot (UI-16), which reads the two screens of steps 20 and 21. Check:
+      `:architecture-tests:test`.
+  23. The start route becomes `DemoListRoute` and the gap demo is deleted (L10). Check: `:composeApp:jvmTest`,
+      `:architecture-tests:test`, `:androidApp:assembleDebug`.
+
+  Banner (ADR 0010, decision 3):
+  24. `core:logging`: the public seam that builds a masked `CrashReport` from a `Throwable` whatever the logging
+      setting; `MarkerCrashStore` uses it; redaction tests. Check: `:core:logging:jvmTest`.
+  25. `build`: the debug-tools flag in `flaremap.composeApp`, its two source directories and the guard on release
+      packaging. This step fixes the flag's name and default and the guarded tasks, and writes them into ADR 0010.
+      Check: `:composeApp:jvmTest` with each flag value, `:architecture-tests:test`, and a release packaging task of
+      `:androidApp` and of `:desktopApp` failing with the flag on.
+  26. The sink and the feed: the always-present sink, its do-nothing form in the empty directory, the bounded
+      in-memory feed in the debug-tools directory; `DesktopCrashHook` and the Store failure reporter tell it, and
+      nothing else (owner, 2026-12-03: no lost-write source, no window handler); the redaction test over both
+      sources (B1, B3). This step decides how the sink never throws: specific catches only, or the sink
+      as one of KT-08's named last-resort boundaries (owner, 2026-12-03; ADR 0010). Check: `:composeApp:jvmTest`, `:architecture-tests:test`.
+  27. `AppBanner` (c8). Check for 27 to 30: `:core:designsystem:jvmTest`.
+  28. `AppBottomSheet`, with its close button at every density (c11, n4).
+  29. `AppDialog` (c11), with the crash record's dialog 480dp wide at both densities (b7).
+  30. The monospace code block that scrolls both ways (c12; the desktop scroll bar waits for step 39).
+  31. The banner's logic: State, intents, Reducer, Processor observing the feed, its Store as a Koin single (B2).
+      Check: `:composeApp:jvmTest`.
+  32. The overlay at the window root: the banner, the record as a sheet or a dialog, the spoken labels and the live
+      region (B4, B5). Check: `:composeApp:jvmTest`; above dialogs and sheets by hand.
+  33. Copy: every record of this run, newest first, masked, with the local "Copied" state (B3, B6). Check:
+      `:composeApp:jvmTest`.
+  34. The Escape order: the open record, the focused banner, the open detail (L6). Check: `:composeApp:jvmTest`.
+
+  Desktop sizes (design step 21; `REVIEW-21.md` section 3):
+  35. The density profile (c13). Check: `:core:designsystem:jvmTest`.
+  36. Compact values: the top bar and the icon button with its tooltip. Check for 36 to 39:
+      `:core:designsystem:jvmTest`.
+  37. Compact values: the list row with hover, the letter circle, the card and the updating pill.
+  38. Compact values: the scene's list pane, margins and gap.
+  39. Compact values: the banner, the sheet, the 480 record dialog and the code block with the desktop scroll bar.
+  40. The two screens' Compact previews. Check: both features' tests.
+
+  Waits for the toast library (section 0, item 17): E4 and E5 on screen.
+
+  Last, one commit: `DESIGN_SYSTEM.md` additions not yet recorded (`REVIEW.md` a1 to a4, a6 to a8), this plan's C34
+  row and `UNVERIFIED.md`.
 - The wrapper is not edited in this plan. Any future wrapper edit needs the owner's approval in a prompt.
 
 ## 15. Decisions

@@ -267,6 +267,14 @@ reduced motion, no partition gate, a key that includes the detail, no previous e
 focus request, a constant content key. Back is driven through the navigator; the system back event and the
 predictive gesture are not driven by a test (`docs/UNVERIFIED.md`).
 
+## The open item (2026-12-03, ADR 0010)
+
+A list learns which item is open in the detail pane from its own navigation interface:
+`<Feature>Navigation` may expose `openItemId: Flow<String?>`, which `:composeApp` derives from the back stack by
+route type (NAV-02). The list observes it with a start intent, and its Screen draws the selected pill only beside a
+detail, from a read the list-detail scene provides. ADR 0010, decision 1, has the reasons, the rejected options and
+what is still unproven.
+
 ## Options rejected
 
 - Detail pane motion, animate opening only (an entry wrapper that animates itself in): closing would still cut.
