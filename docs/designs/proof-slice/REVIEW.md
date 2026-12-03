@@ -217,8 +217,8 @@ recommendations above:
 | L9 | Screens: `DemoListScreen` and `DemoDetailScreen` take `(state, onIntent, modifier)`, render through `ScreenStateLayout`, with UI-07 previews; the entries show them. Each overrides the error slot to show its own failure's message and action. No "Debug" label | both features | MVI-14, UI-06, UI-07, UI-16 |
 | L10 | Start route becomes `DemoListRoute`; the gap demo (`DemoRoute`, its screen, ViewModel, lab, `sketch` and `candidate` packages and their tests) is deleted in its own commit | `feature:demo`, `:composeApp` | owner, 2026-12-02 |
 
-Failures in the slice (UI-16). The wording is a draft for step 21, which writes and draws the
-final words; labels stay 1 to 3 words (UI-14).
+Failures in the slice (UI-16). The wording below was the draft for step 21; the final wording,
+and the step 21 changes to this list and to the build order, are in `REVIEW-21.md`.
 
 | # | Failure | Where shown | Draft message | Action |
 |---|---|---|---|---|
@@ -267,6 +267,8 @@ with minimum heights (UI-15) and the 48 / 40 target (A11Y-01).
 | c13 | The density profile (density review c1), separate work | Compact sizes (b10) |
 
 ## 8. Build order
+
+Updated by step 21: see `REVIEW-21.md` section 8.
 
 Now, at phone and tablet sizes (Default density):
 

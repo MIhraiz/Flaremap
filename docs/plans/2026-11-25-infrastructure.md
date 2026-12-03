@@ -98,6 +98,15 @@ Still open:
 16. Follow-up (owner, 2026-12-02): a dev settings screen is required. It replaces the gap demo as the developer
    screen, is debug-only and is reached through the hidden easter egg; release builds can neither include nor reach
    it. A later plan designs it.
+17. Follow-up (owner, 2026-12-03): the toast library. In the owner's words: "note that we have toasts designed in
+   the design folder if you need to implement their UI and I'll provide more details about our toasts library, we
+   will build it as a separate module that will be injected to the root module of the app so every module will have
+   access to it. remind me to provide the technical implementation details when we need them". It is a separate
+   module injected into the app's root module, so every module can use it; its UI is design step 17
+   (`docs/designs/toasts/`). Before it is planned, ask the owner for the technical implementation details. Waiting
+   on it: the proof slice's E4 and E5 toasts (`docs/designs/proof-slice/REVIEW-21.md`) and the lost-write Retry
+   toast (item 11). To settle with those details: DS 11's toast close button "always on desktop", which conflicts
+   with UI-09 (a control may not appear by platform or density).
 
 ## 1. Blockers and contradictions found
 
