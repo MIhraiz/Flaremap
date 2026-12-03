@@ -43,6 +43,25 @@ class MarkerCrashStoreTest {
         assertEquals(Outcome.Success(expected), store.pending())
     }
 
+    /** The record is built by the seam the banner uses too, not by code of its own (ADR 0010, decision 3). */
+    @Test
+    fun theRecordIsTheReportTheBuilderMakes() = runTest {
+        withLogDirectory { files ->
+            val records = listOf(ExceptionRecord("a.Built", "made", frames = emptyList()))
+            val built = CrashReport(FIXED_TIME, appVersion = "9.9.9", platform = "Built", exceptions = records)
+            val builder = object : CrashReportBuilder {
+                override fun reportOf(throwable: Throwable): CrashReport = built
+            }
+            val gate = LogGate(RecordingSink())
+            val store = MarkerCrashStore(gate, files, builder, TestAppDispatchers(testScheduler))
+
+            store.record(IllegalStateException("not this"))
+            gate.setEnabled(true)
+
+            assertEquals(Outcome.Success(built), store.pending())
+        }
+    }
+
     @Test
     fun aNewerCrashReplacesTheOlder() = withStore { gate, store, _ ->
         store.record(IllegalStateException("first"))
@@ -128,8 +147,7 @@ class MarkerCrashStoreTest {
     private fun withStore(block: suspend TestScope.(LogGate, MarkerCrashStore, LogFiles) -> Unit) = runTest {
         withLogDirectory { files ->
             val gate = LogGate(RecordingSink())
-            val store =
-                MarkerCrashStore(gate, files, TestBuildInfo, FixedClock, FakeFrames, TestAppDispatchers(testScheduler))
+            val store = MarkerCrashStore(gate, files, TestReportBuilder, TestAppDispatchers(testScheduler))
             block(gate, store, files)
         }
     }

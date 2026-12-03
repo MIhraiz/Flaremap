@@ -28,6 +28,9 @@ internal object TestBuildInfo : BuildInfo {
     override val platform: String = "Desktop"
 }
 
+/** The real builder, on the fixed clock, the test build and the fake frames. */
+internal val TestReportBuilder: CrashReportBuilder = MaskedCrashReportBuilder(TestBuildInfo, FixedClock, FakeFrames)
+
 /** Frames as a platform gives them, line numbers included: two per throwable, named after its type. */
 internal object FakeFrames : ThrowableFrames {
     override fun of(throwable: Throwable): List<String> {

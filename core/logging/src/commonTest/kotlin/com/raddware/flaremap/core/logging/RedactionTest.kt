@@ -33,8 +33,7 @@ class RedactionTest {
         withLogDirectory { files ->
             val gate = LogGate(KermitLogSink(files, FixedClock))
             val logger = GatedLogger(gate, FakeFrames)
-            val store =
-                MarkerCrashStore(gate, files, TestBuildInfo, FixedClock, FakeFrames, TestAppDispatchers(testScheduler))
+            val store = MarkerCrashStore(gate, files, TestReportBuilder, TestAppDispatchers(testScheduler))
 
             logger.error(LogTag.Data, TestEvent.SaveFailed, cause = crash, id = 5)
             gate.setEnabled(true)
@@ -59,6 +58,23 @@ class RedactionTest {
             assertEquals(2, Regex("SaveFailed").findAll(log).count(), log)
             assertTrue("SaveFailed id=5" in log, log)
             assertEquals(Outcome.Success(log), FileLogArchive(files, TestAppDispatchers(testScheduler)).read())
+        }
+    }
+
+    /** The banner's reports are built whether or not logging is on, so they are masked on their own (ADR 0010). */
+    @Test
+    fun aBuiltReportCarriesNoPlantedNumberOrEmail() {
+        val report = TestReportBuilder.reportOf(crash)
+        val texts = mapOf(
+            "text" to report.text(),
+            "report" to report.toString(),
+            "messages" to report.exceptions.joinToString("\n") { it.message.orEmpty() },
+        )
+
+        texts.forEach { (name, text) ->
+            (numbers + emails + encodedEmails).forEach { assertFalse(it in text, "$name contains $it:\n$text") }
+            assertTrue("Jane $NUMBER $EMAIL" in text, text)
+            assertTrue("cause $NUMBER $EMAIL $NUMBER" in text, text)
         }
     }
 

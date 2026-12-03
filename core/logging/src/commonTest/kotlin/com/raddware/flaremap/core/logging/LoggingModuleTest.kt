@@ -8,6 +8,7 @@ import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
 import org.koin.plugin.module.dsl.koinApplication
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 
@@ -41,6 +42,31 @@ class LoggingModuleTest {
             assertIs<GatedLogger>(logger)
             assertSame(koin.get<LogGate>(), control)
             assertSame(logger, koin.get<AppLogger>())
+        } finally {
+            koin.close()
+        }
+    }
+
+    /** The banner needs a report whether or not logging is on (ADR 0010, decision 3). */
+    @Test
+    fun theReportBuilderBuildsTheSameReportWhateverTheLoggingSetting() {
+        val koin = koinApplication<LoggingTestApplication>().koin
+        try {
+            val builder = koin.get<CrashReportBuilder>()
+            val control = koin.get<LogControl>()
+            val crash = IllegalStateException("row 7")
+            val expected = TestReportBuilder.reportOf(crash)
+            // Unknown, unreadable, off, then on.
+            val settings =
+                listOf({}, control::settingUnreadable, { control.setEnabled(false) }, { control.setEnabled(true) })
+
+            assertIs<MaskedCrashReportBuilder>(builder)
+            settings.forEach { decide ->
+                decide()
+                val report = builder.reportOf(crash)
+                // The graph's clock is the system's; everything else is the fixed build's.
+                assertEquals(expected.copy(time = report.time), report)
+            }
         } finally {
             koin.close()
         }

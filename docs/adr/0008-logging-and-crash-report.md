@@ -60,13 +60,19 @@ public interface ThrowableFrames {                          // implemented per p
     public fun of(throwable: Throwable): List<String>
 }
 
+public interface CrashReportBuilder {                       // C34 step 24, for the debug banner
+    public fun reportOf(throwable: Throwable): CrashReport
+}
+
 public class CrashIssueLink(repository: String) {           // not in Koin until D10
     public fun issueUrl(report: CrashReport): String
 }
 ```
 
 As built in C14; the first version of this block had `issueUrl` in `CrashReports` and no
-`CrashRecorder` or `ThrowableFrames`.
+`CrashRecorder` or `ThrowableFrames`. `CrashReportBuilder` came in C34 (ADR 0010, decision 3): it
+builds the masked report whatever the logging setting, and `MarkerCrashStore` builds its record
+through it.
 
 - `LogTag` is an enum of fixed areas (`App`, `Navigation`, `Data`, `Store`), extended when a module
   needs one. `CrashReport` is a data class: time, app version, platform name and a list of

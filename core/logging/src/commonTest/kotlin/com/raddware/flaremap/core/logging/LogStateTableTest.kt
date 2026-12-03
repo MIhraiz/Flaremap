@@ -67,14 +67,7 @@ class LogStateTableTest {
             withLogDirectory { files ->
                 val sink = RecordingSink()
                 val gate = LogGate(sink)
-                val store = MarkerCrashStore(
-                    gate,
-                    files,
-                    TestBuildInfo,
-                    FixedClock,
-                    FakeFrames,
-                    TestAppDispatchers(testScheduler),
-                )
+                val store = MarkerCrashStore(gate, files, TestReportBuilder, TestAppDispatchers(testScheduler))
                 block(sink, gate, store, files)
             }
         }

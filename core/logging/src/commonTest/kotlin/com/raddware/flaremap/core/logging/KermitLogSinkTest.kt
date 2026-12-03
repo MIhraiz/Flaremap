@@ -15,8 +15,7 @@ class KermitLogSinkTest {
             files.blockDirectoryWithFile()
             val gate = LogGate(KermitLogSink(files, FixedClock))
             val logger = GatedLogger(gate, FakeFrames)
-            val store =
-                MarkerCrashStore(gate, files, TestBuildInfo, FixedClock, FakeFrames, TestAppDispatchers(testScheduler))
+            val store = MarkerCrashStore(gate, files, TestReportBuilder, TestAppDispatchers(testScheduler))
 
             logger.info(LogTag.App, TestEvent.Started)
             gate.setEnabled(true)

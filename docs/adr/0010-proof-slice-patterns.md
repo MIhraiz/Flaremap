@@ -173,7 +173,9 @@ Masking (SEC-01):
 
 - `core:logging` gets a public seam that turns a `Throwable` into a masked `CrashReport`, whatever
   the logging setting, because the banner's list is kept whether or not logging is on (b2).
-  `MarkerCrashStore` builds its record through the same code.
+  `MarkerCrashStore` builds its record through the same code. Built in plan step 24 as
+  `CrashReportBuilder.reportOf(throwable)`, with no knowledge of the logging setting; tests prove
+  it builds the same report in every setting, masks the messages, and is what the store records.
 - The banner's State, its line, the record and Copy use only `CrashReport` and `CrashReport.text()`.
   No banner code holds a `Throwable` in State or reads `message`, `toString()` or
   `stackTraceToString()`. A redaction test sends a marker email and number through every source and

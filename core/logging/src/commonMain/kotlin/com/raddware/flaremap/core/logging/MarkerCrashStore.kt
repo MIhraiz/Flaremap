@@ -2,7 +2,6 @@ package com.raddware.flaremap.core.logging
 
 import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.common.AppError
-import com.raddware.flaremap.core.common.BuildInfo
 import com.raddware.flaremap.core.common.Outcome
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -11,7 +10,6 @@ import kotlinx.io.buffered
 import kotlinx.io.readString
 import kotlinx.io.writeString
 import org.koin.core.annotation.Single
-import kotlin.time.Clock
 
 /**
  * The single crash record of ADR 0008 and D16, as a marker file under the logs directory. It is written synchronously
@@ -22,16 +20,13 @@ import kotlin.time.Clock
 internal class MarkerCrashStore(
     private val gate: LogGate,
     private val files: LogFiles,
-    private val buildInfo: BuildInfo,
-    private val clock: Clock,
-    private val frames: ThrowableFrames,
+    private val reportBuilder: CrashReportBuilder,
     private val dispatchers: AppDispatchers,
 ) : CrashRecorder,
     CrashReports {
     override fun record(throwable: Throwable): Outcome<Unit> {
         if (gate.mode == LogMode.Off) return Outcome.Success(Unit)
-        val report =
-            CrashReport(clock.now(), buildInfo.appVersion, buildInfo.platform, exceptionRecords(throwable, frames))
+        val report = reportBuilder.reportOf(throwable)
         return storage {
             files.fileSystem.createDirectories(files.directory)
             files.fileSystem.sink(files.crashMarkerTemporary).buffered().use {
