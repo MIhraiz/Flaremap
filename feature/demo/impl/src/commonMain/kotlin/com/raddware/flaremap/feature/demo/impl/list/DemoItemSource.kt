@@ -1,11 +1,17 @@
 package com.raddware.flaremap.feature.demo.impl.list
 
 import com.raddware.flaremap.core.common.Outcome
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import org.koin.core.annotation.Single
 
 /** Where the proof slice's list gets its items; a sample until a real repository exists (plan, C34). */
 internal interface DemoItemSource {
-    suspend fun items(): Outcome<List<DemoItem>>
+    /**
+     * The items, and the items again each time they change, as a repository's stream gives them (KT-06), so a removed
+     * item leaves the list by itself (ADR 0010, L11).
+     */
+    fun items(): Flow<Outcome<List<DemoItem>>>
 }
 
 /**
@@ -15,7 +21,7 @@ internal interface DemoItemSource {
  */
 @Single
 internal class SampleDemoItemSource : DemoItemSource {
-    override suspend fun items(): Outcome<List<DemoItem>> = Outcome.Success(SAMPLE_ITEMS)
+    override fun items(): Flow<Outcome<List<DemoItem>>> = flowOf(Outcome.Success(SAMPLE_ITEMS))
 }
 
 private val SAMPLE_ITEMS = listOf(

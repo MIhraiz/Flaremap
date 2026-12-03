@@ -7,6 +7,10 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.core.mvi.StoreLogic
 import com.raddware.flaremap.core.testing.StoreHarness
 import com.raddware.flaremap.feature.demo.impl.FakeDemoNavigation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -18,12 +22,18 @@ class DemoListProcessorTest {
     private val items = listOf(DemoItem("1", "One", "First line"), DemoItem("2", "Two", null))
     private val navigation = FakeDemoNavigation()
 
+    /**
+     * Each subscription first gets [result] as it is then, and later whatever [updates] sends, as a repository's stream
+     * would (KT-06).
+     */
     private class FakeSource(var result: Outcome<List<DemoItem>>) : DemoItemSource {
-        var calls = 0
+        val updates = MutableSharedFlow<Outcome<List<DemoItem>>>()
+        var subscriptions = 0
 
-        override suspend fun items(): Outcome<List<DemoItem>> {
-            calls++
-            return result
+        override fun items(): Flow<Outcome<List<DemoItem>>> = flow {
+            subscriptions++
+            emit(result)
+            emitAll(updates)
         }
     }
 
@@ -54,7 +64,62 @@ class DemoListProcessorTest {
         advanceUntilIdle()
 
         assertEquals(DemoListState(ScreenPhase.Content(), items), harness.state)
-        assertEquals(2, source.calls)
+        assertEquals(2, source.subscriptions)
+    }
+
+    @Test
+    fun aRemovedItemLeavesTheListWithoutAReload() = runTest {
+        val source = FakeSource(Outcome.Success(items))
+        val harness = harness(source)
+        advanceUntilIdle()
+
+        source.updates.emit(Outcome.Success(items.drop(1)))
+        advanceUntilIdle()
+
+        assertEquals(DemoListState(ScreenPhase.Content(), items.drop(1)), harness.state)
+        assertEquals(1, source.subscriptions)
+        assertEquals(emptyList(), harness.effects)
+    }
+
+    @Test
+    fun theLastItemRemovedIsEmpty() = runTest {
+        val source = FakeSource(Outcome.Success(items))
+        val harness = harness(source)
+        advanceUntilIdle()
+
+        source.updates.emit(Outcome.Success(emptyList()))
+        advanceUntilIdle()
+
+        assertEquals(DemoListState(ScreenPhase.Empty, emptyList()), harness.state)
+    }
+
+    @Test
+    fun retrySubscribesAgainAndEndsTheEarlierSubscription() = runTest {
+        val source = FakeSource(Outcome.Success(items))
+        val harness = harness(source)
+        advanceUntilIdle()
+
+        harness.dispatch(DemoListIntent.Retry)
+        advanceUntilIdle()
+        source.updates.emit(Outcome.Success(items.take(1)))
+        advanceUntilIdle()
+
+        assertEquals(2, source.subscriptions)
+        assertEquals(1, source.updates.subscriptionCount.value)
+        assertEquals(DemoListState(ScreenPhase.Content(), items.take(1)), harness.state)
+    }
+
+    @Test
+    fun aFailureLaterInTheStreamKeepsTheItemsShownAndIsAnEffect() = runTest {
+        val source = FakeSource(Outcome.Success(items))
+        val harness = harness(source)
+        advanceUntilIdle()
+
+        source.updates.emit(Outcome.Failure(AppError.Storage))
+        advanceUntilIdle()
+
+        assertEquals(DemoListState(ScreenPhase.Content(), items), harness.state)
+        assertEquals(listOf<DemoListEffect>(DemoListEffect.LoadFailed), harness.effects)
     }
 
     @Test
@@ -115,7 +180,7 @@ class DemoListProcessorTest {
     @Test
     fun aSourceThatThrowsIsAFailureAndTheStoreGoesOn() = runTest {
         val throwing = object : DemoItemSource {
-            override suspend fun items(): Outcome<List<DemoItem>> = error("source")
+            override fun items(): Flow<Outcome<List<DemoItem>>> = flow { error("source") }
         }
         val harness = harness(throwing)
         advanceUntilIdle()

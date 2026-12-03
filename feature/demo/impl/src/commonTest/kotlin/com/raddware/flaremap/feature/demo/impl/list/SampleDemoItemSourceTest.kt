@@ -1,6 +1,7 @@
 package com.raddware.flaremap.feature.demo.impl.list
 
 import com.raddware.flaremap.core.common.Outcome
+import kotlinx.coroutines.flow.single
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,7 +16,7 @@ import kotlin.test.assertNull
 class SampleDemoItemSourceTest {
     @Test
     fun holdsTheFiveSampleItemsInOrder() = runTest {
-        val items = assertIs<Outcome.Success<List<DemoItem>>>(SampleDemoItemSource().items()).value
+        val items = assertIs<Outcome.Success<List<DemoItem>>>(SampleDemoItemSource().items().single()).value
 
         assertEquals(listOf("1", "2", "3", "4", "5"), items.map { it.id })
         assertEquals(
@@ -26,7 +27,7 @@ class SampleDemoItemSourceTest {
 
     @Test
     fun eachItemHasItsOwnLineButDuneHasNoText() = runTest {
-        val items = assertIs<Outcome.Success<List<DemoItem>>>(SampleDemoItemSource().items()).value
+        val items = assertIs<Outcome.Success<List<DemoItem>>>(SampleDemoItemSource().items().single()).value
         val lines = items.associate { it.title to it.line }
 
         assertEquals(
