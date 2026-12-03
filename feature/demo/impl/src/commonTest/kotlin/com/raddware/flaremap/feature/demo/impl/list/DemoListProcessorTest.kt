@@ -57,7 +57,7 @@ class DemoListProcessorTest {
         val source = FakeSource(Outcome.Failure(AppError.Storage))
         val harness = harness(source)
         advanceUntilIdle()
-        assertEquals(ScreenPhase.Error(ScreenError.Unexpected), harness.state.phase)
+        assertEquals(ScreenPhase.Error(DemoListFailure.DidNotLoad), harness.state.phase)
 
         source.result = Outcome.Success(items)
         harness.dispatch(DemoListIntent.Retry)
@@ -134,6 +134,24 @@ class DemoListProcessorTest {
 
         assertEquals(DemoListState(ScreenPhase.Content(), items), harness.state)
         assertEquals(listOf<DemoListEffect>(DemoListEffect.LoadFailed), harness.effects)
+    }
+
+    /** Every error the source can give is the list's own "did not load" (E1), never the generic message (UI-16). */
+    @Test
+    fun everySourceErrorIsTheListsOwnDidNotLoad() = runTest {
+        val errors = listOf(
+            AppError.NotFound,
+            AppError.Invalid,
+            AppError.Storage,
+            AppError.NotAvailable,
+            AppError.Unexpected,
+        )
+        for (error in errors) {
+            val harness = harness(FakeSource(Outcome.Failure(error)))
+            advanceUntilIdle()
+
+            assertEquals(ScreenPhase.Error(DemoListFailure.DidNotLoad), harness.state.phase, "$error")
+        }
     }
 
     @Test

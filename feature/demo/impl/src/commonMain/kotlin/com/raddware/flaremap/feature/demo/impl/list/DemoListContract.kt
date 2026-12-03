@@ -12,6 +12,15 @@ internal data class DemoListState(
 /** One sample item, as the list shows it: its name, and its one [line] of text, or `null` when it has none. */
 internal data class DemoItem(val id: String, val title: String, val line: String?)
 
+/**
+ * The list's own failures (ADR 0010, decision 2; UI-16), each worded by the list's error slot. A failure the code has
+ * no kind for stays `ScreenError.Unexpected` (E6).
+ */
+internal sealed interface DemoListFailure : ScreenError.Specific {
+    /** The items did not load and nothing is shown (E1, "Items did not load", "Try again"). */
+    data object DidNotLoad : DemoListFailure
+}
+
 internal sealed interface DemoListIntent {
     /** The start intent: loads the items. */
     data object Load : DemoListIntent

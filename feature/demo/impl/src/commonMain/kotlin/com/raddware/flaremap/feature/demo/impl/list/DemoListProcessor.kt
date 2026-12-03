@@ -1,5 +1,6 @@
 package com.raddware.flaremap.feature.demo.impl.list
 
+import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.mvi.IntentPolicy
 import com.raddware.flaremap.core.mvi.Output
@@ -34,7 +35,7 @@ internal class DemoListProcessor(private val source: DemoItemSource, private val
                             // Items already shown stay (MVI-02); the failure is told in an effect, safe to lose
                             // (MVI-10).
                             val shown = state().items.isNotEmpty()
-                            emit(Output.Partial(DemoListPartial.Failed(ScreenError.Unexpected)))
+                            emit(Output.Partial(DemoListPartial.Failed(items.error.toListFailure())))
                             if (shown) emit(Output.Effect(DemoListEffect.LoadFailed))
                         }
                     }
@@ -55,6 +56,12 @@ internal class DemoListProcessor(private val source: DemoItemSource, private val
             DemoListIntent.Load, DemoListIntent.Retry -> Output.Partial(DemoListPartial.Failed(ScreenError.Unexpected))
             is DemoListIntent.Open -> null
         }
+}
+
+/** Every error of the source means the items did not load (E1); a new error kind must be placed here (UI-16). */
+private fun AppError.toListFailure(): DemoListFailure = when (this) {
+    AppError.NotFound, AppError.Invalid, AppError.Storage, AppError.NotAvailable, AppError.Unexpected ->
+        DemoListFailure.DidNotLoad
 }
 
 /** How each list intent runs (MVI-12): a new load ends the running one's subscription and takes its place, and a

@@ -49,4 +49,20 @@ class DemoListReducerTest {
         assertEquals(content, DemoListReducer.reduce(refreshing, failed))
         assertEquals(content, DemoListReducer.reduce(content, failed))
     }
+
+    /** Each failure kind the list can show reaches State as itself (UI-16, L7): E1, then E6. */
+    @Test
+    fun eachFailureKindWithNothingShownIsItsOwnError() {
+        val kinds = listOf<ScreenError>(DemoListFailure.DidNotLoad, ScreenError.Unexpected)
+        for (kind in kinds) {
+            for (state in listOf(loading, empty, error)) {
+                assertEquals(
+                    DemoListState(phase = ScreenPhase.Error(kind)),
+                    DemoListReducer.reduce(state, DemoListPartial.Failed(kind)),
+                )
+            }
+            assertEquals(content, DemoListReducer.reduce(refreshing, DemoListPartial.Failed(kind)))
+            assertEquals(content, DemoListReducer.reduce(content, DemoListPartial.Failed(kind)))
+        }
+    }
 }
