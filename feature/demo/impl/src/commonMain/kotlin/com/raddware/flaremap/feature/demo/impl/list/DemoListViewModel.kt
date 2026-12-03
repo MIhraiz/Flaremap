@@ -14,7 +14,7 @@ internal class DemoListViewModel(
     navigation: DemoNavigation,
     config: StoreConfig,
     dispatchers: AppDispatchers,
-) : StoreViewModel<DemoListState, DemoListIntent, DemoListPartial, DemoListEffect>(
+) : StoreViewModel<DemoListState, DemoListIntent, DemoListPartial, Nothing>(
     initialState = DemoListState(),
     logic = StoreLogic(DemoListProcessor(source, navigation), DemoListReducer, ::demoListPolicy),
     config = config,

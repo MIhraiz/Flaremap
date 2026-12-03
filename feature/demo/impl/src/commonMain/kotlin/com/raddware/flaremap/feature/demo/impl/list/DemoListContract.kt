@@ -3,11 +3,27 @@ package com.raddware.flaremap.feature.demo.impl.list
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
 
-/** The proof slice's list screen (plan, C34): sample items, each opening its detail. */
+/**
+ * The proof slice's list screen (plan, C34): sample items, each opening its detail. [notice] is a message shown while
+ * the list stays, cleared only by an intent (ADR 0010, decision 2; MVI-10).
+ */
 internal data class DemoListState(
     val phase: ScreenPhase = ScreenPhase.Loading,
     val items: List<DemoItem> = emptyList(),
+    val notice: DemoListNotice? = null,
 )
+
+/**
+ * What the list tells the user while it stays; a newer notice replaces an older one. Each carries an action, so it is
+ * State, not an Effect (MVI-10); the toast library draws it once it exists.
+ */
+internal sealed interface DemoListNotice {
+    /** A tapped row's item no longer exists (E4, "This item was removed", "Reload", which is `Retry`). */
+    data object ItemGone : DemoListNotice
+
+    /** Loading again failed while items are shown, which stay (E5, "Items did not update", "Try again"; MVI-02). */
+    data object RefreshFailed : DemoListNotice
+}
 
 /** One sample item, as the list shows it: its name, and its one [line] of text, or `null` when it has none. */
 internal data class DemoItem(val id: String, val title: String, val line: String?)
@@ -25,11 +41,14 @@ internal sealed interface DemoListIntent {
     /** The start intent: loads the items. */
     data object Load : DemoListIntent
 
-    /** Loads the items again after a failure. */
+    /** Clears the notice, then loads the items again: "Try again" and the notices' actions. */
     data object Retry : DemoListIntent
 
     /** Opens the detail of the item with [id]. */
     data class Open(val id: String) : DemoListIntent
+
+    /** Closes the notice. */
+    data object DismissNotice : DemoListIntent
 }
 
 internal sealed interface DemoListPartial {
@@ -37,13 +56,11 @@ internal sealed interface DemoListPartial {
 
     data class Loaded(val items: List<DemoItem>) : DemoListPartial
 
+    /** The load failed; with items shown the Reducer makes it the refresh notice instead (E5). */
     data class Failed(val error: ScreenError) : DemoListPartial
-}
 
-internal sealed interface DemoListEffect {
-    /** An item that is no longer in the list was opened; safe to lose (MVI-10). */
-    data object ItemGone : DemoListEffect
+    /** An item that is no longer in the list was opened (E4). */
+    data object ItemGone : DemoListPartial
 
-    /** Loading again failed while items were shown, which stay; safe to lose (MVI-02, MVI-10). */
-    data object LoadFailed : DemoListEffect
+    data object NoticeCleared : DemoListPartial
 }

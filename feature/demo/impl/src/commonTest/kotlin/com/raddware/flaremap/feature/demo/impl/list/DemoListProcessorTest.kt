@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -78,7 +79,6 @@ class DemoListProcessorTest {
 
         assertEquals(DemoListState(ScreenPhase.Content(), items.drop(1)), harness.state)
         assertEquals(1, source.subscriptions)
-        assertEquals(emptyList(), harness.effects)
     }
 
     @Test
@@ -110,7 +110,7 @@ class DemoListProcessorTest {
     }
 
     @Test
-    fun aFailureLaterInTheStreamKeepsTheItemsShownAndIsAnEffect() = runTest {
+    fun aFailureLaterInTheStreamKeepsTheItemsShownAndIsTheRefreshNotice() = runTest {
         val source = FakeSource(Outcome.Success(items))
         val harness = harness(source)
         advanceUntilIdle()
@@ -118,12 +118,83 @@ class DemoListProcessorTest {
         source.updates.emit(Outcome.Failure(AppError.Storage))
         advanceUntilIdle()
 
-        assertEquals(DemoListState(ScreenPhase.Content(), items), harness.state)
-        assertEquals(listOf<DemoListEffect>(DemoListEffect.LoadFailed), harness.effects)
+        assertEquals(DemoListState(ScreenPhase.Content(), items, DemoListNotice.RefreshFailed), harness.state)
+    }
+
+    /** The Reducer decides the notice from the State the failure lands on, so no earlier read can be stale. */
+    @Test
+    fun aSuccessStraightAfterByAFailureIsTheRefreshNotice() = runTest {
+        val source = object : DemoItemSource {
+            override fun items(): Flow<Outcome<List<DemoItem>>> =
+                flowOf(Outcome.Success(items), Outcome.Failure(AppError.Storage))
+        }
+        val harness = harness(source)
+        advanceUntilIdle()
+
+        assertEquals(DemoListState(ScreenPhase.Content(), items, DemoListNotice.RefreshFailed), harness.state)
+    }
+
+    /** A throw after content goes through the Store's `failureOutput`, and the user is still told (E5). */
+    @Test
+    fun aStreamThatThrowsAfterContentKeepsTheItemsAndIsTheRefreshNotice() = runTest {
+        val source = object : DemoItemSource {
+            override fun items(): Flow<Outcome<List<DemoItem>>> = flow {
+                emit(Outcome.Success(items))
+                error("source")
+            }
+        }
+        val harness = harness(source)
+        advanceUntilIdle()
+
+        assertEquals(DemoListState(ScreenPhase.Content(), items, DemoListNotice.RefreshFailed), harness.state)
+        assertEquals(1, harness.failures.size)
     }
 
     @Test
-    fun aFailedLoadWithItemsShownKeepsThemAndIsAnEffect() = runTest {
+    fun aNoticeStaysWhenTheItemsChange() = runTest {
+        val source = FakeSource(Outcome.Success(items))
+        val harness = harness(source)
+        advanceUntilIdle()
+        harness.dispatch(DemoListIntent.Open("9"))
+        advanceUntilIdle()
+
+        source.updates.emit(Outcome.Success(items.drop(1)))
+        advanceUntilIdle()
+
+        assertEquals(DemoListState(ScreenPhase.Content(), items.drop(1), DemoListNotice.ItemGone), harness.state)
+    }
+
+    @Test
+    fun dismissingTheNoticeClearsIt() = runTest {
+        val harness = harness(FakeSource(Outcome.Success(items)))
+        advanceUntilIdle()
+        harness.dispatch(DemoListIntent.Open("9"))
+        advanceUntilIdle()
+
+        harness.dispatch(DemoListIntent.DismissNotice)
+        advanceUntilIdle()
+
+        assertEquals(DemoListState(ScreenPhase.Content(), items), harness.state)
+    }
+
+    /** "Reload" on E4 and "Try again" on E5 are `Retry`: it clears the notice and loads again. */
+    @Test
+    fun retryClearsTheNoticeAndLoadsAgain() = runTest {
+        val source = FakeSource(Outcome.Success(items))
+        val harness = harness(source)
+        advanceUntilIdle()
+        source.updates.emit(Outcome.Failure(AppError.Storage))
+        advanceUntilIdle()
+
+        harness.dispatch(DemoListIntent.Retry)
+        advanceUntilIdle()
+
+        assertEquals(DemoListState(ScreenPhase.Content(), items), harness.state)
+        assertEquals(2, source.subscriptions)
+    }
+
+    @Test
+    fun aFailedRetryWithItemsShownKeepsThemAndIsTheRefreshNotice() = runTest {
         val source = FakeSource(Outcome.Success(items))
         val harness = harness(source)
         advanceUntilIdle()
@@ -132,8 +203,7 @@ class DemoListProcessorTest {
         harness.dispatch(DemoListIntent.Retry)
         advanceUntilIdle()
 
-        assertEquals(DemoListState(ScreenPhase.Content(), items), harness.state)
-        assertEquals(listOf<DemoListEffect>(DemoListEffect.LoadFailed), harness.effects)
+        assertEquals(DemoListState(ScreenPhase.Content(), items, DemoListNotice.RefreshFailed), harness.state)
     }
 
     /** Every error the source can give is the list's own "did not load" (E1), never the generic message (UI-16). */
@@ -155,11 +225,11 @@ class DemoListProcessorTest {
     }
 
     @Test
-    fun aFailedLoadWithNothingShownIsNoEffect() = runTest {
+    fun aFailedLoadWithNothingShownIsNoNotice() = runTest {
         val harness = harness(FakeSource(Outcome.Failure(AppError.Storage)))
         advanceUntilIdle()
 
-        assertEquals(emptyList(), harness.effects)
+        assertEquals(DemoListState(ScreenPhase.Error(DemoListFailure.DidNotLoad)), harness.state)
     }
 
     @Test
@@ -180,11 +250,11 @@ class DemoListProcessorTest {
         advanceUntilIdle()
 
         assertEquals(listOf<FakeDemoNavigation.Call>(FakeDemoNavigation.Call.OpenDetail("2")), navigation.calls)
-        assertEquals(emptyList(), harness.effects)
+        assertEquals(null, harness.state.notice)
     }
 
     @Test
-    fun openingAnItemThatIsNotShownIsAnEffectAndNavigatesNowhere() = runTest {
+    fun openingAnItemThatIsNotShownIsTheItemGoneNoticeAndNavigatesNowhere() = runTest {
         val harness = harness(FakeSource(Outcome.Success(items)))
         advanceUntilIdle()
 
@@ -192,7 +262,7 @@ class DemoListProcessorTest {
         advanceUntilIdle()
 
         assertEquals(emptyList(), navigation.calls)
-        assertEquals(listOf<DemoListEffect>(DemoListEffect.ItemGone), harness.effects)
+        assertEquals(DemoListState(ScreenPhase.Content(), items, DemoListNotice.ItemGone), harness.state)
     }
 
     @Test

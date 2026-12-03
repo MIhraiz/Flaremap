@@ -5,64 +5,101 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Every partial in each phase the list uses (MVI-06). */
+/** Every partial in each phase the list uses (MVI-06), with and without a notice (ADR 0010, L8). */
 class DemoListReducerTest {
     private val items = listOf(DemoItem("1", "One", "First line"), DemoItem("2", "Two", null))
     private val loading = DemoListState()
     private val empty = DemoListState(phase = ScreenPhase.Empty)
-    private val error = DemoListState(phase = ScreenPhase.Error(ScreenError.Unexpected))
+    private val error = DemoListState(phase = ScreenPhase.Error(DemoListFailure.DidNotLoad))
     private val content = DemoListState(phase = ScreenPhase.Content(), items = items)
     private val refreshing = content.copy(phase = ScreenPhase.Content(isRefreshing = true))
+    private val all = listOf(loading, empty, error, content, refreshing)
+    private val notices = listOf(null, DemoListNotice.ItemGone, DemoListNotice.RefreshFailed)
 
     @Test
     fun loading() {
-        assertEquals(loading, DemoListReducer.reduce(loading, DemoListPartial.Loading))
-        assertEquals(loading, DemoListReducer.reduce(empty, DemoListPartial.Loading))
-        assertEquals(loading, DemoListReducer.reduce(error, DemoListPartial.Loading))
-        assertEquals(refreshing, DemoListReducer.reduce(content, DemoListPartial.Loading))
-        assertEquals(refreshing, DemoListReducer.reduce(refreshing, DemoListPartial.Loading))
-    }
-
-    @Test
-    fun loadedWithItemsIsContentAndWithNoneIsEmpty() {
-        for (state in listOf(loading, empty, error, content, refreshing)) {
-            assertEquals(content, DemoListReducer.reduce(state, DemoListPartial.Loaded(items)))
-            assertEquals(empty, DemoListReducer.reduce(state, DemoListPartial.Loaded(emptyList())))
+        for (notice in notices) {
+            assertEquals(loading.with(notice), DemoListReducer.reduce(loading.with(notice), DemoListPartial.Loading))
+            assertEquals(loading.with(notice), DemoListReducer.reduce(empty.with(notice), DemoListPartial.Loading))
+            assertEquals(loading.with(notice), DemoListReducer.reduce(error.with(notice), DemoListPartial.Loading))
+            assertEquals(refreshing.with(notice), DemoListReducer.reduce(content.with(notice), DemoListPartial.Loading))
+            assertEquals(
+                refreshing.with(notice),
+                DemoListReducer.reduce(refreshing.with(notice), DemoListPartial.Loading),
+            )
         }
     }
 
+    /** No phase change clears a notice (MVI-02, ADR 0010). */
     @Test
-    fun aFailureWithNothingShownIsAnErrorAndWithItemsShownKeepsThem() {
-        val failed = DemoListPartial.Failed(ScreenError.Offline)
-        assertEquals(
-            DemoListState(phase = ScreenPhase.Error(ScreenError.Offline)),
-            DemoListReducer.reduce(loading, failed),
-        )
-        assertEquals(
-            DemoListState(phase = ScreenPhase.Error(ScreenError.Offline)),
-            DemoListReducer.reduce(empty, failed),
-        )
-        assertEquals(
-            DemoListState(phase = ScreenPhase.Error(ScreenError.Offline)),
-            DemoListReducer.reduce(error, failed),
-        )
-        assertEquals(content, DemoListReducer.reduce(refreshing, failed))
-        assertEquals(content, DemoListReducer.reduce(content, failed))
+    fun loadedWithItemsIsContentAndWithNoneIsEmptyAndKeepsTheNotice() {
+        for (notice in notices) {
+            for (state in all) {
+                assertEquals(
+                    content.with(notice),
+                    DemoListReducer.reduce(state.with(notice), DemoListPartial.Loaded(items)),
+                )
+                assertEquals(
+                    empty.with(notice),
+                    DemoListReducer.reduce(state.with(notice), DemoListPartial.Loaded(emptyList())),
+                )
+            }
+        }
     }
 
     /** Each failure kind the list can show reaches State as itself (UI-16, L7): E1, then E6. */
     @Test
-    fun eachFailureKindWithNothingShownIsItsOwnError() {
-        val kinds = listOf<ScreenError>(DemoListFailure.DidNotLoad, ScreenError.Unexpected)
+    fun eachFailureKindWithNothingShownIsItsOwnErrorAndKeepsTheNotice() {
+        val kinds = listOf<ScreenError>(DemoListFailure.DidNotLoad, ScreenError.Unexpected, ScreenError.Offline)
         for (kind in kinds) {
-            for (state in listOf(loading, empty, error)) {
-                assertEquals(
-                    DemoListState(phase = ScreenPhase.Error(kind)),
-                    DemoListReducer.reduce(state, DemoListPartial.Failed(kind)),
-                )
+            for (notice in notices) {
+                for (state in listOf(loading, empty, error)) {
+                    assertEquals(
+                        DemoListState(phase = ScreenPhase.Error(kind), notice = notice),
+                        DemoListReducer.reduce(state.with(notice), DemoListPartial.Failed(kind)),
+                    )
+                }
             }
-            assertEquals(content, DemoListReducer.reduce(refreshing, DemoListPartial.Failed(kind)))
-            assertEquals(content, DemoListReducer.reduce(content, DemoListPartial.Failed(kind)))
         }
     }
+
+    /** E5: the items stay and the refresh failure is a notice, decided here from the State it lands on (MVI-02). */
+    @Test
+    fun eachFailureKindWithItemsShownKeepsThemAndIsTheRefreshNotice() {
+        val kinds = listOf<ScreenError>(DemoListFailure.DidNotLoad, ScreenError.Unexpected, ScreenError.Offline)
+        for (kind in kinds) {
+            for (notice in notices) {
+                for (state in listOf(content, refreshing)) {
+                    assertEquals(
+                        content.with(DemoListNotice.RefreshFailed),
+                        DemoListReducer.reduce(state.with(notice), DemoListPartial.Failed(kind)),
+                    )
+                }
+            }
+        }
+    }
+
+    /** E4, replacing any older notice, in every phase; the phase and items stay. */
+    @Test
+    fun anItemGoneIsTheNoticeAndReplacesAnOlderOne() {
+        for (notice in notices) {
+            for (state in all) {
+                assertEquals(
+                    state.with(DemoListNotice.ItemGone),
+                    DemoListReducer.reduce(state.with(notice), DemoListPartial.ItemGone),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun clearingTheNoticeChangesNothingElse() {
+        for (notice in notices) {
+            for (state in all) {
+                assertEquals(state, DemoListReducer.reduce(state.with(notice), DemoListPartial.NoticeCleared))
+            }
+        }
+    }
+
+    private fun DemoListState.with(notice: DemoListNotice?) = copy(notice = notice)
 }

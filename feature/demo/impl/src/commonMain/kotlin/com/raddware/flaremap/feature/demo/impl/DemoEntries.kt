@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.designsystem.AppPaneRole
-import com.raddware.flaremap.core.ui.CollectEffects
 import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import com.raddware.flaremap.feature.demo.api.DemoRoute
 import com.raddware.flaremap.feature.demo.impl.list.DemoListViewModel
@@ -27,11 +26,11 @@ private fun GapDemoEntry() {
 }
 
 /**
- * The proof slice list's entry wrapper (DI-02): it owns the ViewModel and is its effects' one collector (MVI-10). The
- * screen it shows, and what it does with an effect, come with design brief step 20 (plan, C34).
+ * The proof slice list's entry wrapper (DI-02): it owns the ViewModel. The list has no Effect type; its notices are
+ * State (MVI-10). The screen it shows comes with design brief step 20, and the toast library draws the notices (plan,
+ * C34).
  */
 @Composable
 private fun DemoListEntry() {
-    val viewModel = koinViewModel<DemoListViewModel>()
-    CollectEffects(viewModel.effects) {}
+    koinViewModel<DemoListViewModel>()
 }

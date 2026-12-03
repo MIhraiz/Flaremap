@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.flow
 
 private const val LOAD_KEY = "load"
 private const val OPEN_KEY = "open"
+private const val DISMISS_KEY = "dismiss"
 
 /**
  * Observes the sample items and opens a detail through [navigation] (NAV-03); it never writes State (MVI-07). `Load`
@@ -19,42 +20,38 @@ private const val OPEN_KEY = "open"
  * reload (ADR 0010, L11).
  */
 internal class DemoListProcessor(private val source: DemoItemSource, private val navigation: DemoNavigation) :
-    Processor<DemoListIntent, DemoListState, DemoListPartial, DemoListEffect> {
-    override fun process(
-        intent: DemoListIntent,
-        state: () -> DemoListState,
-    ): Flow<Output<DemoListPartial, DemoListEffect>> = flow {
-        when (intent) {
-            DemoListIntent.Load, DemoListIntent.Retry -> {
-                emit(Output.Partial(DemoListPartial.Loading))
-                source.items().collect { items ->
-                    when (items) {
-                        is Outcome.Success -> emit(Output.Partial(DemoListPartial.Loaded(items.value)))
-
-                        is Outcome.Failure -> {
-                            // Items already shown stay (MVI-02); the failure is told in an effect, safe to lose
-                            // (MVI-10).
-                            val shown = state().items.isNotEmpty()
-                            emit(Output.Partial(DemoListPartial.Failed(items.error.toListFailure())))
-                            if (shown) emit(Output.Effect(DemoListEffect.LoadFailed))
+    Processor<DemoListIntent, DemoListState, DemoListPartial, Nothing> {
+    override fun process(intent: DemoListIntent, state: () -> DemoListState): Flow<Output<DemoListPartial, Nothing>> =
+        flow {
+            when (intent) {
+                DemoListIntent.Load, DemoListIntent.Retry -> {
+                    // `Retry` is the notices' action too, so it clears the notice first; the start `Load` has none.
+                    if (intent == DemoListIntent.Retry) emit(Output.Partial(DemoListPartial.NoticeCleared))
+                    emit(Output.Partial(DemoListPartial.Loading))
+                    source.items().collect { items ->
+                        val partial = when (items) {
+                            is Outcome.Success -> DemoListPartial.Loaded(items.value)
+                            is Outcome.Failure -> DemoListPartial.Failed(items.error.toListFailure())
                         }
+                        emit(Output.Partial(partial))
                     }
                 }
-            }
 
-            // The list as it is now, not as it was when the item was tapped (MVI-09).
-            is DemoListIntent.Open -> if (state().items.any { it.id == intent.id }) {
-                navigation.openDetail(intent.id)
-            } else {
-                emit(Output.Effect(DemoListEffect.ItemGone))
+                // The list as it is now, not as it was when the item was tapped (MVI-09).
+                is DemoListIntent.Open -> if (state().items.any { it.id == intent.id }) {
+                    navigation.openDetail(intent.id)
+                } else {
+                    emit(Output.Partial(DemoListPartial.ItemGone))
+                }
+
+                DemoListIntent.DismissNotice -> emit(Output.Partial(DemoListPartial.NoticeCleared))
             }
         }
-    }
 
-    override fun failureOutput(intent: DemoListIntent, failure: Throwable): Output<DemoListPartial, DemoListEffect>? =
+    override fun failureOutput(intent: DemoListIntent, failure: Throwable): Output<DemoListPartial, Nothing>? =
         when (intent) {
             DemoListIntent.Load, DemoListIntent.Retry -> Output.Partial(DemoListPartial.Failed(ScreenError.Unexpected))
-            is DemoListIntent.Open -> null
+            is DemoListIntent.Open, DemoListIntent.DismissNotice -> null
         }
 }
 
@@ -65,8 +62,9 @@ private fun AppError.toListFailure(): DemoListFailure = when (this) {
 }
 
 /** How each list intent runs (MVI-12): a new load ends the running one's subscription and takes its place, and a
- * second tap in the same event opens nothing more. */
+ * second tap or dismissal in the same event does nothing more. */
 internal fun demoListPolicy(intent: DemoListIntent): IntentPolicy = when (intent) {
     DemoListIntent.Load, DemoListIntent.Retry -> IntentPolicy.Latest(LOAD_KEY)
     is DemoListIntent.Open -> IntentPolicy.Once(OPEN_KEY)
+    DemoListIntent.DismissNotice -> IntentPolicy.Once(DISMISS_KEY)
 }
