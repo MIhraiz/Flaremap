@@ -39,6 +39,18 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
         }
     }
 
+    /**
+     * Pushes [route], or puts it in place of the top route when [replaces] accepts that one, in one change on the main
+     * dispatcher, so nothing ever sees the stack between the two (L5). The top is judged when the change runs, after
+     * every change queued before it (NAV-04).
+     */
+    fun navigateReplacing(route: NavKey, replaces: (NavKey) -> Boolean) {
+        onMain {
+            if (replaces(stack.last())) stack[stack.lastIndex] = route else stack.add(route)
+            mirror.value = stack.toList()
+        }
+    }
+
     override fun goBack() {
         onMain {
             if (stack.size > 1) stack.removeAt(stack.lastIndex)

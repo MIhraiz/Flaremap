@@ -17,8 +17,9 @@ internal class AppDemoNavigation(private val navigator: AppNavigator) : DemoNavi
     override val openItemId: Flow<String?> =
         navigator.backStackFlow.map { stack -> (stack.lastOrNull() as? DemoDetailRoute)?.itemId }.distinctUntilChanged()
 
+    /** Replaces an open detail instead of pushing a second one, so Back returns to the list (L5). */
     override fun openDetail(itemId: String) {
-        navigator.navigate(DemoDetailRoute(itemId))
+        navigator.navigateReplacing(DemoDetailRoute(itemId)) { it is DemoDetailRoute }
     }
 
     override fun back() {

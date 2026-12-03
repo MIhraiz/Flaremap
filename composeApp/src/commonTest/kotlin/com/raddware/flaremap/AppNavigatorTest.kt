@@ -5,9 +5,11 @@ import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.testing.TestAppDispatchers
 import com.raddware.flaremap.feature.demo.api.DemoRoute
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
@@ -72,6 +74,49 @@ class AppNavigatorTest {
         testScheduler.runCurrent()
 
         assertEquals(listOf(DemoRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun navigateReplacingSwapsAMatchingTopRouteInOneMainBlock() = runTest {
+        val dispatchers = RecordingMainDispatchers(testScheduler)
+        val navigator = AppNavigator(dispatchers)
+        navigator.navigate(TestDetailRoute(itemId = "1"))
+        testScheduler.runCurrent()
+        val seen = mutableListOf<List<NavKey>>()
+        // Unconfined, so the collector sees every value set, not only the last one of a block.
+        val everyValue = UnconfinedTestDispatcher(testScheduler)
+        backgroundScope.launch(everyValue) { navigator.backStackFlow.collect { seen += it } }
+
+        launch(dispatchers.io) { navigator.navigateReplacing(TestDetailRoute(itemId = "2")) { it is TestDetailRoute } }
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoRoute, TestDetailRoute(itemId = "2")), navigator.backStack)
+        assertEquals(2, dispatchers.mainDispatches)
+        // Never the stack without a detail between the two: one change, one emission.
+        assertEquals(listOf(listOf(DemoRoute, TestDetailRoute("1")), listOf(DemoRoute, TestDetailRoute("2"))), seen)
+    }
+
+    @Test
+    fun navigateReplacingPushesWhenTheTopRouteDoesNotMatch() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+
+        navigator.navigateReplacing(TestDetailRoute(itemId = "2")) { it is TestDetailRoute }
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoRoute, TestDetailRoute(itemId = "2")), navigator.backStack)
+    }
+
+    /** Whether the top matches is decided when the change runs, after the changes queued before it (NAV-04). */
+    @Test
+    fun navigateReplacingSeesTheChangesQueuedBeforeIt() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+
+        navigator.navigate(TestDetailRoute(itemId = "1"))
+        navigator.navigateReplacing(TestDetailRoute(itemId = "2")) { it is TestDetailRoute }
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoRoute, TestDetailRoute(itemId = "2")), navigator.backStack)
     }
 
     @Test
