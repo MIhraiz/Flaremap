@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
 
 /** The list's Processor, Reducer and policy on a real Store (StoreHarness), with the fake navigation (NAV-02). */
 class DemoListProcessorTest {
-    private val items = listOf(DemoItem("1", "One"), DemoItem("2", "Two"))
+    private val items = listOf(DemoItem("1", "One", "First line"), DemoItem("2", "Two", null))
     private val navigation = FakeDemoNavigation()
 
     private class FakeSource(var result: Outcome<List<DemoItem>>) : DemoItemSource {

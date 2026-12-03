@@ -9,8 +9,8 @@ internal data class DemoListState(
     val items: List<DemoItem> = emptyList(),
 )
 
-/** One sample item, as the list shows it. */
-internal data class DemoItem(val id: String, val title: String)
+/** One sample item, as the list shows it: its name, and its one [line] of text, or `null` when it has none. */
+internal data class DemoItem(val id: String, val title: String, val line: String?)
 
 internal sealed interface DemoListIntent {
     /** The start intent: loads the items. */
