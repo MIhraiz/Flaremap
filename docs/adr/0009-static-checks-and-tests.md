@@ -5,7 +5,7 @@
   `build-logic` `JavaExec` task, formatting only; module rules in `build-logic`; fakes, no mocks).
   Accepted for where tests run (owner, plan D12). Proposed for the wiring.
 - Date: 2026-11-25
-- Rules: BUILD-01 to BUILD-05, MOD-01, MOD-02, TEST-01, TEST-02, KT-02, PROC-05.
+- Rules: BUILD-01 to BUILD-05, MOD-01, MOD-02, TEST-01, TEST-02, KT-02, KT-08, PROC-05.
 
 ## Context
 
@@ -271,6 +271,99 @@ without a modifier was silent before the setting and fails with it; the real cod
 real code passing are an `excludes` entry for entry files or a suppression, and `ViewModelInjection` is in
 `ForbiddenSuppress`'s list; so the option is not set (it would need an owner decision on an exclude such as
 `**/*Entries.kt`), and Koin lookups outside entry wrappers stay with DI-02.
+
+## Specific exceptions only (KT-08, owner, 2026-12-03)
+
+The owner: "never catch generic exception we catch specific exceptions so we can handle each one as appropriate as
+possible so we don't pass unexpected throws with no proper handling". KT-08 forbids a `catch` of a generic type and
+the catch-alls that hide one: `runCatching`, `recoverCatching`, `mapCatching`, an unfiltered Flow `catch`, a
+`CoroutineExceptionHandler`, and a `retry` or `retryWhen` whose predicate does not test specific types. A Flow `catch`
+is a specific catch when its first statement rethrows everything but one type, or when its whole body is one
+`when (failure)` whose conditions are positive `is` tests of specific types and whose last branch is
+`else -> throw failure`; `RoomSettingsStore.observe` was rewritten into the first shape (same behaviour). Catching
+inside `flow { }` instead was not used, because it would also catch exceptions thrown downstream.
+
+Last-resort boundary (owner, 2026-12-03): a truly unknown error is caught only at a few named top-level boundaries.
+There, after every specific type, a last-resort branch logs the error and shows the generic unknown-failure message
+(UI-16), or on a non-UI path falls back safely. It never crashes and never swallows silently. Everywhere else catches
+specific types only.
+
+Checks:
+
+- detekt: `TooGenericExceptionCaught` keeps detekt's default eight names (`ArrayIndexOutOfBoundsException`, `Error`,
+  `Exception`, `IllegalMonitorStateException`, `IndexOutOfBoundsException`, `NullPointerException`,
+  `RuntimeException`, `Throwable`), so the check is stricter than the owner's four, not looser. They are the same list
+  as `GENERIC_EXCEPTIONS` in `:architecture-tests`, and a KT-08 test fails when the two differ. `excludes: []` reads
+  tests, and `allowedExceptionNameRegex: '$^'` lets no name (`_`, `ignored`, `expected`) through.
+  `TooGenericExceptionThrown` stays on (it was on by default). Both are in `ForbiddenSuppress`. detekt reads `catch`
+  clauses only, so no file is excluded from it.
+- Konsist (`ExceptionRulesTest`, scanner in `CatchAlls.kt`): outside `ALLOWED_CATCH_ALL` it finds a generic `catch`
+  clause or typealias; a `Result` builder; a Flow `catch` that does not filter, or whose handler is not a trailing
+  lambda (`catch(::handler)`, `catch(handler)`, `catch(action = { })`); a `CoroutineExceptionHandler` (built, or an
+  `object` implementing it); a `retry` or `retryWhen` without a predicate that tests specific types. Import aliases are
+  resolved through `namesIn`, the helper behind `SourceFile.namesOf`. Each allowlisted file must hold exactly its
+  recorded number, so a new catch-all in a boundary file or a stale entry fails too. Self-tests cover each form,
+  `!is` and other non-`is` conditions in a filtered `when`, and aliases.
+
+The boundaries, as the code is today:
+
+- `core/mvi/.../Store.kt`, 3: the Processor's Flow `catch`, the `failureOutput` call and the Reducer call (ADR 0003).
+- `composeApp/.../DesktopSystemReducedMotion.kt`, 2: `orNoPreference` (log, then no preference) and the file watch's
+  `orUnwatched` (log, then the watch ends and the regular reads go on).
+- Until the gap demo is deleted: `feature/demo/impl/.../candidate/Store.kt`, 2, its copy of the Store, and
+  `feature/demo/impl/.../gap/GapLab.kt`, 1, the `CoroutineExceptionHandler` that records how the Store stopped.
+- `core/mvi/src/commonTest/.../StoreTest.kt`, 1: the test handler that collects what fail fast throws, so tests can
+  assert on it.
+
+The desktop's reduced-motion reads catch the types the JDK documents for the calls in `DesktopMotionReaders.kt`, each
+logged by its own event and ending as no preference; `readOr` (one read) lists them, and `orNoPreference` lists them
+again before its last-resort branch, which reports through its own `onUnknown`, logs `UnreadableUnknown` and gives
+no preference. `MotionWarnings` logs each event once, so a documented failure and a later unknown one are both logged. A test runs every type
+through both, and the last-resort branch, cancellation and errors of the virtual machine through `orNoPreference`.
+
+- `IllegalArgumentException` (`NumberFormatException` included): a library not found by `SymbolLookup.libraryLookup`,
+  a missing symbol (`find` gives an empty `Optional`, turned into this by `requireNotNull`, so
+  `NoSuchElementException` cannot occur), a layout that `Linker.downcallHandle` or an `Arena` allocation rejects.
+- `IllegalCallerException`: a restricted method (`libraryLookup`, `downcallHandle`, `reinterpret`) with native access
+  denied.
+- `UnsupportedOperationException`: `Linker.nativeLinker` on a platform without one.
+- `WrongMethodTypeException`, `ClassCastException`: `MethodHandle.invokeWithArguments` with arguments or a result that do
+  not fit the handle.
+- `IOException`: `Files.readString` of `kdeglobals` (`MalformedInputException` included).
+- `SecurityException`: a file read refused.
+- `IllegalStateException`: an arena or segment used after it is closed. `CancellationException` is one too, so every
+  catch passes it on first.
+- `WrongThreadException`: a confined arena or segment used from another thread.
+
+`MemorySegment.get` and `getString` outside the segment throw `IndexOutOfBoundsException`. It is one of detekt's
+default names, so `readOr` does not catch it (2026-12-03, review of KT-08); it reaches `orNoPreference`'s last-resort
+branch. `InvalidPathException` is not a read failure: `kdeGlobalsFile` builds the path with `Paths.get` when
+`DesktopSystemReducedMotion` is constructed, and that construction is unguarded.
+
+The file watch (`orUnwatched`) catches what `newWatchService`, `register` and `take` are documented to throw:
+`IOException`, `UnsupportedOperationException`, `IllegalArgumentException` (`register`, an unsupported event kind),
+`IllegalStateException` (`ClosedWatchServiceException`) and `SecurityException`, then any other `Exception` as a last
+resort; a test runs each, the last resort, and cancellation and errors, which it passes on. No read uses
+`ProcessBuilder`: GNOME's settings are read through GIO by the foreign function API, KDE's from the file. The one call
+that is unspecific is `MethodHandle.invokeWithArguments`, declared `throws Throwable`: it rethrows whatever its target
+throws, and the targets are native downcalls, which throw no Java exception beyond the argument checks above.
+
+`ApplicationScope`'s lost-failure path is an `invokeOnCompletion` handler and its one `catch` is
+`CancellationException`; the crash hooks are uncaught-exception handlers with no `catch`; the logging sink catches
+`IOException` only. None needs an entry.
+
+Fixed: `SavedBackStackTest.isBackStack` used `runCatching`; it now catches `SerializationException` and
+`IllegalArgumentException`, as `restoreBackStack` does. Also fixed: three over-long lines in `Allowlists.kt` that made
+`:architecture-tests:detektTest` fail on main since C34.
+
+Planted, each failing and then reverted: `catch (_: Exception)` in production (detekt and Konsist);
+`catch (expected: Exception)` in a test (detekt); a `runCatching` and an unfiltered Flow `catch` (Konsist); a stale
+allowlist entry, a wrong count and a missing entry (Konsist); the `SavedBackStackTest` fix reverted (Konsist);
+`throw Exception(...)` (detekt); a name dropped from detekt's list (Konsist); a `CoroutineExceptionHandler` and an
+unspecific `retry` outside the allowlist (Konsist). For the reduced-motion reads: a type dropped from `orNoPreference`
+(it then reaches the last-resort branch, which reports through its own `onUnknown`) or from `readOr`, the cancellation
+branch removed, the last-resort branch removed (the tests fail); `catch` of `IndexOutOfBoundsException` put back in
+`readOr` (detekt).
 
 ## Design check
 

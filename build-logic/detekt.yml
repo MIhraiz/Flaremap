@@ -17,6 +17,27 @@ empty-blocks:
     # KT-04: no exception name makes an empty catch acceptable.
     allowedExceptionNameRegex: '$^'
 
+exceptions:
+  TooGenericExceptionCaught:
+    # KT-08: detekt's default eight types, the same as GENERIC_EXCEPTIONS in :architecture-tests (a KT-08 test fails
+    # when they differ), in tests too, and no name makes such a catch acceptable. No file is excluded: the last-resort
+    # boundaries catch through Flow `catch`, `runCatching` and a `CoroutineExceptionHandler`, which this rule does not
+    # read; the KT-08 architecture test does.
+    excludes: []
+    exceptionNames:
+      - 'ArrayIndexOutOfBoundsException'
+      - 'Error'
+      - 'Exception'
+      - 'IllegalMonitorStateException'
+      - 'IndexOutOfBoundsException'
+      - 'NullPointerException'
+      - 'RuntimeException'
+      - 'Throwable'
+    allowedExceptionNameRegex: '$^'
+  TooGenericExceptionThrown:
+    # KT-08: throw a specific type, so that a caller can catch it.
+    active: true
+
 Compose:
   CompositionLocalAllowlist:
     # ADR 0007 and 0009: the seven theme locals of core:designsystem, internal and read only through `AppTheme`.
@@ -56,6 +77,8 @@ style:
       - 'MultipleEmitters'
       - 'MutableParams'
       - 'MutableStateParam'
+      - 'TooGenericExceptionCaught'
+      - 'TooGenericExceptionThrown'
       - 'UnsafeCallOnNullableType'
       - 'ViewModelForwarding'
       - 'ViewModelInjection'

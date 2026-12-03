@@ -262,8 +262,16 @@ class SavedBackStackTest {
         return restored
     }
 
-    private fun isBackStack(value: SavedState): Boolean =
-        runCatching { decodeBackStack(value, testRouteSerializers) }.isSuccess
+    /** The same two failures that `restoreBackStack` handles; any other throw fails the test. */
+    private fun isBackStack(value: SavedState): Boolean = try {
+        decodeBackStack(value, testRouteSerializers)
+        true
+    } catch (_: SerializationException) {
+        false
+    } catch (_: IllegalArgumentException) {
+        // `SerializationException` is an `IllegalArgumentException` too; it is caught above.
+        false
+    }
 
     /**
      * Only the root's saving, with the app's own module. One function for both compositions, so their saved values

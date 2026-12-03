@@ -10,3 +10,8 @@ internal class Allowed(val path: String, val adr: String)
 internal class AllowedSuppression(path: String, adr: String, val id: String) {
     val file = Allowed(path, adr)
 }
+
+/** A file allowed [count] catch-alls, because it is a report-anything boundary (KT-08). */
+internal class AllowedCatchAll(path: String, adr: String, val count: Int) {
+    val file = Allowed(path, adr)
+}

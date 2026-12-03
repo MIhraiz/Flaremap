@@ -1,6 +1,8 @@
 package com.raddware.flaremap.architecturetests
 
 private const val DATA_MAIN = "core/data/src/commonMain/kotlin/com/raddware/flaremap/core/data"
+private const val DEMO_DETAIL_MAIN =
+    "feature/demodetail/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demodetail/impl"
 
 /** KT-02: each file with the one diagnostic it may suppress. */
 internal val ALLOWED_SUPPRESSIONS = listOf(
@@ -53,7 +55,7 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
         adr = "0005",
     ),
     Allowed(
-        "feature/demodetail/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demodetail/impl/DemoDetailEntries.kt",
+        "$DEMO_DETAIL_MAIN/DemoDetailEntries.kt",
         adr = "0005",
     ),
 )
@@ -84,11 +86,11 @@ internal val ALLOWED_PUBLIC_IN_IMPL = listOf(
         adr = "0004",
     ),
     Allowed(
-        "feature/demodetail/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demodetail/impl/DemoDetailModule.kt",
+        "$DEMO_DETAIL_MAIN/DemoDetailModule.kt",
         adr = "0005",
     ),
     Allowed(
-        "feature/demodetail/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demodetail/impl/DemoDetailEntries.kt",
+        "$DEMO_DETAIL_MAIN/DemoDetailEntries.kt",
         adr = "0004",
     ),
 )
@@ -99,10 +101,49 @@ internal val ALLOWED_WITHOUT_PERSON = listOf(
     Allowed("$DATA_MAIN/SettingEntity.kt", adr = "0006"),
 )
 
+/**
+ * KT-08: the last-resort boundaries (owner, 2026-12-03, "Last-resort boundary"), each with the number of catch-alls it
+ * holds. Each catches the specific types first, then logs or reports anything else and falls back safely; none crashes
+ * the app or swallows a failure silently.
+ */
+internal val ALLOWED_CATCH_ALL = listOf(
+    // The Store: the Processor's Flow `catch`, the `failureOutput` call and the Reducer call.
+    AllowedCatchAll(
+        "core/mvi/src/commonMain/kotlin/com/raddware/flaremap/core/mvi/Store.kt",
+        adr = "0003",
+        count = 3,
+    ),
+    // The gap demo's copy of the Store, deleted with the gap demo (plan section 0).
+    AllowedCatchAll(
+        "feature/demo/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demo/impl/candidate/Store.kt",
+        adr = "0003",
+        count = 2,
+    ),
+    // The desktop's reduced-motion reads: `orNoPreference` and the file watch's `orUnwatched`.
+    AllowedCatchAll(
+        "composeApp/src/jvmMain/kotlin/com/raddware/flaremap/DesktopSystemReducedMotion.kt",
+        adr = "0009",
+        count = 2,
+    ),
+    // The gap demo's handler that records how the Store stopped; deleted with the gap demo (plan section 0).
+    AllowedCatchAll(
+        "feature/demo/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demo/impl/gap/GapLab.kt",
+        adr = "0003",
+        count = 1,
+    ),
+    // The Store test's handler, which collects what fail fast throws so that tests can assert on it.
+    AllowedCatchAll(
+        "core/mvi/src/commonTest/kotlin/com/raddware/flaremap/core/mvi/StoreTest.kt",
+        adr = "0003",
+        count = 1,
+    ),
+)
+
 /** TEST-01: modules whose tests cannot be common. */
 internal val ALLOWED_TEST_MODULES = listOf(Allowed(ARCHITECTURE_TESTS, adr = "0009"))
 
 internal val ALLOWED_FILES: List<Allowed> = ALLOWED_SUPPRESSIONS.map { it.file } + ALLOWED_ANY + ALLOWED_DISPATCHERS +
-    ALLOWED_KOIN_LOOKUPS + ALLOWED_EXPECTS + ALLOWED_PUBLIC_IN_IMPL + ALLOWED_WITHOUT_PERSON
+    ALLOWED_KOIN_LOOKUPS + ALLOWED_EXPECTS + ALLOWED_PUBLIC_IN_IMPL + ALLOWED_WITHOUT_PERSON +
+    ALLOWED_CATCH_ALL.map { it.file }
 
 internal operator fun List<Allowed>.contains(path: String): Boolean = any { it.path == path }

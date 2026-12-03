@@ -19,7 +19,10 @@ internal class RoomSettingsStore(private val dao: SettingDao, private val applic
     SettingsStore {
     override fun observe(key: SettingKey): Flow<Outcome<String?>> = dao.observe(key.storedName)
         .map<String?, Outcome<String?>> { Outcome.Success(it) }
-        .catch { error -> if (error is SQLiteException) emit(Outcome.Failure(AppError.Storage)) else throw error }
+        .catch { error ->
+            if (error !is SQLiteException) throw error
+            emit(Outcome.Failure(AppError.Storage))
+        }
 
     override suspend fun put(key: SettingKey, value: String?): Outcome<Unit> = applicationScope.finish {
         try {

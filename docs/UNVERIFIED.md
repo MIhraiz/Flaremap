@@ -4,7 +4,7 @@ What has not been proven, and what proves it. Commit numbers refer to
 `docs/plans/2026-11-25-infrastructure.md`. Remove a line when its proof has run; add the result to
 the ADR if it changed a decision.
 
-Last updated: 2026-12-02 (C28 wrote the MVI, NAV and UI Konsist rules and saw the detekt compose rules fire on planted files; their rows are removed and the limits are in ADR 0009. 2026-11-30: C23 proved on the JVM that navigation pushes with full motion and cross-fades with
+Last updated: 2026-12-03 (KT-08 added its macOS, Linux and last-resort boundary rows. 2026-12-02: C28 wrote the MVI, NAV and UI Konsist rules and saw the detekt compose rules fire on planted files; their rows are removed and the limits are in ADR 0009. 2026-11-30: C23 proved on the JVM that navigation pushes with full motion and cross-fades with
 reduced, and that the Motion setting with the device's value decides it; its device, desktop-system and
 packaged-runtime rows are in the tables below. C24 proved on the JVM the round trip of every route through saved
 state and the restore into a new navigator; its device and Mac rows are below. C25 added its backup row. C01 to C22 are done except C20; their proven items are removed from this list. The
@@ -184,6 +184,8 @@ decision.
 | Reduced motion on Android (C23): `ANIMATOR_DURATION_SCALE` of 0 and its `ContentObserver` only compile; that "Remove animations" sets the scale to 0 on the owner's phone, and that a change while the app runs reaches it, are unproven | the owner, on a device |
 | Reduced motion on Windows (C23): the real `SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION)` read runs in `jvmTest` on this machine without a failure, but the value it gives was not checked against the setting. That the Windows 11 "Animation effects" switch maps to `SPI_GETCLIENTAREAANIMATION` is not confirmed by Microsoft's documentation. The re-read when a window becomes active and every 3 seconds is tested with a fake reader only | the owner, by hand: switch "Animation effects" with the app open (`:desktopApp:run`) |
 | Reduced motion on Linux (C23): never run. The `kdeglobals` parser is tested on text; the file read, the directory watch and the libgio calls are not. GNOME's `org.gnome.desktop.a11y.interface reduced-motion` is assumed to be a boolean or a text that is `reduce` when reduced; with another type it gives no preference and `enable-animations` is then consulted. GSettings is read off the main thread without a main loop | the owner, on a GNOME and a KDE desktop |
+| The Linux reduced-motion reads' exception list (KT-08, 2026-12-03): taken from the JDK documentation of the FFM, file and watch calls; never run on Linux, so no failure there has been seen to land in the branch the list expects | the owner, on a GNOME and a KDE desktop |
+| The last-resort boundaries (KT-08, owner, 2026-12-03): `orNoPreference` and `orUnwatched` are proven on the JVM with thrown exceptions in tests; no real undocumented failure has reached them, the Store's boundary shows no generic unknown-failure message yet (UI-16, with the toast library), and no screen shows one | the commit that adds the proof screens and the toast library |
 | The packaged desktop app on the JetBrains Runtime 25 (C23): `createDistributable` and `createReleaseDistributable` both build, on JBR 25.0.5.1 b635.102, with `--enable-native-access=ALL-UNNAMED` in the launcher's `.cfg` (ADR 0002); neither image nor `:desktopApp:run` was started, no installer (`.msi`, `.dmg`, `.deb`) was built, and the JBR on macOS and Linux was not provisioned | the owner, by hand |
 | Hot reload on the JetBrains Runtime 25 (C23): `hotRun` and `hotDev` resolve to JBR 25.0.5.1 b635.102 with native access (printed at configuration time, nothing started; ADR 0002); that `./gradlew :desktopApp:hotRun --auto` starts and reloads a change on it is unproven | the owner, by hand |
 | Cold start with reduced motion (C23): the first frames have full motion until the stored setting and the device value arrive; nothing moves before the first navigation, so it is expected to be invisible | the owner, on a device |
@@ -216,6 +218,8 @@ decision.
 
 - Reduced motion on iOS (C23): `UIAccessibilityIsReduceMotionEnabled()` and its change notification only compile;
   Reduce Motion read at start and followed while the app runs.
+- The macOS reduced-motion reads' exception list (KT-08, 2026-12-03): taken from the JDK documentation of the FFM
+  calls; never run on a Mac, so no failure there has been seen to land in the branch the list expects.
 - Reduced motion on macOS desktop (C23): never run. `objc_getClass`, `sel_registerName` and `objc_msgSend` with the
   types of `sharedWorkspace` (an object) and `accessibilityDisplayShouldReduceMotion` (a one-byte `BOOL`), called
   off the main thread, on Apple silicon and Intel; Reduce Motion switched with the app open.

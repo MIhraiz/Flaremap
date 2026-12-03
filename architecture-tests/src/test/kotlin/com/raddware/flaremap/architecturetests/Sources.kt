@@ -61,9 +61,7 @@ internal class SourceFile(val path: String, val ko: KoFileDeclaration) {
     val isProduction: Boolean = !isTest && module != BUILD_LOGIC && module != ARCHITECTURE_TESTS
 
     /** The names [simpleName] goes by here: itself, and any import alias. */
-    fun namesOf(simpleName: String): Set<String> =
-        Regex("""\bimport\s+[\w.]*\b$simpleName\s+as\s+(\w+)""").findAll(code).map { it.groupValues[1] }.toSet() +
-            simpleName
+    fun namesOf(simpleName: String): Set<String> = namesIn(code, simpleName)
 
     fun isAnnotated(declaration: KoAnnotationProvider, simpleName: String): Boolean {
         val names = namesOf(simpleName)
@@ -74,6 +72,11 @@ internal class SourceFile(val path: String, val ko: KoFileDeclaration) {
 }
 
 internal fun List<SourceFile>.code(): Map<String, String> = associate { it.path to it.code }
+
+/** The names [simpleName] goes by in [code]: itself, and any import alias. */
+internal fun namesIn(code: String, simpleName: String): Set<String> =
+    Regex("""\bimport\s+[\w.]*\b$simpleName\s+as\s+(\w+)""").findAll(code).map { it.groupValues[1] }.toSet() +
+        simpleName
 
 /** Every match as `path:line: text`. */
 internal fun matches(code: Map<String, String>, pattern: Regex): List<String> = code.flatMap { (path, text) ->
