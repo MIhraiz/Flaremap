@@ -144,12 +144,16 @@ internal fun DefaultError(error: ScreenError, onRetry: () -> Unit, modifier: Mod
 /** `ic_offline` for the offline state, `ic_warning` for any other error (`DESIGN_SYSTEM.md` section 8.6). */
 internal fun ScreenError.icon(): AppIconSource = when (this) {
     ScreenError.Offline -> AppIcons.Offline
-    ScreenError.Unexpected -> AppIcons.Warning
+    ScreenError.Unexpected, is ScreenError.Specific -> AppIcons.Warning
 }
 
+/**
+ * A feature's own failure is worded by the feature's error slot; one that reaches this default slot has no wording of
+ * its own, so it is the unknown failure (UI-16).
+ */
 private fun ScreenError.message(): StringResource = when (this) {
     ScreenError.Offline -> Res.string.screen_error_offline
-    ScreenError.Unexpected -> Res.string.screen_error_unexpected
+    ScreenError.Unexpected, is ScreenError.Specific -> Res.string.screen_error_unexpected
 }
 
 /** A state's picture or icon, message and action, centred, 24dp from the edges and 16dp apart. */

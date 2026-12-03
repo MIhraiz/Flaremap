@@ -37,9 +37,32 @@ class ScreenPhaseTest {
 
     @Test
     fun everyScreenErrorIsHandledWithoutAnElseBranch() {
-        val errors = listOf(ScreenError.Offline, ScreenError.Unexpected)
+        val errors = listOf(ScreenError.Offline, ScreenError.Unexpected, TestFailure.DidNotLoad)
 
-        assertEquals(listOf("offline", "unexpected"), errors.map(::describe))
+        assertEquals(listOf("offline", "unexpected", "specific DidNotLoad"), errors.map(::describe))
+    }
+
+    @Test
+    fun errorCarriesAFeatureOwnFailure() {
+        val phase: ScreenPhase = ScreenPhase.Error(TestFailure.Removed)
+
+        assertEquals<ScreenPhase>(ScreenPhase.Error(TestFailure.Removed), phase)
+        assertNotEquals<ScreenPhase>(ScreenPhase.Error(TestFailure.DidNotLoad), phase)
+        assertNotEquals<ScreenPhase>(ScreenPhase.Error(ScreenError.Unexpected), phase)
+    }
+
+    @Test
+    fun aFeatureOwnFailureIsHandledByItsOwnWhenWithoutAnElseBranch() {
+        val failures = listOf(TestFailure.DidNotLoad, TestFailure.Removed)
+
+        assertEquals(listOf("did not load", "removed"), failures.map(::describe))
+    }
+
+    /** A feature's own failure kinds, declared as ADR 0010 decision 2 says. */
+    private sealed interface TestFailure : ScreenError.Specific {
+        data object DidNotLoad : TestFailure
+
+        data object Removed : TestFailure
     }
 
     private fun describe(phase: ScreenPhase): String = when (phase) {
@@ -52,5 +75,11 @@ class ScreenPhaseTest {
     private fun describe(error: ScreenError): String = when (error) {
         ScreenError.Offline -> "offline"
         ScreenError.Unexpected -> "unexpected"
+        is ScreenError.Specific -> "specific $error"
+    }
+
+    private fun describe(failure: TestFailure): String = when (failure) {
+        TestFailure.DidNotLoad -> "did not load"
+        TestFailure.Removed -> "removed"
     }
 }

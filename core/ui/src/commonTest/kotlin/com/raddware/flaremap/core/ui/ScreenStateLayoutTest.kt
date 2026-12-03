@@ -45,6 +45,9 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
+/** A feature's failure whose screen built no error slot of its own; the default slot words it as unknown (UI-16). */
+private data object UnmappedFailure : ScreenError.Specific
+
 /**
  * The default slots' texts as this module's resources give them in the test machine's locale, so the tests do not
  * depend on it.
@@ -220,9 +223,26 @@ class ScreenStateLayoutTest {
     }
 
     @Test
+    fun aFeatureFailureThatReachesTheDefaultSlotFallsBackToTheUnexpectedMessage() = runComposeUiTest {
+        val t = texts()
+        var retries = 0
+        setContent {
+            Themed { ScreenStateLayout(ScreenPhase.Error(UnmappedFailure), onRetry = { retries++ }) {} }
+        }
+
+        onNodeWithText(t.unexpected).assertExists()
+        onNodeWithText(t.offline).assertDoesNotExist()
+        assertIconAboveMessage(t.unexpected)
+        onNodeWithText(t.retry).performClick()
+
+        assertEquals(1, retries)
+    }
+
+    @Test
     fun theOfflineStateShowsTheOfflineIconAndAnyOtherErrorTheWarning() {
         assertSame(AppIcons.Offline, ScreenError.Offline.icon())
         assertSame(AppIcons.Warning, ScreenError.Unexpected.icon())
+        assertSame(AppIcons.Warning, UnmappedFailure.icon())
     }
 
     @Test
