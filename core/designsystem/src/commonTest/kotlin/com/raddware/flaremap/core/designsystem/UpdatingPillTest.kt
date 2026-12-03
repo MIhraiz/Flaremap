@@ -2,7 +2,6 @@ package com.raddware.flaremap.core.designsystem
 
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -18,7 +17,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -34,8 +32,8 @@ private const val UPDATING = "Updating"
 private const val LOADING = "Loading"
 private val NarrowWidth = 120.dp
 
-/** How far a flat colour may be from the expected one; the nearest tokens here differ by about 0.024. */
-private const val CHANNEL_TOLERANCE = 0.01f
+/** How far the darkest pixel of small text may be from its colour: a glyph stroke rarely fills a whole pixel. */
+private const val TEXT_INK_TOLERANCE = 0.03f
 
 /** How far the pulse may be from its share of the indicator, for rounding to pixels. */
 private val PULSE_ROUNDING = 1.dp
@@ -154,13 +152,13 @@ class UpdatingPillTest {
 
         // Between the label's end and the pill's end, at the middle: the fill.
         val fillX = ((label.right - pill.left).value * scale + 2 * scale).toInt()
-        assertTrue(pixels[fillX, pixels.height / 2].isNear(colors.surfaceContainerHighest), "the fill")
+        assertTrue(pixels[fillX, pixels.height / 2].isNear(colors.surfaceContainerHighest, FILL_TOLERANCE), "the fill")
         // The label's darkest pixel is its full colour.
         val x0 = ((label.left - pill.left).value * scale).toInt()
         val x1 = ((label.right - pill.left).value * scale).toInt()
         val darkest = (x0 until x1).flatMap { x -> (0 until pixels.height).map { y -> pixels[x, y] } }
             .minBy { it.red + it.green + it.blue }
-        assertTrue(darkest.isNear(colors.onSurface, tolerance = 0.03f), "the label is onSurface, darkest $darkest")
+        assertTrue(darkest.isNear(colors.onSurface, TEXT_INK_TOLERANCE), "the label is onSurface, darkest $darkest")
     }
 
     @Test
@@ -189,21 +187,3 @@ class UpdatingPillTest {
     private fun ComposeUiTest.progressNodes() =
         onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).fetchSemanticsNodes()
 }
-
-/** How far [inner]'s start edge is from [outer]'s, in [direction]. */
-private fun fromStart(outer: DpRect, inner: DpRect, direction: LayoutDirection): Dp = when (direction) {
-    LayoutDirection.Ltr -> inner.left - outer.left
-    LayoutDirection.Rtl -> outer.right - inner.right
-}
-
-/** How far [inner]'s end edge is from [outer]'s, in [direction]. */
-private fun fromEnd(outer: DpRect, inner: DpRect, direction: LayoutDirection): Dp = when (direction) {
-    LayoutDirection.Ltr -> outer.right - inner.right
-    LayoutDirection.Rtl -> inner.left - outer.left
-}
-
-private fun Color.isNear(other: Color, tolerance: Float = CHANNEL_TOLERANCE): Boolean =
-    abs(red - other.red) < tolerance &&
-        abs(green - other.green) < tolerance &&
-        abs(blue - other.blue) < tolerance &&
-        alpha > 0.5f

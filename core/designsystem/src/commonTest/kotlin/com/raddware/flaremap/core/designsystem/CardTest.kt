@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,9 +34,6 @@ private const val PANE = "pane"
 private const val TEXT = "Sample text"
 private val WidePane = 1000.dp
 private val NarrowPane = 300.dp
-
-/** How far a flat fill may be from the expected colour; the nearest tokens here differ by about 0.024. */
-private const val CHANNEL_TOLERANCE = 0.01f
 
 /** UI-05, UI-15, A11Y-05 and `DESIGN_SYSTEM.md` sections 6, 10 and 11 for the card (proof slice design, c5, n3). */
 class CardTest {
@@ -86,12 +82,13 @@ class CardTest {
         val colors = AppThemeSpec.light.colors
         val scale = pixels.width / NarrowPane.value
 
-        assertTrue(pixels[pixels.width / 2, (scale * 2).roundToInt()].isNear(colors.surfaceContainer), "the fill")
+        val fill = colors.surfaceContainer
+        assertTrue(pixels[pixels.width / 2, (scale * 2).roundToInt()].isNear(fill, FILL_TOLERANCE), "the fill")
         // Inside the 28dp corner's square but outside its arc: a third of the way along its diagonal.
         val corner = (scale * 4).roundToInt()
-        assertFalse(pixels[corner, corner].isNear(colors.surfaceContainer), "the corner is rounded")
+        assertFalse(pixels[corner, corner].isNear(fill, FILL_TOLERANCE), "the corner is rounded")
         val edge = (scale * 14).roundToInt()
-        assertTrue(pixels[edge, edge].isNear(colors.surfaceContainer), "inside the corner's arc is filled")
+        assertTrue(pixels[edge, edge].isNear(fill, FILL_TOLERANCE), "inside the corner's arc is filled")
     }
 
     @Test
@@ -149,8 +146,3 @@ private fun InPane(width: Dp, direction: LayoutDirection = LayoutDirection.Ltr) 
         }
     }
 }
-
-private fun Color.isNear(other: Color): Boolean = abs(red - other.red) < CHANNEL_TOLERANCE &&
-    abs(green - other.green) < CHANNEL_TOLERANCE &&
-    abs(blue - other.blue) < CHANNEL_TOLERANCE &&
-    alpha > 0.5f

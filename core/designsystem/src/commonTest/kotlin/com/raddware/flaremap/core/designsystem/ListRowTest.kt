@@ -26,12 +26,10 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,14 +37,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private const val ROW = "row"
-private const val FRAME = "frame"
 private const val NAME = "amber sample"
 private const val LINE = "A short line of sample text"
 private val RowWidth = 320.dp
 private val NarrowWidth = 200.dp
-
-/** How far a flat fill may be from the expected colour; the nearest tokens here differ by about 0.024. */
-private const val CHANNEL_TOLERANCE = 0.01f
 
 /**
  * A11Y-01, A11Y-03, A11Y-04, A11Y-05, UI-05 and UI-15 for the list row, its selected pill and its letter circle (proof
@@ -152,8 +146,9 @@ class ListRowTest {
         setContent { OnSurface { LetterAppListRow(NAME, onClick = {}, modifier = Tagged, line = LINE) } }
         val colors = AppThemeSpec.light.colors
 
-        assertTrue(rowFill().isNear(colors.surface), "no pill behind an unselected row")
-        assertTrue(circleFill().isNear(colors.surfaceContainerHigh), "the circle is surfaceContainerHigh")
+        assertTrue(rowFill().isNear(colors.surface, FILL_TOLERANCE), "no pill behind an unselected row")
+        val circle = circleFill()
+        assertTrue(circle.isNear(colors.surfaceContainerHigh, FILL_TOLERANCE), "the circle is surfaceContainerHigh")
     }
 
     @Test
@@ -163,9 +158,9 @@ class ListRowTest {
         }
         val colors = AppThemeSpec.light.colors
 
-        assertTrue(rowFill().isNear(colors.primaryContainer), "the pill is primaryContainer")
+        assertTrue(rowFill().isNear(colors.primaryContainer, FILL_TOLERANCE), "the pill is primaryContainer")
         val tint = colors.onPrimaryContainer.copy(alpha = SELECTED_CIRCLE_ALPHA).compositeOver(colors.primaryContainer)
-        assertTrue(circleFill().isNear(tint), "the circle is onPrimaryContainer at 12% on the pill")
+        assertTrue(circleFill().isNear(tint, FILL_TOLERANCE), "the circle is onPrimaryContainer at 12% on the pill")
     }
 
     @Test
@@ -192,16 +187,16 @@ class ListRowTest {
     fun aFocusedRowHasTheRingAndAnUnfocusedOneHasNot() = runComposeUiTest {
         setContent {
             Themed {
-                Box(Modifier.testTag(FRAME).background(AppTheme.colors.surface).padding(8.dp)) {
+                Box(Modifier.testTag(FRAME_TAG).background(AppTheme.colors.surface).padding(8.dp)) {
                     LetterAppListRow(NAME, onClick = {}, modifier = Modifier.testTag(ROW).width(RowWidth))
                 }
             }
         }
 
-        assertFalse(ringIsDrawn(), "no ring before focus")
+        assertFalse(ringIsDrawn(ROW), "no ring before focus")
         onNodeWithTag(ROW).requestFocus()
         waitForIdle()
-        assertTrue(ringIsDrawn(), "the focus ring after focus")
+        assertTrue(ringIsDrawn(ROW), "the focus ring after focus")
     }
 
     /** The row's fill near its end edge, at its vertical middle, clear of the forward icon. */
@@ -214,18 +209,6 @@ class ListRowTest {
     private fun ComposeUiTest.circleFill(): Color {
         val pixels: PixelMap = onNodeWithTag(LETTER_CIRCLE_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
         return pixels[pixels.width / 2, pixels.height / 10]
-    }
-
-    /** Whether `onSurface` is painted where the ring would be, outside the row's start edge at its middle. */
-    private fun ComposeUiTest.ringIsDrawn(): Boolean {
-        val frame = onNodeWithTag(FRAME).getBoundsInRoot()
-        val control = onNodeWithTag(ROW).getBoundsInRoot()
-        val pixels = onNodeWithTag(FRAME).captureToImage().toPixelMap()
-        val scale = pixels.width / frame.width.value
-        val ringCentre = control.left - frame.left - FocusRingOffset - FocusRingWidth / 2
-        val x = (ringCentre.value * scale).roundToInt()
-        val y = ((control.top - frame.top + control.height / 2).value * scale).roundToInt()
-        return pixels[x, y].isNear(AppThemeSpec.light.colors.onSurface, tolerance = 0.06f)
     }
 }
 
@@ -240,21 +223,3 @@ private fun OnSurface(direction: LayoutDirection = LayoutDirection.Ltr, content:
 /** The merged text a screen reader reads, in order. */
 private fun readAs(vararg texts: String) =
     SemanticsMatcher.expectValue(SemanticsProperties.Text, texts.map { AnnotatedString(it) })
-
-/** How far [inner]'s start edge is from [outer]'s, in [direction]. */
-private fun fromStart(outer: DpRect, inner: DpRect, direction: LayoutDirection): Dp = when (direction) {
-    LayoutDirection.Ltr -> inner.left - outer.left
-    LayoutDirection.Rtl -> outer.right - inner.right
-}
-
-/** How far [inner]'s end edge is from [outer]'s, in [direction]. */
-private fun fromEnd(outer: DpRect, inner: DpRect, direction: LayoutDirection): Dp = when (direction) {
-    LayoutDirection.Ltr -> outer.right - inner.right
-    LayoutDirection.Rtl -> inner.left - outer.left
-}
-
-private fun Color.isNear(other: Color, tolerance: Float = CHANNEL_TOLERANCE): Boolean =
-    abs(red - other.red) < tolerance &&
-        abs(green - other.green) < tolerance &&
-        abs(blue - other.blue) < tolerance &&
-        alpha > 0.5f
