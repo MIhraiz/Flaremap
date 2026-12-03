@@ -498,10 +498,13 @@ fields. No hover-only actions.
   | Sheet | Rises from the bottom edge on the default spatial spring; the scrim fades in (about 200 ms); closing reverses (about 150 ms for the scrim) | Sheet and scrim fade (about 200 ms) |
   | Detail pane, wide windows (owner, 2026-11-30) | Opening, the detail enters from the end edge on the default spatial spring while fading in; closing reverses it; the list stays put | The detail cross-fades in place |
   | Confirm on save | The primary button's label cross-fades to `ic_check` while the button morphs to a circle, holds about 600 ms, then the sheet closes | The label cross-fades to `ic_check` (about 200 ms) |
+  | Push between screens, one pane (owner, 2026-11-30; ADR 0004, built in C23) | Full width on the default spatial spring: the new screen enters from the end edge while the old one leaves past the start edge; back and predictive back reverse it; start and end follow the layout direction | Cross-fade both ways |
 
 - Haptics (phones only): a light tick on each severity value, a confirm on save.
 - Design briefs: a brief for a screen asks for motion where it improves the screen and suits it,
   without overdoing it. Every animation still needs its reduced-motion form.
+- Every screen brief written from 2026-12-03 includes desktop Compact-density frames (section 6.1)
+  beside the phone and tablet frames (owner, 2026-12-03).
 
 ## 8. Icons and drawables
 
@@ -777,7 +780,7 @@ Navigation 3 scenes: the list-detail scene in `core:designsystem`, built on Mate
 | Coach surfaces | `tertiaryContainer` bubbles and chips; "data used" chips outlined; a "generated" label on model text |
 | Seek-care card | `errorContainer` / `onErrorContainer`, static text, never styled as Coach output |
 | Empty state | One picture, one line in `titleMedium` and one tonal action; no guilt copy. The picture is the screen's illustration (themed, section 8.3); until it exists, a 96dp dashed square with `extraLarge` corners in `outlineVariant` stands in (owner, 2026-11-30). Built as `EmptyState` in `core:ui` |
-| Error state | `ic_warning` (or `ic_offline`) at 48dp in `onSurfaceVariant`, the message in `titleMedium`, and a tonal "Try again" with `ic_retry` |
+| Error state | `ic_warning` (or `ic_offline`) at 48dp in `onSurfaceVariant`, the message in `titleMedium`, and a tonal action. Each failure the user can see has its own message: the message names that failure and the action fits it ("Try again" with `ic_retry` where retrying can help, "Back to list" for a removed item) (owner, 2026-12-03, proof slice review b5, quoted there). The generic message is only for an unknown failure, one the code has no kind for, such as an unexpected exception (reviewer's wording of the owner's direction, for the owner to confirm; UI-16) |
 | Progress indicator | Indeterminate, 48dp, `primary`; Expressive loading indicator with Material's default shapes, or the opacity pulse with reduced motion (section 7) |
 
 Every screen defines loading, empty, error and offline states. This app is local-first, so

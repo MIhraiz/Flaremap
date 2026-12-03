@@ -151,6 +151,7 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 | UI-13 | A screen matches its approved design exactly and lists deviations; with no design, the layout and states are proposed as a draft (local, or hosted under PROC-07) and approved before coding. The brief asks for motion where it improves the screen and suits it, without overdoing it, and reduced motion still applies (A11Y-06). | R: design reference in `docs/designs/` and deviation list in the plan. | |
 | UI-14 | Copy is 1 to 3 word labels and one-line insights, and never uses guilt, failure or loss wording about missed logging. | R: string-resource diff. | |
 | UI-15 | A container that holds text or other scalable content never gets a fixed height; its height comes from its content plus padding, and where a minimum is needed (touch targets, list rows) it uses a minimum height. Fixed sizes are only for content that does not scale: icons, images, avatars, dividers and indicators. | R: the 200% preview (UI-07); K (partial) from C28. | |
+| UI-16 | Errors are specific: each failure the user can see has its own message, the message names that failure and the action fits it (owner, 2026-12-03, proof slice review b5, quoted there). A generic message is only for an unknown failure, a failure the code has no kind for, such as an unexpected exception; the rule applies to screens and to design reviews, which check that every failure a design shows has its own wording and action (reviewer's wording of the owner's direction, for the owner to confirm). | R: string-resource diff; design review; T: Reducer tests map each failure kind to its own State. | |
 
 ## A11Y: accessibility
 
@@ -196,8 +197,8 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 | Konsist tests (JVM test module) | Approved: `com.lemonappdev:konsist:0.18.1` | MVI-01, MVI-04 to MVI-07, MVI-09, MVI-12, MVI-14, NAV-01 to NAV-03, MOD-03, DI-02, KT-01 to KT-03, KT-05 to KT-07, KMP-01, KMP-02, DATA-01 to DATA-04, UI-01 to UI-03, UI-05 to UI-07, TEST-01, SEC-01 |
 | detekt with compose-rules | Approved: `dev.detekt` 2.0.0-alpha.6 and `io.nlopez.compose.rules:detekt:0.6.8`. In use from C12: `detektAll`, settings in `build-logic/detekt.yml` (ADR 0009); iOS-only source sets run without type resolution | KT-01, KT-02, KT-04, KT-05, MVI-14, UI-01, UI-08 (each has a Konsist or reviewer gate meanwhile) |
 | ktlint | Approved: `io.github.ktlint.core:ktlint-cli:2.0.0-ALPHA-5`, run by a `build-logic` task | formatting |
-| Tests (`commonTest`, harness in `core:mvi`) | In use | ARCH-02 to ARCH-04, MVI-02, MVI-03, MVI-06 to MVI-08, MVI-10 to MVI-13, NAV-04, NAV-05, KMP-04, UI-11, UI-12, A11Y-01 to A11Y-03, A11Y-06 |
-| Reviewer only | | PROC-01 to PROC-09, TEST-02, UI-09, UI-10, UI-13 to UI-15, A11Y-04, A11Y-05 |
+| Tests (`commonTest`, harness in `core:mvi`) | In use | ARCH-02 to ARCH-04, MVI-02, MVI-03, MVI-06 to MVI-08, MVI-10 to MVI-13, NAV-04, NAV-05, KMP-04, UI-11, UI-12, UI-16, A11Y-01 to A11Y-03, A11Y-06 |
+| Reviewer only | | PROC-01 to PROC-09, TEST-02, UI-09, UI-10, UI-13 to UI-16, A11Y-04, A11Y-05 |
 
 The Konsist assertions listed above are written and run in `:architecture-tests` (C07, C28, C33), text-based ones
 included; what each cannot see is listed in ADR 0009 and in `docs/UNVERIFIED.md`. detekt type-resolution rules cover `commonMain`

@@ -52,10 +52,21 @@ In `docs/designs/briefs/`, in run order:
     any screen when an unhandled crash is recorded (owner, 2026-12-02). Developer-only designs, no
     product feature. Out of scope, designed later: the developer settings screen and its hidden
     entry, the "something is still running and will be cancelled" dialog, and the toasts (17).
-    The brief lives in the design pack, not in `docs/designs/briefs/`.
+    The brief lives in the design pack, not in `docs/designs/briefs/`. Its result is in
+    `docs/designs/proof-slice/`.
+21. Proof slice on the desktop (owner, 2026-12-03: "we need desktop sizes and whenever you ask for
+    designs include it"). It redraws step 20's 1280 x 800 Compact frames with the owner's answers to
+    the step 20 review (no "Debug" label, a specific message and action for each failure, UI-16),
+    and adds narrow and 1440 x 900 windows, the failure states and the toasts. Desktop sizes are
+    built from its results; step 20's desktop frames exist but are superseded by step 21 for
+    building. The brief lives in the design pack (`21-proof-slice-desktop`); its result goes into
+    `docs/designs/proof-slice/` beside step 20's.
 
-H3, J3 and J4 are written into every brief. Each shared component and icon has one owning brief,
-and owners run before the briefs that reuse them.
+H3, J3 and J4 are written into every brief. Every screen brief written from 2026-12-03 includes
+desktop Compact-density frames (`DESIGN_SYSTEM.md` section 6.1) beside the phone and tablet frames
+(owner, 2026-12-03), and asks for a specific message and a fitting action for each failure it shows
+(UI-16). Each shared component and icon has one owning brief, and owners run before the briefs that
+reuse them.
 
 ## Where results go
 

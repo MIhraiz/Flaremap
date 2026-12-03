@@ -757,9 +757,11 @@ commit does not start without it.
   screen, runs on them (owner, 2026-12-02, above).
   If the owner chooses to rebuild the gap demo on the decided contract (open, above), its lab collection moves into
   the screen, with case 6 driving a lifecycle owner; `CandidateStoreTest` also uses the demo's `collectEffects`.
-- Superseded for `feature:demo` (owner, 2026-12-02: "Lets remove the gap demo now and go with 1 [the proof list becomes the start route]. But add to the project backlog a dev settings screen is required"; the backlog item is plan section 0, item 16): the gap demo goes in the step that lands the proof list screen. Earlier:
-  `feature:demodetail` is deleted in the commit that adds the first P1 feature pair; `feature:demo` stays as the
-  developer screen (owner, 2026-12-02).
+- Still in force (owner, 2026-12-02): `feature:demodetail` is deleted in the commit that adds the first P1 feature
+  pair.
+- Superseded for `feature:demo` (owner, 2026-12-02: "Lets remove the gap demo now and go with 1 [the proof list becomes the start route]. But add to the project backlog a dev settings screen is required"): the gap demo goes in the
+  step that lands the proof list screen, and the developer screen becomes the dev settings screen (section 0, item
+  16). Superseded earlier text: "`feature:demo` stays as the developer screen (owner, 2026-12-02)".
 - The wrapper is not edited in this plan. Any future wrapper edit needs the owner's approval in a prompt.
 
 ## 15. Decisions

@@ -1,0 +1,314 @@
+# Proof slice and debug error banner (step 20): review against the docs
+
+- Date: 2026-12-03.
+- Design: brief 20 (`20-proof-slice/BRIEF.md` in the design pack), answered by `HANDOFF.md` in this
+  folder (copied unchanged, dated 2026-12-03). The frames this review cites are in `png/`.
+- Compared against: `DESIGN_SYSTEM.md` (DS), `standards.md` (UI-*, A11Y-*, MVI-*, NAV-*, SEC-01,
+  KT-02), the plan `2026-11-25-infrastructure.md` (section 0 items 12 to 16, the C34 notes) and the
+  C34 code in `feature/demo/impl/.../list` and `feature/demodetail`.
+- Recorded background (2026-12-02): the slice is temporary; `feature:demodetail` is deleted in the
+  commit that adds the first P1 feature pair (plan, C34 notes); the proof list becomes the start
+  route and the gap demo is deleted when the list screen lands; the developer screen becomes the dev
+  settings screen (plan section 0, item 16); a recorded crash no longer ends a debug desktop build
+  and a visible banner follows (section 0, item 13); a window-root `WindowExceptionHandlerFactory`
+  is approved under KT-02 (section 0, item 14).
+- Status: answered by the owner on 2026-12-03 (see "Owner decisions (2026-12-03)" at the end). No
+  code has changed. The owner accepted the recommendations, with the changes there, and said "work
+  on what you can until the desktop designs are ready"; phone and tablet are built on that basis.
+  Step 20's 1280 x 800 frames are drawn at Compact density, but step 21 (`21-proof-slice-desktop` in
+  the design pack) supersedes them for building: it redraws them with the decisions applied and adds
+  narrow and 1440 x 900 windows, the failure states and the toasts. Desktop sizes are built from
+  step 21's results. Sections 6 and 8 already follow the decisions.
+
+## Owner summary: the questions put to the owner
+
+The design is good and close to the design system. It draws the list and detail in every state,
+the two-pane form on tablet and desktop, the motion, and the crash banner with its record. Ten
+points need you. My recommendation is first in each.
+
+1. **Where the crash banner can appear (b1).** On phones a real crash still ends the app (Android
+   and iOS give us no safe way to keep going), so the banner cannot show for those. Recommended:
+   show it for desktop crashes and, on every platform, for the errors the app already catches and
+   survives (a screen's logic failing). Other options: desktop only; or also show last run's crash
+   when a phone app starts again (later, with the developer settings screen).
+2. **Several crashes (b2).** The app saves only the latest crash to disk, and only when logging is
+   on. Recommended: the banner keeps its own list of this run's crashes in memory (for the count
+   and the list), and saving stays as it is. Dismiss hides the banner and loses nothing.
+3. **Marking the open item in the list (b3).** On wide windows the open item is highlighted. The
+   list does not know today which item is open, or when it was closed. Recommended: the app tells
+   the list which item is open, from the navigation history. The alternative is to leave the
+   highlight out of this temporary slice. Because real screens will copy this, the architect
+   confirms the mechanism first.
+4. **The detail's title before it loads (b4).** The frames show the item's name in the title bar
+   while loading or after an error, but the name only arrives with the item. Recommended: show only
+   the Back arrow until the item has loaded. The other option is to pass the name along when the
+   row is tapped.
+5. **An item that no longer exists (b5).** The design's "No text yet" is for an item with no text;
+   it says nothing about a missing item. Recommended: show the normal error ("Something went wrong",
+   "Try again"). Other options: the empty picture without a name, or close the detail.
+6. **Copy feedback (b6).** Nothing confirms that "Copy" worked, and the toast is not built yet.
+   Recommended: the button reads "Copied" for two seconds. Or wait for the toast; or nothing.
+7. **Crash record width on a tablet (b7).** The design system gives dialogs 312dp, too narrow for a
+   stack trace; desktop uses 480dp. Recommended: 480dp on any wide window. Or 560dp, or a sheet.
+8. **The "Debug" label on the banner (b8).** The designer calls it noise there. Recommended: drop
+   it on the banner and keep it on the list's title bar. Or keep both.
+9. **Phone push motion (b9).** On a phone the detail is drawn sliding in from the side, like the
+   wide-window pane. This becomes the rule for every real screen too. Recommended: accept it and
+   add it to the design system (fade only with reduced motion). Or keep the platform default.
+   (The question as first written here, the designer's proposal; see the decisions at the end.)
+10. **Desktop sizes now or later (b10).** The smaller desktop sizes (Compact density) are decided
+    but not built. Recommended: build the slice at the normal sizes now, and switch to the desktop
+    sizes when density is built. Building density first delays the slice.
+
+## 1. What the design pack holds
+
+| Brief deliverable | Delivered | Copied here |
+|---|---|---|
+| List and detail on the phone, four states, light and dark | Yes, plus an extra "refreshing" frame | Some, see below |
+| Two panes on tablet (Default) and desktop (Compact), eight combinations each, light and dark | Yes | Some |
+| Detail pane motion: opening and closing, both directions, reduced motion, as stills | Yes, 15 stills | One |
+| Banner: collapsed, record open (sheet, dialog), with a count | Yes; count form light only, as asked | Some |
+| Right to left and 200% | Yes, light | Some |
+| Spec sheet with interaction notes, light and dark | Yes | Light |
+| `HANDOFF.md` with questions, deviations, spoken labels | Yes | Yes, unchanged |
+| Icons | None new, so nothing to check or copy | Nothing |
+
+The pack has 87 PNGs (85 frames and two spec sheets), 13 HTML frame sheets and a zip. As agreed,
+only the 15 PNGs this review cites are copied now; the owner copies the full set when all design
+work is done.
+
+Reading: `HANDOFF.md`, the light spec sheet, and these frames: list content, refreshing, detail
+loading and empty (phone, light); detail content (desktop light, tablet dark, desktop right to
+left); list error with the placeholder (desktop dark); opening mid (motion); banner collapsed
+(phone light, desktop dark), with its record (phone light, phone at 200%), and the count with the
+dialog (desktop light). The other 72 were not opened; they share their code with the ones above,
+per the hand-off.
+
+The HTML sheets were checked by text search, not opened: no scripts, event handlers, iframes or
+`@import`. Each links one Google Fonts stylesheet, the only external reference. The trace is set
+in Atkinson Hyperlegible Mono, which the design system does not use (d1).
+
+## 2. Compliance, frame by frame
+
+| Area | Complies | Notes |
+|---|---|---|
+| List top bar: title `headlineSmall`, 64 / 48, no back | Yes | DS 4.1, 6.1 |
+| "Debug" label | Removed | Owner, 2026-12-03: no "Debug" label anywhere (b8) |
+| List row: 64 / 52 minimum, padding 16 / 12, `titleMedium` + `bodyMedium` `onSurfaceVariant`, `ic_forward` mirrored | Yes | DS 6.1 (two-line row 52), UI-05, UI-15 |
+| Leading circle 40 / 32, `surfaceContainerHigh` | Yes | 32 at Compact is the accepted density value (density review 3.2), so Q16 is already answered |
+| Row gap 4 / 2 | No at Compact | 2 is not a spacing token (d3) |
+| Selected row: `primaryContainer` pill | Yes | DS 3.2, A11Y-04. Corner value fixed in d2 |
+| Hover 8%, focus 10%, pressed 10%, focus ring 2 / 2 | Yes | DS 6.1, 12. The spec sheet says "focus only" at Default; that means no hover on touch, which is right |
+| Loading: 48 indicator, after a delay | Yes | UI-06. "Kept long enough not to flicker" is not in DS or UI-06 (d6) |
+| Empty: picture 96, "No items", tonal "Reload" | Yes | DS 11 |
+| Error: `ic_warning` 48 / 40, message, tonal "Try again" with `ic_retry` | Layout yes; wording no | One message for every failure breaks UI-16 (owner, 2026-12-03); see E1 to E6 |
+| Refreshing: updating pill under the top bar | Yes | DS 11 gives no size; 32 high and a 20 indicator are new values (accepted, a6) |
+| Detail: top bar with `ic_back`, card `surfaceContainer`, `extraLarge`, padding 16 / 12 | Yes | DS 11 |
+| Detail loading, empty, error under the top bar | Yes | Title before load: b4 |
+| Two panes from 840dp, list leading, 320 / 280, margin 32 / 24, gap 16 / 12, no divider | Yes | DS 6, 6.1, 10. The code's scene uses the library's widths today (c9) |
+| Placeholder "Pick an item" | Yes | The scene draws an empty box today (c9) |
+| Back tooltip on desktop | Yes | DS 6.1 |
+| Detail motion, wide windows, and reduced motion | Yes | DS 7, A11Y-06 |
+| Detail motion on one pane | Not in DS | b9 |
+| Banner: `errorContainer` / `onErrorContainer`, `large`, `ic_warning`, padding 16 / 12, 560 max | Yes | DS 11 failed-save banner. Words and icon, not colour alone (A11Y-04) |
+| Banner above scrim, sheets, dialogs, toasts; never pushes content | Yes | Brief Q8. It covers the title bar and its Back until dismissed; acceptable for a debug surface |
+| Banner offset 8 under the top inset | Yes | 8 is a token |
+| Record sheet: `surfaceContainerLow`, `extraLargeIncreased`, handle 36 x 4 | Yes | DS 6, 11 |
+| Record dialog 480 at Compact, no shadow, scrim | Yes | DS 6.1. Width at Default: b7 |
+| Trace: monospace 12 / 16 in `surfaceContainerHigh`, `small` corners | Partly | Font is wrong (d1). `surfaceContainerHigh` fits DS 3.2 (inside a sheet) |
+| Scroll bar 6dp `outline` | Yes, new | DS 10 asks for scroll bars without a style (a7) |
+| "Copy" as a text button | No | DS 11 has no text button except the toast action (d4) |
+| Record dialog `ic_close` | Yes | Q17, accepted |
+| Spoken labels, live region, no focus steal | Yes | A11Y-03 |
+| Right to left | Yes | Mirrored layout and Back; trace and exception line stay left to right. Sample names are data, not translated (d7) |
+| 200% | Yes | Rows and banner grow; the exception name breaks inside the word, readable, nothing clipped (A11Y-05) |
+| No toast, no developer settings, no "still running" dialog | Yes | Brief part 8 |
+
+## 3. Deviations: where the design system wins
+
+| # | Design | We build | Rule |
+|---|---|---|---|
+| d1 | Trace in Atkinson Hyperlegible Mono | The platform monospace (`FontFamily.Monospace`) | DS 4.1 |
+| d2 | Selected and hovered row corner 32 at Default, 26 at Compact | `extraLargeIncreased` (32) at both densities. Compose limits a corner to half the height, so a 52dp row is still a full pill, and a tall row at 200% stays a rounded rectangle, which is what the designer wanted | DS 5.1, UI-01 |
+| d3 | Rows 2dp apart at Compact | 4dp at both densities | DS 6 tokens start at 4 |
+| d4 | "Copy" as a `primary` text button | A tonal button (`surfaceContainerHigh`, as a control inside a sheet), at the sheet action height (56 / 40). The owner may overrule this; it would add a text button component | DS 11, DS 3.2 |
+| d5 | Updating pill and banner motion are new | Built as drawn; they add to DS, they do not conflict | DS 7, 11 |
+| d6 | Loading "kept long enough not to flicker" | Delay only, as `ScreenStateLayout` does now. A minimum display time is a later `core:ui` change if a real screen flickers | UI-06, DS 7 |
+| d7 | Arabic sample names in the right-to-left frames | Sample names stay as data in the sample sources, not string resources. The screen's own words ("Sample items", "No items", "Reload", "Pick an item", "No text yet", the banner's words) are strings | UI-03 |
+| d8 | Error message "Could not load" | Superseded by the owner (2026-12-03, UI-16): each failure has its own message and action (section 6, E1 to E6); "Something went wrong" only for a truly unknown failure. Final wording comes from step 21 | UI-16 |
+| d9 | One-pane push with an added fade while sliding | The push as ADR 0004 decided and C23 built: new screen from the end edge, old one past the start edge, predictive back reverses it, cross-fade with reduced motion; no added fade | ADR 0004, DS 7 |
+
+## 4. The designer's answers to the brief's 14 questions
+
+| # | Question | Designer's answer | Accept? |
+|---|---|---|---|
+| 1 | Shell or bare | Bare, top bar only | Yes |
+| 2 | Title and names | "Sample items"; names changed (Q15) | Yes, see Q15 |
+| 3 | Empty-state actions | List "Reload", detail "Back" | Yes. "Reload" reuses the `Retry` intent |
+| 4 | No item open | Placeholder "Pick an item" | Yes |
+| 5 | Back on two panes | `ic_back` closes the detail; Escape on desktop | Yes. Needs the open-detail fix (L5) and Escape handling (L6) |
+| 6 | Selected row | `primaryContainer` pill | Yes, corner per d2; mechanism b3 |
+| 7 | Detail loading | Whole pane under the top bar, top bar stays | Yes; title per b4 |
+| 8 | Banner placement | Top, above everything including scrims | Yes |
+| 9 | Details and Copy | Sheet or dialog with time, type, message, trace, "Copy", plus a dialog close button | Yes; Copy per d4, width b7 |
+| 10 | Several crashes | Count in the banner, "Crash records" newest first | Yes, from an in-memory list (b2) |
+| 11 | Dismiss | Hides the banner, keeps the record; a later crash shows it again | Yes |
+| 12 | "Debug" label | Drawn on both, noise on the banner | No label anywhere (owner, b8) |
+| 13 | Focus and announcements | No focus on appear, polite live region, Escape dismisses when focused | Yes |
+| 14 | Compact in a narrow window | 1280 x 800 only | Yes (F16 stays open) |
+
+The designer's new questions:
+
+| # | Question | Answer |
+|---|---|---|
+| 15 | Leading letter with "Sample item A" to "E" | Use the designer's five names (Amber to Ember sample), with a one-line text each (L1) |
+| 16 | Circle size at Compact | 32, already accepted in the density review |
+| 17 | Closing the record dialog | Keep `ic_close`, spoken "Close" |
+| 18 | Dialog width at Default | b7 |
+| 19 | Copy feedback | b6 |
+| 20 | Pane separation | Gap only, accepted |
+| 21 | Detail card width | No maximum for this temporary slice |
+| 22 | Push on one pane | Already decided in ADR 0004 (b9); the added fade is not used (d9) |
+| 23 | Keyboard | Accepted. The scene already moves focus into a detail that opens (owner, 2026-11-30), which matches "Enter opens and focus moves into it" |
+| 24 | Scroll bar | Accepted, 6dp `outline` thumb, desktop only (a7) |
+| 25 | Trace block colour | Accepted, `surfaceContainerHigh` |
+| 26 | Banner offset | Accepted, 8 |
+| 27 | Tablet portrait | Not needed: the phone layout with the 24 margin |
+
+Accepted additions to record in `DESIGN_SYSTEM.md` after the owner answers: a1 list pane 320 at
+Default (280 at Compact is there); a2 pane gap 16 / 12 with no divider; a3 the placeholder pane;
+a4 the leading letter circle 40 / 32; a5 the non-interactive label chip 32 / 28; a6 the updating
+pill 32 high with a 20 indicator; a7 the desktop scroll bar; a8 the debug error banner and crash
+record (debug builds only), with the banner and sheet motion. a5 (label chip) is dropped (b8).
+b9 (ADR 0004's push) is recorded in DS 7 (2026-12-03); the rest after step 21.
+
+## 5. Put to the owner (answered 2026-12-03, see the end)
+
+| # | Point | Options | Recommendation |
+|---|---|---|---|
+| b1 | What feeds the banner. `CrashHook` ends the process on Android and iOS after recording, so a real crash there never reaches a banner | (a) desktop uncaught crashes only (thread hook and the window handler); (b) (a) plus the failures the Store already catches and reports to `StoreConfig.onFailure` (MVI-07, MVI-08), on every platform; (c) (b) plus last run's saved crash at the next start on phones | (b). (c) belongs with the developer settings screen (plan section 0, item 16) |
+| b2 | Several crashes. `CrashRecorder` keeps one record, replaces the older one, writes nothing when logging is off, and `CrashReports.dismiss()` deletes it | (a) an in-memory list of this run's crashes, debug builds only, written to whether or not logging is on; saving unchanged; (b) change the saved record to keep several (ADR 0008 changes); (c) the banner shows only the latest | (a). Dismiss only hides; nothing is deleted |
+| b3 | The selected row. The list cannot see which detail is open, or that Back closed it | (a) `:composeApp` gives the list a read-only "open item" stream derived from the back stack, through an interface in `feature:demo:api`; the list State holds `openItemId`; (b) the list remembers what it opened (wrong after Back); (c) no highlight in the slice | (a), confirmed by the architect first, because the first real list-detail feature copies it |
+| b4 | Detail title before the item loads | (a) Back only until loaded; (b) the route also carries the name | (a). NAV-01 keeps routes to ids, and features load from the source of truth |
+| b5 | Detail of an id that does not exist (today `NotFound`, shown as Empty) | (a) the error state; (b) the empty state with no name; (c) close the detail | (a). No new copy or path, and the sample data never hits it |
+| b6 | Copy feedback (Q19) | (a) the button reads "Copied" for 2 s; (b) a toast once the toast host exists; (c) nothing | (a) |
+| b7 | Record dialog width at Default density (Q18). DS 11 says 312, DS 6.1 says 480 at Compact | (a) 480 at both densities; (b) 560; (c) the sheet on tablets too | (a) |
+| b8 | "Debug" label on the banner (Q12) | (a) only on the list's top bar; (b) both | (a) |
+| b9 | Push motion on one pane (Q22). Designer's proposal: enter from the end edge on the default spatial spring while fading; cross-fade with reduced motion | (a) accept and add to DS 7 for every one-pane push; (b) the platform default for now | (a). Put to the owner as "phone slide-in as the rule with fade on reduced motion", which is ADR 0004's push (owner, 2026-11-30; C23). The designer's always-on fade was not put to the owner and is not used (d9) |
+| b10 | Compact density is not built (no density profile in `core:designsystem`) | (a) build at Default now, Compact when density is built; (b) build density first | (a) |
+
+## 6. What the C34 logic needs to change
+
+The C34 non-UI part exists: list (`Load`, `Retry`, `Open`; effects `ItemGone`, `LoadFailed`) and
+detail (`Load`, `Retry`, `Back`; effect `LoadFailed`), with all four phases. Changes, assuming the
+recommendations above:
+
+| # | Change | Where | Rule |
+|---|---|---|---|
+| L1 | `DemoItem` gains `line` (the row's second line). Both sample sources hold the same five ids, Amber to Ember sample. One item has no text, so the empty detail can be seen in the running app | `DemoItemSource`, `DemoDetailSource` | MVI-04 |
+| L2 | Detail Empty means "item found, no text": `Loaded` with a blank text goes to `Empty` and keeps `detail`, so the name shows. `NotFound` becomes the specific failure E3 ("removed", Back to list), not Empty and not a generic error. Reducer table updated | `DemoDetailReducer`, its test | MVI-06, UI-16 |
+| L3 | The list's empty "Reload" sends `Retry`; its doc says so. No new intent | `DemoListContract` | MVI-12 |
+| L4 | Selected row (b3 a): `DemoListState.openItemId: String?`; a start intent `ObserveOpenItem` (policy `Once`) collecting the app's stream; partial `OpenItemChanged(id)`. The app implements the stream from the back stack | `feature:demo` api and impl, `:composeApp` | MVI-09, MVI-12, MVI-13, NAV-02 |
+| L5 | Opening an item while a detail is open replaces it, so Back returns to the placeholder, not the previous item. Today `openDetail` pushes a second detail | `AppDemoNavigation`, its test | NAV-02 |
+| L6 | Escape closes the open detail on two panes, wherever focus is. The detail screen alone cannot see Escape while focus is in the list, so the list-detail scene handles it through the back event | `AppListDetailSceneStrategy` | NAV-03 |
+| L7 | Specific failure kinds in State (E1 to E6 below) instead of `ScreenError.Unexpected` for everything. The Processor maps the source's `AppError` (`NotFound` to "removed", the rest to the screen's own "did not load"); only a thrown exception (`failureOutput`) is the unknown failure | both features | UI-16, MVI-07 |
+| L8 | `ItemGone` and `LoadFailed` stop being Effects. Each now carries an action, so the user must see it: it becomes a `notice` field in State, cleared by a `DismissNotice` intent or by its action, and shown as an Error toast when the toast host exists. Until then the entries show nothing and log it; the build of these two waits for the toast host | both features | MVI-10, UI-11, UI-16 |
+| L8a | Refresh: nothing in the design starts a refresh while content shows, so `isRefreshing` and the refresh notice cannot happen in the running app. They stay covered by tests and the refreshing preview. No new intent | none | MVI-02 |
+| L9 | Screens: `DemoListScreen` and `DemoDetailScreen` take `(state, onIntent, modifier)`, render through `ScreenStateLayout`, with UI-07 previews; the entries show them. Each overrides the error slot to show its own failure's message and action. No "Debug" label | both features | MVI-14, UI-06, UI-07, UI-16 |
+| L10 | Start route becomes `DemoListRoute`; the gap demo (`DemoRoute`, its screen, ViewModel, lab, `sketch` and `candidate` packages and their tests) is deleted in its own commit | `feature:demo`, `:composeApp` | owner, 2026-12-02 |
+
+Failures in the slice (UI-16). The wording is a draft for step 21, which writes and draws the
+final words; labels stay 1 to 3 words (UI-14).
+
+| # | Failure | Where shown | Draft message | Action |
+|---|---|---|---|---|
+| E1 | List did not load, nothing shown | List error state | "Items did not load" | "Try again" (`Retry`) |
+| E2 | Detail did not load, nothing shown | Detail error state, Back in the top bar | "Item did not load" | "Try again" (`Retry`) |
+| E3 | The open item no longer exists | Detail, in the error slot | "This item was removed" | "Back to list" (`Back`) |
+| E4 | A tapped row's item no longer exists (was `ItemGone`) | Error toast over the list | "This item was removed" | "Reload" (`Retry`) |
+| E5 | Refresh failed while items or the detail are shown (was `LoadFailed`) | Error toast; content stays (MVI-02) | "Items did not update" / "Item did not update" | "Try again" (`Retry`) |
+| E6 | Truly unknown failure (an exception the Processor did not expect) | The screen's error state | "Something went wrong" | "Try again" |
+
+`ScreenError` in `core:mvi` holds only `Offline` and `Unexpected` and carries no text, and MVI-01
+needs a non-null `ScreenError` in `Error`. Recommended: `ScreenError` gains an open case that a
+feature implements with its own sealed failure kinds, which its error slot maps to strings; the
+default slot keeps the generic message. This is a core contract change, so the architect confirms
+it before L7.
+
+New logic for the banner (not in C34):
+
+| # | Change | Rule |
+|---|---|---|
+| B1 | An in-memory crash list for this run (b2), fed by `DesktopCrashHook`, by the window-root `WindowExceptionHandlerFactory` (plan section 0, item 14, which adds the KT-02 exception text and allowlists that one file), and by `StoreConfig.onFailure` (b1) | KT-02, MVI-08 |
+| B2 | Banner State held at the window root: the crashes, whether the banner is shown, whether the record is open. Intents: dismiss, open details, close details, copy. It is State, not an Effect, because it must be seen. Which store holds it is for the architect | MVI-10 |
+| B3 | The banner line, the record and Copy use the masked message (`MessageMasker`), as the saved report does. Copy gives time, type, message and trace | SEC-01 |
+| B4 | No "Debug" label (b8). Debug builds only, switched on at the window root with `BuildInfo.isDebug`. Whether release builds leave the code out or only never show it is for the architect; until checked it goes in `UNVERIFIED.md` | PROC-05 |
+| B5 | The banner takes no focus when it appears, is a polite live region, and Escape dismisses it when it has focus | A11Y-03 |
+
+## 7. Components we lack
+
+Nothing below exists yet in `core:designsystem` (today: `AppButton`, `OnCardAppButton`, `AppIcon`,
+`AppText`, `AppTextField`, `AppSwitch`, `AppScaffold`, `AppProgressIndicator`,
+`AppPicturePlaceholder`, the list-detail scene). Each is built once, sized from tokens (UI-01),
+with minimum heights (UI-15) and the 48 / 40 target (A11Y-01).
+
+| # | Component | For |
+|---|---|---|
+| c1 | `AppTopBar`: title, optional leading back button, trailing slot; 64 / 48 | List, detail |
+| c2 | `AppIconButton` with its tooltip on desktop (`AppTooltip`, density review c3) | Back, Dismiss, Close |
+| c3 | `AppListRow`: leading slot, title, line, trailing `ic_forward`, selected pill, state layers | List |
+| c4 | Leading letter circle | List |
+| c5 | `AppCard`: `surfaceContainer`, `extraLarge`, padding 16 / 12 | Detail |
+| c7 | `AppUpdatingPill` | Refreshing |
+| c8 | `AppBanner` in the failed-save banner pattern; also used later by forms | Banner |
+| c9 | Scene changes: a placeholder slot for the empty detail pane, list pane 320 / 280, margins and gap from tokens, Escape (L6) | Two panes |
+| c11 | `AppBottomSheet` and `AppDialog` | Crash record |
+| c12 | A monospace code block that scrolls both ways, with `AppScrollbar` on desktop | Trace |
+| c13 | The density profile (density review c1), separate work | Compact sizes (b10) |
+
+## 8. Build order
+
+Now, at phone and tablet sizes (Default density):
+
+1. The architect confirms the open-item stream (b3, L4), the specific failure contract (L7) and the
+   banner's window-level State and release exclusion (B2, B4).
+2. `core:designsystem` pieces: c1 to c5, c7 and c9, with tests and previews, at Default density.
+3. Logic L1 to L7, with reducer and navigation tests. L8 (notices as State) can be written and
+   tested now; its toasts wait for the toast host.
+4. The two screens and their previews (L9), Escape (L6). The one-pane push already exists in the
+   host (ADR 0004, C23).
+5. Start route to the proof list; delete the gap demo (L10), one commit.
+6. Banner logic: the crash list and the window exception handler with its KT-02 allowlist (B1), the
+   banner State and wiring (B2 to B5); then c8, c11 and c12 at Default sizes.
+
+Waits for design step 21 (desktop sizes and final failure wording). Step 20's desktop frames are not
+built from; step 21 supersedes them:
+
+7. Compact sizes for every component and screen above, built from step 21's results once they are
+   reviewed, with the density profile (c13). Desktop-only details: hover, tooltips, scroll bar, the
+   480 record dialog.
+8. Final wording for E1 to E6 from step 21 (the draft strings are used until then).
+
+Waits for the toast host: E4 and E5 on screen.
+
+Last: update `DESIGN_SYSTEM.md` (a1 to a4, a6 to a8, b7), the plan's C34 row and `UNVERIFIED.md`.
+
+## 9. Not verified
+
+- 72 of the 87 PNGs were not opened; the HTML sheets were not opened.
+- The motion is stills only; nothing was animated.
+- The Arabic is a machine draft.
+- Whether Compose can catch every window crash through `WindowExceptionHandlerFactory` on the
+  shipped version, and what Android and iOS allow after an uncaught exception, was not checked.
+- Escape through the scene's back event (L6), and observing the back stack from `:composeApp`
+  (L4), were not tried.
+- Trace class names: the frames use an invented `example.` package and name no class of this app.
+
+## Owner decisions (2026-12-03)
+
+| # | Decision |
+|---|---|
+| b1, b2, b3, b4, b6, b7, b9 | As recommended (owner, 2026-12-03). b3 still needs the architect's confirmation of the mechanism. b9: the owner was asked "phone slide-in as the rule with fade on reduced motion" and accepted it (2026-12-03). That is ADR 0004's push (owner, 2026-11-30; built in C23), with a cross-fade only under reduced motion; it is recorded in `DESIGN_SYSTEM.md` section 7. The designer's always-on fade while sliding was not put to the owner and is not used (d9: ADR 0004 wins) |
+| b5 | Not the generic error. Owner: "we need to try and avoid generic errors as much as possible and have meaningful error messages". A missing item gets its own message and a fitting action ("This item was removed", "Back to list"). The same applies to every failure in the slice (E1 to E6); "Something went wrong" only for a truly unknown failure. Recorded as UI-16 in `standards.md` and in `DESIGN_SYSTEM.md` section 11, Error state |
+| b8 | Owner: "no need for such label". No "Debug" label anywhere, list or banner |
+| b10 | Owner: "we need desktop sizes and whenever you ask for designs include it. for now put a prompt in the design folder with 21 as index so I can work with the design agent on it. work on what you can until the desktop designs are ready". Design step 21 (`21-proof-slice-desktop`) redraws step 20's 1280 x 800 Compact frames with these decisions and adds narrow and 1440 x 900 windows, the failure states and the toasts; desktop sizes are built from its results, and step 20's desktop frames are superseded for building. Every screen brief written from 2026-12-03 includes desktop Compact-density frames (`DESIGN_SYSTEM.md` section 7, design briefs plan) |
