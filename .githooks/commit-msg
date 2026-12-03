@@ -1,0 +1,3 @@
+#!/bin/sh
+# Conventional Commits and no AI attribution (PROC-06; enable with: git config core.hooksPath .githooks).
+exec "$(git rev-parse --show-toplevel)/scripts/check-staged.sh" --commit-msg "$1"

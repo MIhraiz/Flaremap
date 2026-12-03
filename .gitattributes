@@ -8,3 +8,7 @@
 *.ttf binary
 /gradlew text eol=lf
 *.bat text eol=crlf
+
+# Shell scripts and git hooks run under sh on every system.
+*.sh text eol=lf
+/.githooks/* text eol=lf

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Fast text checks on the staged files (docs/standards.md; enable with: git config core.hooksPath .githooks).
+exec "$(git rev-parse --show-toplevel)/scripts/check-staged.sh"

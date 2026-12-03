@@ -15,3 +15,16 @@ Decisions are recorded in `docs/adr/`, plans in `docs/plans/`, and anything not 
 
 If two documents disagree, or behaviour is unclear, stop and ask the owner. New project rules go
 in `docs/standards.md`.
+
+## Git hooks
+
+Enable the project's hooks once per clone (the setting is shared by its worktrees):
+
+```sh
+git config core.hooksPath .githooks
+```
+
+`pre-commit` runs `scripts/check-staged.sh` on the staged files and `commit-msg` checks the message: Conventional
+Commits and no AI attribution. The script also takes file paths (`scripts/check-staged.sh FILE...`, each relative to the
+directory it is run from, or absolute) and checks them as they are on disk, so an editor or another tool can run the
+same checks. The rules they check carry an **H** in `docs/standards.md`.
