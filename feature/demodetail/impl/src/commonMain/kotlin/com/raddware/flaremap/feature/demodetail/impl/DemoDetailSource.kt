@@ -11,7 +11,7 @@ internal interface DemoDetailSource {
 
 /**
  * The details of `feature:demo`'s five sample items, by the same ids, names and text (REVIEW.md L1). Dune sample's
- * text is blank, so its detail is to show the empty state (plan step 14).
+ * text is blank, so its detail shows the empty state with its name (L2).
  */
 @Single
 internal class SampleDemoDetailSource : DemoDetailSource {

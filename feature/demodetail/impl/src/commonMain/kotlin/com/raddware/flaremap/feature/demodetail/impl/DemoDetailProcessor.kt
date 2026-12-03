@@ -1,5 +1,6 @@
 package com.raddware.flaremap.feature.demodetail.impl
 
+import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.mvi.IntentPolicy
 import com.raddware.flaremap.core.mvi.Output
@@ -27,14 +28,16 @@ internal class DemoDetailProcessor(
                 // The id from State, read when it is needed (MVI-09).
                 val partial = when (val detail = source.detail(state().itemId)) {
                     is Outcome.Success -> detail.value?.let { DemoDetailPartial.Loaded(it) }
-                        ?: DemoDetailPartial.NotFound
+                        ?: DemoDetailPartial.Failed(DemoDetailFailure.Removed)
 
-                    is Outcome.Failure -> DemoDetailPartial.Failed(ScreenError.Unexpected)
+                    is Outcome.Failure -> DemoDetailPartial.Failed(detail.error.toDetailFailure())
                 }
-                // A detail already shown stays (MVI-02); the failure is told in an effect, safe to lose (MVI-10).
+                // A detail already shown stays (MVI-02); the failure is told in an effect, safe to lose (MVI-10). A
+                // removed item replaces the detail with its error instead, so it needs no effect (ADR 0010).
                 val shown = state().detail != null
                 emit(Output.Partial(partial))
-                if (shown && partial is DemoDetailPartial.Failed) emit(Output.Effect(DemoDetailEffect.LoadFailed))
+                val refreshFailed = partial is DemoDetailPartial.Failed && partial.error != DemoDetailFailure.Removed
+                if (shown && refreshFailed) emit(Output.Effect(DemoDetailEffect.LoadFailed))
             }
 
             DemoDetailIntent.Back -> navigation.back()
@@ -50,6 +53,13 @@ internal class DemoDetailProcessor(
 
         DemoDetailIntent.Back -> null
     }
+}
+
+/** A missing item was removed (E3); every other error of the source means the detail did not load (E2). A new error
+ * kind must be placed here (UI-16). */
+private fun AppError.toDetailFailure(): DemoDetailFailure = when (this) {
+    AppError.NotFound -> DemoDetailFailure.Removed
+    AppError.Invalid, AppError.Storage, AppError.NotAvailable, AppError.Unexpected -> DemoDetailFailure.DidNotLoad
 }
 
 /** How each detail intent runs (MVI-12): a new load replaces a running one, and a second back in the same event

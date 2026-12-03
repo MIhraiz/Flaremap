@@ -66,11 +66,52 @@ class DemoDetailProcessorTest {
     }
 
     @Test
-    fun anUnknownItemIsEmpty() = runTest {
+    fun aMissingItemIsRemoved() = runTest {
         val harness = harness(FakeSource(Outcome.Success(null)), itemId = "9")
         advanceUntilIdle()
 
-        assertEquals(DemoDetailState("9", ScreenPhase.Empty), harness.state)
+        assertEquals(DemoDetailState("9", ScreenPhase.Error(DemoDetailFailure.Removed)), harness.state)
+    }
+
+    @Test
+    fun anItemFoundRemovedWhileShownReplacesTheDetailWithNoEffect() = runTest {
+        val source = FakeSource(Outcome.Success(detail))
+        val harness = harness(source)
+        advanceUntilIdle()
+
+        source.result = Outcome.Success(null)
+        harness.dispatch(DemoDetailIntent.Retry)
+        advanceUntilIdle()
+
+        assertEquals(DemoDetailState("1", ScreenPhase.Error(DemoDetailFailure.Removed)), harness.state)
+        assertEquals(emptyList(), harness.effects)
+    }
+
+    @Test
+    fun anItemWithNoTextIsEmptyAndKeepsItsName() = runTest {
+        val blank = DemoDetail("4", "Dune sample", "")
+        val harness = harness(FakeSource(Outcome.Success(blank)), itemId = "4")
+        advanceUntilIdle()
+
+        assertEquals(DemoDetailState("4", ScreenPhase.Empty, blank), harness.state)
+    }
+
+    /** `NotFound` from the source is the removed item (E3); every other error is "did not load" (E2), never generic. */
+    @Test
+    fun eachSourceErrorIsTheDetailsOwnFailure() = runTest {
+        val expected = mapOf(
+            AppError.NotFound to DemoDetailFailure.Removed,
+            AppError.Invalid to DemoDetailFailure.DidNotLoad,
+            AppError.Storage to DemoDetailFailure.DidNotLoad,
+            AppError.NotAvailable to DemoDetailFailure.DidNotLoad,
+            AppError.Unexpected to DemoDetailFailure.DidNotLoad,
+        )
+        for ((error, failure) in expected) {
+            val harness = harness(FakeSource(Outcome.Failure(error)))
+            advanceUntilIdle()
+
+            assertEquals(ScreenPhase.Error(failure), harness.state.phase, "$error")
+        }
     }
 
     @Test
@@ -78,7 +119,7 @@ class DemoDetailProcessorTest {
         val source = FakeSource(Outcome.Failure(AppError.Storage))
         val harness = harness(source)
         advanceUntilIdle()
-        assertEquals(ScreenPhase.Error(ScreenError.Unexpected), harness.state.phase)
+        assertEquals(ScreenPhase.Error(DemoDetailFailure.DidNotLoad), harness.state.phase)
 
         source.result = Outcome.Success(detail)
         harness.dispatch(DemoDetailIntent.Retry)

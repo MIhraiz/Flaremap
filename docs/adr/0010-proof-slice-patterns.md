@@ -116,6 +116,10 @@ Failures that leave nothing to show:
   builds its error slot through the helper. Without it, a kind with no mapping would quietly show
   the generic message, and the code may not throw instead (MVI-08).
 - A Reducer test maps each kind to its State (UI-16, MVI-06).
+- An item found removed while its detail is shown (on a refresh or a Retry) replaces the content with
+  E3, "This item was removed", with Back (owner, 2026-12-03, below, "Owner answers", 5). So
+  `Failed(Removed)` is always `Error(Removed)` and clears the detail, and no refresh effect or notice
+  is told. This narrows MVI-02 for that one case: there is nothing left to show.
 
 Notices (a failure or a message while content stays):
 
@@ -261,7 +265,7 @@ Design check:
 
 ## Owner answers (2026-12-03)
 
-The four main-session choices put to the owner, and the answers.
+The four main-session choices put to the owner, one later question (5), and the answers.
 
 1. Lost writes: changed. The proposal was that the lost-write reporter feeds the banner; it does
    not. In the owner's words: "We should tell the user if he leaves the save will fail so it needs a
@@ -289,6 +293,9 @@ The four main-session choices put to the owner, and the answers.
    detail", the owner answered "ok".
 4. A feature `api` may use `kotlinx-coroutines-core`'s `Flow` for live read-only values: confirmed
    ("Allow it"). `flaremap.feature.api` declares the approved artifact (ADR 0001, ADR 0002).
+5. A removed item while its detail is shown (asked after plan step 14, 2026-12-03, because no document
+   covered it): the owner answered "Show 'removed' screen". The content is replaced with E3, "This
+   item was removed", with Back; MVI-02 carves this case out.
 
 ## Not verified, and what proves each
 
