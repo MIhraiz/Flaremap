@@ -7,4 +7,7 @@
     <string name="preview_loading">جارٍ التحميل</string>
     <string name="preview_title">عناصر تجريبية</string>
     <string name="preview_back">رجوع</string>
+    <string name="preview_row_title">عيّنة العنبر</string>
+    <string name="preview_row_title_second">عيّنة البتولا</string>
+    <string name="preview_row_line">سطر قصير من نص تجريبي</string>
 </resources>

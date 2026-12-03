@@ -8,4 +8,7 @@
     <string name="preview_loading">Loading</string>
     <string name="preview_title">Sample items</string>
     <string name="preview_back">Back</string>
+    <string name="preview_row_title">Amber sample</string>
+    <string name="preview_row_title_second">Birch sample</string>
+    <string name="preview_row_line">A short line of sample text</string>
 </resources>

@@ -807,9 +807,11 @@ commit does not start without it.
   5. `AppListRow` with the selected pill and the leading letter circle (c3, c4).
   6. `AppCard`, at most 720dp wide at the start of its pane (c5, n3).
   7. `AppUpdatingPill` (c7).
-  7a. The focus-ring and colour test helpers copied into `TopBarTest` in step 4 (`CHANNEL_TOLERANCE`, `isNear`,
-      `ringIsDrawn`) move to `ComponentTestSupport.kt`, shared with `FoundationComponentsTest`, in their own small
-      commit. Check: `:core:designsystem:jvmTest`.
+  7a. The focus-ring and colour test helpers copied into `TopBarTest` (step 4) and `ListRowTest` (step 5)
+      (`CHANNEL_TOLERANCE`, `isNear`, `ringIsDrawn`, and `fromStart` and `fromEnd`) move to `ComponentTestSupport.kt`,
+      shared with `FoundationComponentsTest`, in their own small commit. The shared `isNear` takes a tolerance
+      parameter: antialiased edges such as the ring need about 0.06, while flat fills need 0.01, because neighbouring
+      tokens differ by about 0.024 (`ListRowTest`). Check: `:core:designsystem:jvmTest`.
   8. The list-detail scene (c9): placeholder slot, list pane width, margins and gap from tokens, and the read that
      tells a list it sits beside a detail (ADR 0010, decision 1). Check: `:core:designsystem:jvmTest`,
      `:composeApp:jvmTest`. The scene supplies the margin around each pane; a pane's own content (the top bar,

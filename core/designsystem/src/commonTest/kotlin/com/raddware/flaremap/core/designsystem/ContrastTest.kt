@@ -1,6 +1,7 @@
 package com.raddware.flaremap.core.designsystem
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import kotlin.math.max
 import kotlin.math.min
@@ -57,6 +58,12 @@ class ContrastTest {
     private fun onColours(c: AppColors) = listOf(
         TokenPair("onPrimary on primary", c.onPrimary, c.primary, TEXT),
         TokenPair("onPrimaryContainer on primaryContainer", c.onPrimaryContainer, c.primaryContainer, TEXT),
+        TokenPair(
+            "onPrimaryContainer letter on the selected row's circle",
+            c.onPrimaryContainer,
+            c.onPrimaryContainer.copy(alpha = SELECTED_CIRCLE_ALPHA).compositeOver(c.primaryContainer),
+            TEXT,
+        ),
         TokenPair("onSecondary on secondary", c.onSecondary, c.secondary, TEXT),
         TokenPair("onSecondaryContainer on secondaryContainer", c.onSecondaryContainer, c.secondaryContainer, TEXT),
         TokenPair("onTertiary on tertiary", c.onTertiary, c.tertiary, TEXT),
