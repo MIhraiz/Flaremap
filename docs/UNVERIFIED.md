@@ -4,7 +4,7 @@ What has not been proven, and what proves it. Commit numbers refer to
 `docs/plans/2026-11-25-infrastructure.md`. Remove a line when its proof has run; add the result to
 the ADR if it changed a decision.
 
-Last updated: 2026-12-03 (KT-08 added its macOS, Linux and last-resort boundary rows. ADR 0010 added its unproven items, each with the build step of the plan's "C34, remaining work" that proves it, and the Room cancellation row; the window-root handler follow-up is withdrawn. 2026-12-02: C28 wrote the MVI, NAV and UI Konsist rules and saw the detekt compose rules fire on planted files; their rows are removed and the limits are in ADR 0009. 2026-11-30: C23 proved on the JVM that navigation pushes with full motion and cross-fades with
+Last updated: 2026-12-03 (C34 step 3 proved on the JVM that the error-slot helper is one function taking a composable; its row is removed. KT-08 added its macOS, Linux and last-resort boundary rows. ADR 0010 added its unproven items, each with the build step of the plan's "C34, remaining work" that proves it, and the Room cancellation row; the window-root handler follow-up is withdrawn. 2026-12-02: C28 wrote the MVI, NAV and UI Konsist rules and saw the detekt compose rules fire on planted files; their rows are removed and the limits are in ADR 0009. 2026-11-30: C23 proved on the JVM that navigation pushes with full motion and cross-fades with
 reduced, and that the Motion setting with the device's value decides it; its device, desktop-system and
 packaged-runtime rows are in the tables below. C24 proved on the JVM the round trip of every route through saved
 state and the restore into a new navigator; its device and Mac rows are below. C25 added its backup row. C01 to C22 are done except C20; their proven items are removed from this list. The
@@ -128,7 +128,6 @@ decision.
 | ADR 0010: a snapshot-backed back stack can be read as a `Flow` outside a composition. If it needs one, `AppNavigator` mirrors the stack into an app-internal `StateFlow` | C34 remaining work, step 17: an `AppDemoNavigation` test with no Compose host |
 | ADR 0010: the restored back stack gives the first `openItemId` | C34 remaining work, step 17: a case in `SavedBackStackTest` |
 | ADR 0010: the selected pill names the item the detail pane shows, after open, back and a restored stack, and is absent on one pane | C34 remaining work, step 20: a `:composeApp` host test |
-| ADR 0010: the helper that narrows an error slot to a feature's failure type can be one function taking a composable. Otherwise each screen writes the same two-branch `when` | C34 remaining work, step 3: the `core:ui` test of the helper |
 | ADR 0010: an entry with `Nothing` as its Effect type passes the MVI checks | C34 remaining work, steps 15 and 16: `:architecture-tests:test` |
 | ADR 0010: the debug-tools flag's two source directories compile under Koin `strictSafety`, and Konsist reads the new directory as common code | C34 remaining work, step 25: both flag values compile and `:architecture-tests:test` passes |
 | ADR 0010: the guard stops every release packaging path while the flag is on. Android and desktop here; the iOS path needs a Mac | C34 remaining work, step 25 |

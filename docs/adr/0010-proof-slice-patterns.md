@@ -297,7 +297,7 @@ The four main-session choices put to the owner, and the answers.
 | A snapshot-backed back stack can be read as a `Flow` outside a composition | An `AppDemoNavigation` test with no Compose host: navigate, run the main dispatcher, expect an emission. If it needs a composition, `AppNavigator` mirrors the stack into an app-internal `StateFlow` written in the same main-thread block |
 | The pill names the item the pane shows | One `:composeApp` host test at two panes: open, back, and a restored stack |
 | The restored stack gives the first `openItemId` | A case in `SavedBackStackTest` |
-| The narrowing helper can be written as one function that takes a composable for a feature's type | The `core:ui` test of the helper; otherwise each screen writes the same two-branch `when` and the Konsist check looks for that |
+| The narrowing helper can be written as one function that takes a composable for a feature's type | Proven on the JVM by plan step 3 (`SpecificErrorSlotTest`): `specificErrorSlot<F>`, an inline function whose only work is the type test, handing over to an internal `@PublishedApi` function that holds the composable; iOS with the rest of iOS |
 | An entry with `Nothing` as its Effect type passes the MVI checks | `:architecture-tests` after the Effect types go |
 | Whether a crash inside the desktop window is also recorded by `DesktopCrashHook` before Compose's dialog closes the app | The owner, by hand (`UNVERIFIED.md`) |
 | The overlay draws above dialogs and sheets on every platform | By hand; a dialog is its own window on desktop |
@@ -306,7 +306,7 @@ The four main-session choices put to the owner, and the answers.
 | A cancelled Room write is never applied, so "the save will fail" is true when the user leaves | A `core:data` test, or by hand, before the leave dialog (plan, section 0, item 12) is worded |
 | Everything on iOS | A Mac build |
 
-The same rows are in `UNVERIFIED.md`, each with the build step that proves it.
+The same rows are in `UNVERIFIED.md`, each with the build step that proves it, until that step has run.
 
 ## Consequences
 

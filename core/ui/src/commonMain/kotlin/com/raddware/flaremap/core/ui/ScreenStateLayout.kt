@@ -16,11 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
-import com.raddware.flaremap.core.designsystem.AppButton
-import com.raddware.flaremap.core.designsystem.AppIcon
-import com.raddware.flaremap.core.designsystem.AppIconSize
 import com.raddware.flaremap.core.designsystem.AppIconSource
 import com.raddware.flaremap.core.designsystem.AppIcons
 import com.raddware.flaremap.core.designsystem.AppProgressIndicator
@@ -43,7 +39,7 @@ import kotlin.time.Duration.Companion.milliseconds
 /** How long a screen stays [ScreenPhase.Loading] before the loading slot appears, so a fast load shows nothing. */
 public val LoadingIndicatorDelay: Duration = 300.milliseconds
 
-/** The test tag of the default error slot's icon. */
+/** The test tag of the icon every [ErrorState] draws, the default error slot's included. */
 internal const val ERROR_ICON_TAG: String = "screenErrorIcon"
 
 /**
@@ -122,23 +118,15 @@ internal fun DefaultEmpty(modifier: Modifier = Modifier) {
     EmptyState(message = stringResource(Res.string.screen_empty), modifier = modifier)
 }
 
-/**
- * What went wrong, as a large icon over words, with a way to try again (foundation design). The icon only decorates,
- * because the message says the same (A11Y-03).
- */
+/** The shared failures as an [ErrorState] with a way to try again (foundation design). */
 @Composable
 internal fun DefaultError(error: ScreenError, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    StateColumn(modifier) {
-        AppIcon(
-            icon = error.icon(),
-            contentDescription = null,
-            modifier = Modifier.testTag(ERROR_ICON_TAG),
-            tint = AppTheme.colors.onSurfaceVariant,
-            size = AppIconSize.Large,
-        )
-        StateMessage(text = stringResource(error.message()))
-        AppButton(text = stringResource(Res.string.screen_retry), onClick = onRetry, leadingIcon = AppIcons.Retry)
-    }
+    ErrorState(
+        message = stringResource(error.message()),
+        action = ErrorStateAction(stringResource(Res.string.screen_retry), onClick = onRetry, icon = AppIcons.Retry),
+        modifier = modifier,
+        icon = error.icon(),
+    )
 }
 
 /** `ic_offline` for the offline state, `ic_warning` for any other error (`DESIGN_SYSTEM.md` section 8.6). */
