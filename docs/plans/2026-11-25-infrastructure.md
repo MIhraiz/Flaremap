@@ -887,7 +887,8 @@ commit does not start without it.
   32. The overlay at the window root: the banner, the record as a sheet or a dialog, the spoken labels and the live
       region (B4, B5). Check: `:composeApp:jvmTest`; above dialogs and sheets by hand.
   33. Copy: every record of this run, newest first, masked, with the local "Copied" state (B3, B6). Check:
-      `:composeApp:jvmTest`.
+      `:composeApp:jvmTest`. Split (main session, 2026-12-05): the copied text (`crashCopyText`, ADR 0010)
+      lands first; the button, the "Copied" state and the clipboard call come after step 32.
   34. The Escape order: the open record, the focused banner, the open detail (L6). Check: `:composeApp:jvmTest`.
 
   Desktop sizes (design step 21; `REVIEW-21.md` section 3):

@@ -242,6 +242,13 @@ State at the window root:
   a dismissal; a repeat of the newest crash only raises its count and leaves the banner as it is
   (owner, 2026-12-04, below, 3). Dismissing leaves an open record open; there is no record to open
   without records. Copy and its "Copied" state are plan step 33.
+- The copied text, as built in the first half of plan step 33 (main session's calls, 2026-12-05):
+  `crashCopyText(records)` in the on directory joins each record's `CrashReport.text()` in the
+  feed's order, newest first. Records are divided by a `---` line with a blank line on each side,
+  because a single blank line is ambiguous if `text()` ever holds one. A record whose count is
+  above 1 gets one more line after its text, `Repeated N times`, so a bug report keeps the repeat
+  count. Both are English and not string resources: the text is a pasted debug report, like
+  `text()`. Its tests include a redaction test (SEC-01).
 - For plan step 32: on desktop, a crash in the overlay's own composition reaches the feed through
   `DesktopCrashHook` and would show the banner, which could crash again and loop. Step 32 tests or
   guards that case (`UNVERIFIED.md`).
