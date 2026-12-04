@@ -40,6 +40,12 @@ Static checks, all registered by `flaremap.checks` except `checkRoomSchema`, whi
   decisions, 2026-11-25: `intellij_idea` code style, `max_line_length = 120`, and function names may
   be PascalCase only when annotated with `@Composable`. No rule is disabled, so the iOS entry function
   is `mainViewController`.
+- `ktlint_standard_no-unused-imports = enabled` (2026-12-05): ktlint 2.0 ships `no-unused-imports` opt-in, so it
+  never ran before this line. Enabling a rule is not configuring a check away. On enabling it, every module's
+  `ktlintCheck` and the root's (its scripts and build-logic) passed with nothing to remove. Planted an unused import in
+  `:composeApp` and in build-logic: both `ktlintCheck` tasks failed, then reverted. detekt's `UnusedImport` is off in
+  its 2.0.0-alpha.6 defaults and `build-logic/detekt.yml` leaves it so; ktlint is the check. The pre-commit hook
+  does not run ktlint, so Gradle catches an unused import, not the hook.
 - Konsist tests live in `:architecture-tests`, a JVM module. It is the named TEST-01 exception.
   Rules are grouped in one test class per standards section and each test name starts with the rule ID.
 - First rules, written before the MVI gate: MOD-03, KT-01, KT-02, KT-03, KT-05, KT-06, KT-07, KMP-01,
