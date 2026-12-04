@@ -109,6 +109,15 @@ class BottomSheetTest {
     }
 
     @Test
+    fun aShortSheetMeetsTheWindowsBottomEdge() = runComposeUiTest {
+        setContent { Themed { Sheet() } }
+
+        val window = onNode(isDialog()).getBoundsInRoot()
+        assertEquals(window.bottom, sheetBounds().bottom, "The sheet rests on the window's bottom edge")
+        assertTrue(sheetBounds().top > window.top + 40.dp, "A short sheet is only as tall as its content")
+    }
+
+    @Test
     fun tallContentStopsFortyBelowTheWindowTop() = runComposeUiTest {
         setContent { Themed { Sheet(bodyHeight = 4000.dp) } }
 
