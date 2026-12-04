@@ -23,6 +23,9 @@ internal object DebugTools {
     const val ON_DIRECTORY = "src/commonDebugTools/kotlin"
     const val OFF_DIRECTORY = "src/commonNoDebugTools/kotlin"
 
+    /** The tests of [ON_DIRECTORY], which join `commonTest` while the flag is on (owner, 2026-12-04; TEST-01). */
+    const val ON_TEST_DIRECTORY = "src/commonDebugToolsTest/kotlin"
+
     const val GUARD_TASK = "checkDebugToolsOff"
 
     fun isOn(project: Project): Boolean {

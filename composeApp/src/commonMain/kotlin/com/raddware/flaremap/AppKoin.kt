@@ -41,8 +41,8 @@ internal class AppModule {
      * "never to crash"); each failure is logged. Fail fast is for tests only (`StoreHarness`).
      */
     @Single
-    fun storeConfig(logger: AppLogger): StoreConfig =
-        StoreConfig(failFast = false, onFailure = storeFailureReporter(logger))
+    fun storeConfig(logger: AppLogger, sink: CrashSink): StoreConfig =
+        StoreConfig(failFast = false, onFailure = storeFailureReporter(logger, sink))
 }
 
 /** What a Store logs about a failure it caught; no user data (SEC-01). */
@@ -54,13 +54,14 @@ internal enum class StoreFailureEvent : LogEvent {
     ReducerFailed,
 }
 
-/** Logs each failure a Store caught as an error with its cause. */
-internal fun storeFailureReporter(logger: AppLogger): (StoreFailure) -> Unit = { failure ->
+/** Logs each failure a Store caught as an error with its cause, then tells [sink] (ADR 0010, decision 3). */
+internal fun storeFailureReporter(logger: AppLogger, sink: CrashSink): (StoreFailure) -> Unit = { failure ->
     val event = when (failure) {
         is StoreFailure.InProcessor -> StoreFailureEvent.ProcessorFailed
         is StoreFailure.InReducer -> StoreFailureEvent.ReducerFailed
     }
     logger.error(LogTag.Store, event, failure.cause)
+    sink.tell(failure.cause)
 }
 
 /** What the application scope logs; no user data (SEC-01). */

@@ -60,6 +60,7 @@ class ComposeAppPlugin : Plugin<Project> {
             kotlin.sourceSets.named("commonMain") { common ->
                 common.kotlin.srcDir(if (on) DebugTools.ON_DIRECTORY else DebugTools.OFF_DIRECTORY)
             }
+            if (on) kotlin.sourceSets.named("commonTest") { it.kotlin.srcDir(DebugTools.ON_TEST_DIRECTORY) }
         }
         target.tasks.withType(Test::class.java)
             .matching { it.name == DESKTOP_TEST_TASK }
@@ -69,8 +70,12 @@ class ComposeAppPlugin : Plugin<Project> {
         // source sets do; `detektAll` takes every detekt task that is not a type-resolved source set's.
         target.tasks.register(INACTIVE_DEBUG_TOOLS_DETEKT, Detekt::class.java) { task ->
             task.description = "Runs detekt without type resolution on the debug-tools directory this build leaves out"
-            val leftOut = if (on) DebugTools.OFF_DIRECTORY else DebugTools.ON_DIRECTORY
-            task.setSource(target.layout.projectDirectory.dir(leftOut))
+            val leftOut = if (on) {
+                listOf(DebugTools.OFF_DIRECTORY)
+            } else {
+                listOf(DebugTools.ON_DIRECTORY, DebugTools.ON_TEST_DIRECTORY)
+            }
+            task.setSource(leftOut.map(target.layout.projectDirectory::dir))
         }
     }
 

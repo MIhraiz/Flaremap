@@ -144,15 +144,48 @@ class DesktopCrashHookTest {
     }
 
     @Test
-    fun aRecorderThatThrowsStillHandsTheCrashOn() {
-        DesktopCrashHook(ThrowingRecorder()).install()
+    fun aRecorderThatThrowsStillTellsTheSinkAndHandsTheCrashOn() {
+        val sink = RecordingCrashSink()
+        DesktopCrashHook(ThrowingRecorder(), sink).install()
         val crashed = personalCrash()
 
         val thread = crash(crashed)
 
+        assertEquals(listOf(crashed), sink.failures)
         assertEquals(1, previous.calls)
         assertSame(crashed, previous.throwable)
         assertSame(thread, previous.thread)
+    }
+
+    /**
+     * The banner's crash source (ADR 0010, decision 3), half of its redaction path: the sink is told the crash itself
+     * after the record is written and before the crash is handed on. The other half, that the feed keeps only a masked
+     * report, is `CrashFeedTest`'s.
+     */
+    @Test
+    fun theSinkIsToldAfterTheRecordAndBeforeTheCrashIsHandedOn() {
+        val recorder = CountingRecorder()
+        val seenWhenTold = mutableListOf<Pair<Int, Int>>()
+        val sink = RecordingCrashSink(onTell = { seenWhenTold += recorder.records to previous.calls })
+        DesktopCrashHook(recorder, sink).install()
+        val crashed = personalCrash()
+
+        crash(crashed)
+
+        assertEquals(listOf(crashed), sink.failures)
+        assertEquals(listOf(1 to 0), seenWhenTold)
+        assertEquals(1, previous.calls)
+    }
+
+    @Test
+    fun aSinkThatThrowsStillHandsTheCrashOn() {
+        DesktopCrashHook(CountingRecorder(), ThrowingSink()).install()
+        val crashed = personalCrash()
+
+        crash(crashed)
+
+        assertEquals(1, previous.calls)
+        assertSame(crashed, previous.throwable)
     }
 
     @Test
@@ -215,6 +248,20 @@ class DesktopCrashHookTest {
 
     private class ThrowingRecorder : CrashRecorder {
         override fun record(throwable: Throwable): Outcome<Unit> = error("The recorder failed")
+    }
+
+    private class CountingRecorder : CrashRecorder {
+        var records = 0
+            private set
+
+        override fun record(throwable: Throwable): Outcome<Unit> {
+            records += 1
+            return Outcome.Success(Unit)
+        }
+    }
+
+    private class ThrowingSink : CrashSink {
+        override fun tell(failure: Throwable): Unit = error("The sink failed")
     }
 
     private companion object {

@@ -189,13 +189,23 @@ The feed:
   dropped; nothing is kept without a bound, ADR 0008), with a repeat of the newest record counted
   instead of added, so a crash on every frame cannot flood it. It never calls `dispatch`, because
   its callers are the crash thread and whichever thread a Store runs on.
-- The sink never throws, because it is called on the crash path. KT-08 (owner, 2026-12-03,
-  "Last-resort boundary"): code catches only specific types, except at a few named top-level
-  boundaries, which log an unknown error after all the specific types and fall back. The sink
-  catches specific types only if building the masked report and appending to the list can be
-  limited to them; if not, the sink is one of KT-08's named boundaries, and its fallback is to drop
-  that record. The step that builds the sink decides which, from what that code can throw (plan,
-  "C34, remaining work").
+- The sink is called on the crash path, so it returns normally whatever it is told, with one
+  exception: a `CancellationException` raised by its own work is passed on (KT-04; owner,
+  2026-12-04, below). Building the masked report reads the throwable's `message` and `cause`, which
+  a subclass can override to throw anything, so its throws cannot be limited to specific types.
+  The feed is therefore one of KT-08's named last-resort boundaries (one `runCatching`, listed in
+  `ALLOWED_CATCH_ALL`): it rethrows a `CancellationException`, and otherwise drops that record and
+  logs `CrashFeedEvent.RecordDropped` with no cause, because logging the cause would read the same
+  throwable again. The do-nothing sink throws nothing.
+- As built in plan step 26 (main session's calls, 2026-12-04): `CrashSink` in `commonMain`;
+  `CrashFeed` in the on directory, a Koin single bound as the sink, whose records are newest first;
+  `NoCrashSink` in the off directory. A repeat is a report whose exceptions (type, masked message
+  and frames) equal the newest record's, whatever its time; it adds one to that record's count and
+  keeps its first report. The cap is 20. The feed keeps nothing unless `BuildInfo.isDebug`. Its
+  tests are in `composeApp/src/commonDebugToolsTest/kotlin` (below). The redaction test covers the
+  Store source end to end through the feed; the crash hook's path is proven in two halves, the hook
+  telling the sink the crash itself (`DesktopCrashHookTest`) and the feed keeping only a masked
+  report of it (`CrashFeedTest`).
 - Sources, each calling the sink after its own record or log line: `DesktopCrashHook` and the Store
   failure reporter, and nothing else (owner, 2026-12-03): the banner shows only crashes and Store
   failures. Android and iOS have the Store source only; a real crash there still ends the process
@@ -248,8 +258,11 @@ Release cut (owner, 2026-12-03: "Build flag, code left out"):
   - The directories are `composeApp/src/commonDebugTools/kotlin` (on) and
     `composeApp/src/commonNoDebugTools/kotlin` (off), added to `commonMain` by `flaremap.composeApp`.
     Their names start with `common` and have no "test" in them, so the architecture tests read both
-    as common code whatever the flag. Until steps 26 and 32 each holds one placeholder,
-    `DebugTools.IS_COMPILED_IN`, which a desktop test compares with the flag the build gives it.
+    as common code whatever the flag. Each also holds `DebugTools.IS_COMPILED_IN`, which a desktop
+    test compares with the flag the build gives it.
+  - The debug tools' own tests are in `composeApp/src/commonDebugToolsTest/kotlin`, which joins
+    `commonTest` only while the flag is on; with it off, `detektInactiveDebugTools` reads it with the
+    on directory (owner, 2026-12-04, below; TEST-01).
   - The guard is a task, `checkDebugToolsOff`, that fails while the flag is on, and the guarded tasks
     depend on it, so it holds when the configuration cache is reused and when one run asks for debug
     and release together. Guarded: on Android (`flaremap.checks` on the application),
@@ -335,6 +348,21 @@ The four main-session choices put to the owner, one later question (5), and the 
    covered it): the owner answered "Show 'removed' screen". The content is replaced with E3, "This
    item was removed", with Back; MVI-02 carves this case out.
 
+## Owner answers (2026-12-04)
+
+Asked while building plan step 26:
+
+1. Where the feed's tests live. Asked "Crash banner (debug builds only): the code that collects
+   crashes exists only when debug tools are compiled in. Its tests need somewhere to live that also
+   compiles with the tools left out. Which approach?", the owner chose "Separate test folder
+   (Recommended)": `composeApp/src/commonDebugToolsTest/kotlin`, added to `commonTest` only while
+   the flag is on, read by `detektInactiveDebugTools` while it is off. TEST-01 and its Konsist check
+   accept that one name.
+2. Cancellation in the sink. Asked "The crash collector must never crash the app itself, so it
+   catches everything ... But our rule KT-04 says a catch-everything must let 'cancellation'
+   through ... Which wins?", the owner answered "we go with 1", "Let cancellation through
+   (Recommended)": the sink is a named last-resort boundary that follows KT-04.
+
 ## Not verified, and what proves each
 
 | Claim | Proof |
@@ -346,7 +374,7 @@ The four main-session choices put to the owner, one later question (5), and the 
 | An entry with `Nothing` as its Effect type passes the MVI checks | Proven by plan steps 15 and 16: `:architecture-tests:test` passes with both proof slice entries on `Nothing` |
 | Whether a crash inside the desktop window is also recorded by `DesktopCrashHook` before Compose's dialog closes the app | The owner, by hand (`UNVERIFIED.md`) |
 | The overlay draws above dialogs and sheets on every platform | By hand; a dialog is its own window on desktop |
-| The flag's two directories compile under Koin `strictSafety`, and Konsist reads the new directory as common code | Partly proven by plan step 25: `:composeApp` compiles and tests with each flag value, a compile error planted in one directory fails only the build of its own value, and `:architecture-tests` names a `@Suppress` and a `java.io` import planted in either directory (KT-02, KMP-01). Neither directory holds a Koin definition yet, so `strictSafety` over them waits for step 26 |
+| The flag's two directories compile under Koin `strictSafety`, and Konsist reads the new directory as common code | Proven by plan steps 25 and 26: each flag value compiles and tests `:composeApp`, Konsist names a rule broken in either directory, and with each directory's sink not a Koin definition the graph check fails the build under that directory's flag value |
 | The guard stops every release packaging path | Proven on Windows by plan step 25 for Android and desktop: with the flag on, `assembleRelease`, `bundleRelease`, `assembleDebug` with `assembleRelease`, `packageMsi`, `createReleaseDistributable` and `runRelease` fail at `checkDebugToolsOff`, also on a configuration-cache hit; with it off, `assembleRelease` and `createReleaseDistributable` build. On iOS, `linkReleaseFrameworkIosArm64` fails at the guard here, but the link itself is skipped on Windows, so the Xcode path waits for a Mac |
 | A cancelled Room write is never applied, so "the save will fail" is true when the user leaves | A `core:data` test, or by hand, before the leave dialog (plan, section 0, item 12) is worded |
 | Everything on iOS | A Mac build |

@@ -39,6 +39,7 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
     // Tests that start the application's graph.
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/AppKoinTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/AppTest.kt", adr = "0005"),
+    Allowed("composeApp/src/commonDebugToolsTest/kotlin/com/raddware/flaremap/CrashFeedTest.kt", adr = "0005"),
     Allowed("composeApp/src/jvmTest/kotlin/com/raddware/flaremap/DesktopBuildInfoTest.kt", adr = "0005"),
     Allowed("composeApp/src/jvmTest/kotlin/com/raddware/flaremap/DesktopAppTest.kt", adr = "0005"),
     Allowed("composeApp/src/iosTest/kotlin/com/raddware/flaremap/IosBuildInfoTest.kt", adr = "0005"),
@@ -118,6 +119,12 @@ internal val ALLOWED_CATCH_ALL = listOf(
         "feature/demo/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demo/impl/candidate/Store.kt",
         adr = "0003",
         count = 2,
+    ),
+    // The debug crash feed's report building (owner, 2026-12-04): it drops the record and passes cancellation on.
+    AllowedCatchAll(
+        "composeApp/src/commonDebugTools/kotlin/com/raddware/flaremap/CrashFeed.kt",
+        adr = "0010",
+        count = 1,
     ),
     // The desktop's reduced-motion reads: `orNoPreference` and the file watch's `orUnwatched`.
     AllowedCatchAll(

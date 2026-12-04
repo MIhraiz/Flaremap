@@ -49,7 +49,8 @@ Static checks, all registered by `flaremap.checks` except `checkRoomSchema`, whi
   `ThemedPreviewParameterProvider`, or for a stateless component the design system's
   `PreviewConfigProvider`; never the abstract base; and whose body calls `AppPreview`), MVI-01, MVI-04, MVI-05, MVI-06,
   MVI-14, NAV-01 to NAV-03. After the gate: MVI-07, MVI-09 and MVI-12 (C33, below).
-- TEST-01 check: a test file is in `commonTest`, or in a platform test source set
+- TEST-01 check: a test file is in `commonTest`, or in `commonDebugToolsTest` (the debug tools' own common tests,
+  which join `commonTest` while the debug-tools flag is on; owner, 2026-12-04, ADR 0010), or in a platform test source set
   (`androidHostTest`, `androidDeviceTest`, `ios*Test`, `jvmTest`), or is a named exception. A test
   in a platform source set tests that platform's own code; review checks that. `jvmTest` also holds
   the JVM actual of the migration test helper (ADR 0006). `:architecture-tests` is a named exception.
@@ -316,6 +317,8 @@ The boundaries, as the code is today:
 - `core/mvi/.../Store.kt`, 3: the Processor's Flow `catch`, the `failureOutput` call and the Reducer call (ADR 0003).
 - `composeApp/.../DesktopSystemReducedMotion.kt`, 2: `orNoPreference` (log, then no preference) and the file watch's
   `orUnwatched` (log, then the watch ends and the regular reads go on).
+- `composeApp/src/commonDebugTools/.../CrashFeed.kt`, 1: building the debug crash banner's report (rethrow a
+  `CancellationException`, otherwise drop the record and log without the cause; owner, 2026-12-04, ADR 0010).
 - Until the gap demo is deleted: `feature/demo/impl/.../candidate/Store.kt`, 2, its copy of the Store, and
   `feature/demo/impl/.../gap/GapLab.kt`, 1, the `CoroutineExceptionHandler` that records how the Store stopped.
 - `core/mvi/src/commonTest/.../StoreTest.kt`, 1: the test handler that collects what fail fast throws, so tests can

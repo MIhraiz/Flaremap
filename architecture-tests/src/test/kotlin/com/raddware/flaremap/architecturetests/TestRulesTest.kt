@@ -2,7 +2,9 @@ package com.raddware.flaremap.architecturetests
 
 import kotlin.test.Test
 
-private val TEST_SOURCE_SET = Regex("""commonTest|androidHostTest|androidDeviceTest|jvmTest|ios\w*Test""")
+/** The debug tools' own tests join `commonTest` while their flag is on (owner, 2026-12-04; ADR 0010). */
+private val TEST_SOURCE_SET =
+    Regex("""commonTest|commonDebugToolsTest|androidHostTest|androidDeviceTest|jvmTest|ios\w*Test""")
 
 class TestRulesTest {
     @Test
