@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -33,6 +34,7 @@ import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 private const val TWO_PANES_DP = 1000
 private const val HEIGHT_DP = 800
@@ -45,6 +47,9 @@ private const val HEIGHT_DP = 800
 @OptIn(ExperimentalTestApi::class)
 class AppNavHostEscapeTest {
     private val navigator = EscapeNavigator()
+
+    /** Every key event that reaches the outside of the host, which is where the desktop's built-in back route is. */
+    private val reachedOutside = mutableListOf<KeyEvent>()
 
     @Test
     fun escapeInTheDetailClosesIt() = runComposeUiTest {
@@ -87,17 +92,52 @@ class AppNavHostEscapeTest {
         assertEquals(listOf(EscapeRoot, EscapeList), navigator.backStack.toList())
     }
 
-    /** Shows the root, then [routes] on top, at two panes. */
-    private fun ComposeUiTest.show(vararg routes: NavKey) {
+    @Test
+    fun theEscapeTheSceneUsesNeverReachesOutsideIt() = runComposeUiTest {
+        // On desktop, an Escape nothing used goes to Compose's own back route after the window's key listeners
+        // (ADR 0004, 2026-12-04 amendment). The scene consumes the one it uses, so that route cannot go back again.
+        show(EscapeList, EscapeDetail)
+
+        onNodeWithTag(LIST).requestFocus().performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+
+        assertEquals(listOf(EscapeRoot, EscapeList), navigator.backStack.toList())
+        assertEquals(emptyList(), reachedOutside.filter(::isEscapeDown), "The used Escape reached the outside")
+    }
+
+    @Test
+    fun escapeWhileADetailIsStillEnteringClosesIt() = runComposeUiTest {
+        show(EscapeList, reducedMotion = false)
+        onNodeWithTag(LIST).requestFocus()
+        mainClock.autoAdvance = false
+
+        navigator.navigate(EscapeDetail)
+        repeat(FRAMES_INTO_MOTION) { mainClock.advanceTimeByFrame() }
+        val entering = onNodeWithTag(DETAIL).getUnclippedBoundsInRoot().left.value
+        assertTrue(entering > DETAIL_PANE_LEFT_DP, "The detail is still on its way in: $entering")
+        onNodeWithTag(LIST).requestFocus().performKeyInput { pressKey(Key.Escape) }
+        mainClock.autoAdvance = true
+        waitForIdle()
+
+        assertEquals(listOf(EscapeRoot, EscapeList), navigator.backStack.toList())
+        onNodeWithTag(DETAIL).assertDoesNotExist()
+    }
+
+    /** Shows the root, then [routes] on top, at two panes, inside a recorder of the key events that leave the host. */
+    private fun ComposeUiTest.show(vararg routes: NavKey, reducedMotion: Boolean = true) {
         routes.forEach(navigator::navigate)
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
         }
         val window = TwoPaneWindow(density.density)
         setContent {
-            AppTheme(darkTheme = false, reducedMotion = true) {
+            AppTheme(darkTheme = false, reducedMotion = reducedMotion) {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides owner, LocalWindowInfo provides window) {
-                    AppNavHost(navigator = navigator) {
+                    val recorder = Modifier.onKeyEvent { event ->
+                        reachedOutside += event
+                        false
+                    }
+                    AppNavHost(navigator = navigator, modifier = recorder) {
                         entry<EscapeRoot> { Box(Modifier.fillMaxSize()) }
                         entry<EscapeList>(metadata = AppPaneRole.list()) {
                             Box(Modifier.fillMaxSize().testTag(LIST).focusable())
@@ -118,11 +158,17 @@ class AppNavHostEscapeTest {
         const val LIST = "list"
         const val DETAIL = "detail"
         const val ESCAPE_EATER = "escape-eater"
+        const val FRAMES_INTO_MOTION = 3
+
+        /** Where the detail pane starts in the test's 1024dp root (ADR 0004, 2026-12-04 amendment). */
+        const val DETAIL_PANE_LEFT_DP = 352f
     }
 }
 
+private fun isEscapeDown(event: KeyEvent): Boolean = event.type == KeyEventType.KeyDown && event.key == Key.Escape
+
 /** A control that uses Escape itself, as a text field or a menu may. */
-private fun eatsEscape(event: KeyEvent): Boolean = event.type == KeyEventType.KeyDown && event.key == Key.Escape
+private fun eatsEscape(event: KeyEvent): Boolean = isEscapeDown(event)
 
 private data object EscapeRoot : NavKey
 
