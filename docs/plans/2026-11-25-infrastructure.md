@@ -821,7 +821,7 @@ commit does not start without it.
      for both sides (`UNVERIFIED.md`).
   9. Escape closes the open detail through the scene's back event (L6); the order with the banner and the record is
      finished in step 34. Check: `:core:designsystem:jvmTest`, `:composeApp:jvmTest`.
-  10. The one-pane push per `DESIGN_SYSTEM.md` section 7 (c10, b9), checked against the C23 push. Check:
+  10. The one-pane push per `DESIGN_SYSTEM.md` section 7 (b9), checked against the C23 push. Check:
       `:composeApp:jvmTest`.
 
   Logic, on `StoreHarness`. Check, unless a step names more: the feature's own `:feature:demo:impl:jvmTest` or

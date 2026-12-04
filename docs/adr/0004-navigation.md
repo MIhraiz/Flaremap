@@ -272,7 +272,7 @@ reduced motion, no partition gate, a key that includes the detail, no previous e
 focus request, a constant content key. Back is driven through the navigator; the system back event and the
 predictive gesture are not driven by a test (`docs/UNVERIFIED.md`).
 
-### Amendment, 2026-12-04: the proof slice's two panes (plan C34 steps 8 and 9)
+### Amendment, 2026-12-04: the proof slice's two panes (plan C34 steps 8 to 10)
 
 Sources: `docs/designs/proof-slice/REVIEW.md` c9, a1, a2, a3, d10, d12 and d13, and `HANDOFF-21.md` section 3.3.
 This replaces the Layout item's widths, the `AnimatedPane` on the detail pane, the clip to the pane, assumption 4
@@ -307,12 +307,16 @@ and the pane bounds the tests pinned; everything else above stands.
   screen). No document asks for this. Keep it?"): on desktop Compose Multiplatform 1.12 itself sends an Escape that
   nothing handled as a back event (`BackNavigationEventInput` in the window's scene mediator), so Escape goes back one
   screen on any screen and does nothing on the first. This is kept; no project code is involved (`UNVERIFIED.md`).
+- One-pane push (plan C34 step 10; `DESIGN_SYSTEM.md` section 7; proof slice `REVIEW.md` b9): below two panes the
+  scene gives way, so a detail opened from its list moves as the C23 push between any two screens. No code changed;
+  `AppNavHostOnePanePushTest` checks it for role entries at compact and medium widths.
 
 Tests: `AppNavHostPaneMotionTest` pins the bounds above, the placeholder's slide both ways and its cross-fade with
 reduced motion, and the clip (hosted 800dp wide inside the 1024dp root, so only the scene's own clip stops the
 detail); `AppNavHostScenesTest` the placeholder and the read; `HingedSceneTest` the hinge split; `TokenTest` the two
 tokens; `AppNavHostEscapeTest` Escape with focus in the detail and in the list, a control that uses Escape, and no
-detail open. Each was planted and reverted.
+detail open; `AppNavHostOnePanePushTest` the one-pane push forward at compact and medium widths, back, right to
+left and with reduced motion. Each was planted and reverted.
 
 ## The open item (2026-12-03, ADR 0010)
 
