@@ -5,7 +5,7 @@ import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
-import com.raddware.flaremap.feature.demo.api.DemoRoute
+import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +22,7 @@ import kotlin.coroutines.EmptyCoroutineContext
  */
 @Single
 internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator {
-    private val stack = mutableStateListOf<NavKey>(DemoRoute)
+    private val stack = mutableStateListOf<NavKey>(DemoListRoute)
     private val mirror = MutableStateFlow(stack.toList())
 
     /** The back stack as a `Flow`, for app code that observes it outside a composition, such as the open item. */

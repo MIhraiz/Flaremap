@@ -31,7 +31,6 @@ import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.testing.RecordingLogger
 import com.raddware.flaremap.core.testing.TestAppDispatchers
 import com.raddware.flaremap.feature.demo.api.DemoListRoute
-import com.raddware.flaremap.feature.demo.api.DemoRoute
 import com.raddware.flaremap.feature.demo.api.demoRoutes
 import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
 import kotlinx.coroutines.CoroutineDispatcher
@@ -62,7 +61,7 @@ import kotlin.test.fail
  */
 class SavedBackStackTest {
     /** One value of every route of every feature. A feature adds its routes here when it registers them. */
-    private val everyRoute: List<NavKey> = listOf(DemoRoute, DemoListRoute, DemoDetailRoute(itemId = "1"))
+    private val everyRoute: List<NavKey> = listOf(DemoListRoute, DemoDetailRoute(itemId = "1"))
 
     @Test
     fun everyRegisteredRouteIsInTheRoundTrip() {
@@ -86,7 +85,7 @@ class SavedBackStackTest {
     @Test
     fun aRouteThatIsNotRegisteredCannotBeSaved() {
         assertFailsWith<SerializationException> {
-            encodeBackStack(NavigationSnapshot(listOf(DemoRoute, UnregisteredRoute)))
+            encodeBackStack(NavigationSnapshot(listOf(DemoListRoute, UnregisteredRoute)))
         }
     }
 
@@ -106,7 +105,7 @@ class SavedBackStackTest {
             val navigator = AppNavigator(TestAppDispatchers(main))
             show(navigator, saved)
 
-            assertEquals(listOf(DemoRoute, TestDetailRoute("1"), TestDetailRoute("2")), navigator.backStack)
+            assertEquals(listOf(DemoListRoute, TestDetailRoute("1"), TestDetailRoute("2")), navigator.backStack)
             onNodeWithTag(DETAIL).assertTextEquals("2: 0")
 
             navigator.goBack()
@@ -120,7 +119,7 @@ class SavedBackStackTest {
     fun theAppSavesAndRestoresItsOwnRoutesWithTheDefaultModule() {
         // No host: the stack may hold the start route twice, so the restored stack differs from a new navigator's.
         val first = AppNavigator(ImmediateDispatchers)
-        first.navigate(DemoRoute)
+        first.navigate(DemoListRoute)
         val registry = SaveableStateRegistry(restoredValues = null) { true }
         var values: Map<String, List<Any?>> = emptyMap()
         runComposeUiTest {
@@ -128,7 +127,7 @@ class SavedBackStackTest {
             runOnIdle { values = registry.performSave() }
         }
         val saved = values.values.flatten().filterIsInstance<SavedState>().single()
-        assertEquals(NavigationSnapshot(listOf(DemoRoute, DemoRoute)), decodeBackStack(saved))
+        assertEquals(NavigationSnapshot(listOf(DemoListRoute, DemoListRoute)), decodeBackStack(saved))
 
         val navigator = AppNavigator(ImmediateDispatchers)
         val logger = RecordingLogger()
@@ -137,7 +136,7 @@ class SavedBackStackTest {
             waitForIdle()
         }
 
-        assertEquals(listOf<NavKey>(DemoRoute, DemoRoute), navigator.backStack)
+        assertEquals(listOf<NavKey>(DemoListRoute, DemoListRoute), navigator.backStack)
         assertEquals(emptyList(), logger.entries)
     }
 
@@ -165,7 +164,7 @@ class SavedBackStackTest {
         runComposeUiTest {
             show(navigator, saved)
 
-            assertEquals(listOf(DemoRoute, TestDetailRoute("1")), navigator.backStack)
+            assertEquals(listOf(DemoListRoute, TestDetailRoute("1")), navigator.backStack)
             onNodeWithTag(DETAIL).assertTextEquals("1: 0")
         }
     }
@@ -175,7 +174,7 @@ class SavedBackStackTest {
         val navigator = AppNavigator(ImmediateDispatchers)
         show(navigator, SaveableStateRegistry(restoredValues = null) { true })
 
-        assertEquals(listOf<NavKey>(DemoRoute), navigator.backStack)
+        assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
         onNodeWithTag(ROOT).assertTextEquals("root")
     }
 
@@ -192,7 +191,7 @@ class SavedBackStackTest {
             val navigator = AppNavigator(ImmediateDispatchers)
             show(navigator, saved, logger)
 
-            assertEquals(listOf<NavKey>(DemoRoute), navigator.backStack)
+            assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
             onNodeWithTag(ROOT).assertTextEquals("root")
         }
         assertEquals(listOf(warning(SavedBackStackEvent.UnreadableIllegalArgument)), logger.entries)
@@ -220,7 +219,7 @@ class SavedBackStackTest {
         assertNotRestored(
             encodeToSavedState(
                 NavigationSnapshot.serializer(),
-                NavigationSnapshot(listOf(DemoRoute, UnregisteredRoute)),
+                NavigationSnapshot(listOf(DemoListRoute, UnregisteredRoute)),
                 withTheRoute,
             ),
             SavedBackStackEvent.UnreadableSerialization,
@@ -243,7 +242,7 @@ class SavedBackStackTest {
 
         restoreBackStack(navigator, saved, logger, testRouteSerializers)
 
-        assertEquals(listOf(DemoRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
         assertEquals(listOf(warning(event)), logger.entries)
     }
 
@@ -321,7 +320,7 @@ class SavedBackStackTest {
                 SavedBackStack(navigator, logger, testRouteSerializers)
                 AppTheme(darkTheme = false, reducedMotion = true) {
                     AppNavHost(navigator = navigator) {
-                        entry<DemoRoute> { BasicText("root", Modifier.testTag(ROOT)) }
+                        entry<DemoListRoute> { BasicText("root", Modifier.testTag(ROOT)) }
                         entry<TestDetailRoute> { route ->
                             var taps by rememberSaveable { mutableIntStateOf(0) }
                             BasicText("${route.itemId}: $taps", Modifier.testTag(DETAIL).clickable { taps++ })

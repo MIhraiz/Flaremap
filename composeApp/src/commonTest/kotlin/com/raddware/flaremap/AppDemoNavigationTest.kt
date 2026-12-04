@@ -3,7 +3,6 @@ package com.raddware.flaremap
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.testing.TestAppDispatchers
 import com.raddware.flaremap.feature.demo.api.DemoListRoute
-import com.raddware.flaremap.feature.demo.api.DemoRoute
 import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -24,7 +23,7 @@ class AppDemoNavigationTest {
         AppDemoNavigation(navigator).openDetail("2")
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoRoute, DemoDetailRoute(itemId = "2")), navigator.backStack)
+        assertEquals(listOf(DemoListRoute, DemoDetailRoute(itemId = "2")), navigator.backStack)
     }
 
     @Test
@@ -36,7 +35,7 @@ class AppDemoNavigationTest {
         AppDemoDetailNavigation(navigator).back()
         testScheduler.runCurrent()
 
-        assertEquals(listOf<NavKey>(DemoRoute), navigator.backStack)
+        assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
     }
 
     @Test
@@ -48,7 +47,7 @@ class AppDemoNavigationTest {
         AppDemoNavigation(navigator).back()
         testScheduler.runCurrent()
 
-        assertEquals(listOf<NavKey>(DemoRoute), navigator.backStack)
+        assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
     }
 
     /** Navigate, run the main dispatcher, expect an emission: no composition is needed (ADR 0010, "Not verified"). */
@@ -60,8 +59,6 @@ class AppDemoNavigationTest {
         backgroundScope.launch { navigation.openItemId.collect { seen += it } }
         testScheduler.runCurrent()
 
-        navigator.navigate(DemoListRoute)
-        testScheduler.runCurrent()
         navigation.openDetail("1")
         testScheduler.runCurrent()
         // Pushed directly, as no wish does any more (L5), to show the rule holds for `[list, d1, d2]` too.
@@ -85,17 +82,16 @@ class AppDemoNavigationTest {
         val seen = mutableListOf<String?>()
         // Unconfined, so a value the stack passes through on the way is seen too.
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { navigation.openItemId.collect { seen += it } }
-        navigator.navigate(DemoListRoute)
         navigation.openDetail("1")
         testScheduler.runCurrent()
 
         navigation.openDetail("2")
         testScheduler.runCurrent()
-        assertEquals(listOf(DemoRoute, DemoListRoute, DemoDetailRoute(itemId = "2")), navigator.backStack)
+        assertEquals(listOf(DemoListRoute, DemoDetailRoute(itemId = "2")), navigator.backStack)
 
         navigation.back()
         testScheduler.runCurrent()
-        assertEquals(listOf<NavKey>(DemoRoute, DemoListRoute), navigator.backStack)
+        assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
         // The highlight moves straight from 1 to 2, with no gap in between.
         assertEquals(listOf(null, "1", "2", null), seen)
     }
@@ -109,7 +105,7 @@ class AppDemoNavigationTest {
         testScheduler.runCurrent()
 
         assertEquals(
-            listOf(DemoRoute, TestDetailRoute(itemId = "1"), DemoDetailRoute(itemId = "2")),
+            listOf(DemoListRoute, TestDetailRoute(itemId = "1"), DemoDetailRoute(itemId = "2")),
             navigator.backStack,
         )
     }

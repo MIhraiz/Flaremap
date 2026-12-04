@@ -116,12 +116,6 @@ internal val ALLOWED_CATCH_ALL = listOf(
         adr = "0003",
         count = 3,
     ),
-    // The gap demo's copy of the Store, deleted with the gap demo (plan section 0).
-    AllowedCatchAll(
-        "feature/demo/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demo/impl/candidate/Store.kt",
-        adr = "0003",
-        count = 2,
-    ),
     // The debug crash feed's report building (owner, 2026-12-04): it drops the record and passes cancellation on.
     AllowedCatchAll(
         "composeApp/src/commonDebugTools/kotlin/com/raddware/flaremap/CrashFeed.kt",
@@ -133,12 +127,6 @@ internal val ALLOWED_CATCH_ALL = listOf(
         "composeApp/src/jvmMain/kotlin/com/raddware/flaremap/DesktopSystemReducedMotion.kt",
         adr = "0009",
         count = 2,
-    ),
-    // The gap demo's handler that records how the Store stopped; deleted with the gap demo (plan section 0).
-    AllowedCatchAll(
-        "feature/demo/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demo/impl/gap/GapLab.kt",
-        adr = "0003",
-        count = 1,
     ),
     // The Store test's handler, which collects what fail fast throws so that tests can assert on it.
     AllowedCatchAll(

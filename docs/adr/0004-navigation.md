@@ -85,7 +85,7 @@ arrives. `checkModuleRules` fails a module whose sources name serialization with
 
 ## Built in C11
 
-- `AppNavigator` holds the stack in a snapshot state list that starts at `DemoRoute`. Each
+- `AppNavigator` holds the stack in a snapshot state list that starts at `DemoListRoute`. Each
   `navigate` and `goBack` hands one block to `AppDispatchers.main` with `dispatch`, so it needs no
   coroutine scope (there is none before C30, KT-05); blocks run in call order. Tests: a call from the
   io or default test dispatcher changes nothing until the main dispatcher runs it, and the main

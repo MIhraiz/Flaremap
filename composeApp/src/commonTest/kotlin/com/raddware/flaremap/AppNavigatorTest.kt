@@ -3,7 +3,7 @@ package com.raddware.flaremap
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.testing.TestAppDispatchers
-import com.raddware.flaremap.feature.demo.api.DemoRoute
+import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Runnable
@@ -19,10 +19,10 @@ import kotlin.test.assertTrue
 
 class AppNavigatorTest {
     @Test
-    fun startsAtTheDemoWithNothingToGoBackTo() = runTest {
+    fun startsAtTheProofListWithNothingToGoBackTo() = runTest {
         val navigator = AppNavigator(TestAppDispatchers(testScheduler))
 
-        assertEquals(listOf<NavKey>(DemoRoute), navigator.backStack)
+        assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
         assertFalse(navigator.canGoBack)
     }
 
@@ -38,8 +38,8 @@ class AppNavigatorTest {
         }
         testScheduler.runCurrent()
 
-        assertEquals(listOf<NavKey>(DemoRoute), seenByCaller)
-        assertEquals(listOf(DemoRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(listOf<NavKey>(DemoListRoute), seenByCaller)
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
         assertTrue(navigator.canGoBack)
         assertEquals(1, dispatchers.mainDispatches)
     }
@@ -58,8 +58,8 @@ class AppNavigatorTest {
         }
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoRoute, TestDetailRoute(itemId = "1")), seenByCaller)
-        assertEquals(listOf<NavKey>(DemoRoute), navigator.backStack)
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), seenByCaller)
+        assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
         assertFalse(navigator.canGoBack)
         assertEquals(2, dispatchers.mainDispatches)
     }
@@ -73,7 +73,7 @@ class AppNavigatorTest {
         navigator.goBack()
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -91,10 +91,13 @@ class AppNavigatorTest {
         launch(dispatchers.io) { navigator.navigateReplacing(TestDetailRoute(itemId = "2")) { it is TestDetailRoute } }
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoRoute, TestDetailRoute(itemId = "2")), navigator.backStack)
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "2")), navigator.backStack)
         assertEquals(2, dispatchers.mainDispatches)
         // Never the stack without a detail between the two: one change, one emission.
-        assertEquals(listOf(listOf(DemoRoute, TestDetailRoute("1")), listOf(DemoRoute, TestDetailRoute("2"))), seen)
+        assertEquals(
+            listOf(listOf(DemoListRoute, TestDetailRoute("1")), listOf(DemoListRoute, TestDetailRoute("2"))),
+            seen,
+        )
     }
 
     @Test
@@ -104,7 +107,7 @@ class AppNavigatorTest {
         navigator.navigateReplacing(TestDetailRoute(itemId = "2")) { it is TestDetailRoute }
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoRoute, TestDetailRoute(itemId = "2")), navigator.backStack)
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "2")), navigator.backStack)
     }
 
     /** Whether the top matches is decided when the change runs, after the changes queued before it (NAV-04). */
@@ -116,7 +119,7 @@ class AppNavigatorTest {
         navigator.navigateReplacing(TestDetailRoute(itemId = "2")) { it is TestDetailRoute }
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoRoute, TestDetailRoute(itemId = "2")), navigator.backStack)
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "2")), navigator.backStack)
     }
 
     @Test
@@ -126,7 +129,7 @@ class AppNavigatorTest {
         navigator.goBack()
         testScheduler.runCurrent()
 
-        assertEquals(listOf<NavKey>(DemoRoute), navigator.backStack)
+        assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
     }
 }
 

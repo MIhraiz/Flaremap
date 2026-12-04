@@ -8,8 +8,8 @@ import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 
 /**
- * A second route with an argument, for the navigation tests: since C27 the demo has one route only, and these tests
- * need entries that can be told apart (main-session choice of 2026-12-01, ADR 0004).
+ * A route with an argument that no feature owns, for the navigation tests, which need entries that can be told apart
+ * (main-session choice of 2026-12-01, ADR 0004).
  */
 @Serializable
 internal data class TestDetailRoute(val itemId: String) : NavKey

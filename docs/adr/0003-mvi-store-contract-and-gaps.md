@@ -247,7 +247,7 @@ public open class StoreViewModel<S, I, P, E>(
   `LongParameterList` fails (BUILD-04). Initial state and start intents stay constructor parameters of their own
   (MVI-13); the Store dispatches the start intents in order when it is built.
 - `StoreViewModel` takes the main dispatcher, because dispatchers are injected (KT-05) and `core:mvi` cannot see
-  `AppDispatchers`; the Store runs on `viewModelScope` plus that dispatcher, as `GapDemoViewModel` does. A feature
+  `AppDispatchers`; the Store runs on `viewModelScope` plus that dispatcher, as `DemoListViewModel` does. A feature
   ViewModel passes `dispatchers.main`.
 - `StoreViewModel` is `open`, not `abstract`: it has no abstract member, and detekt's default
   `AbstractClassCanBeConcreteClass` fails an abstract class without one (BUILD-04). Features subclass it to construct it
@@ -321,7 +321,8 @@ ViewModel scope plus the injected main dispatcher, so it ends with the navigatio
   it is the demo's.
   `core:data`'s test application has a stand-in, like its `AppDirectories` one.
 - `RoomSettingsStore.put` runs through `finish`, with its `SQLiteException` mapping inside, so a setting written from a
-  screen that leaves is still written. The demo's copy is removed and the gap demo uses this one.
+  screen that leaves is still written. The demo's copy is removed and the gap demo used this one
+  until it was deleted (C34 step 23).
 - A failure in a write whose caller has already left must not vanish, and must not crash the app, debug builds
   included (owner, 2026-12-02: "crashes should be minimal even in debug mode; they are ways to find issues, not the
   solution"); the user is to see a toast with Retry. `ApplicationScope(scope, onLostFailure: (Throwable) -> Unit)`:

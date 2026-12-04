@@ -188,11 +188,11 @@ on the real code. MVI-07, MVI-09 and MVI-12 were added after the gate (C33, belo
 
 | Rule | What is read | Planted and seen to fail |
 |---|---|---|
-| MVI-01 | Each top-level `*State` in a `feature/*/impl` module is a `data class` with no `var` and no mutable type, whose constructor has `phase: ScreenPhase = ScreenPhase.Loading`; each class in an `impl` module that extends `ViewModel` exposes exactly one non-private `StateFlow` property | a State with a `var`, a `MutableList`, a phase starting as `Empty`; a State that is not a data class; a ViewModel with two `StateFlow`s and one with none; a State with a `var` in an `api` module, which is not read |
+| MVI-01 | Each top-level `*State` in a `feature/*/impl` module is a `data class` with no `var` and no mutable type, whose constructor has `phase: ScreenPhase = ScreenPhase.Loading`; each class in an `impl` module that extends `ViewModel` exposes exactly one non-private `StateFlow` property, and one that extends `StoreViewModel`, which exposes its Store's `state`, declares none of its own (C34 step 23, when the gap demo's `ViewModel` went) | a State with a `var`, a `MutableList`, a phase starting as `Empty`; a State that is not a data class; a ViewModel with two `StateFlow`s and one with none; a `StoreViewModel` with a `StateFlow` of its own (C34 step 23); a State with a `var` in an `api` module, which is not read |
 | MVI-04 | Each top-level `*Intent`, `*Partial` and `*Effect` is `sealed`; no `var` or mutable type in them, in a `*State`, or in a file whose package has a `model` segment | an `interface` Intent, a `data class` Effect with a `var`, a `var` in a `model` package |
 | MVI-05 | A class or object that extends `Reducer` or is called `*Reducer` has no `suspend`, and its file mentions no `kotlinx.coroutines`, `*Repository`, `Clock` or dispatcher | a Reducer class with `suspend` and `Clock.System`; an `object` Reducer with `suspend` |
 | MVI-06 | Each such class or object has a class `<Name>Test` in a test source set of its module | the same Reducers, with no test |
-| MVI-14 | A composable called `*Screen` in a feature has exactly `state: *State`, `onIntent: (X) -> Unit`, `modifier: Modifier`; no composable of a feature takes a type called `*ViewModel`, `*Store`, `*Processor`, `*Navigator` or `*Navigation`, except one whose name ends in `Entry` (the entry wrapper, as `GapDemoEntry` in `DemoEntries.kt`), which is exempt and is the only place the ViewModel is obtained (DI-02) | `PlantScreen(viewModel, modifier)`, and a composable taking a Store, a `Navigator` and a `DemoNavigation`; a `PlantEntry(viewModel)` passes and a `PlantBelow(viewModel)` fails |
+| MVI-14 | A composable called `*Screen` in a feature has exactly `state: *State`, `onIntent: (X) -> Unit`, `modifier: Modifier`; no composable of a feature takes a type called `*ViewModel`, `*Store`, `*Processor`, `*Navigator` or `*Navigation`, except one whose name ends in `Entry` (the entry wrapper, as `DemoListEntry` in `DemoEntries.kt`), which is exempt and is the only place the ViewModel is obtained (DI-02) | `PlantScreen(viewModel, modifier)`, and a composable taking a Store, a `Navigator` and a `DemoNavigation`; a `PlantEntry(viewModel)` passes and a `PlantBelow(viewModel)` fails |
 | NAV-01 | Each class or object that is a `NavKey`, directly or through a parent class or interface (a `sealed interface` that extends `NavKey` counts), outside tests (their keys are not saved, which closes the `UNVERIFIED.md` item on test keys): has the saving annotation, is in a package with an `api` segment, and takes only `String`, number, `Boolean`, `Char` or `*Id` constructor parameters | a route with a `List<String>`, in an `impl` package; a route without the annotation, under a `sealed interface` parent that extends `NavKey` |
 | NAV-02 | Each `feature/<f>/api` module declares exactly one interface called `<F>Navigation`; no `*Navigation` interface is declared elsewhere; a class that implements one is in `:composeApp`, or is a test class called `Fake<Interface>`, at most one per interface outside `:composeApp` | a second interface in `feature/demo/api`; one in `impl`; an implementer in `impl` main; a second fake and a differently named one in a test |
 | NAV-02 (members, C34 step 18) | The members of each production `*Navigation` interface: a function returns nothing (no declared type or `Unit`), is not `suspend`, and takes only ids and small values; a property is a `val` whose declared type is `Flow<T>` or `Flow<T?>` of an id or a small value, where `Flow` is `kotlinx.coroutines.flow.Flow` by its qualified name, an unaliased import, or an alias of that import; no nested class, object or interface | in `DemoNavigation`, a function returning `Int`, a `suspend` function, a `List<String>` parameter, a `var` `Flow`, a `StateFlow` property, a `Flow<List<String>>`, a nested class; in `DemoDetailNavigation`, `StateFlow` imported as `Flow`, a project interface imported as `Flow`, and a same-package `typealias Flow`. Seen to pass: an alias of the `Flow` import and the qualified name |
@@ -226,9 +226,9 @@ Limits, none allowlisted (no existing code broke a rule, so there are no allowli
   read on their own, only the type that names `ScreenError.Specific` as a parent.
 - UI-15 reads `height`, `requiredHeight` and `heightIn(max =` outside the design system; a height that is passed to a
   design-system component as a parameter, or set by a positional `heightIn` second argument, is not read.
-- MVI-01 finds a ViewModel as a class with a parent called `ViewModel`, so a ViewModel through a future base class, and
-  a property whose `StateFlow` type is inferred (no declared type) or a ViewModel that is `internal` and exposes it
-  without a type, are not counted; `MutableStateFlow` private fields are fine by design.
+- MVI-01 finds a ViewModel as a class with a parent called `ViewModel` or `StoreViewModel`, so a ViewModel through
+  another base class, and a property whose `StateFlow` type is inferred (no declared type) or a ViewModel that is
+  `internal` and exposes it without a type, are not counted; `MutableStateFlow` private fields are fine by design.
 - MVI-05 and MVI-06 find a Reducer that is a class or an object. A `Reducer { ... }` lambda passes, and review catches
   it. MVI-14's entry-wrapper exemption is by the name suffix `Entry`.
 - NAV-01 follows `NavKey` through parents by simple name in the project's own types, interfaces included.
@@ -239,7 +239,8 @@ Limits, none allowlisted (no existing code broke a rule, so there are no allowli
 ## Processor and policy rules (C33, 2026-12-02)
 
 Added to `MviRulesTest`. Each was planted in `feature:demo:impl`, seen to fail with a message naming the plant, and
-reverted; they pass on the real code (the demo's `CandidateGapProcessor`, `SketchGapProcessor` and `gapPolicy`).
+reverted; they passed on the gap demo's `CandidateGapProcessor`, `SketchGapProcessor` and `gapPolicy`, deleted in C34
+step 23, and pass on the proof slice's Processors and policies.
 
 | Rule | What is read | Planted and seen to fail |
 |---|---|---|
@@ -280,7 +281,7 @@ without a modifier was silent before the setting and fails with it; the real cod
 
 `ViewModelInjection` has an option `viewModelFactories` (default `hiltViewModel`, `viewModel`, and similar). Adding
 `koinViewModel` to it makes the rule fire on a `koinViewModel<T>()` in a body, as planted, but it also fires on
-`GapDemoEntry` in `DemoEntries.kt`, the entry wrapper that is meant to obtain the ViewModel. The only ways to keep the
+`DemoListEntry` in `DemoEntries.kt`, the entry wrapper that is meant to obtain the ViewModel. The only ways to keep the
 real code passing are an `excludes` entry for entry files or a suppression, and `ViewModelInjection` is in
 `ForbiddenSuppress`'s list; so the option is not set (it would need an owner decision on an exclude such as
 `**/*Entries.kt`), and Koin lookups outside entry wrappers stay with DI-02.
@@ -325,8 +326,6 @@ The boundaries, as the code is today:
   `orUnwatched` (log, then the watch ends and the regular reads go on).
 - `composeApp/src/commonDebugTools/.../CrashFeed.kt`, 1: building the debug crash banner's report (rethrow a
   `CancellationException`, otherwise drop the record and log without the cause; owner, 2026-12-04, ADR 0010).
-- Until the gap demo is deleted: `feature/demo/impl/.../candidate/Store.kt`, 2, its copy of the Store, and
-  `feature/demo/impl/.../gap/GapLab.kt`, 1, the `CoroutineExceptionHandler` that records how the Store stopped.
 - `core/mvi/src/commonTest/.../StoreTest.kt`, 1: the test handler that collects what fail fast throws, so tests can
   assert on it.
 

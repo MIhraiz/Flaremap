@@ -32,7 +32,7 @@ import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
-import com.raddware.flaremap.feature.demo.api.DemoRoute
+import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Runnable
 import kotlin.coroutines.CoroutineContext
@@ -149,7 +149,7 @@ class AppNavHostTest {
     fun theHostFollowsTheAppNavigatorBecauseItsStackIsSnapshotState() = runComposeUiTest {
         val appNavigator = AppNavigator(ImmediateMainDispatchers)
         show(appNavigator) {
-            entry<DemoRoute> { BasicText("root", Modifier.testTag(FIRST)) }
+            entry<DemoListRoute> { BasicText("root", Modifier.testTag(FIRST)) }
             entry<TestDetailRoute> { route -> BasicText(route.itemId, Modifier.testTag(SECOND)) }
         }
         onNodeWithTag(FIRST).assertIsDisplayed()

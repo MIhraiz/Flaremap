@@ -16,7 +16,10 @@ private val REDUCER_REACH = Regex(
     """\bkotlinx\s*\.\s*coroutines\b|\b\w*Repository\b|\bClock\b|\bAppDispatchers\b|\bDispatchers\b""",
 )
 
-/** The suffix of an entry wrapper, which owns the ViewModel (`GapDemoEntry`, MVI-14, DI-02). */
+/** The `core:mvi` base of a screen's ViewModel, which exposes its Store's State (MVI-01). */
+private const val STORE_VIEW_MODEL = "StoreViewModel"
+
+/** The suffix of an entry wrapper, which owns the ViewModel (`DemoListEntry`, MVI-14, DI-02). */
 private const val ENTRY_SUFFIX = "Entry"
 
 /** A parameter type through which a composable would hold the machinery below its entry wrapper (MVI-14). */
@@ -52,12 +55,14 @@ class MviRulesTest {
         assertNone(violations.map { "MVI-01: $it" })
     }
 
+    /** A `StoreViewModel` already exposes its Store's one `state`, so a subclass of it declares none of its own. */
     @Test
     fun `MVI-01 each ViewModel exposes one StateFlow`() {
         val violations = viewModels().mapNotNull { (file, viewModel) ->
-            val exposed = viewModel.properties(includeNested = false)
+            val own = viewModel.properties(includeNested = false)
                 .filterNot { it.hasPrivateModifier }
                 .count { STATE_FLOW.containsMatchIn(it.type?.text.orEmpty()) }
+            val exposed = own + if (hasParent(viewModel, STORE_VIEW_MODEL)) 1 else 0
             "${file.path}: ${viewModel.name} exposes $exposed StateFlow properties".takeIf { exposed != 1 }
         }
 
@@ -259,7 +264,7 @@ class MviRulesTest {
 
     private fun viewModels() = featureFiles().filter { it.module.endsWith("/impl") }.flatMap { file ->
         file.ko.classes(includeNested = false)
-            .filter { hasParent(it, "ViewModel") }
+            .filter { hasParent(it, "ViewModel") || hasParent(it, STORE_VIEW_MODEL) }
             .map { file to it }
     }.expectFound("ViewModels")
 
