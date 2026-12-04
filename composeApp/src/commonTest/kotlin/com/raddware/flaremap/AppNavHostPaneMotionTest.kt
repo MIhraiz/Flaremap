@@ -2,7 +2,9 @@ package com.raddware.flaremap
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -19,6 +21,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithTag
@@ -45,6 +48,8 @@ private const val WIDE_WINDOW_DP = 1000
 private const val COMPACT_WINDOW_DP = 400
 private const val LARGE_WINDOW_DP = 1300
 private const val WINDOW_HEIGHT_DP = 800
+private const val HOST_WIDTH_DP = 800
+private const val ROOT_WIDTH_DP = 1024f
 
 /**
  * The detail pane's motion in the list-detail scene (owner, 2026-11-30; ADR 0004): at 1000dp, with full motion the
@@ -171,30 +176,102 @@ class AppNavHostPaneMotionTest {
     }
 
     @Test
-    fun thePanesKeepTheBoundsTheLibrarySceneGaveThem() = runComposeUiTest {
-        // Measured on the library's list-detail scene before this scene replaced it. The fake window sets only the
-        // size class; the test's root is 1024dp by 768dp.
-        openAndSettle(reducedMotion = false)
-
-        assertEquals(listOf(0f, 0f, 360f, 768f), boundsOf(LIST), "The list pane")
-        assertEquals(listOf(384f, 0f, 1024f, 768f), boundsOf(DETAIL), "The detail pane, after a 24dp gap")
-
+    fun thePlaceholderSlidesOutTowardsTheEndAsADetailOpens() = runComposeUiTest {
+        // Owner, 2026-12-03, "Slide like a detail" (REVIEW.md d12).
+        val (listLeft, detailLeft) = openAndSettle(reducedMotion = false)
         navigator.goBack()
         waitForIdle()
-        assertEquals(listOf(0f, 0f, 360f, 768f), boundsOf(LIST), "The list pane with no detail open")
+        assertEquals(detailLeft, leftOf(PLACEHOLDER), "The placeholder fills the detail pane")
+        mainClock.autoAdvance = false
+
+        navigator.navigate(PaneDetail)
+        advanceFramesKeepingThe(LIST, at = listLeft)
+
+        assertTrue(leftOf(PLACEHOLDER) > detailLeft, "The placeholder is on its way out to the right")
+        mainClock.autoAdvance = true
+        waitForIdle()
+        onNodeWithTag(PLACEHOLDER).assertDoesNotExist()
     }
 
     @Test
-    fun fromTwelveHundredDpThePanesKeepTheLibrarySceneBoundsToo() = runComposeUiTest {
-        // Measured on the library's list-detail scene at 1300dp, where the directive allows three partitions.
-        show(reducedMotion = false, widthDp = LARGE_WINDOW_DP)
+    fun thePlaceholderSlidesBackInFromTheEndWhenTheDetailCloses() = runComposeUiTest {
+        val (listLeft, detailLeft) = openAndSettle(reducedMotion = false)
+        mainClock.autoAdvance = false
 
-        assertEquals(listOf(0f, 0f, 412f, 768f), boundsOf(LIST), "The list pane")
-        assertEquals(listOf(436f, 0f, 1024f, 768f), boundsOf(DETAIL), "The detail pane, after a 24dp gap")
+        navigator.goBack()
+        advanceFramesKeepingThe(LIST, at = listLeft)
+
+        assertTrue(leftOf(PLACEHOLDER) > detailLeft, "The placeholder is still on its way from the right")
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(detailLeft, leftOf(PLACEHOLDER), "The placeholder ends in the detail pane")
+    }
+
+    @Test
+    fun withReducedMotionThePlaceholderFadesInPlace() = runComposeUiTest {
+        val (listLeft, detailLeft) = openAndSettle(reducedMotion = true)
+        mainClock.autoAdvance = false
+
+        navigator.goBack()
+        advanceFramesKeepingThe(LIST, at = listLeft)
+        assertEquals(detailLeft, leftOf(PLACEHOLDER), "Closing: the placeholder fades in in place")
+        assertEquals(detailLeft, leftOf(DETAIL), "Closing: the detail fades out in place")
+    }
+
+    @Test
+    fun aSlidingDetailIsClippedAtTheWindowEdgeNotAtItsPane() = runComposeUiTest {
+        // Owner, 2026-12-03, "Window edge" (REVIEW.md d13): the detail runs through the 16dp margin while it slides.
+        // The host is 800dp wide inside the 1024dp root, so only the scene's own clip stops the detail at 800dp; the
+        // detail pane ends at 784dp.
+        show(reducedMotion = false, hostWidthDp = HOST_WIDTH_DP)
+        val listLeft = leftOf(LIST)
+        val detailLeft = leftOf(DETAIL)
+        navigator.goBack()
+        waitForIdle()
+        mainClock.autoAdvance = false
+
+        navigator.navigate(PaneDetail)
+        advanceFramesKeepingThe(LIST, at = listLeft)
+
+        val shown = onNodeWithTag(DETAIL).getBoundsInRoot()
+        assertTrue(shown.left.value > detailLeft, "The detail is still sliding: ${shown.left}")
+        assertEquals(HOST_WIDTH_DP.toFloat(), shown.right.value, "The detail is cut at the scene edge")
+    }
+
+    @Test
+    fun thePanesHaveTheDesignSystemsWidthsMarginsAndGap() = runComposeUiTest {
+        // Proof slice REVIEW.md a1, a2 and d10, HANDOFF-21.md 3.3: a 320dp list pane, a 16dp gap, and 32 - 16 = 16dp
+        // outside each pane, so the panes' content lands on the 32dp screen margin. The fake window sets only the size
+        // class; the test's root is 1024dp by 768dp.
+        openAndSettle(reducedMotion = false)
+
+        assertEquals(listOf(16f, 0f, 336f, 768f), boundsOf(LIST), "The list pane")
+        assertEquals(listOf(352f, 0f, 1008f, 768f), boundsOf(DETAIL), "The detail pane, after a 16dp gap")
 
         navigator.goBack()
         waitForIdle()
-        assertEquals(listOf(0f, 0f, 412f, 768f), boundsOf(LIST), "The list pane with no detail open")
+        assertEquals(listOf(16f, 0f, 336f, 768f), boundsOf(LIST), "The list pane with no detail open")
+    }
+
+    @Test
+    fun rightToLeftTheListPaneIsOnTheRight() = runComposeUiTest {
+        openAndSettle(reducedMotion = false, layoutDirection = LayoutDirection.Rtl)
+
+        assertEquals(listOf(688f, 0f, 1008f, 768f), boundsOf(LIST), "The list pane")
+        assertEquals(listOf(16f, 0f, 672f, 768f), boundsOf(DETAIL), "The detail pane, after a 16dp gap")
+    }
+
+    @Test
+    fun fromTwelveHundredDpThePanesKeepTheSameWidthsMarginsAndGap() = runComposeUiTest {
+        // At 1300dp the directive allows three partitions; the list pane keeps its width and the detail the rest.
+        show(reducedMotion = false, widthDp = LARGE_WINDOW_DP)
+
+        assertEquals(listOf(16f, 0f, 336f, 768f), boundsOf(LIST), "The list pane")
+        assertEquals(listOf(352f, 0f, 1008f, 768f), boundsOf(DETAIL), "The detail pane, after a 16dp gap")
+
+        navigator.goBack()
+        waitForIdle()
+        assertEquals(listOf(16f, 0f, 336f, 768f), boundsOf(LIST), "The list pane with no detail open")
     }
 
     @Test
@@ -316,6 +393,7 @@ class AppNavHostPaneMotionTest {
         reducedMotion: Boolean,
         layoutDirection: LayoutDirection = LayoutDirection.Ltr,
         widthDp: Int = WIDE_WINDOW_DP,
+        hostWidthDp: Int? = null,
     ) {
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
@@ -328,8 +406,12 @@ class AppNavHostPaneMotionTest {
                     LocalWindowInfo provides window,
                     LocalLayoutDirection provides layoutDirection,
                 ) {
-                    AppNavHost(navigator = navigator) {
-                        entry<PaneList>(metadata = AppPaneRole.list()) {
+                    // A share of the 1024dp root, as raw sizes stay in the design system (UI-01).
+                    val host = hostWidthDp?.let { Modifier.fillMaxWidth(it / ROOT_WIDTH_DP).fillMaxHeight() }
+                        ?: Modifier
+                    AppNavHost(navigator = navigator, modifier = host) {
+                        val withPlaceholder = AppPaneRole.list { Box(Modifier.fillMaxSize().testTag(PLACEHOLDER)) }
+                        entry<PaneList>(metadata = withPlaceholder) {
                             Box(Modifier.fillMaxSize().testTag(LIST))
                         }
                         entry<PaneDetail>(metadata = AppPaneRole.detail()) {
@@ -380,6 +462,7 @@ class AppNavHostPaneMotionTest {
     private companion object {
         const val LIST = "list"
         const val DETAIL = "detail"
+        const val PLACEHOLDER = "placeholder"
         const val DETAIL_ID = "detail"
         const val PLAIN = "plain"
 

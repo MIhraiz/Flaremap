@@ -19,6 +19,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.designsystem.AppPaneRole
 import com.raddware.flaremap.core.designsystem.AppTheme
+import com.raddware.flaremap.core.designsystem.isListBesideDetail
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
 import kotlin.test.Test
@@ -67,7 +68,68 @@ class AppNavHostScenesTest {
         onNodeWithTag(DETAIL).assertTextEquals("Compact")
     }
 
-    private fun ComposeUiTest.show(widthDp: Int) {
+    @Test
+    fun aListWithNoDetailOpenHasItsPlaceholderBesideIt() = runComposeUiTest {
+        val navigator = show(widthDp = WIDE_DP)
+
+        onNodeWithTag(PLACEHOLDER).assertDoesNotExist()
+        navigator.goBack()
+        waitForIdle()
+        onNodeWithTag(PLACEHOLDER).assertIsDisplayed()
+        onNodeWithTag(LIST).assertIsDisplayed()
+
+        navigator.navigate(DetailRoute)
+        waitForIdle()
+        onNodeWithTag(PLACEHOLDER).assertDoesNotExist()
+    }
+
+    @Test
+    fun aCompactWindowShowsNoPlaceholder() = runComposeUiTest {
+        val navigator = show(widthDp = COMPACT_DP)
+        navigator.goBack()
+        waitForIdle()
+
+        onNodeWithTag(LIST).assertIsDisplayed()
+        onNodeWithTag(PLACEHOLDER).assertDoesNotExist()
+    }
+
+    @Test
+    fun aListBesideTheDetailPaneKnowsItWithOrWithoutADetail() = runComposeUiTest {
+        val navigator = show(widthDp = WIDE_DP)
+
+        onNodeWithTag(LIST).assertTextEquals("beside: true")
+        navigator.goBack()
+        waitForIdle()
+        onNodeWithTag(LIST).assertTextEquals("beside: true")
+    }
+
+    @Test
+    fun aListInACompactWindowIsNotBesideADetail() = runComposeUiTest {
+        val navigator = show(widthDp = COMPACT_DP)
+        navigator.goBack()
+        waitForIdle()
+
+        onNodeWithTag(LIST).assertTextEquals("beside: false")
+    }
+
+    @Test
+    fun aListInAMediumWindowIsNotBesideADetail() = runComposeUiTest {
+        // One pane up to 839dp (DESIGN_SYSTEM.md section 10).
+        val navigator = show(widthDp = MEDIUM_DP)
+        navigator.goBack()
+        waitForIdle()
+
+        onNodeWithTag(LIST).assertTextEquals("beside: false")
+    }
+
+    @Test
+    fun theDetailBesideTheListIsNotTheList() = runComposeUiTest {
+        show(widthDp = WIDE_DP, detailReadsBeside = true)
+
+        onNodeWithTag(DETAIL).assertTextEquals("beside: false")
+    }
+
+    private fun ComposeUiTest.show(widthDp: Int, detailReadsBeside: Boolean = false): TwoRouteNavigator {
         val navigator = TwoRouteNavigator()
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
@@ -76,18 +138,24 @@ class AppNavHostScenesTest {
         setContent {
             CompositionLocalProvider(LocalViewModelStoreOwner provides owner, LocalWindowInfo provides window) {
                 AppNavHost(navigator = navigator) {
-                    entry<ListRoute>(metadata = AppPaneRole.list()) { BasicText("list", Modifier.testTag(LIST)) }
+                    val placeholder = AppPaneRole.list { BasicText("Pick an item", Modifier.testTag(PLACEHOLDER)) }
+                    entry<ListRoute>(metadata = placeholder) {
+                        BasicText("beside: ${isListBesideDetail()}", Modifier.testTag(LIST))
+                    }
                     entry<DetailRoute>(metadata = AppPaneRole.detail()) {
-                        BasicText(AppTheme.windowSize.name, Modifier.testTag(DETAIL))
+                        val beside = "beside: ${isListBesideDetail()}"
+                        BasicText(if (detailReadsBeside) beside else AppTheme.windowSize.name, Modifier.testTag(DETAIL))
                     }
                 }
             }
         }
+        return navigator
     }
 
     private companion object {
         const val LIST = "list"
         const val DETAIL = "detail"
+        const val PLACEHOLDER = "placeholder"
     }
 }
 

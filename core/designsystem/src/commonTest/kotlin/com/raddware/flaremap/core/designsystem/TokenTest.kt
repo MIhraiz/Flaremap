@@ -55,5 +55,7 @@ class TokenTest {
         assertEquals(emptyList(), steps.filter { it.value % 2 != 0f })
         assertEquals(16.dp, spacing.cardPadding)
         assertEquals(48.dp, spacing.minTouchTarget)
+        assertEquals(320.dp, spacing.listPaneWidth)
+        assertEquals(16.dp, spacing.paneGap)
     }
 }

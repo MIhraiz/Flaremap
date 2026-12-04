@@ -27,6 +27,10 @@ public data class AppSpacing(
     val screenMargin: ByWindowSize,
     /** Between cards; read through `AppTheme.cardGap`. */
     val cardGap: ByWindowSize,
+    /** The list pane's width beside its detail (proof slice `REVIEW.md` a1, `HANDOFF-21.md` section 3.3). */
+    val listPaneWidth: Dp,
+    /** Between the list and detail panes, no divider (proof slice `REVIEW.md` a2, `HANDOFF-21.md` section 3.3). */
+    val paneGap: Dp,
 )
 
 /** A size that depends on the window: one value for compact, one for medium, one for expanded and larger. */
@@ -53,4 +57,6 @@ internal val DefaultSpacing = AppSpacing(
     minTouchTarget = 48.dp,
     screenMargin = ByWindowSize(compact = 16.dp, medium = 24.dp, expanded = 32.dp),
     cardGap = ByWindowSize(compact = 8.dp, medium = 12.dp, expanded = 16.dp),
+    listPaneWidth = 320.dp,
+    paneGap = 16.dp,
 )

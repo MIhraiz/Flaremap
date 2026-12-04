@@ -498,7 +498,7 @@ fields. No hover-only actions.
   | Button press | The state layer fades in (about 100 ms); the corners ease from `full` towards `large` on the fast spatial spring and back | Colour change only |
   | Chip selection | The container cross-fades to `primaryContainer`; the check scales in on the fast spatial spring | Colour change; the check appears |
   | Sheet | Rises from the bottom edge on the default spatial spring; the scrim fades in (about 200 ms); closing reverses (about 150 ms for the scrim) | Sheet and scrim fade (about 200 ms) |
-  | Detail pane, wide windows (owner, 2026-11-30) | Opening, the detail enters from the end edge on the default spatial spring while fading in; closing reverses it; the list stays put | The detail cross-fades in place |
+  | Detail pane, wide windows (owner, 2026-11-30) | Opening, the detail enters from the end edge on the default spatial spring while fading in; closing reverses it; the list stays put. The placeholder shown while no item is open moves exactly as a detail does (owner, 2026-12-03, proof slice review d12), and a sliding detail is clipped at the window edge, not at its pane's, so it runs through the margin (owner, 2026-12-03, d13) | The detail, and the placeholder, cross-fade in place |
   | Confirm on save | The primary button's label cross-fades to `ic_check` while the button morphs to a circle, holds about 600 ms, then the sheet closes | The label cross-fades to `ic_check` (about 200 ms) |
   | Push between screens, one pane (owner, 2026-11-30; ADR 0004, built in C23) | Full width on the default spatial spring: the new screen enters from the end edge while the old one leaves past the start edge; back and predictive back reverse it; start and end follow the layout direction | Cross-fade both ways |
 

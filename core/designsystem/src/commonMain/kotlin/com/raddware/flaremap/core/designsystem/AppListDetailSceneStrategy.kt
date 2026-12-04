@@ -8,18 +8,28 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldDefaults
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
+import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
 import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldDestinationItem
 import androidx.compose.material3.adaptive.layout.calculateThreePaneScaffoldValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -37,10 +47,23 @@ private const val TWO_PANES = 2
 /** Starts the key of every list-detail scene; the list's content key follows. */
 private const val KEY_PREFIX = "list-detail:"
 
+/** True only inside a list pane drawn beside the detail pane; read through [isListBesideDetail]. */
+private val LocalListBesideDetail = staticCompositionLocalOf { false }
+
+/**
+ * Whether the content reading it is a [AppPaneRole.list] that the list-detail scene shows beside its detail pane,
+ * whether that pane holds a detail or the placeholder. False on one pane, where a detail is pushed over the list, and
+ * everywhere outside the scene. A list draws its selected item only while this is true (ADR 0010, decision 1); the
+ * window size must not stand in for it, because the scene decides from partitions and the hinge.
+ */
+@Composable
+@ReadOnlyComposable
+public fun isListBesideDetail(): Boolean = LocalListBesideDetail.current
+
 /**
  * Lays a [AppPaneRole.list] and its [AppPaneRole.detail] out side by side when [directive] allows two panes, and
- * animates the detail in and out of its pane (ADR 0004, "Detail pane motion"). Below two panes it gives no scene, so
- * each entry shows alone.
+ * animates the detail, or the list's placeholder, in and out of the detail pane, clipped at the window edge (ADR 0004,
+ * "Detail pane motion" and its 2026-12-04 amendment). Below two panes it gives no scene, so each entry shows alone.
  *
  * The top entry must have a role. The list is the last list in the unbroken run of role entries at the top of the
  * stack, and the detail is the last detail after it, if any. Back closes the top entry.
@@ -86,8 +109,22 @@ private data class ListDetailScene<T : Any>(
 
 /**
  * Lays out the list and the detail pane. The scaffold value is computed as the library's list-detail scene computed
- * it, from the list and the open detail as destinations, so the panes keep the library's widths at every size and
- * the scaffold moves focus to the pane just opened.
+ * it, from the list and the open detail as destinations, so the scaffold decides which panes show; focus moves to an
+ * entering detail through [FocusedOnEntry]. The sizes are the proof slice design's
+ * (`docs/designs/proof-slice/REVIEW.md` a1 and a2, `HANDOFF-21.md` section 3.3): the list pane has
+ * [AppSpacing.listPaneWidth] on the leading side, the detail takes the rest after [AppSpacing.paneGap], with no
+ * divider.
+ *
+ * Margins (owner, 2026-12-03, "Follow the frames"; `REVIEW.md` d10): a pane's own content keeps `x4` inside the pane
+ * edge, so the scene puts `screenMargin - x4` outside each pane and the content lands on the screen margin.
+ *
+ * Side insets: the scene pads for the system bars on both sides of the window and consumes them, so the panes' own
+ * top bars pad only for the top (`UNVERIFIED.md`).
+ *
+ * A detail sliding in or out is clipped at the window's edge, not at its pane's, so it runs through the margin as the
+ * frames draw it (owner, 2026-12-03, "Window edge"; `REVIEW.md` d13). So the detail pane is not wrapped in the
+ * library's `AnimatedPane`, which clips at the pane; in this scene the detail pane is always shown, so the pane's own
+ * enter and exit animations would never run.
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -103,31 +140,44 @@ private fun <T : Any> ListDetailPanes(list: NavEntry<T>, detail: NavEntry<T>?, d
             ),
         )
     }
+    val spacing = AppTheme.spacing
+    val besideDetail = value[ListDetailPaneScaffoldRole.Detail] == PaneAdaptedValue.Expanded
+    val placeholder = list.metadata[DetailPlaceholderKey] ?: {}
     ListDetailPaneScaffold(
-        directive = directive,
+        directive = directive.copy(horizontalPartitionSpacerSize = spacing.paneGap),
         value = value,
-        listPane = { AnimatedPane { list.Content() } },
-        detailPane = { AnimatedPane { DetailPane(detail) } },
+        modifier = Modifier
+            .clipToBounds()
+            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
+            .padding(horizontal = AppTheme.screenMargin - spacing.x4),
+        listPane = {
+            AnimatedPane(Modifier.preferredWidth(spacing.listPaneWidth)) {
+                CompositionLocalProvider(LocalListBesideDetail provides besideDetail) { list.Content() }
+            }
+        },
+        detailPane = { DetailPane(detail, placeholder) },
     )
 }
 
 /**
- * The detail, or nothing. A detail that leaves keeps composing, with its state and ViewModel, until its exit ends,
- * because each state below is drawn from the lambda's own parameter. A detail that enters takes keyboard focus
- * (owner, 2026-11-30): when it opens beside the list, over another detail, or comes back when the one over it closes.
+ * The detail, or the list's [placeholder] while none is open. The placeholder enters and leaves exactly as a detail
+ * does (owner, 2026-12-03, "Slide like a detail"; `REVIEW.md` d12). A detail that leaves keeps composing, with its
+ * state and ViewModel, until its exit ends, because each state below is drawn from the lambda's own parameter. A
+ * detail that enters takes keyboard focus (owner, 2026-11-30): when it opens beside the list, over another detail, or
+ * comes back when the one over it closes.
  */
 @Composable
-private fun <T : Any> DetailPane(detail: NavEntry<T>?) {
+private fun <T : Any> DetailPane(detail: NavEntry<T>?, placeholder: @Composable () -> Unit) {
     val motion = AppTheme.motion
     AnimatedContent(
         targetState = detail,
-        modifier = Modifier.fillMaxSize().clipToBounds(),
+        modifier = Modifier.fillMaxSize(),
         transitionSpec = { detailTransform(motion) },
         contentKey = { it?.contentKey },
         label = "detail pane",
     ) { shown ->
         if (shown == null) {
-            Box(Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize()) { placeholder() }
         } else {
             FocusedOnEntry(shown)
         }

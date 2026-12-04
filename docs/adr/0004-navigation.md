@@ -209,7 +209,8 @@ Design, all in `core:designsystem` (D9: the only place the experimental adaptive
   computed as the library scene computed it (`calculateThreePaneScaffoldValue` over the list and the open detail), so
   pane widths, the gap, the hinge split (`DESIGN_SYSTEM.md` section 10) and focus are unchanged. Measured before and
   after in a 1024 by 768 test root: at 1000dp the list is 0 to 360 and the detail 384 to 1024; at 1300dp, 0 to 412 and
-  436 to 1024.
+  436 to 1024. Superseded by the 2026-12-04 amendment below: widths, gap and margins are now the design's, and only
+  the list pane is in an `AnimatedPane`.
 - Focus (owner, 2026-11-30): a detail takes keyboard focus when it enters the pane: opened beside its list, opened
   over another detail, or returned to by back. Each detail's content sits in a focus group that asks for focus once,
   when it enters composition, so a leaving detail never takes it back; with nothing focusable inside, nothing
@@ -217,9 +218,10 @@ Design, all in `core:designsystem` (D9: the only place the experimental adaptive
   is equal with and without a detail. After the last detail closes nothing is focused.
 - Reduced motion and the panes themselves: measured, a pane's bounds jump when the window crosses a size class (1000dp
   to 1300dp) with full and with reduced motion alike, and the panes' own enter and exit cannot run, because both
-  panes are expanded whenever the scene exists. So `AnimatedPane` keeps Material's defaults.
+  panes are expanded whenever the scene exists. So `AnimatedPane` keeps Material's defaults. Superseded in part by the
+  2026-12-04 amendment below: only the list pane keeps it.
 - Motion: the detail pane is an `AnimatedContent` over the detail entry, keyed by its content key, clipped to the
-  pane. It keeps composing the outgoing entry until its exit ends. Specs come from `AppTheme.motion`: slide on
+  pane (the clip is superseded by the 2026-12-04 amendment below: it is at the window edge). It keeps composing the outgoing entry until its exit ends. Specs come from `AppTheme.motion`: slide on
   `spatial(MotionSpeed.Default)` plus fade on `effects(MotionSpeed.Default)`, or the fade alone when reduced. The
   slide uses `slideIntoContainer(Start)` and `slideOutOfContainer(End)`, which take the side from the layout
   direction. Motion is read inside the scene, so `AppNavHost` does not change.
@@ -252,6 +254,7 @@ changed by the owner and is recorded as decided.
 3. A detail whose list is not below it shows alone, full width, at every size. The library showed it beside an empty
    list pane.
 4. With no detail open the detail pane is empty; a placeholder is added by the first screen that designs one.
+   Superseded by the 2026-12-04 amendment below: the list entry supplies the placeholder.
 5. Decided, replacing the assumption that focus stays as the library left it: when a detail opens, keyboard and
    screen-reader focus moves to it, also on back to a previous detail (the Focus item above). Screen-reader focus is
    expected to follow keyboard focus; no common test can drive it (`docs/UNVERIFIED.md`).
@@ -259,13 +262,44 @@ changed by the owner and is recorded as decided.
 Tests: `AppListDetailSceneStrategyTest` in `core:designsystem` (which entries make the scene, its key, previous
 entries, `null` below two partitions); `AppNavHostPaneMotionTest` in `:composeApp` at 1000dp (open, close with back,
 both also right-to-left, reduced motion, the closing detail keeping its state and its ViewModel until its exit ends,
-the list in place on every frame, the pane bounds at 1000dp and 1300dp, a detail over a detail and back, a detail's
+the list in place on every frame, the pane bounds at 1000dp and 1300dp (their values superseded by the 2026-12-04
+amendment below), a detail over a detail and back, a detail's
 saved state kept while another is over it, focus on a detail shown first, opened beside its list, opened over a
 detail and returned to, and a detail with nothing focusable) and at compact width (opening a detail is still the C23
 push); `AppNavHostScenesTest` unchanged. Each was planted and reverted: no exit, a fixed direction, the slide with
 reduced motion, no partition gate, a key that includes the detail, no previous entries, a fixed scaffold value, no
 focus request, a constant content key. Back is driven through the navigator; the system back event and the
 predictive gesture are not driven by a test (`docs/UNVERIFIED.md`).
+
+### Amendment, 2026-12-04: the proof slice's two panes (plan C34 step 8)
+
+Sources: `docs/designs/proof-slice/REVIEW.md` c9, a1, a2, a3, d10, d12 and d13, and `HANDOFF-21.md` section 3.3.
+This replaces the Layout item's widths, the `AnimatedPane` on the detail pane, the clip to the pane, assumption 4
+and the pane bounds the tests pinned; everything else above stands.
+
+- Bounds: the list pane is `AppSpacing.listPaneWidth` (320dp at Default; a1) on the leading side, the gap is
+  `AppSpacing.paneGap` (16dp, no divider; a2), and the detail takes the rest. Outside each pane the scene puts
+  `screenMargin - x4` (32 - 16 = 16dp at Expanded and larger), because a pane's own content keeps 16dp inside its
+  edge (d10, owner 2026-12-03, "Follow the frames"). In a 1024 by 768 test root at 1000dp and at 1300dp alike: list
+  16 to 336, detail 352 to 1008; right to left, list 688 to 1008 and detail 16 to 672. A vertical hinge still splits
+  the panes at the hinge, with the outer margins kept (`HingedSceneTest`).
+- Insets: the scene pads for the side system bars around both panes and consumes them, so the panes' top bars pad
+  only for the top (`UNVERIFIED.md`).
+- `AnimatedPane` wraps the list pane only. The library's `AnimatedPane` clips at its pane, and in this scene the
+  detail pane is always shown, so its pane animations never ran; the detail pane is the `AnimatedContent` alone.
+- Clip: the scaffold clips at the scene's bounds, the window edge, so a sliding detail runs through the margin as
+  the frames draw it (d13, owner 2026-12-03, "Window edge").
+- Placeholder slot: `AppPaneRole.list(detailPlaceholder)` stores a composable in the list entry's metadata; the
+  detail pane shows it, at full size, while no detail is open, and it enters and leaves exactly as a detail does
+  (d12, owner 2026-12-03, "Slide like a detail"). It sits outside the entry decorators, so it must be stateless.
+- Focus: unchanged in effect; an entering detail takes focus through `FocusedOnEntry`, not through the scaffold.
+- The read: `isListBesideDetail()` is true inside the list pane of this scene, so a list draws its selected item
+  only there (ADR 0010, decision 1).
+
+Tests: `AppNavHostPaneMotionTest` pins the bounds above, the placeholder's slide both ways and its cross-fade with
+reduced motion, and the clip (hosted 800dp wide inside the 1024dp root, so only the scene's own clip stops the
+detail); `AppNavHostScenesTest` the placeholder and the read; `HingedSceneTest` the hinge split; `TokenTest` the two
+tokens. Each was planted and reverted.
 
 ## The open item (2026-12-03, ADR 0010)
 
