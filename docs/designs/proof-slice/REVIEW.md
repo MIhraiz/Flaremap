@@ -334,3 +334,7 @@ Implementation choices, not calls (C34 step 27): the banner's one-row form on wi
 Implementation choices, not owner decisions (C34 step 20): the placeholder ("Pick an item") uses the empty state's
 24dp padding and 16dp gap, and the updating pill sits 8dp above the rows (the `x2` spacing token); no document gives
 either value.
+
+Implementation choices, not owner decisions (C34 step 21): the detail's card sits 8dp under its top bar (`x2`), as
+the frames draw it, and the detail shows the same updating pill above the card while a refresh runs (L8a); no
+document gives the detail's refreshing layout.

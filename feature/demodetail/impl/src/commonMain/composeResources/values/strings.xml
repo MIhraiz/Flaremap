@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="demo_detail_back">Back</string>
+    <string name="demo_detail_no_text">No text yet</string>
+    <string name="demo_detail_did_not_load">Item did not load</string>
+    <string name="demo_detail_try_again">Try again</string>
+    <string name="demo_detail_removed">This item was removed</string>
+    <string name="demo_detail_updating">Updating</string>
+</resources>

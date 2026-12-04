@@ -107,6 +107,7 @@ private fun DemoListContent(
         }
         LazyColumn(
             contentPadding = WindowInsets.systemBars.only(WindowInsetsSides.Bottom).asPaddingValues(),
+            // Step 35 (Compact density): a semantic row-gap token takes the place of `x1` here.
             verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1),
         ) {
             items(state.items, key = { it.id }) { item ->

@@ -8,6 +8,7 @@ import com.raddware.flaremap.core.mvi.Reducer
 import com.raddware.flaremap.core.mvi.StoreLogic
 import com.raddware.flaremap.core.testing.RecordingLogger
 import com.raddware.flaremap.core.testing.StoreHarness
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -34,6 +35,7 @@ class CrashBannerProcessorTest {
         startIntents = listOf<CrashBannerIntent>(CrashBannerIntent.ObserveRecords),
     )
 
+    @OptIn(ExperimentalCoroutinesApi::class) // runCurrent
     @Test
     fun theStartIntentShowsWhatTheFeedHasAndEachLaterCrash() = runTest {
         feed.tell(IllegalStateException("first"))
@@ -58,6 +60,7 @@ class CrashBannerProcessorTest {
         assertEquals(true, harness.state.isShown)
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class) // runCurrent
     @Test
     fun aSecondStartIntentDoesNotDoubleTheRecords() = runTest {
         val harness = harness()
@@ -74,6 +77,7 @@ class CrashBannerProcessorTest {
         assertEquals(feed.records.value, harness.state.records)
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class) // runCurrent
     @Test
     fun theRecordOpensAndCloses() = runTest {
         feed.tell(IllegalStateException("first"))

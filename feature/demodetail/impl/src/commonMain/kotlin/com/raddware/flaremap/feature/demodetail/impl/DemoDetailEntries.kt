@@ -1,6 +1,8 @@
 package com.raddware.flaremap.feature.demodetail.impl
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.designsystem.AppPaneRole
@@ -14,11 +16,13 @@ public fun EntryProviderScope<NavKey>.demoDetailEntries() {
 }
 
 /**
- * The entry wrapper: the only place in the feature that touches Koin (DI-02). It owns the ViewModel. The detail has no
- * Effect type; its notice is State (MVI-10). The screen it shows comes with design brief step 20, and the toast library
- * draws the notice (plan, C34).
+ * The entry wrapper: the only place in the feature that touches Koin (DI-02, MVI-14). It owns the ViewModel and shows
+ * the screen with its State. The detail has no Effect type; its notice is State (MVI-10), which the toast library
+ * draws once it exists (plan, C34).
  */
 @Composable
 private fun DemoDetailEntry(itemId: String) {
-    koinViewModel<DemoDetailViewModel> { parametersOf(itemId) }
+    val viewModel = koinViewModel<DemoDetailViewModel> { parametersOf(itemId) }
+    val state by viewModel.state.collectAsState()
+    DemoDetailScreen(state = state, onIntent = viewModel::dispatch)
 }

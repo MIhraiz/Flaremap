@@ -6,7 +6,9 @@ import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -39,8 +41,7 @@ private const val PUSH_FRAMES = 5
 /**
  * The proof list's selected row on the app's own graph and entries (C34 step 20; ADR 0010, decision 1): on two panes
  * the pill names the item whose detail is open, which is the top route, through opening, Back and a restored stack;
- * on one pane there is no pill. The detail pane draws nothing of its own until step 21, so the item it shows is read
- * from the back stack.
+ * on one pane there is no pill. The item the detail pane shows is the one named in its top bar's heading (step 21).
  */
 class DemoListSelectionTest {
     private lateinit var koin: Koin
@@ -60,6 +61,7 @@ class DemoListSelectionTest {
         val navigator = show(WIDE_DP, DemoListRoute, DemoDetailRoute(itemId = "3"))
 
         assertSelected(CEDAR)
+        assertDetailShows(CEDAR)
         assertEquals(DemoDetailRoute(itemId = "3"), navigator.backStack.last())
     }
 
@@ -72,11 +74,13 @@ class DemoListSelectionTest {
         onNodeWithText(BIRCH, substring = true).performClick()
         waitForIdle()
         assertSelected(BIRCH)
+        assertDetailShows(BIRCH)
         assertEquals(DemoDetailRoute(itemId = "2"), navigator.backStack.last())
 
         onNodeWithText(AMBER, substring = true).performClick()
         waitForIdle()
         assertSelected(AMBER)
+        assertDetailShows(AMBER)
         assertEquals(listOf<NavKey>(DemoListRoute, DemoDetailRoute(itemId = "1")), navigator.backStack.toList())
     }
 
@@ -88,7 +92,8 @@ class DemoListSelectionTest {
         navigator.goBack()
         waitForIdle()
 
-        onNodeWithText(CEDAR, substring = true).assertIsDisplayed()
+        onNode(hasText(CEDAR, substring = true) and hasClickAction()).assertIsDisplayed()
+        onAllNodes(isHeading() and hasText(CEDAR)).assertCountEquals(0)
         onAllNodes(isSelected()).assertCountEquals(0)
         onNodeWithText(PICK_AN_ITEM).assertIsDisplayed()
     }
@@ -107,7 +112,8 @@ class DemoListSelectionTest {
         repeat(PUSH_FRAMES) { mainClock.advanceTimeByFrame() }
 
         assertEquals(DemoDetailRoute(itemId = "2"), navigator.backStack.last())
-        onNodeWithText(BIRCH, substring = true).assertExists()
+        // The list is still drawn: Birch's row, not the detail's name.
+        onNode(hasText(BIRCH, substring = true) and hasClickAction()).assertExists()
         onAllNodes(isSelected()).assertCountEquals(0)
         onNodeWithText(PICK_AN_ITEM).assertDoesNotExist()
     }
@@ -117,6 +123,13 @@ class DemoListSelectionTest {
         waitUntil { onAllNodes(isSelected()).fetchSemanticsNodes().isNotEmpty() }
         onAllNodes(isSelected()).assertCountEquals(1)
         onAllNodes(isSelected() and hasText(title, substring = true)).assertCountEquals(1)
+    }
+
+    /** The detail pane's top bar names [title], and no other item. */
+    private fun ComposeUiTest.assertDetailShows(title: String) {
+        waitUntil { onAllNodes(isHeading() and hasText(title)).fetchSemanticsNodes().isNotEmpty() }
+        onAllNodes(isHeading() and hasText(title)).assertCountEquals(1)
+        onAllNodes(isHeading() and hasText(SAMPLE, substring = true)).assertCountEquals(1)
     }
 
     /** The app's host with the proof slice's entries over [stack], in a window [widthDp] wide. */
@@ -147,6 +160,7 @@ class DemoListSelectionTest {
         const val BIRCH = "Birch sample"
         const val CEDAR = "Cedar sample"
         const val PICK_AN_ITEM = "Pick an item"
+        const val SAMPLE = "sample"
     }
 }
 
