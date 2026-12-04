@@ -108,6 +108,34 @@ class UiRulesTest {
         assertNone(violations.map { "UI-07: $it" })
     }
 
+    /**
+     * ADR 0010, decision 2: a feature that declares its own failure kinds, direct subtypes of `ScreenError.Specific`,
+     * words each through `core:ui`'s `specificErrorSlot<Kind>` in its module, and each screen in a kind's package that
+     * draws a phase gives `ScreenStateLayout` an error slot from that helper for a kind of its package. Otherwise a
+     * kind would quietly get the generic message.
+     */
+    @Test
+    fun `UI-16 a feature's own failure kinds are worded through specificErrorSlot`() {
+        val features = Sources.production.filter { it.module.startsWith("feature/") }
+        val kinds = features.flatMap { file -> specificKinds(file).map { Triple(file.module, file.packageName, it) } }
+            .expectFoundIf(Sources.hasModule("feature/demo/impl"), "ScreenError.Specific kinds in features")
+        val unworded = kinds.groupBy({ it.first }, { it.third }).flatMap { (module, moduleKinds) ->
+            val slotted = features.filter { it.module == module }
+                .flatMap { file -> slotKinds(file.code, file.namesOf(SLOT_HELPER)) }
+                .toSet()
+            moduleKinds.filterNot { it in slotted }
+                .map { "$module declares $it but builds no error slot with $SLOT_HELPER<$it>" }
+        }
+        val screens = kinds.groupBy({ it.first to it.second }, { it.third }).flatMap { (place, packageKinds) ->
+            features.filter { it.module == place.first && it.packageName == place.second }
+                .filter { it.path.endsWith("Screen.kt") && LAYOUT.containsMatchIn(it.code) }
+                .filter { file -> slotKinds(file.code, file.namesOf(SLOT_HELPER)).none { it in packageKinds } }
+                .map { "${it.path} draws a phase without an error slot from $SLOT_HELPER<one of $packageKinds>" }
+        }
+
+        assertNone((unworded + screens).map { "UI-16: $it" })
+    }
+
     @Test
     fun `UI-15 no fixed height outside the design system`() {
         val files = Sources.production.filterNot { it.module == DESIGN_SYSTEM }
@@ -118,6 +146,27 @@ class UiRulesTest {
     /** Every Kotlin file of the app, which is not its build tooling. */
     private fun appFiles(): List<SourceFile> =
         Sources.files.filter { it.module != BUILD_LOGIC && it.module != ARCHITECTURE_TESTS }
+
+    /** The interfaces, classes and objects of [file] whose own parents include `ScreenError.Specific`. */
+    private fun specificKinds(file: SourceFile): List<String> {
+        val errorNames = file.namesOf("ScreenError")
+        val specificNames = file.namesOf("$SCREEN_ERROR.Specific") - "$SCREEN_ERROR.Specific" +
+            listOfNotNull("Specific".takeIf { SPECIFIC_IMPORT.containsMatchIn(file.code) })
+        val types = file.ko.interfaces(includeNested = true).map { it.name to it.parents() } +
+            file.ko.classes(includeNested = true).map { it.name to it.parents() } +
+            file.ko.objects(includeNested = true).map { it.name to it.parents() }
+        return types.filter { (_, parents) ->
+            parents.any { parent ->
+                val name = parent.text.substringBefore('<').trim()
+                name in specificNames || errorNames.any { name == "$it.Specific" || name.endsWith(".$it.Specific") }
+            }
+        }.map { it.first }
+    }
+
+    /** The type arguments of every `specificErrorSlot<T>` call in [code], under any of [names]. */
+    private fun slotKinds(code: String, names: Set<String>): List<String> = names.flatMap { name ->
+        Regex("""\b${Regex.escape(name)}\s*<\s*(\w+)\s*>\s*[({]""").findAll(code).map { it.groupValues[1] }.toList()
+    }
 
     private fun isOverPhase(block: WhenBlock): Boolean =
         block.subject?.let { PHASE.containsMatchIn(it) } == true || block.conditions.any { PHASE.containsMatchIn(it) }
@@ -146,3 +195,9 @@ class UiRulesTest {
 
 private val PHASE = Regex("""\bphase\b|\bScreenPhase\b""")
 private const val BASE_PROVIDER = "ThemedPreviewParameterProvider"
+private const val SLOT_HELPER = "specificErrorSlot"
+private const val SCREEN_ERROR = "com.raddware.flaremap.core.mvi.ScreenError"
+private val LAYOUT = Regex("""\bScreenStateLayout\s*\(""")
+
+/** `import ...ScreenError.Specific` with no alias, which lets a file say `Specific` alone. */
+private val SPECIFIC_IMPORT = Regex("""\bimport\s+${Regex.escape(SCREEN_ERROR)}\.Specific\s*$""", RegexOption.MULTILINE)

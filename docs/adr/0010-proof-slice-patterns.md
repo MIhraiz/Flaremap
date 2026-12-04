@@ -112,8 +112,9 @@ Failures that leave nothing to show:
   it has a message and an action (UI-16).
 - The slot is built inside the Screen, so it closes over `onIntent`; E3's "Back" sends the `Back`
   intent that way. `onRetry` stays for the shared cases.
-- Planned Konsist check (UI-16): a feature module that declares a subtype of `ScreenError.Specific`
-  builds its error slot through the helper. Without it, a kind with no mapping would quietly show
+- Konsist check (UI-16; planned here, built in plan step 22, `UiRulesTest`, its limits in ADR 0009):
+  a feature module that declares a subtype of `ScreenError.Specific` builds its error slot through
+  the helper. Without it, a kind with no mapping would quietly show
   the generic message, and the code may not throw instead (MVI-08).
 - A Reducer test maps each kind to its State (UI-16, MVI-06).
 - An item found removed while its detail is shown (on a refresh or a Retry) replaces the content with
