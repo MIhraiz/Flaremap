@@ -17,4 +17,7 @@
     <string name="preview_banner_line">IllegalStateException: sample failure</string>
     <string name="preview_banner_dismiss">Dismiss</string>
     <string name="preview_details">Details</string>
+    <string name="preview_sheet_title">Crash record</string>
+    <string name="preview_close">Close</string>
+    <string name="sheet_drag_handle">Drag handle</string>
 </resources>

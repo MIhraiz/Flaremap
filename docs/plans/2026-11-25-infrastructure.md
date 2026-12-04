@@ -873,6 +873,17 @@ commit does not start without it.
   30. The monospace code block that scrolls both ways (c12; the desktop scroll bar waits for step 39).
   31. The banner's logic: State, intents, Reducer, Processor observing the feed, its Store as a Koin single (B2).
       Check: `:composeApp:jvmTest`.
+  Rework onto Material 3 (UI-17; owner, 2026-12-04, proof slice `REVIEW.md` d27), after steps 28 to 30 and before
+  step 32, one component per commit. Each keeps its tests and lists, for the owner, any value the Material 3
+  version cannot meet. `FocusRing` and the progress indicator's reduced-motion pulse stay as they are. Check for
+  31a to 31g: `:core:designsystem:jvmTest`, and the tests of any module whose screens use the component.
+  31a. `AppTopBar` on Material's `TopAppBar`.
+  31b. `AppIconButton` on Material's `IconButton`.
+  31c. `AppListRow` on Material's `ListItem`.
+  31d. The letter circle on Material's `Surface`.
+  31e. `AppCard` on Material's `Card`.
+  31f. `AppUpdatingPill` on Material's `Surface`.
+  31g. `AppBanner` on Material's `Surface`.
   32. The overlay at the window root: the banner, the record as a sheet or a dialog, the spoken labels and the live
       region (B4, B5). Check: `:composeApp:jvmTest`; above dialogs and sheets by hand.
   33. Copy: every record of this run, newest first, masked, with the local "Copied" state (B3, B6). Check:

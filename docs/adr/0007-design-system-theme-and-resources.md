@@ -216,6 +216,23 @@ Dark on a light system would see light illustrations on a dark screen.
   test; repeats not removed failed the timing test; a wrong Windows library name failed the real-read test, and
   gave no preference, not a crash; rethrowing after an unexpected failure failed the fallback test.
 
+## Applied in C34 step 28: modal surfaces are Material's
+
+- Owner, 2026-12-04: modal sheets and dialogs are Material 3's own components, customised through their
+  parameters, not drawn by the project ("No don't build it yourself just use the ones M3 provide with the
+  customizations needed"). The same day the owner made this the rule for every component: "note that all
+  components should be the m3 components we build nothing ourselves we only customize them" (UI-17).
+- `AppBottomSheet` wraps `ModalBottomSheet`; `AppDialog` (step 29) wraps Material's dialog. Each is its own layer
+  above the window's content, so the banner and toasts sit under an open sheet's or dialog's scrim (proof slice
+  `REVIEW.md` d21). A drawn-in-window sheet with its own host was proposed and set aside by this decision.
+- Where Material cannot meet a design value, the gap is recorded in `UNVERIFIED.md` or taken to the owner; no
+  replacement is written. For the sheet the owner answered both (2026-12-04, proof slice `REVIEW.md` d25, d26):
+  with reduced motion it jumps into place (its show motion is the theme's spatial spec, which reduced motion
+  snaps) while its scrim fades, accepted; the drag handle is our 36 x 4 Material `Surface` in Material's handle
+  slot, placed as the frame draws it.
+- The components built before this rule hand-build parts Material provides; they move onto Material 3 in C34
+  steps 31a to 31g (owner, 2026-12-04, d27).
+
 ## Options rejected
 
 - The documented environment override: needs `expect`/`actual`, an internal opt-in and a deprecated API.
