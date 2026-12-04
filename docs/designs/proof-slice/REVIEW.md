@@ -330,3 +330,7 @@ Last: update `DESIGN_SYSTEM.md` (a1 to a4, a6 to a8, b7), the plan's C34 row and
 Implementation choice, not an owner decision (C34 step 5): the list row's top and bottom padding is 8dp, the `x2` spacing token. No document gives it; the frames allow at most 10dp at 100% (a 64dp row holding 44dp of text) and show about 6dp in the 200% frame, and 8dp is the token in that range.
 
 Implementation choices, not calls (C34 step 27): the banner's one-row form on wider windows is drawn only at Compact density (`proof-banner-collapsed-dark-desktop.png`). There the icon, text, action and Dismiss are centred on the row, Dismiss sits 8 from the end and the action 12 before Dismiss. At Default the step uses the same centring and d15's 8dp, and puts 16dp (`x4`) before and after the action, one step up from the frame's 12, as DESIGN_SYSTEM section 6.1 makes each Compact spacing one step down; the text keeps 16dp above and below it.
+
+Implementation choices, not owner decisions (C34 step 20): the placeholder ("Pick an item") uses the empty state's
+24dp padding and 16dp gap, and the updating pill sits 8dp above the rows (the `x2` spacing token); no document gives
+either value.

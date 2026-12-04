@@ -43,4 +43,12 @@
     <string name="gap_status_undo_held">Undo offer held until acknowledged · tick %1$d</string>
     <string name="gap_status_undo_acknowledged">Undo offer acknowledged · tick %1$d</string>
     <string name="gap_status_ticks_only">Tick %1$d</string>
+
+    <string name="demo_list_title">Sample items</string>
+    <string name="demo_list_empty">No items</string>
+    <string name="demo_list_reload">Reload</string>
+    <string name="demo_list_did_not_load">Items did not load</string>
+    <string name="demo_list_try_again">Try again</string>
+    <string name="demo_list_updating">Updating</string>
+    <string name="demo_list_pick_an_item">Pick an item</string>
 </resources>

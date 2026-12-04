@@ -47,7 +47,10 @@ internal sealed interface DemoListIntent {
     /** A start intent: follows which item's detail is open. */
     data object ObserveOpenItem : DemoListIntent
 
-    /** Clears the notice, then loads the items again: "Try again" and the notices' actions. */
+    /**
+     * Clears the notice, then loads the items again: "Try again", the empty list's "Reload" (L3) and the notices'
+     * actions.
+     */
     data object Retry : DemoListIntent
 
     /** Opens the detail of the item with [id]. */

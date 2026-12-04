@@ -8,13 +8,15 @@ import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.designsystem.AppPaneRole
 import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import com.raddware.flaremap.feature.demo.api.DemoRoute
+import com.raddware.flaremap.feature.demo.impl.list.DemoListPlaceholder
+import com.raddware.flaremap.feature.demo.impl.list.DemoListScreen
 import com.raddware.flaremap.feature.demo.impl.list.DemoListViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Adds the demo's entries; the `:composeApp` host calls it (ADR 0004). */
 public fun EntryProviderScope<NavKey>.demoEntries() {
     entry<DemoRoute> { GapDemoEntry() }
-    entry<DemoListRoute>(metadata = AppPaneRole.list()) { DemoListEntry() }
+    entry<DemoListRoute>(metadata = AppPaneRole.list { DemoListPlaceholder() }) { DemoListEntry() }
 }
 
 /** The entry wrapper: the only place in the feature that touches Koin (DI-02). */
@@ -26,11 +28,12 @@ private fun GapDemoEntry() {
 }
 
 /**
- * The proof slice list's entry wrapper (DI-02): it owns the ViewModel. The list has no Effect type; its notices are
- * State (MVI-10). The screen it shows comes with design brief step 20, and the toast library draws the notices (plan,
- * C34).
+ * The proof slice list's entry wrapper (DI-02, MVI-14): it owns the ViewModel and shows the screen with its State. The
+ * list has no Effect type; its notices are State (MVI-10), which the toast library draws once it exists (plan, C34).
  */
 @Composable
 private fun DemoListEntry() {
-    koinViewModel<DemoListViewModel>()
+    val viewModel = koinViewModel<DemoListViewModel>()
+    val state by viewModel.state.collectAsState()
+    DemoListScreen(state = state, onIntent = viewModel::dispatch)
 }

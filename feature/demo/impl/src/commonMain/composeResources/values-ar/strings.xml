@@ -51,4 +51,12 @@
     <string name="gap_status_undo_held">عرض التراجع محفوظ حتى الاطلاع · نبضات %1$d</string>
     <string name="gap_status_undo_acknowledged">تمّ الاطلاع على عرض التراجع · نبضات %1$d</string>
     <string name="gap_status_ticks_only">نبضات %1$d</string>
+
+    <string name="demo_list_title">عناصر تجريبية</string>
+    <string name="demo_list_empty">لا توجد عناصر</string>
+    <string name="demo_list_reload">إعادة التحميل</string>
+    <string name="demo_list_did_not_load">لم تُحمَّل العناصر</string>
+    <string name="demo_list_try_again">حاول مرة أخرى</string>
+    <string name="demo_list_updating">جارٍ التحديث</string>
+    <string name="demo_list_pick_an_item">اختر عنصرًا</string>
 </resources>
