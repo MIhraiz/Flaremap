@@ -502,6 +502,10 @@ fields. No hover-only actions.
   | Confirm on save | The primary button's label cross-fades to `ic_check` while the button morphs to a circle, holds about 600 ms, then the sheet closes | The label cross-fades to `ic_check` (about 200 ms) |
   | Push between screens, one pane (owner, 2026-11-30; ADR 0004, built in C23) | Full width on the default spatial spring: the new screen enters from the end edge while the old one leaves past the start edge; back and predictive back reverse it; start and end follow the layout direction | Cross-fade both ways |
 
+- Escape (desktop and hardware keyboards): on two panes Escape closes the open detail wherever focus is, unless the
+  focused control uses Escape itself (proof slice L6; ADR 0004, 2026-12-04 amendment). On one pane Escape goes back one
+  screen and does nothing on the first, as Compose does on desktop (owner, 2026-12-04, "Keep it (Recommended)"; asked:
+  "Desktop, narrow window (one pane): Compose already makes Escape act as Back, so pressing Escape on any screen goes back one screen (does nothing on the first screen). No document asks for this. Keep it?").
 - Haptics (phones only): a light tick on each severity value, a confirm on save.
 - Design briefs: a brief for a screen asks for motion where it improves the screen and suits it,
   without overdoing it. Every animation still needs its reduced-motion form.

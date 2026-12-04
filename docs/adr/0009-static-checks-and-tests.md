@@ -115,7 +115,8 @@ Result: the trial passes on Kotlin 2.4.21, AGP 9.3.3 and Gradle 9.5.1, and detek
   the seven internal theme locals (C18, the window size from C20, ADR 0007), because a theme cannot provide its tokens
   without composition locals and the rule flags every new one; and `LocalListBesideDetail` (C34 step 8, ADR 0010
   decision 1), private to the list-detail scene and read through `isListBesideDetail()`, because a navigation entry's
-  content takes no parameters, so the scene can tell its list that it sits beside a detail only through a local. It switches nothing off: any other name still fails
+  content takes no parameters, so the scene can tell its list that it sits beside a detail only through a local.
+  It switches nothing off: any other name still fails
   (seen on a plant), and since the list matches names only, a local with one of those names elsewhere
   passes (`UNVERIFIED.md`). `UnusedPrivateFunction` ignores functions annotated `@Preview` (C19), because UI-07
   makes previews private and only the preview tooling calls them; an unused private function without it

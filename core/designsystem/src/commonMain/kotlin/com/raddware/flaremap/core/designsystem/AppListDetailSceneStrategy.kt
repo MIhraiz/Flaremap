@@ -26,6 +26,7 @@ import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldDestinationIt
 import androidx.compose.material3.adaptive.layout.calculateThreePaneScaffoldValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
@@ -35,11 +36,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.get
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 
 /** The fewest horizontal partitions that put a list and its detail side by side (840dp and wider). */
 private const val TWO_PANES = 2
@@ -125,6 +134,10 @@ private data class ListDetailScene<T : Any>(
  * frames draw it (owner, 2026-12-03, "Window edge"; `REVIEW.md` d13). So the detail pane is not wrapped in the
  * library's `AnimatedPane`, which clips at the pane; in this scene the detail pane is always shown, so the pane's own
  * enter and exit animations would never run.
+ *
+ * Escape (L6): while a detail is open, Escape pressed with focus anywhere in the scene closes it through the back
+ * event, as any back does. A focused control that uses Escape itself gets it first, because the scene sees only the
+ * key events its content leaves unhandled.
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -143,10 +156,12 @@ private fun <T : Any> ListDetailPanes(list: NavEntry<T>, detail: NavEntry<T>?, d
     val spacing = AppTheme.spacing
     val besideDetail = value[ListDetailPaneScaffoldRole.Detail] == PaneAdaptedValue.Expanded
     val placeholder = list.metadata[DetailPlaceholderKey] ?: {}
+    val closeOnEscape = rememberBackOnEscape(enabled = detail != null)
     ListDetailPaneScaffold(
         directive = directive.copy(horizontalPartitionSpacerSize = spacing.paneGap),
         value = value,
         modifier = Modifier
+            .onKeyEvent(closeOnEscape)
             .clipToBounds()
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
             .padding(horizontal = AppTheme.screenMargin - spacing.x4),
@@ -157,6 +172,32 @@ private fun <T : Any> ListDetailPanes(list: NavEntry<T>, detail: NavEntry<T>?, d
         },
         detailPane = { DetailPane(detail, placeholder) },
     )
+}
+
+/**
+ * A key handler that, while [enabled], turns an unhandled Escape press into a completed back event on the window's
+ * navigation event dispatcher, so `NavDisplay` goes back as for the system back. It reports the key as handled only
+ * then; with no dispatcher it does nothing.
+ */
+@Composable
+private fun rememberBackOnEscape(enabled: Boolean): (KeyEvent) -> Boolean {
+    val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
+    val input = remember(dispatcher) { DirectNavigationEventInput() }
+    DisposableEffect(dispatcher, input) {
+        dispatcher?.addInput(input)
+        onDispose { dispatcher?.removeInput(input) }
+    }
+    return remember(dispatcher, input, enabled) {
+        { event ->
+            val escape = event.type == KeyEventType.KeyDown && event.key == Key.Escape
+            if (enabled && escape && dispatcher != null) {
+                input.backCompleted()
+                true
+            } else {
+                false
+            }
+        }
+    }
 }
 
 /**
