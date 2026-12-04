@@ -16,6 +16,18 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
 private val JVM_RUNTIME_CLASSPATHS = listOf("jvmRuntimeClasspath", "runtimeClasspath")
 
+private const val ANDROID_APPLICATION = "com.android.application"
+
+/** Every APK and bundle of the release build type is made by one of these; the first two are their entry points. */
+private val ANDROID_RELEASE_PACKAGING = setOf(
+    "assembleRelease",
+    "bundleRelease",
+    "packageRelease",
+    "packageReleaseBundle",
+    "packageReleaseUniversalApk",
+    "signReleaseBundle",
+)
+
 class ChecksPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         val tasks = target.tasks
@@ -47,6 +59,11 @@ class ChecksPlugin : Plugin<Project> {
         val checks = listOf(moduleRules, buildFile, catalog, drawables, ":checkBuildFile")
         // Without compilation in its graph, detekt would otherwise run before the checks that guard it.
         detekt.configure { it.dependsOn(checks) }
+
+        // The Android app's release APK and bundle; the release compilation, lint and detekt stay open (ADR 0010).
+        target.pluginManager.withPlugin(ANDROID_APPLICATION) {
+            DebugTools.guard(target) { it in ANDROID_RELEASE_PACKAGING }
+        }
 
         // A broken rule fails the build before compilation (ADR 0001).
         tasks.withType(KotlinCompilationTask::class.java).configureEach { it.dependsOn(checks) }

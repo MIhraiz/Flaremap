@@ -239,9 +239,45 @@ Release cut (owner, 2026-12-03: "Build flag, code left out"):
   unless `BuildInfo.isDebug`.
 - The developer settings screen (plan, section 0, item 16) uses the same directory and flag. Its
   route, entries and Koin module are for its own plan.
-- The flag's name and default, the directory names and the exact guarded tasks are fixed by the
-  step that builds them. Until that step has run, no document may say a release build leaves the
-  banner out.
+- As built in plan step 25 (main session's calls, 2026-12-03):
+  - The flag is the Gradle property `flaremap.debugTools`, `true` or `false`; any other value fails
+    the build's configuration. It is on unless set, so a developer's build has the tools and a
+    release must be built with `-Pflaremap.debugTools=false`. A guard cannot be forgotten that way:
+    on Android and desktop, a release asked for without the setting fails. On iOS, Xcode's Release
+    configuration sets it; only a direct Gradle `link*ReleaseFramework*` call without it fails.
+  - The directories are `composeApp/src/commonDebugTools/kotlin` (on) and
+    `composeApp/src/commonNoDebugTools/kotlin` (off), added to `commonMain` by `flaremap.composeApp`.
+    Their names start with `common` and have no "test" in them, so the architecture tests read both
+    as common code whatever the flag. Until steps 26 and 32 each holds one placeholder,
+    `DebugTools.IS_COMPILED_IN`, which a desktop test compares with the flag the build gives it.
+  - The guard is a task, `checkDebugToolsOff`, that fails while the flag is on, and the guarded tasks
+    depend on it, so it holds when the configuration cache is reused and when one run asks for debug
+    and release together. Guarded: on Android (`flaremap.checks` on the application),
+    `assembleRelease`, `bundleRelease`, `packageRelease`, `packageReleaseBundle`,
+    `packageReleaseUniversalApk` and `signReleaseBundle`; the release compilation, lint and detekt
+    stay open. On desktop (`flaremap.desktopApp`), every packaging task, because every packaged app
+    is a release build there: each task whose name starts with `package` or `notarize`, and
+    `createDistributable`, `createReleaseDistributable`, `runDistributable`, `runRelease`,
+    `runReleaseDistributable` and `proguardReleaseJars`; `run` and the hot runs stay open. On iOS
+    (`flaremap.composeApp`), each `link...ReleaseFramework...` task, which Xcode's embed task and
+    any XCFramework depend on. Xcode's build phase (`iosApp/iosApp.xcodeproj/project.pbxproj`) adds
+    `-Pflaremap.debugTools=false` to its Gradle call when `CONFIGURATION` is `Release`, and nothing
+    otherwise, so a Release build from Xcode leaves the tools out and a Debug one keeps them. An
+    archive made with the Debug configuration is not guarded.
+  - Because the guarded tasks are part of them, `assemble` and `build` of `:androidApp` and of
+    `:composeApp` fail while the flag is on; `:desktopApp:build` does not package and passes. The
+    release commands are `./gradlew :androidApp:assembleRelease -Pflaremap.debugTools=false` (or
+    `bundleRelease`), `./gradlew :desktopApp:packageReleaseDistributionForCurrentOS
+    -Pflaremap.debugTools=false`, and Xcode's Release configuration on iOS. A whole-project check
+    with the flag on uses `jvmTest`, `detektAll` and the like, not `build`.
+  - `DebugToolsDirectoryTest`, in `:composeApp`'s `jvmTest`, is a TEST-01 exception: it reads the
+    flag from a system property the build sets on the desktop test task. Common code has no system
+    properties, and the directory it checks is the same on every platform.
+  - Limits: a new Android build type or a new packaging task needs its name added. detekt reads the
+    directory the flag compiles with type resolution, and the one left out through
+    `detektInactiveDebugTools`, a plain run like the iOS source sets', which `detektAll` includes.
+- Until the banner's code is in the on directory (steps 26 to 32), no document may say a release
+  build leaves the banner out.
 
 Options rejected:
 
@@ -310,8 +346,8 @@ The four main-session choices put to the owner, one later question (5), and the 
 | An entry with `Nothing` as its Effect type passes the MVI checks | Proven by plan steps 15 and 16: `:architecture-tests:test` passes with both proof slice entries on `Nothing` |
 | Whether a crash inside the desktop window is also recorded by `DesktopCrashHook` before Compose's dialog closes the app | The owner, by hand (`UNVERIFIED.md`) |
 | The overlay draws above dialogs and sheets on every platform | By hand; a dialog is its own window on desktop |
-| The flag's two directories compile under Koin `strictSafety`, and Konsist reads the new directory as common code | The build step: both flag values compile and `:architecture-tests` passes |
-| The guard stops every release packaging path | The build step, per platform; the iOS path only on a Mac |
+| The flag's two directories compile under Koin `strictSafety`, and Konsist reads the new directory as common code | Partly proven by plan step 25: `:composeApp` compiles and tests with each flag value, a compile error planted in one directory fails only the build of its own value, and `:architecture-tests` names a `@Suppress` and a `java.io` import planted in either directory (KT-02, KMP-01). Neither directory holds a Koin definition yet, so `strictSafety` over them waits for step 26 |
+| The guard stops every release packaging path | Proven on Windows by plan step 25 for Android and desktop: with the flag on, `assembleRelease`, `bundleRelease`, `assembleDebug` with `assembleRelease`, `packageMsi`, `createReleaseDistributable` and `runRelease` fail at `checkDebugToolsOff`, also on a configuration-cache hit; with it off, `assembleRelease` and `createReleaseDistributable` build. On iOS, `linkReleaseFrameworkIosArm64` fails at the guard here, but the link itself is skipped on Windows, so the Xcode path waits for a Mac |
 | A cancelled Room write is never applied, so "the save will fail" is true when the user leaves | A `core:data` test, or by hand, before the leave dialog (plan, section 0, item 12) is worded |
 | Everything on iOS | A Mac build |
 

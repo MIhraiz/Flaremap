@@ -19,6 +19,19 @@ private const val RUN_TASK = "run"
  */
 private const val DEBUG_PROPERTY = "flaremap.debug"
 
+/** Compose's installers, jars and distributables (`packageMsi`, `packageReleaseDmg`, ...) and notarization. */
+private val PACKAGING_PREFIXES = listOf("package", "notarize")
+
+/** The other tasks that build or run a packaged app; `run` and the hot runs stay open. */
+private val PACKAGED_RUNS = setOf(
+    "createDistributable",
+    "createReleaseDistributable",
+    "runDistributable",
+    "runRelease",
+    "runReleaseDistributable",
+    "proguardReleaseJars",
+)
+
 /**
  * The desktop shell, `:desktopApp` (plan section 0, item 8; ADR 0001): Kotlin JVM with Compose, compiled, run, hot
  * run and packaged on the [DesktopJdk] with native access (owner, 2026-11-30; ADR 0002), and `flaremap.checks`. The
@@ -52,5 +65,7 @@ class DesktopAppPlugin : Plugin<Project> {
         target.tasks.withType(JavaExec::class.java)
             .matching { it.name == RUN_TASK || it.name.startsWith(HOT_RUN_PREFIX) }
             .configureEach { task -> task.systemProperty(DEBUG_PROPERTY, "true") }
+        // Every packaged app is a release build (above), so all packaging is guarded, not only the `Release` tasks.
+        DebugTools.guard(target) { name -> PACKAGING_PREFIXES.any(name::startsWith) || name in PACKAGED_RUNS }
     }
 }

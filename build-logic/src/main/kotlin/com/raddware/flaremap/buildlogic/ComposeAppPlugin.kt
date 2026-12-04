@@ -1,5 +1,6 @@
 package com.raddware.flaremap.buildlogic
 
+import dev.detekt.gradle.Detekt
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.tasks.testing.Test
@@ -11,6 +12,12 @@ import org.koin.compiler.plugin.KoinGradleExtension
 
 /** The desktop target's test task; the Android and iOS tasks keep JVM 11 and the daemon's JDK. */
 private const val DESKTOP_TEST_TASK = "jvmTest"
+
+/** `linkReleaseFrameworkIosArm64` and the like; Xcode's embed task and any XCFramework depend on them. */
+private const val LINK_TASK_PREFIX = "link"
+private const val RELEASE_FRAMEWORK = "ReleaseFramework"
+
+private const val INACTIVE_DEBUG_TOOLS_DETEKT = "detektInactiveDebugTools"
 
 class ComposeAppPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -39,6 +46,32 @@ class ComposeAppPlugin : Plugin<Project> {
             }
         }
         configureDesktopJdk(target)
+        configureDebugTools(target)
+    }
+
+    /**
+     * One of the two debug-tools directories joins `commonMain` (ADR 0010, decision 3). The desktop tests are told
+     * which, so a test can show the right one is compiled. The iOS Release frameworks are this module's release
+     * packaging; the Debug ones and every test stay open.
+     */
+    private fun configureDebugTools(target: Project) {
+        val on = DebugTools.isOn(target)
+        target.extensions.configure(KotlinMultiplatformExtension::class.java) { kotlin ->
+            kotlin.sourceSets.named("commonMain") { common ->
+                common.kotlin.srcDir(if (on) DebugTools.ON_DIRECTORY else DebugTools.OFF_DIRECTORY)
+            }
+        }
+        target.tasks.withType(Test::class.java)
+            .matching { it.name == DESKTOP_TEST_TASK }
+            .configureEach { it.systemProperty(DebugTools.PROPERTY, on.toString()) }
+        DebugTools.guard(target) { it.startsWith(LINK_TASK_PREFIX) && RELEASE_FRAMEWORK in it }
+        // detekt reads only the source sets that compile, so the directory left out gets a plain run, as the iOS
+        // source sets do; `detektAll` takes every detekt task that is not a type-resolved source set's.
+        target.tasks.register(INACTIVE_DEBUG_TOOLS_DETEKT, Detekt::class.java) { task ->
+            task.description = "Runs detekt without type resolution on the debug-tools directory this build leaves out"
+            val leftOut = if (on) DebugTools.OFF_DIRECTORY else DebugTools.ON_DIRECTORY
+            task.setSource(target.layout.projectDirectory.dir(leftOut))
+        }
     }
 
     /**
