@@ -1,0 +1,178 @@
+package com.raddware.flaremap.core.designsystem
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.Dp
+import flaremap.core.designsystem.generated.resources.Res
+import flaremap.core.designsystem.generated.resources.preview_banner_dismiss
+import flaremap.core.designsystem.generated.resources.preview_banner_line
+import flaremap.core.designsystem.generated.resources.preview_banner_title
+import flaremap.core.designsystem.generated.resources.preview_details
+import org.jetbrains.compose.resources.stringResource
+
+internal const val BANNER_ICON_TAG = "AppBanner.icon"
+internal const val BANNER_TEXT_TAG = "AppBanner.text"
+
+/** The banner's Dismiss button: the label screen readers read for it, and what it does. */
+@Immutable
+public class AppBannerDismiss(public val label: String, public val onClick: () -> Unit)
+
+/**
+ * A banner that something failed (`DESIGN_SYSTEM.md` section 11, failed-save banner; proof slice design c8,
+ * `HANDOFF.md` section 2.4): an `errorContainer` card with `large` corners and no shadow, holding `ic_warning`, the
+ * [title] in `titleMedium`, an optional [line] in `bodyMedium` that always reads left to right (an exception's name
+ * and reason, for example), an optional [action] and the [dismiss] button with `ic_close`, all in `onErrorContainer`.
+ * Long text wraps and is never cut (UI-15).
+ *
+ * On a compact window the action sits on a second row at the end; on wider windows everything is on one row,
+ * centred. The banner is the card alone: where it sits, how wide it may grow and how it moves belong to its host.
+ * It is a polite live region and takes no focus when it appears (A11Y-03).
+ *
+ * Sizes from the frames, the main session's calls of 2026-12-04 under the owner's "Follow the frames" (`REVIEW.md`
+ * d14 to d20): padding 16, with Dismiss 8 in from the top and end edges; the text 12 after the icon; the title's first
+ * line centred on Dismiss and the icon on that line; the line 4 under the title; the second row 6 under the text.
+ */
+@Composable
+public fun AppBanner(
+    title: String,
+    dismiss: AppBannerDismiss,
+    modifier: Modifier = Modifier,
+    line: String? = null,
+    action: (@Composable () -> Unit)? = null,
+) {
+    val parts = BannerParts(title, line, dismiss)
+    CompositionLocalProvider(LocalContentColor provides AppTheme.colors.onErrorContainer) {
+        Box(
+            modifier
+                .clip(AppTheme.shapes.large)
+                .background(AppTheme.colors.errorContainer)
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        ) {
+            if (AppTheme.windowSize == AppWindowSize.Compact) {
+                TwoRowBanner(parts, action)
+            } else {
+                OneRowBanner(parts, action)
+            }
+        }
+    }
+}
+
+/** What every banner layout shows besides its action. */
+private class BannerParts(val title: String, val line: String?, val dismiss: AppBannerDismiss)
+
+/** Icon, text and Dismiss on the first row; the action, if any, on a second row at the end. */
+@Composable
+private fun TwoRowBanner(parts: BannerParts, action: (@Composable () -> Unit)?) {
+    val spacing = AppTheme.spacing
+    // The title's first line is centred on Dismiss, which sits x2 from the top; the icon is centred on that line.
+    val firstLine = with(LocalDensity.current) { AppTheme.typography.titleMedium.lineHeight.toDp() }
+    val textTop = ((spacing.x12 - firstLine) / 2).coerceAtLeast(Dp(0f))
+    Column(Modifier.padding(start = spacing.x4, top = spacing.x2, end = spacing.x2, bottom = spacing.x4)) {
+        Row {
+            BannerIcon(Modifier.padding(top = textTop + (firstLine - AppIconSize.Default.dp) / 2))
+            Spacer(Modifier.width(spacing.x3))
+            BannerText(parts, Modifier.weight(1f).padding(top = textTop))
+            AppIconButton(AppIcons.Close, contentDescription = parts.dismiss.label, onClick = parts.dismiss.onClick)
+        }
+        if (action != null) {
+            Spacer(Modifier.height(spacing.x1Half))
+            Box(
+                Modifier.fillMaxWidth().padding(end = spacing.x4 - spacing.x2),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                action()
+            }
+        }
+    }
+}
+
+/** Icon, text, the action and Dismiss on one row, each centred on it. */
+@Composable
+private fun OneRowBanner(parts: BannerParts, action: (@Composable () -> Unit)?) {
+    val spacing = AppTheme.spacing
+    Row(
+        Modifier.padding(start = spacing.x4, end = spacing.x2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BannerIcon()
+        Spacer(Modifier.width(spacing.x3))
+        BannerText(parts, Modifier.weight(1f).padding(vertical = spacing.x4))
+        BannerAction(action)
+        AppIconButton(AppIcons.Close, contentDescription = parts.dismiss.label, onClick = parts.dismiss.onClick)
+    }
+}
+
+/** The action with 16dp on each side, or nothing. */
+@Composable
+private fun RowScope.BannerAction(action: (@Composable () -> Unit)?) {
+    if (action != null) {
+        val spacing = AppTheme.spacing
+        Spacer(Modifier.width(spacing.x4))
+        Box(Modifier.align(Alignment.CenterVertically)) { action() }
+        Spacer(Modifier.width(spacing.x4))
+    }
+}
+
+/** `ic_warning`, which only decorates: the title says what happened. */
+@Composable
+private fun BannerIcon(modifier: Modifier = Modifier) {
+    AppIcon(AppIcons.Warning, contentDescription = null, modifier = modifier.testTag(BANNER_ICON_TAG))
+}
+
+/** The title, then the line 4dp under it, always left to right. */
+@Composable
+private fun BannerText(parts: BannerParts, modifier: Modifier = Modifier) {
+    // The line follows the title directly (d17).
+    Column(modifier.testTag(BANNER_TEXT_TAG)) {
+        AppText(text = parts.title, style = AppTheme.typography.titleMedium)
+        if (parts.line != null) {
+            AppText(text = parts.line, style = AppTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr))
+        }
+    }
+}
+
+/** The debug banner's words with its "Details" action, on a compact window and on a wider one. */
+internal class BannerPreviewProvider : ThemedPreviewParameterProvider<AppWindowSize>() {
+    override val parameters: Set<AppWindowSize> = setOf(AppWindowSize.Compact, AppWindowSize.Expanded)
+}
+
+@Preview
+@Composable
+private fun AppBannerPreview(
+    @PreviewParameter(BannerPreviewProvider::class) parameter: ThemedPreviewParameter<AppWindowSize>,
+) {
+    AppPreview(parameter.config) {
+        AppWindowSizeProvider(parameter.value) {
+            AppBanner(
+                title = stringResource(Res.string.preview_banner_title),
+                dismiss = AppBannerDismiss(stringResource(Res.string.preview_banner_dismiss), onClick = {}),
+                modifier = Modifier.padding(AppTheme.spacing.x4),
+                line = stringResource(Res.string.preview_banner_line),
+                action = { OnCardAppButton(stringResource(Res.string.preview_details), onClick = {}) },
+            )
+        }
+    }
+}

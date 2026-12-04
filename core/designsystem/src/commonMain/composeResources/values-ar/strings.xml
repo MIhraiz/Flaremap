@@ -12,4 +12,7 @@
     <string name="preview_row_line">سطر قصير من نص تجريبي</string>
     <string name="preview_card_text">هذا نص تجريبي للعنصر الأول. يمتد إلى سطرين أو ثلاثة لتُظهر البطاقة كيف يلتف النص. لا شيء منه بيانات حقيقية.</string>
     <string name="preview_updating">جارٍ التحديث</string>
+    <string name="preview_banner_title">حدث عطل</string>
+    <string name="preview_banner_dismiss">إخفاء</string>
+    <string name="preview_details">التفاصيل</string>
 </resources>

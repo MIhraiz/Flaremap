@@ -13,4 +13,8 @@
     <string name="preview_row_line">A short line of sample text</string>
     <string name="preview_card_text">This is sample text for the first item. It runs to two or three lines so the card shows how body text wraps. None of it is real data.</string>
     <string name="preview_updating">Updating</string>
+    <string name="preview_banner_title">Something crashed</string>
+    <string name="preview_banner_line">IllegalStateException: sample failure</string>
+    <string name="preview_banner_dismiss">Dismiss</string>
+    <string name="preview_details">Details</string>
 </resources>
