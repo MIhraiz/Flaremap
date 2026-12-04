@@ -153,7 +153,7 @@ in Atkinson Hyperlegible Mono, which the design system does not use (d1).
 | 8 | Banner placement | Top, above everything including scrims | Yes |
 | 9 | Details and Copy | Sheet or dialog with time, type, message, trace, "Copy", plus a dialog close button | Yes; Copy per d4, width b7 |
 | 10 | Several crashes | Count in the banner, "Crash records" newest first | Yes, from an in-memory list (b2) |
-| 11 | Dismiss | Hides the banner, keeps the record; a later crash shows it again | Yes |
+| 11 | Dismiss | Hides the banner, keeps the record; a later crash shows it again | Yes; only a different crash brings it back, a repeat only counts (ADR 0010, owner answer 3) |
 | 12 | "Debug" label | Drawn on both, noise on the banner | No label anywhere (owner, b8) |
 | 13 | Focus and announcements | No focus on appear, polite live region, Escape dismisses when focused | Yes |
 | 14 | Compact in a narrow window | 1280 x 800 only | Yes (F16 stays open) |

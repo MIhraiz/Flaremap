@@ -229,10 +229,21 @@ State at the window root:
   because a root `ViewModelStoreOwner` on desktop and iOS is unchecked.
 - State: the records, whether the banner is shown, whether the record is open. A start intent
   observes the feed (`Once`); intents dismiss, open and close the record. Dismiss only hides; a
-  later crash shows the banner again. Copy copies every record of this run, newest first, as masked
+  different crash shows the banner again. Copy copies every record of this run, newest first, as masked
   text.
 - This State is not a screen's: it has no `ScreenPhase`, and MVI-01's check covers `impl` modules.
 - Its `StoreConfig` logs a failure and does not tell the sink, so the banner cannot feed itself.
+- As built in plan step 31 (main session's calls, 2026-12-04): the State, intents, Reducer and
+  Processor are in the on directory, with their tests in `commonDebugToolsTest`. The Store is the
+  top-level `@Single` function `crashBannerStore` in `CrashBannerModule.kt`, the debug tools' DI
+  file, typed `CrashBannerStore`; it is found by the scan like the feed. Its config is
+  `crashBannerConfig`, which takes only a logger. A new newest record shows the banner, also after
+  a dismissal; a repeat of the newest crash only raises its count and leaves the banner as it is
+  (owner, 2026-12-04, below, 3). Dismissing leaves an open record open; there is no record to open
+  without records. Copy and its "Copied" state are plan step 33.
+- For plan step 32: on desktop, a crash in the overlay's own composition reaches the feed through
+  `DesktopCrashHook` and would show the banner, which could crash again and loop. Step 32 tests or
+  guards that case (`UNVERIFIED.md`).
 - `App()` draws the overlay above `AppNavHost`, inside the theme.
 
 Release cut (owner, 2026-12-03: "Build flag, code left out"):
@@ -362,6 +373,10 @@ Asked while building plan step 26:
    catches everything ... But our rule KT-04 says a catch-everything must let 'cancellation'
    through ... Which wins?", the owner answered "we go with 1", "Let cancellation through
    (Recommended)": the sink is a named last-resort boundary that follows KT-04.
+3. What brings the banner back. Asked after plan step 31 "Debug crash banner: after you dismiss
+   it, what brings it back?", the owner answered "A different crash only (Recommended)": a repeat
+   of the newest crash only raises its count, and the banner stays dismissed until a different
+   crash comes.
 
 ## Not verified, and what proves each
 

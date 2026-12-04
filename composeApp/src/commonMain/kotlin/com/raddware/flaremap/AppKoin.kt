@@ -55,13 +55,21 @@ internal enum class StoreFailureEvent : LogEvent {
 }
 
 /** Logs each failure a Store caught as an error with its cause, then tells [sink] (ADR 0010, decision 3). */
-internal fun storeFailureReporter(logger: AppLogger, sink: CrashSink): (StoreFailure) -> Unit = { failure ->
+internal fun storeFailureReporter(logger: AppLogger, sink: CrashSink): (StoreFailure) -> Unit {
+    val log = storeFailureLogger(logger)
+    return { failure ->
+        log(failure)
+        sink.tell(failure.cause)
+    }
+}
+
+/** Logs each failure a Store caught as an error with its cause; the debug crash banner's own Store uses this alone. */
+internal fun storeFailureLogger(logger: AppLogger): (StoreFailure) -> Unit = { failure ->
     val event = when (failure) {
         is StoreFailure.InProcessor -> StoreFailureEvent.ProcessorFailed
         is StoreFailure.InReducer -> StoreFailureEvent.ReducerFailed
     }
     logger.error(LogTag.Store, event, failure.cause)
-    sink.tell(failure.cause)
 }
 
 /** What the application scope logs; no user data (SEC-01). */
