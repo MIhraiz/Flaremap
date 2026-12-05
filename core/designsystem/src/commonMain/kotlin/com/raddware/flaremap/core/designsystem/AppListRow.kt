@@ -1,6 +1,5 @@
 package com.raddware.flaremap.core.designsystem
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -14,12 +13,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -162,7 +161,7 @@ private fun ListRow(
     }
 }
 
-/** The leading letter circle (c4). Decoration only: the row's title already says the letter. */
+/** The leading letter circle (c4), on Material's `Surface` (UI-17). Decoration only: the title already says it. */
 @Composable
 private fun LetterCircle(letter: String, selected: Boolean) {
     val colors = AppTheme.colors
@@ -171,20 +170,18 @@ private fun LetterCircle(letter: String, selected: Boolean) {
     } else {
         colors.surfaceContainerHigh
     }
-    Box(
+    Surface(
         modifier = Modifier
             .testTag(LETTER_CIRCLE_TAG)
             .size(LetterCircleSize)
-            .clip(AppTheme.shapes.full)
-            .background(fill)
             .clearAndSetSemantics {},
-        contentAlignment = Alignment.Center,
+        shape = AppTheme.shapes.full,
+        color = fill,
+        contentColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
     ) {
-        AppText(
-            text = letter,
-            style = AppTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
-            color = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
-        )
+        Box(contentAlignment = Alignment.Center) {
+            AppText(text = letter, style = AppTheme.typography.titleMedium.copy(textAlign = TextAlign.Center))
+        }
     }
 }
 

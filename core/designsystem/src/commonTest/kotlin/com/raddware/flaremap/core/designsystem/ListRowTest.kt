@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -22,11 +23,13 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.AnnotatedString
@@ -38,6 +41,7 @@ import androidx.compose.ui.unit.width
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -292,6 +296,63 @@ class ListRowTest {
         }
         assertTrue(count(colors.onPrimaryContainer) > 0, "drawn in onPrimaryContainer")
         assertEquals(0, count(colors.onSurfaceVariant), "not in onSurfaceVariant")
+    }
+
+    @Test
+    fun aTapOnTheLetterCircleOpensTheRow() = runComposeUiTest {
+        var clicks = 0
+        setContent { OnSurface { LetterAppListRow(NAME, onClick = { clicks++ }, modifier = Tagged, line = LINE) } }
+
+        onNodeWithTag(LETTER_CIRCLE_TAG, useUnmergedTree = true).performTouchInput { click(center) }
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun theLetterIsCentredInItsCircleInItsColour() {
+        for (selected in listOf(false, true)) {
+            runComposeUiTest {
+                setContent {
+                    OnSurface { LetterAppListRow(NAME, onClick = {}, modifier = Tagged, selected = selected) }
+                }
+                val colors = AppThemeSpec.light.colors
+                val pixels = onNodeWithTag(LETTER_CIRCLE_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
+                val ink = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
+                val fill = if (selected) {
+                    colors.onPrimaryContainer.copy(alpha = SELECTED_CIRCLE_ALPHA).compositeOver(colors.primaryContainer)
+                } else {
+                    colors.surfaceContainerHigh
+                }
+                val letter = (0 until pixels.width).flatMap { x ->
+                    (0 until pixels.height).filter { y -> pixels[x, y].isNear(ink, EDGE_TOLERANCE) }.map { x to it }
+                }
+
+                val core = letter.count { (x, y) -> pixels[x, y].isNear(ink, FILL_TOLERANCE) }
+                assertTrue(core >= 10, "selected $selected: the letter in its colour, $core pixels")
+                val middleX = letter.map { it.first }.average() / pixels.width
+                val middleY = letter.map { it.second }.average() / pixels.height
+                assertTrue(abs(middleX - 0.5) < 0.06 && abs(middleY - 0.5) < 0.06, "centred: $middleX, $middleY")
+                assertTrue(pixels[pixels.width / 2, 2].isNear(fill, FILL_TOLERANCE), "selected $selected: the fill")
+                val inset = pixels.width / 10
+                assertFalse(pixels[inset, inset].isNear(fill, FILL_TOLERANCE), "selected $selected: round, 4dp in")
+            }
+        }
+    }
+
+    @Test
+    fun theCircleShowsTheFirstLetterOfTheName() {
+        fun circleOf(name: String): IntArray {
+            var pixels = IntArray(0)
+            runComposeUiTest {
+                setContent { OnSurface { LetterAppListRow(name, onClick = {}, modifier = Tagged) } }
+                val image = onNodeWithTag(LETTER_CIRCLE_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
+                pixels = IntArray(image.width * image.height) { image[it % image.width, it / image.width].toArgb() }
+            }
+            return pixels
+        }
+
+        val amber = circleOf(NAME)
+        assertContentEquals(amber, circleOf("Apple"), "the same first letter draws the same circle")
+        assertFalse(amber.contentEquals(circleOf("bravo")), "another first letter draws another")
     }
 
     /** How far in from the start, 1.5dp below the top, the row's [fill] begins. */
