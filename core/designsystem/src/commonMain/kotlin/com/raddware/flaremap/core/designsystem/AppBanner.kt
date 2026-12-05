@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import flaremap.core.designsystem.generated.resources.Res
 import flaremap.core.designsystem.generated.resources.preview_banner_dismiss
 import flaremap.core.designsystem.generated.resources.preview_banner_line
@@ -33,6 +34,12 @@ import org.jetbrains.compose.resources.stringResource
 
 internal const val BANNER_ICON_TAG = "AppBanner.icon"
 internal const val BANNER_TEXT_TAG = "AppBanner.text"
+
+/** The banner's sizes for its host, which decides its width and place (`REVIEW.md` d20). */
+public object AppBannerDefaults {
+    /** The widest the host lets the banner grow (`DESIGN_SYSTEM.md` section 6.1; `HANDOFF.md` section 2.4). */
+    public val MaxWidth: Dp = 560.dp
+}
 
 /** The banner's Dismiss button: the label screen readers read for it, and what it does. */
 @Immutable

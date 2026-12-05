@@ -66,6 +66,9 @@ private val WideBannerWidth = 560.dp
  */
 class BannerTest {
     @Test
+    fun theHostsMaximumWidthIs560() = assertEquals(560.dp, AppBannerDefaults.MaxWidth)
+
+    @Test
     fun itIsAPoliteLiveRegionThatTakesNoFocusAndHasANamedDismiss() = runComposeUiTest {
         var dismissed = 0
         setContent { Themed { Banner(onDismiss = { dismissed++ }) } }
