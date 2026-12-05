@@ -1,0 +1,178 @@
+package com.raddware.flaremap.core.testing
+
+import com.raddware.flaremap.core.common.AppError
+import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.data.Accent
+import com.raddware.flaremap.core.data.IdentityShape
+import com.raddware.flaremap.core.data.illnesses.Illness
+import com.raddware.flaremap.core.data.illnesses.IllnessDetails
+import com.raddware.flaremap.core.data.illnesses.MetricDetails
+import com.raddware.flaremap.core.data.illnesses.MetricDirection
+import com.raddware.flaremap.core.data.illnesses.MetricType
+import com.raddware.flaremap.core.data.people.PersonDetails
+import com.raddware.flaremap.core.data.people.Relation
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+class FakeIllnessRepositoryTest {
+    private val clock = TestClock(Instant.fromEpochMilliseconds(1_000))
+    private val repository = FakeIllnessRepository(SequentialIdGenerator("i"), clock)
+    private val metrics = FakeMetricRepository(repository)
+
+    @Test
+    fun aCreatedIllnessHasTheTrimmedNameTheClockTimeAndComesLast() = runTest {
+        val first = repository.create("p1", ECZEMA).value()
+        clock.advanceBy(5.seconds)
+        val second = repository.create("p1", ECZEMA.copy(name = "  Asthma "), templateKey = "asthma").value()
+
+        val created = clock.now - 5.seconds
+        val expected = Illness("i1", "p1", "Eczema", Accent.Rose, IdentityShape.Arch, null, 0, null, created)
+        assertEquals(expected, first)
+        assertEquals("Asthma", second.name)
+        assertEquals("asthma", second.templateKey)
+        assertEquals(1, second.position)
+        assertEquals(Outcome.Success(listOf(first, second)), repository.observeActive("p1").first())
+    }
+
+    @Test
+    fun anIllnessMayBeSavedWithNoMetrics() = runTest {
+        val illness = repository.create("p1", ECZEMA).value()
+
+        assertEquals(Outcome.Success(emptyList()), metrics.observeActive(illness.id).first())
+    }
+
+    @Test
+    fun anIllnessIsCreatedWithItsMetricsInOrderAndNormalised() = runTest {
+        val illness = repository.create(
+            "p1",
+            ECZEMA,
+            listOf(SCALE.copy(name = " Itch "), YES_NO.copy(direction = MetricDirection.Higher)),
+        ).value()
+
+        val stored = metrics.observeActive(illness.id).first().value()
+        assertEquals(listOf("Itch", "Flare today"), stored.map { it.name })
+        assertEquals(listOf(0, 1), stored.map { it.position })
+        assertEquals(listOf(MetricDirection.Lower, MetricDirection.None), stored.map { it.direction })
+    }
+
+    @Test
+    fun aBlankNameOrAnInvalidMetricIsInvalidAndNothingIsStored() = runTest {
+        assertEquals(Outcome.Failure(AppError.Invalid), repository.create("p1", ECZEMA.copy(name = " ")))
+        assertEquals(
+            Outcome.Failure(AppError.Invalid),
+            repository.create("p1", ECZEMA, listOf(SCALE, SCALE.copy(name = ""))),
+        )
+        assertEquals(emptyList(), repository.illnesses)
+        assertEquals(emptyList(), repository.metrics)
+
+        val illness = repository.create("p1", ECZEMA).value()
+        assertEquals(Outcome.Failure(AppError.Invalid), repository.update(illness.id, ECZEMA.copy(name = "")))
+    }
+
+    @Test
+    fun anUnknownPersonIsNotFoundWhenThePeopleAreKnown() = runTest {
+        val people = FakePersonRepository()
+        val known = FakeIllnessRepository(people = people)
+        val sam = people.create(PersonDetails("Sam", Accent.Rose, IdentityShape.Arch, Relation.Me)).value()
+
+        assertEquals(Outcome.Failure(AppError.NotFound), known.create("nobody", ECZEMA))
+        assertTrue(known.create(sam.id, ECZEMA) is Outcome.Success)
+    }
+
+    @Test
+    fun anUpdateReplacesTheDetailsAndKeepsTheRest() = runTest {
+        val illness = repository.create("p1", ECZEMA, templateKey = "eczema").value()
+
+        val details = IllnessDetails(" Skin ", Accent.Blue, IdentityShape.Pill)
+        assertEquals(Outcome.Success(Unit), repository.update(illness.id, details))
+
+        val expected = illness.copy(name = "Skin", accent = Accent.Blue, shape = IdentityShape.Pill)
+        assertEquals(Outcome.Success(expected), repository.observe(illness.id).first())
+    }
+
+    @Test
+    fun anUnknownIdIsNotFound() = runTest {
+        val notFound = Outcome.Failure(AppError.NotFound)
+
+        assertEquals(notFound, repository.update("x", ECZEMA))
+        assertEquals(notFound, repository.archive("x"))
+        assertEquals(notFound, repository.restore("x"))
+        assertEquals(Outcome.Success(null), repository.observe("x").first())
+    }
+
+    @Test
+    fun anArchivedIllnessLeavesTheActiveListAndRestoreSendsItToTheEnd() = runTest {
+        val first = repository.create("p1", ECZEMA).value()
+        val second = repository.create("p1", ECZEMA.copy(name = "IBS")).value()
+        val other = repository.create("p2", ECZEMA).value()
+
+        clock.advanceBy(1.seconds)
+        repository.archive(first.id)
+
+        assertEquals(Outcome.Success(listOf(second)), repository.observeActive("p1").first())
+        val archived = first.copy(archivedAt = clock.now)
+        assertEquals(Outcome.Success(listOf(archived)), repository.observeArchived("p1").first())
+        assertEquals(Outcome.Success(listOf(other)), repository.observeActive("p2").first())
+
+        repository.restore(first.id)
+        val third = repository.create("p1", ECZEMA.copy(name = "Acne")).value()
+
+        val active = repository.observeActive("p1").first().value()
+        assertEquals(listOf("IBS", "Eczema", "Acne"), active.map { it.name })
+        assertNull(active[1].archivedAt)
+        assertEquals(3, third.position)
+        assertEquals(Outcome.Success(emptyList()), repository.observeArchived("p1").first())
+    }
+
+    @Test
+    fun archivingTwiceKeepsTheFirstTimeAndRestoringAnActiveIllnessChangesNothing() = runTest {
+        val illness = repository.create("p1", ECZEMA).value()
+        repository.restore(illness.id)
+        assertEquals(listOf(illness), repository.illnesses)
+
+        clock.advanceBy(1.seconds)
+        repository.archive(illness.id)
+        val archivedAt = clock.now()
+        clock.advanceBy(1.seconds)
+        repository.archive(illness.id)
+
+        assertEquals(archivedAt, repository.illnesses.single().archivedAt)
+    }
+
+    @Test
+    fun aSetFailureFailsEveryCallAndAFlowEndsAfterIt() = runTest {
+        val illness = repository.create("p1", ECZEMA).value()
+        repository.failure = AppError.Storage
+        val storage = Outcome.Failure(AppError.Storage)
+
+        assertEquals(storage, repository.create("p1", ECZEMA))
+        assertEquals(storage, repository.update(illness.id, ECZEMA))
+        assertEquals(storage, repository.archive(illness.id))
+        assertEquals(storage, repository.restore(illness.id))
+        assertEquals(listOf<Outcome<List<Illness>>>(storage), repository.observeActive("p1").toList())
+        assertEquals(listOf<Outcome<List<Illness>>>(storage), repository.observeArchived("p1").toList())
+        assertEquals(listOf<Outcome<Illness?>>(storage), repository.observe(illness.id).toList())
+        assertEquals(listOf(illness), repository.illnesses)
+
+        repository.failure = null
+        assertEquals(Outcome.Success(listOf(illness)), repository.observeActive("p1").first())
+    }
+
+    private companion object {
+        val ECZEMA = IllnessDetails("Eczema", Accent.Rose, IdentityShape.Arch)
+        val SCALE = MetricDetails(MetricType.Scale, "Itch", true, MetricDirection.Lower, null)
+        val YES_NO = MetricDetails(MetricType.YesNo, "Flare today", false, MetricDirection.None, null)
+    }
+}
+
+internal fun <T> Outcome<T>.value(): T = when (this) {
+    is Outcome.Success -> value
+    is Outcome.Failure -> error("expected a success, got $error")
+}
