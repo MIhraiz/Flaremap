@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -87,22 +88,32 @@ private fun TwoRowBanner(parts: BannerParts, action: (@Composable () -> Unit)?) 
     // The title's first line is centred on Dismiss, which sits x2 from the top; the icon is centred on that line.
     val firstLine = with(LocalDensity.current) { AppTheme.typography.titleMedium.lineHeight.toDp() }
     val textTop = ((spacing.x12 - firstLine) / 2).coerceAtLeast(Dp(0f))
-    Column(Modifier.padding(start = spacing.x4, top = spacing.x2, end = spacing.x2, bottom = spacing.x4)) {
-        Row {
-            BannerIcon(Modifier.padding(top = textTop + (firstLine - AppIconSize.Default.dp) / 2))
-            Spacer(Modifier.width(spacing.x3))
-            BannerText(parts, Modifier.weight(1f).padding(top = textTop))
-            AppIconButton(AppIcons.Close, contentDescription = parts.dismiss.label, onClick = parts.dismiss.onClick)
-        }
-        if (action != null) {
-            Spacer(Modifier.height(spacing.x1Half))
-            Box(
-                Modifier.fillMaxWidth().padding(end = spacing.x4 - spacing.x2),
-                contentAlignment = Alignment.CenterEnd,
-            ) {
-                action()
+    // Dismiss is placed after the action, so the tab order is "Details", then Dismiss (HANDOFF.md, tab order).
+    Box(Modifier.padding(start = spacing.x4, top = spacing.x2, end = spacing.x2, bottom = spacing.x4)) {
+        Column {
+            Row {
+                BannerIcon(Modifier.padding(top = textTop + (firstLine - AppIconSize.Default.dp) / 2))
+                Spacer(Modifier.width(spacing.x3))
+                BannerText(parts, Modifier.weight(1f).padding(top = textTop))
+                // Dismiss's room; Dismiss itself is placed last, over it.
+                Spacer(Modifier.size(spacing.x12))
+            }
+            if (action != null) {
+                Spacer(Modifier.height(spacing.x1Half))
+                Box(
+                    Modifier.fillMaxWidth().padding(end = spacing.x4 - spacing.x2),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    action()
+                }
             }
         }
+        AppIconButton(
+            AppIcons.Close,
+            contentDescription = parts.dismiss.label,
+            onClick = parts.dismiss.onClick,
+            modifier = Modifier.align(Alignment.TopEnd),
+        )
     }
 }
 

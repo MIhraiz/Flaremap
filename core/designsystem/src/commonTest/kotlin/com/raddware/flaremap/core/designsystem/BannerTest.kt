@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -222,6 +225,49 @@ class BannerTest {
         onNodeWithText(TITLE, useUnmergedTree = true).performTouchInput { click(center) }
         // Material's surface keeps the tap (owner, 2026-12-05, proof slice REVIEW.md d36).
         assertEquals(0, behind, "nothing behind the banner is tapped")
+    }
+
+    @Test
+    fun onACompactWindowWithoutALineTheActionSits6dpUnderDismiss() = runComposeUiTest {
+        setContent {
+            Themed {
+                AppBanner(
+                    title = TITLE,
+                    dismiss = AppBannerDismiss(DISMISS) {},
+                    modifier = Modifier.testTag(BANNER).width(PhoneBannerWidth),
+                    action = { OnCardAppButton("Details", onClick = {}, modifier = Modifier.testTag(ACTION)) },
+                )
+            }
+        }
+        val banner = boundsOf(BANNER)
+        val dismiss = rel(banner, onNodeWithContentDescription(DISMISS).getBoundsInRoot())
+        val action = rel(banner, boundsOf(ACTION))
+
+        assertEquals(dismiss.bottom + 6.dp, action.top, "The action's top, under Dismiss")
+    }
+
+    @Test
+    fun theTabOrderIsDetailsThenDismissInBothLayoutsAndBothDirections() {
+        val layouts = mapOf(AppWindowSize.Compact to PhoneBannerWidth, AppWindowSize.Expanded to WideBannerWidth)
+        for ((size, width) in layouts) {
+            for (direction in LayoutDirection.entries) {
+                runComposeUiTest {
+                    var focus: FocusManager? = null
+                    setContent {
+                        Themed(direction = direction) {
+                            focus = LocalFocusManager.current
+                            AppWindowSizeProvider(size) { Banner(Modifier.width(width)) }
+                        }
+                    }
+
+                    // HANDOFF.md, tab order: "Details", then Dismiss.
+                    runOnIdle { focus?.moveFocus(FocusDirection.Next) }
+                    onNodeWithTag(ACTION).assertIsFocused()
+                    runOnIdle { focus?.moveFocus(FocusDirection.Next) }
+                    onNodeWithContentDescription(DISMISS).assertIsFocused()
+                }
+            }
+        }
     }
 
     private fun ComposeUiTest.textBounds(text: String): DpRect =
