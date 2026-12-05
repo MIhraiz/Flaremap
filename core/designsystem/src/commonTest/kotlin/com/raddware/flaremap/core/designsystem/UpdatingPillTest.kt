@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.width
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private const val PILL = "pill"
@@ -112,6 +113,8 @@ class UpdatingPillTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Text, listOf(AnnotatedString(UPDATING))))
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+            // Material's surface marks it a container; with its merged text, desktop still reads it as a label.
+            .assert(SemanticsMatcher("is a container") { node -> node.config.any { it.key.name == "IsContainer" } })
         assertEquals(0, progressNodes().size, "the indicator is not read")
     }
 
@@ -135,6 +138,9 @@ class UpdatingPillTest {
                     "$direction: between the indicator and the label",
                 )
                 assertEquals(12.dp, fromEnd(pill, label, direction), "$direction: after the label")
+                val middle = pill.top + pill.height / 2
+                assertEquals(middle, indicator.top + indicator.height / 2, "$direction: the indicator is centred")
+                assertEquals(middle, label.top + label.height / 2, "$direction: the label is centred")
             }
         }
     }
@@ -153,6 +159,9 @@ class UpdatingPillTest {
         // Between the label's end and the pill's end, at the middle: the fill.
         val fillX = ((label.right - pill.left).value * scale + 2 * scale).toInt()
         assertTrue(pixels[fillX, pixels.height / 2].isNear(colors.surfaceContainerHighest, FILL_TOLERANCE), "the fill")
+        // A full pill: 4dp in from a corner is outside its 16dp end arc.
+        val corner = (scale * 4).toInt()
+        assertFalse(pixels[corner, corner].isNear(colors.surfaceContainerHighest, FILL_TOLERANCE), "the ends are round")
         // The label's darkest pixel is its full colour.
         val x0 = ((label.left - pill.left).value * scale).toInt()
         val x1 = ((label.right - pill.left).value * scale).toInt()

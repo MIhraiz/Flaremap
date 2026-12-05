@@ -1,16 +1,13 @@
 package com.raddware.flaremap.core.designsystem
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -30,18 +27,21 @@ private val UpdatingPillMinHeight = 32.dp
  * progress indicator, then [label] (such as "Updating") in `labelMedium` `onSurface`; 8dp before the indicator,
  * 6dp between it and the label, 12dp after the label. The pill is one node that carries [label] and is marked as a
  * polite live region, so a screen reader can announce the status without taking focus (A11Y-03); the announcement
- * itself is unverified. Where it sits is the screen's layout.
+ * itself is unverified. It is Material's `Surface` (UI-17), which marks the node a container; with its merged text,
+ * desktop screen readers still read it as a label. Where it sits is the screen's layout.
  */
 @Composable
 public fun AppUpdatingPill(label: String, modifier: Modifier = Modifier) {
     val spacing = AppTheme.spacing
-    CompositionLocalProvider(LocalContentColor provides AppTheme.colors.onSurface) {
+    Surface(
+        modifier = modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        shape = AppTheme.shapes.full,
+        color = AppTheme.colors.surfaceContainerHighest,
+        contentColor = AppTheme.colors.onSurface,
+    ) {
         Row(
-            modifier = modifier
+            modifier = Modifier
                 .heightIn(min = UpdatingPillMinHeight)
-                .clip(AppTheme.shapes.full)
-                .background(AppTheme.colors.surfaceContainerHighest)
-                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
                 .padding(start = spacing.x2, end = spacing.x3),
             horizontalArrangement = Arrangement.spacedBy(spacing.x1Half),
             verticalAlignment = Alignment.CenterVertically,
