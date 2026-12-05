@@ -89,6 +89,25 @@ internal val DefaultTypography = AppTypography(
     labelSmall = Base.labelSmall.role(FontWeight.Medium, 11.sp, 16.sp),
 )
 
+/** The desktop type scale for Compact density: section 6.1's Desktop column, the same weights. */
+internal val CompactTypography = AppTypography(
+    displayLarge = Base.displayLarge.role(FontWeight.Bold, 44.sp, 48.sp),
+    displayMedium = Base.displayMedium.role(FontWeight.Bold, 36.sp, 40.sp),
+    displaySmall = Base.displaySmall.role(FontWeight.Bold, 32.sp, 36.sp),
+    headlineLarge = Base.headlineLarge.role(FontWeight.Bold, 26.sp, 32.sp),
+    headlineMedium = Base.headlineMedium.role(FontWeight.Bold, 24.sp, 28.sp),
+    headlineSmall = Base.headlineSmall.role(FontWeight.Bold, 20.sp, 24.sp),
+    titleLarge = Base.titleLarge.role(FontWeight.Bold, 18.sp, 24.sp),
+    titleMedium = Base.titleMedium.role(FontWeight.SemiBold, 14.sp, 20.sp),
+    titleSmall = Base.titleSmall.role(FontWeight.SemiBold, 13.sp, 18.sp),
+    bodyLarge = Base.bodyLarge.role(FontWeight.Normal, 14.sp, 20.sp),
+    bodyMedium = Base.bodyMedium.role(FontWeight.Normal, 13.sp, 18.sp),
+    bodySmall = Base.bodySmall.role(FontWeight.Normal, 12.sp, 16.sp),
+    labelLarge = Base.labelLarge.role(FontWeight.SemiBold, 13.sp, 18.sp),
+    labelMedium = Base.labelMedium.role(FontWeight.Medium, 12.sp, 16.sp),
+    labelSmall = Base.labelSmall.role(FontWeight.Medium, 11.sp, 16.sp),
+)
+
 /** Arabic lines are about 20% taller (section 4.2). */
 private const val ARABIC_LINE_HEIGHT = 1.2f
 

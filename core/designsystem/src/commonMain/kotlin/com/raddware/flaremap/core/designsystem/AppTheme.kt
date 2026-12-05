@@ -1,6 +1,7 @@
 package com.raddware.flaremap.core.designsystem
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -19,6 +20,7 @@ internal val LocalAppShapes = staticCompositionLocalOf { AppThemeSpec.shapes }
 internal val LocalSpacing = staticCompositionLocalOf { AppThemeSpec.spacing }
 internal val LocalIsDarkTheme = staticCompositionLocalOf { false }
 internal val LocalReducedMotion = staticCompositionLocalOf { false }
+internal val LocalAppDensity = staticCompositionLocalOf { AppDensity.Default }
 
 /** Compact until the root provides the window's size through [AppWindowSizeProvider]. */
 internal val LocalAppWindowSize = staticCompositionLocalOf { AppWindowSize.Compact }
@@ -26,20 +28,23 @@ internal val LocalAppWindowSize = staticCompositionLocalOf { AppWindowSize.Compa
 /**
  * The app's theme (ADR 0007). [darkTheme] is the only light or dark switch; `:composeApp` resolves it from
  * the stored [ThemeMode]. [reducedMotion] is the platform's setting or flare mode. Dynamic colour is never
- * used. The type roles use the bundled fonts, the Arabic families in the Arabic locale (section 4).
+ * used. The type roles use the bundled fonts, the Arabic families in the Arabic locale (section 4). [density] picks
+ * the type scale and the smallest touch target (section 6.1).
  */
 @Composable
 public fun AppTheme(
     spec: ThemeSpec = AppThemeSpec,
     darkTheme: Boolean = isSystemInDarkTheme(),
     reducedMotion: Boolean = false,
+    density: AppDensity = AppDensity.Default,
     content: @Composable () -> Unit,
 ) {
     val palette = if (darkTheme) spec.dark else spec.light
     val colorScheme = remember(palette.colors) { palette.colors.toColorScheme() }
     val arabic = Locale.current.language == ARABIC
     val families = if (arabic) arabicFontFamilies() else latinFontFamilies()
-    val appTypography = remember(spec.typography, families, arabic) { spec.typography.withFonts(families, arabic) }
+    val sizes = if (density == AppDensity.Compact) spec.compactTypography else spec.typography
+    val appTypography = remember(sizes, families, arabic) { sizes.withFonts(families, arabic) }
     val typography = remember(appTypography) { appTypography.toMaterial() }
     val shapes = remember(spec.shapes) { spec.shapes.toMaterial() }
     CompositionLocalProvider(
@@ -49,6 +54,9 @@ public fun AppTheme(
         LocalSpacing provides spec.spacing,
         LocalIsDarkTheme provides darkTheme,
         LocalReducedMotion provides reducedMotion,
+        LocalAppDensity provides density,
+        // Material's own minimum, so its components and ours pad to the same target.
+        LocalMinimumInteractiveComponentSize provides density.minimumTarget,
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
@@ -97,6 +105,11 @@ public object AppTheme {
     public val motion: AppMotion
         @Composable @ReadOnlyComposable
         get() = AppMotion.of(LocalReducedMotion.current)
+
+    /** The size profile the root chose (section 6.1). For components only: features never read it (UI-09). */
+    internal val density: AppDensity
+        @Composable @ReadOnlyComposable
+        get() = LocalAppDensity.current
 
     /** The window's size class, read once by the root (UI-09). */
     public val windowSize: AppWindowSize

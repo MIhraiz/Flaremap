@@ -35,6 +35,31 @@ class TokenTest {
     }
 
     @Test
+    fun theCompactTypeScaleIsSection61sDesktopColumnWithTheSameWeights() {
+        val type = AppThemeSpec.compactTypography
+        val scale = listOf(
+            type.displayLarge, type.displayMedium, type.displaySmall, type.headlineLarge, type.headlineMedium,
+            type.headlineSmall, type.titleLarge, type.titleMedium, type.titleSmall, type.bodyLarge, type.bodyMedium,
+            type.bodySmall, type.labelLarge, type.labelMedium, type.labelSmall,
+        ).map { Triple(it.fontSize, it.lineHeight, it.fontWeight) }
+
+        val bold = FontWeight.Bold
+        val semiBold = FontWeight.SemiBold
+        val medium = FontWeight.Medium
+        val normal = FontWeight.Normal
+        assertEquals(
+            listOf(
+                Triple(44.sp, 48.sp, bold), Triple(36.sp, 40.sp, bold), Triple(32.sp, 36.sp, bold),
+                Triple(26.sp, 32.sp, bold), Triple(24.sp, 28.sp, bold), Triple(20.sp, 24.sp, bold),
+                Triple(18.sp, 24.sp, bold), Triple(14.sp, 20.sp, semiBold), Triple(13.sp, 18.sp, semiBold),
+                Triple(14.sp, 20.sp, normal), Triple(13.sp, 18.sp, normal), Triple(12.sp, 16.sp, normal),
+                Triple(13.sp, 18.sp, semiBold), Triple(12.sp, 16.sp, medium), Triple(11.sp, 16.sp, medium),
+            ),
+            scale,
+        )
+    }
+
+    @Test
     fun theCornersAreTheDesignSystemsRadii() {
         val shapes = AppThemeSpec.shapes
 

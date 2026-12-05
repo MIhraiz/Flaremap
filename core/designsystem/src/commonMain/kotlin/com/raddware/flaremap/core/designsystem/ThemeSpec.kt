@@ -13,13 +13,15 @@ public data class AppPalette(
 
 /**
  * Every token of the design system in one value (ADR 0007). [AppTheme] takes it as a parameter with
- * [AppThemeSpec] as default, which keeps a later user-chosen theme or font possible.
+ * [AppThemeSpec] as default, which keeps a later user-chosen theme or font possible. [typography] is the Default
+ * density's type scale and [compactTypography] the Compact one's (section 6.1).
  */
 @Immutable
 public data class ThemeSpec(
     val light: AppPalette,
     val dark: AppPalette,
     val typography: AppTypography,
+    val compactTypography: AppTypography,
     val shapes: AppShapes,
     val spacing: AppSpacing,
 )
@@ -29,6 +31,7 @@ public val AppThemeSpec: ThemeSpec = ThemeSpec(
     light = AppPalette(LightColors, LightSeverity, LightSleep, LightAccents),
     dark = AppPalette(DarkColors, DarkSeverity, DarkSleep, DarkAccents),
     typography = DefaultTypography,
+    compactTypography = CompactTypography,
     shapes = DefaultShapes,
     spacing = DefaultSpacing,
 )

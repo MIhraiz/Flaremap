@@ -80,6 +80,9 @@ Dark on a light system would see light illustrations on a dark screen.
   `LocalReducedMotion`. A seventh, `LocalAppWindowSize` (C20, owner 2026-11-30), is provided not by the
   theme but by `AppWindowSizeProvider`, which the `:composeApp` root wraps around the navigation host
   with the size it reads once through `currentAppWindowSize()` (UI-09); without it the size is Compact.
+  An eighth, `LocalAppDensity` (C34 step 35; `DESIGN_SYSTEM.md` section 6.1), is provided by the theme from its
+  `density` parameter, Default or Compact, which the root chooses; it picks the type scale (`ThemeSpec.typography`
+  or `compactTypography`) and Material's minimum touch target, and only components read it, never layout.
   Code reads them only through the `AppTheme` object (`colors`, `severity`, `sleep`, `accents`,
   `typography`, `shapes`, `spacing`, `isDarkTheme`, `motion`, and from C20 `windowSize`, `screenMargin`
   and `cardGap`, the last two from `AppSpacing.screenMargin` and `cardGap`, each a `ByWindowSize` of
