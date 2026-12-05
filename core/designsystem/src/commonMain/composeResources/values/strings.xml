@@ -20,4 +20,5 @@
     <string name="preview_sheet_title">Crash record</string>
     <string name="preview_close">Close</string>
     <string name="sheet_drag_handle">Drag handle</string>
+    <string name="preview_trace">Stack trace</string>
 </resources>

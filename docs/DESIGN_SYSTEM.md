@@ -365,6 +365,7 @@ project's 2dp grid (4dp until 2026-11-30) and 48dp target rule. Section 14 lists
 | Floating navigation pill | 64 high |
 | Bottom-sheet drag handle | 36 x 4 |
 | Bottom sheet, maximum height | Stops 40 below the window's top edge (owner, 2026-11-30; design review 06-b6) |
+| Code block, maximum height | 208: 12 lines of 16 and its 12dp padding, as the frames draw it; it replaces `HANDOFF.md` section 2.5's "at most about half the window height" (owner, 2026-12-05; proof slice `REVIEW.md` d31). Built as `AppCodeBlock` |
 | Large severity shape (check-in) | 144 |
 | Status shape (Illness detail header) | 112 (owner, 2026-11-30; design review 13-b2) |
 | Severity shape in a list or timeline row | 40 (owner, 2026-11-30; design review 04-b8, 13-b2) |
