@@ -14,7 +14,8 @@ public data class AppPalette(
 /**
  * Every token of the design system in one value (ADR 0007). [AppTheme] takes it as a parameter with
  * [AppThemeSpec] as default, which keeps a later user-chosen theme or font possible. [typography] is the Default
- * density's type scale and [compactTypography] the Compact one's (section 6.1).
+ * density's type scale and [compactTypography] the Compact one's, and likewise [spacing] and [compactSpacing]
+ * (section 6.1).
  */
 @Immutable
 public data class ThemeSpec(
@@ -24,6 +25,7 @@ public data class ThemeSpec(
     val compactTypography: AppTypography,
     val shapes: AppShapes,
     val spacing: AppSpacing,
+    val compactSpacing: AppSpacing,
 )
 
 /** The project's tokens, from `DESIGN_SYSTEM.md` sections 3 to 6. */
@@ -34,6 +36,7 @@ public val AppThemeSpec: ThemeSpec = ThemeSpec(
     compactTypography = CompactTypography,
     shapes = DefaultShapes,
     spacing = DefaultSpacing,
+    compactSpacing = CompactSpacing,
 )
 
 /** The theme the user chose in Settings; the default is [System] (`DESIGN_SYSTEM.md` section 2). */

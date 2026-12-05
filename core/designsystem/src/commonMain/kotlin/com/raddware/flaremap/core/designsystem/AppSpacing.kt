@@ -60,3 +60,9 @@ internal val DefaultSpacing = AppSpacing(
     listPaneWidth = 320.dp,
     paneGap = 16.dp,
 )
+
+/**
+ * The spacing at Compact density (`DESIGN_SYSTEM.md` section 6.1): the same steps, so a step keeps its value, with the
+ * card padding of 12 and the 40dp target (A11Y-01). The window margins, card gap and panes come with C34 step 38.
+ */
+internal val CompactSpacing = DefaultSpacing.copy(cardPadding = 12.dp, minTouchTarget = 40.dp)

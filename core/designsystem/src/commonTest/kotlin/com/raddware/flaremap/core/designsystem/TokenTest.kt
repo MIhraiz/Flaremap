@@ -83,4 +83,12 @@ class TokenTest {
         assertEquals(320.dp, spacing.listPaneWidth)
         assertEquals(16.dp, spacing.paneGap)
     }
+
+    @Test
+    fun compactSpacingKeepsTheStepsAndHasSection61sCardPaddingAndTarget() {
+        val default = AppThemeSpec.spacing
+        val compact = AppThemeSpec.compactSpacing
+
+        assertEquals(default.copy(cardPadding = 12.dp, minTouchTarget = 40.dp), compact)
+    }
 }

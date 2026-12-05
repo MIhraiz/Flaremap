@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import flaremap.core.designsystem.generated.resources.Res
 import flaremap.core.designsystem.generated.resources.preview_row_line
@@ -39,8 +40,15 @@ import org.jetbrains.compose.resources.stringResource
 /** A list row's minimum height at Default density, one line or two (`DESIGN_SYSTEM.md` sections 6 and 6.1). */
 private val ListRowMinHeight = 64.dp
 
+/** A list row's minimum height at Compact density with one line, and with two (section 6.1). */
+private val CompactOneLineMinHeight = 44.dp
+private val CompactTwoLineMinHeight = 52.dp
+
 /** The leading letter circle at Default density (proof slice design, a4). Like an avatar, it does not scale (UI-15). */
 private val LetterCircleSize = 40.dp
+
+/** The letter circle at Compact density (`HANDOFF-21.md` section 3.1). */
+private val CompactLetterCircleSize = 32.dp
 
 /**
  * The letter circle's fill inside a selected row: `onPrimaryContainer` at this opacity over the `primaryContainer`
@@ -109,7 +117,7 @@ private fun ListRow(
     leading: (@Composable () -> Unit)?,
 ) {
     val colors = AppTheme.colors
-    val spacing = AppTheme.spacing
+    val sizes = rowSizes(hasLine = text.line != null)
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = AppTheme.shapes.extraLargeIncreased
@@ -121,17 +129,16 @@ private fun ListRow(
         modifier = modifier
             .fillMaxWidth()
             .focusRing(visible = focused, shape = shape, color = colors.onSurface)
-            .heightIn(min = ListRowMinHeight)
+            .heightIn(min = sizes.minHeight)
             .semantics {
                 role = Role.Button
                 if (selected) this.selected = true
             },
         leadingContent = leading?.let { circle ->
-            // Material puts 12dp after the leading content; 4 more makes the 16 drawn.
-            { Box(Modifier.padding(end = spacing.x1)) { circle() } }
+            { Box(Modifier.padding(end = sizes.besideGap)) { circle() } }
         },
         trailingContent = {
-            Box(Modifier.padding(start = spacing.x1)) {
+            Box(Modifier.padding(start = sizes.besideGap)) {
                 AppIcon(AppIcons.Forward, contentDescription = null, Modifier.testTag(FORWARD_TAG), tint = secondary)
             }
         },
@@ -154,11 +161,29 @@ private fun ListRow(
             trailingContentColor = secondary,
             supportingContentColor = secondary,
         ),
-        contentPadding = PaddingValues(horizontal = spacing.x4, vertical = spacing.x2),
+        contentPadding = sizes.padding,
         interactionSource = interaction,
     ) {
         AppText(text = text.title, style = AppTheme.typography.titleMedium, color = content)
     }
+}
+
+/** A row's density-dependent sizes (`DESIGN_SYSTEM.md` section 6.1). */
+private class RowSizes(val minHeight: Dp, val besideGap: Dp, val padding: PaddingValues)
+
+@Composable
+private fun rowSizes(hasLine: Boolean): RowSizes {
+    val spacing = AppTheme.spacing
+    if (AppTheme.density != AppDensity.Compact) {
+        // Material puts 12dp beside the circle and the forward icon; 4 more makes the 16 drawn.
+        return RowSizes(ListRowMinHeight, spacing.x1, PaddingValues(horizontal = spacing.x4, vertical = spacing.x2))
+    }
+    // Material's 12dp is the Compact gap. The 6dp above and below only shows once text outgrows the minimum.
+    return RowSizes(
+        minHeight = if (hasLine) CompactTwoLineMinHeight else CompactOneLineMinHeight,
+        besideGap = 0.dp,
+        padding = PaddingValues(horizontal = spacing.x3, vertical = spacing.x1Half),
+    )
 }
 
 /** The leading letter circle (c4), on Material's `Surface` (UI-17). Decoration only: the title already says it. */
@@ -173,7 +198,7 @@ private fun LetterCircle(letter: String, selected: Boolean) {
     Surface(
         modifier = Modifier
             .testTag(LETTER_CIRCLE_TAG)
-            .size(LetterCircleSize)
+            .size(if (AppTheme.density == AppDensity.Compact) CompactLetterCircleSize else LetterCircleSize)
             .clearAndSetSemantics {},
         shape = AppTheme.shapes.full,
         color = fill,

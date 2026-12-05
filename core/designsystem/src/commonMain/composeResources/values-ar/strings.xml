@@ -19,4 +19,7 @@
     <string name="preview_close">إغلاق</string>
     <string name="sheet_drag_handle">مقبض السحب</string>
     <string name="preview_trace">تتبّع المكدّس</string>
+    <string name="preview_copy">نسخ</string>
+    <string name="preview_copied">تم النسخ</string>
+    <string name="preview_copy_failed">تعذّر النسخ</string>
 </resources>

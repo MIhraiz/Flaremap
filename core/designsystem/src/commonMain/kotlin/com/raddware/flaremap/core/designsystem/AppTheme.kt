@@ -29,7 +29,7 @@ internal val LocalAppWindowSize = staticCompositionLocalOf { AppWindowSize.Compa
  * The app's theme (ADR 0007). [darkTheme] is the only light or dark switch; `:composeApp` resolves it from
  * the stored [ThemeMode]. [reducedMotion] is the platform's setting or flare mode. Dynamic colour is never
  * used. The type roles use the bundled fonts, the Arabic families in the Arabic locale (section 4). [density] picks
- * the type scale and the smallest touch target (section 6.1).
+ * the type scale, the spacing and the smallest touch target (section 6.1).
  */
 @Composable
 public fun AppTheme(
@@ -51,7 +51,7 @@ public fun AppTheme(
         LocalAppPalette provides palette,
         LocalAppTypography provides appTypography,
         LocalAppShapes provides spec.shapes,
-        LocalSpacing provides spec.spacing,
+        LocalSpacing provides if (density == AppDensity.Compact) spec.compactSpacing else spec.spacing,
         LocalIsDarkTheme provides darkTheme,
         LocalReducedMotion provides reducedMotion,
         LocalAppDensity provides density,

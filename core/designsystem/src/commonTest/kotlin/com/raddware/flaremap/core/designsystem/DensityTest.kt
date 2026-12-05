@@ -11,14 +11,14 @@ import androidx.compose.ui.unit.sp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The density profile (`DESIGN_SYSTEM.md` section 6.1; desktop density review c1; A11Y-01). */
+/** The density profile: type, spacing and target (`DESIGN_SYSTEM.md` 6.1; desktop density review c1; A11Y-01). */
 class DensityTest {
     @Test
     fun eachDensityGivesItsTypeScaleAndMinimumTargetToOursAndMaterials() {
         val expected = mapOf(
-            null to Profile(AppDensity.Default, 16.sp, 16.sp, 48.dp),
-            AppDensity.Default to Profile(AppDensity.Default, 16.sp, 16.sp, 48.dp),
-            AppDensity.Compact to Profile(AppDensity.Compact, 14.sp, 14.sp, 40.dp),
+            null to Profile(AppDensity.Default, 16.sp, 16.sp, 48.dp, AppThemeSpec.spacing),
+            AppDensity.Default to Profile(AppDensity.Default, 16.sp, 16.sp, 48.dp, AppThemeSpec.spacing),
+            AppDensity.Compact to Profile(AppDensity.Compact, 14.sp, 14.sp, 40.dp, AppThemeSpec.compactSpacing),
         )
         for ((given, profile) in expected) {
             runComposeUiTest {
@@ -30,6 +30,7 @@ class DensityTest {
                             AppTheme.typography.titleMedium.fontSize,
                             MaterialTheme.typography.titleMedium.fontSize,
                             LocalMinimumInteractiveComponentSize.current,
+                            AppTheme.spacing,
                         )
                     }
                     if (given == null) {
@@ -45,5 +46,11 @@ class DensityTest {
         }
     }
 
-    private data class Profile(val density: AppDensity, val ours: TextUnit, val material: TextUnit, val target: Dp)
+    private data class Profile(
+        val density: AppDensity,
+        val ours: TextUnit,
+        val material: TextUnit,
+        val target: Dp,
+        val spacing: AppSpacing,
+    )
 }
