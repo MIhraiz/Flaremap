@@ -1,5 +1,7 @@
 package com.raddware.flaremap.core.designsystem
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -16,12 +18,14 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
@@ -31,6 +35,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -64,6 +69,8 @@ class BannerTest {
 
         val polite = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
         onNodeWithTag(BANNER).assert(polite)
+            // Material's surface marks it a container; with its merged text, desktop still reads it as a label.
+            .assert(SemanticsMatcher("is a container") { node -> node.config.any { it.key.name == "IsContainer" } })
         assertTrue(onAllNodes(isFocused()).fetchSemanticsNodes().isEmpty(), "Nothing takes focus when it appears")
         onNodeWithContentDescription(DISMISS)
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
@@ -188,10 +195,33 @@ class BannerTest {
 
         assertTrue(pixels[pixels.width / 2, (scale * 4).toInt()].isNear(colors.errorContainer, FILL_TOLERANCE), "Fill")
         assertFalse(pixels[0, 0].isNear(colors.errorContainer, FILL_TOLERANCE), "The corner is rounded")
+        // 1.5dp down, a 16dp corner's fill starts about 9.2dp in (a 12dp one about 6.2dp in).
+        val row = (scale * 1.5f).toInt()
+        val fillStart = (0 until pixels.width).first {
+            pixels[it, row].isNear(colors.errorContainer, FILL_TOLERANCE)
+        } / scale
+        assertTrue(abs(fillStart - 9.2f) <= 1f, "The corner is `large`, 16dp: fill starts ${fillStart}dp in")
         val icon = onNodeWithTag(BANNER_ICON_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
         val darkest = (0 until icon.width).flatMap { x -> (0 until icon.height).map { y -> icon[x, y] } }
             .minBy { it.red + it.green + it.blue }
         assertTrue(darkest.isNear(colors.onErrorContainer, EDGE_TOLERANCE), "The icon is onErrorContainer: $darkest")
+    }
+
+    @Test
+    fun aTapOnItsTextStaysOnTheBanner() = runComposeUiTest {
+        var behind = 0
+        setContent {
+            Themed {
+                Box {
+                    Box(Modifier.matchParentSize().clickable { behind++ })
+                    Banner(Modifier.width(PhoneBannerWidth))
+                }
+            }
+        }
+
+        onNodeWithText(TITLE, useUnmergedTree = true).performTouchInput { click(center) }
+        // Material's surface keeps the tap (owner, 2026-12-05, proof slice REVIEW.md d36).
+        assertEquals(0, behind, "nothing behind the banner is tapped")
     }
 
     private fun ComposeUiTest.textBounds(text: String): DpRect =

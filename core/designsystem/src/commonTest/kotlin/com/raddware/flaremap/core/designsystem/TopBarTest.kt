@@ -1,12 +1,14 @@
 package com.raddware.flaremap.core.designsystem
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toPixelMap
@@ -20,12 +22,14 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
@@ -370,5 +374,23 @@ class TopBarTest {
             }
             assertTrue(inked > 0, "$name is drawn in onSurface")
         }
+    }
+
+    @Test
+    fun aTapOnTheBarsTitleOrEmptyAreaStaysOnIt() = runComposeUiTest {
+        var behind = 0
+        setContent {
+            Themed {
+                Box {
+                    Box(Modifier.matchParentSize().clickable { behind++ })
+                    AppTopBar(title = TITLE, modifier = Modifier.testTag(BAR))
+                }
+            }
+        }
+
+        onNodeWithText(TITLE).performTouchInput { click(center) }
+        onNodeWithTag(BAR).performTouchInput { click(Offset(width * 0.9f, height / 2f)) }
+        // Material's bar keeps the tap (owner, 2026-12-05, proof slice REVIEW.md d36).
+        assertEquals(0, behind, "nothing behind the bar is tapped")
     }
 }

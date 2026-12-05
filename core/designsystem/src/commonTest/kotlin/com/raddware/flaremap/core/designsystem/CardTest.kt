@@ -1,6 +1,7 @@
 package com.raddware.flaremap.core.designsystem
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -16,9 +17,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -156,6 +159,23 @@ class CardTest {
         val normal = heightAt(1f)
         val large = heightAt(2f)
         assertTrue(large > normal, "$large at 200% is not taller than $normal at 100%")
+    }
+
+    @Test
+    fun aTapOnTheCardsContentStaysOnIt() = runComposeUiTest {
+        var behind = 0
+        setContent {
+            Themed {
+                Box {
+                    Box(Modifier.matchParentSize().clickable { behind++ })
+                    AppCard(Modifier.width(NarrowPane)) { AppText(TEXT) }
+                }
+            }
+        }
+
+        onNodeWithText(TEXT).performTouchInput { click(center) }
+        // Material's card keeps the tap (owner, 2026-12-05, proof slice REVIEW.md d36).
+        assertEquals(0, behind, "nothing behind the card is tapped")
     }
 }
 

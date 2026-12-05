@@ -37,8 +37,8 @@ public class AppTopBarBack(public val label: String, public val onClick: () -> U
  * d33). The title starts 16dp from the bar's start edge; with Back, the 48dp button starts 4dp before that edge and the
  * title 8dp after the button, as drawn; the last action ends 16dp from the end edge, and Material keeps 4dp between
  * the title and the actions. The bar draws no fill of its own, its title and icons are `onSurface`, and screen readers
- * read it as one group. It keeps clear of the status bar and of side system bars, through Material's insets, because
- * the scaffold does not inset its top bar slot.
+ * read it as one group; a tap on it outside its buttons stays on it (d36). It keeps clear of the status bar and of
+ * side system bars, through Material's insets, because the scaffold does not inset its top bar slot.
  */
 @Composable
 public fun AppTopBar(

@@ -28,7 +28,8 @@ private val UpdatingPillMinHeight = 32.dp
  * 6dp between it and the label, 12dp after the label. The pill is one node that carries [label] and is marked as a
  * polite live region, so a screen reader can announce the status without taking focus (A11Y-03); the announcement
  * itself is unverified. It is Material's `Surface` (UI-17), which marks the node a container; with its merged text,
- * desktop screen readers still read it as a label. Where it sits is the screen's layout.
+ * desktop screen readers still read it as a label. A tap on it stays on it and reaches nothing behind (owner,
+ * 2026-12-05; proof slice `REVIEW.md` d36). Where it sits is the screen's layout.
  */
 @Composable
 public fun AppUpdatingPill(label: String, modifier: Modifier = Modifier) {

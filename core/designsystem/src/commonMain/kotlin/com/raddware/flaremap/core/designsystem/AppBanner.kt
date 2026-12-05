@@ -1,6 +1,5 @@
 package com.raddware.flaremap.core.designsystem
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,13 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -49,7 +46,9 @@ public class AppBannerDismiss(public val label: String, public val onClick: () -
  *
  * On a compact window the action sits on a second row at the end; on wider windows everything is on one row,
  * centred. The banner is the card alone: where it sits, how wide it may grow and how it moves belong to its host.
- * It is a polite live region and takes no focus when it appears (A11Y-03).
+ * It is a polite live region and takes no focus when it appears (A11Y-03). It is Material's `Surface` (UI-17): a tap
+ * on it outside its buttons stays on it and reaches nothing behind (owner, 2026-12-05; `REVIEW.md` d36), and its node
+ * is marked a container, which desktop screen readers still read as a label because it carries the banner's text.
  *
  * Sizes from the frames, the main session's calls of 2026-12-04 under the owner's "Follow the frames" (`REVIEW.md`
  * d14 to d20): padding 16, with Dismiss 8 in from the top and end edges; the text 12 after the icon; the title's first
@@ -64,18 +63,16 @@ public fun AppBanner(
     action: (@Composable () -> Unit)? = null,
 ) {
     val parts = BannerParts(title, line, dismiss)
-    CompositionLocalProvider(LocalContentColor provides AppTheme.colors.onErrorContainer) {
-        Box(
-            modifier
-                .clip(AppTheme.shapes.large)
-                .background(AppTheme.colors.errorContainer)
-                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-        ) {
-            if (AppTheme.windowSize == AppWindowSize.Compact) {
-                TwoRowBanner(parts, action)
-            } else {
-                OneRowBanner(parts, action)
-            }
+    Surface(
+        modifier = modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        shape = AppTheme.shapes.large,
+        color = AppTheme.colors.errorContainer,
+        contentColor = AppTheme.colors.onErrorContainer,
+    ) {
+        if (AppTheme.windowSize == AppWindowSize.Compact) {
+            TwoRowBanner(parts, action)
+        } else {
+            OneRowBanner(parts, action)
         }
     }
 }

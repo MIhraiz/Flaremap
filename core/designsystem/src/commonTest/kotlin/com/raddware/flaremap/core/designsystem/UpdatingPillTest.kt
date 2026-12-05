@@ -1,5 +1,7 @@
 package com.raddware.flaremap.core.designsystem
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
@@ -11,9 +13,11 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
@@ -190,6 +194,26 @@ class UpdatingPillTest {
         val normal = heightAt(1f)
         val large = heightAt(2f)
         assertTrue(large > normal, "$large at 200% is not taller than $normal at 100%")
+    }
+
+    @Test
+    fun aTapOnThePillStaysOnIt() = runComposeUiTest {
+        var behind = 0
+        mainClock.autoAdvance = false
+        setContent {
+            Themed {
+                Box {
+                    Box(Modifier.matchParentSize().clickable { behind++ })
+                    AppUpdatingPill(UPDATING, Modifier.testTag(PILL))
+                }
+            }
+        }
+
+        mainClock.advanceTimeByFrame()
+        onNodeWithText(UPDATING, useUnmergedTree = true).performTouchInput { click(center) }
+        mainClock.advanceTimeByFrame()
+        // Material's surface keeps the tap (owner, 2026-12-05, proof slice REVIEW.md d36).
+        assertEquals(0, behind, "nothing behind the pill is tapped")
     }
 
     /** The progress nodes a screen reader meets: those of the merged tree. */

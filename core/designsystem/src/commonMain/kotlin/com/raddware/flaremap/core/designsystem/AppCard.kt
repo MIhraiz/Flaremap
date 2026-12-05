@@ -32,7 +32,7 @@ internal const val CARD_SURFACE_TAG = "AppCard.surface"
  * width it is given up to 720dp and sits at the start of it, at every window width, so a wide pane leaves the space
  * at its end (n3). Its height comes from its content, so it grows at 200% font (UI-15). It is Material's `Card`
  * (UI-17): no role, name or action of its own, but marked a container, which desktop screen readers read as a group
- * (owner, 2026-12-05; proof slice `REVIEW.md` d35).
+ * (owner, 2026-12-05; proof slice `REVIEW.md` d35). A tap on it stays on it and reaches nothing behind (d36).
  */
 @Composable
 public fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
