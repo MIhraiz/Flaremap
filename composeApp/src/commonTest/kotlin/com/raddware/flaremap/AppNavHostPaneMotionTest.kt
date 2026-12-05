@@ -36,6 +36,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
+import com.raddware.flaremap.core.designsystem.AppDensity
 import com.raddware.flaremap.core.designsystem.AppPaneRole
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
@@ -254,6 +255,20 @@ class AppNavHostPaneMotionTest {
     }
 
     @Test
+    fun atCompactDensityThePanesHaveTheCompactWidthMarginsAndGap() = runComposeUiTest {
+        // HANDOFF-21.md 3.3 and the frame `proof-detail-content-light-desktop`: a 280dp list pane, a 12dp gap, and
+        // 24 - 12 = 12dp outside each pane, so the panes' content, 12dp inside, lands on the 24dp screen margin.
+        show(reducedMotion = false, appDensity = AppDensity.Compact)
+
+        assertEquals(listOf(12f, 0f, 292f, 768f), boundsOf(LIST), "The list pane")
+        assertEquals(listOf(304f, 0f, 1012f, 768f), boundsOf(DETAIL), "The detail pane, after a 12dp gap")
+
+        navigator.goBack()
+        waitForIdle()
+        assertEquals(listOf(12f, 0f, 292f, 768f), boundsOf(LIST), "The list pane with no detail open")
+    }
+
+    @Test
     fun rightToLeftTheListPaneIsOnTheRight() = runComposeUiTest {
         openAndSettle(reducedMotion = false, layoutDirection = LayoutDirection.Rtl)
 
@@ -394,13 +409,14 @@ class AppNavHostPaneMotionTest {
         layoutDirection: LayoutDirection = LayoutDirection.Ltr,
         widthDp: Int = WIDE_WINDOW_DP,
         hostWidthDp: Int? = null,
+        appDensity: AppDensity = AppDensity.Default,
     ) {
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
         }
         val window = FakeWindow(widthDp, density.density)
         setContent {
-            AppTheme(darkTheme = false, reducedMotion = reducedMotion) {
+            AppTheme(darkTheme = false, reducedMotion = reducedMotion, density = appDensity) {
                 CompositionLocalProvider(
                     LocalViewModelStoreOwner provides owner,
                     LocalWindowInfo provides window,

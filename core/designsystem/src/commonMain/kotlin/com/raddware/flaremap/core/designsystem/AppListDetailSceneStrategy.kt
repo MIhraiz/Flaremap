@@ -124,8 +124,9 @@ private data class ListDetailScene<T : Any>(
  * [AppSpacing.listPaneWidth] on the leading side, the detail takes the rest after [AppSpacing.paneGap], with no
  * divider.
  *
- * Margins (owner, 2026-12-03, "Follow the frames"; `REVIEW.md` d10): a pane's own content keeps `x4` inside the pane
- * edge, so the scene puts `screenMargin - x4` outside each pane and the content lands on the screen margin.
+ * Margins (owner, 2026-12-03, "Follow the frames"; `REVIEW.md` d10, d39): a pane's own content keeps
+ * [AppSpacing.paneInset] inside the pane edge (16 at Default, 12 at Compact density), so the scene puts
+ * `screenMargin - paneInset` outside each pane and the content lands on the screen margin.
  *
  * Side insets: the scene pads for the system bars on both sides of the window and consumes them, so the panes' own
  * top bars pad only for the top (`UNVERIFIED.md`).
@@ -164,7 +165,7 @@ private fun <T : Any> ListDetailPanes(list: NavEntry<T>, detail: NavEntry<T>?, d
             .onKeyEvent(closeOnEscape)
             .clipToBounds()
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
-            .padding(horizontal = AppTheme.screenMargin - spacing.x4),
+            .padding(horizontal = AppTheme.screenMargin - spacing.paneInset),
         listPane = {
             AnimatedPane(Modifier.preferredWidth(spacing.listPaneWidth)) {
                 CompositionLocalProvider(LocalListBesideDetail provides besideDetail) { list.Content() }

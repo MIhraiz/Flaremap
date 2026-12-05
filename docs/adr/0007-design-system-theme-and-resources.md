@@ -82,8 +82,9 @@ Dark on a light system would see light illustrations on a dark screen.
   with the size it reads once through `currentAppWindowSize()` (UI-09); without it the size is Compact.
   An eighth, `LocalAppDensity` (C34 step 35; `DESIGN_SYSTEM.md` section 6.1), is provided by the theme from its
   `density` parameter, Default or Compact, which the root chooses; it picks the type scale (`ThemeSpec.typography`
-  or `compactTypography`), the spacing (`ThemeSpec.spacing` or `compactSpacing`, from C34 step 37: the same steps
-  with the Compact card padding and target) and Material's minimum touch target, and only components read it, never
+  or `compactTypography`), the spacing (`ThemeSpec.spacing` or `compactSpacing`; from C34 step 38 the same steps with
+  the Compact values of the role-named tokens: card padding, target, screen margin, card gap, list pane width, pane
+  gap, `paneInset`, `textGap`, `contentTopGap` and `blockGap`, owner S16) and Material's minimum touch target, and only components read it, never
   layout.
   Code reads them only through the `AppTheme` object (`colors`, `severity`, `sleep`, `accents`,
   `typography`, `shapes`, `spacing`, `isDarkTheme`, `motion`, and from C20 `windowSize`, `screenMargin`

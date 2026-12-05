@@ -451,6 +451,24 @@ Spacing: the same tokens, each use one step down. Screen margin 12 / 16 / 24 (co
 expanded and larger); card gap 8 / 8 / 12; card padding 12; icon-to-text gap 12; section gap in a
 pane 16; dialog width 480; settings list pane 280. Card corners stay 28.
 
+Spacing tokens (owner, 2026-12-06, S16; C34 step 38; proof slice `REVIEW.md` d39). The steps `x1` to `x12`
+are sizes and keep their value at both densities. A distance with a role has a role-named token in `AppSpacing`
+with one value per density, which a screen reads through `AppTheme.spacing` and never through the density
+(UI-09): the screen margin and the card gap by window size, the card padding, `paneInset` (a pane's content from its
+edge), `textGap` (a name to its text), `contentTopGap` (the content under a top bar), `blockGap` (blocks stacked
+in a pane), the list pane's width and the pane gap.
+
+| Token | Default | Compact |
+|---|---|---|
+| `screenMargin` (compact / medium / expanded and larger) | 16 / 24 / 32 | 12 / 16 / 24 |
+| `cardGap` (the same) | 8 / 12 / 16 | 8 / 8 / 12 |
+| `cardPadding` | 16 | 12 |
+| `listPaneWidth`, `paneGap` | 320, 16 | 280, 12 |
+| `paneInset` | 16 | 12 |
+| `textGap` | 8 | 6 |
+| `contentTopGap` | 8 | 4 |
+| `blockGap` | 8 | 8 |
+
 **Navigation.** Floating rail (Medium and Expanded): 64 wide, indicator 48 x 28, label
 `labelSmall`. Docked rail (Large, from 1200dp): 200 wide, items 36. Top bar 48, title
 `headlineSmall` at 20sp. Rail at 150% text and up drops its labels and uses tooltips. The person

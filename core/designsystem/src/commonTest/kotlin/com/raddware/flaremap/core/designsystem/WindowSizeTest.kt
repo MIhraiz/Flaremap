@@ -91,4 +91,22 @@ class WindowSizeTest {
         assertEquals(Triple(AppWindowSize.Expanded, 32.dp, 16.dp), seen[AppWindowSize.Expanded])
         assertEquals(Triple(AppWindowSize.Large, 32.dp, 16.dp), seen[AppWindowSize.Large])
     }
+
+    @Test
+    fun atCompactDensityMarginsAndGapsAreSection61sForEachWindowSize() = runComposeUiTest {
+        val seen = mutableMapOf<AppWindowSize, Pair<Dp, Dp>>()
+        setContent {
+            AppTheme(density = AppDensity.Compact) {
+                for (size in AppWindowSize.entries) {
+                    AppWindowSizeProvider(size) { seen[size] = AppTheme.screenMargin to AppTheme.cardGap }
+                }
+            }
+        }
+        waitForIdle()
+
+        assertEquals(12.dp to 8.dp, seen[AppWindowSize.Compact])
+        assertEquals(16.dp to 8.dp, seen[AppWindowSize.Medium])
+        assertEquals(24.dp to 12.dp, seen[AppWindowSize.Expanded])
+        assertEquals(24.dp to 12.dp, seen[AppWindowSize.Large])
+    }
 }

@@ -2,6 +2,7 @@ package com.raddware.flaremap.core.designsystem
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.test.Test
@@ -85,10 +86,36 @@ class TokenTest {
     }
 
     @Test
-    fun compactSpacingKeepsTheStepsAndHasSection61sCardPaddingAndTarget() {
+    fun defaultRoleTokensAreTheValuesTheScreensUsedBeforeTheyHadRoles() {
+        val spacing = AppThemeSpec.spacing
+
+        assertEquals(16.dp, spacing.paneInset)
+        assertEquals(8.dp, spacing.textGap)
+        assertEquals(8.dp, spacing.contentTopGap)
+        assertEquals(8.dp, spacing.blockGap)
+        assertEquals(ByWindowSize(compact = 16.dp, medium = 24.dp, expanded = 32.dp), spacing.screenMargin)
+        assertEquals(ByWindowSize(compact = 8.dp, medium = 12.dp, expanded = 16.dp), spacing.cardGap)
+    }
+
+    @Test
+    fun compactSpacingKeepsEveryStepAndTakesSection61sAndTheFramesRoleValues() {
         val default = AppThemeSpec.spacing
         val compact = AppThemeSpec.compactSpacing
 
-        assertEquals(default.copy(cardPadding = 12.dp, minTouchTarget = 40.dp), compact)
+        // A step is a size, not a role: it keeps its value (owner, S16).
+        val steps: (AppSpacing) -> List<Dp> = { with(it) { listOf(x1, x1Half, x2, x3, x4, x5, x6, x8, x12) } }
+        assertEquals(steps(default), steps(compact))
+        assertEquals(12.dp, compact.cardPadding)
+        assertEquals(40.dp, compact.minTouchTarget)
+        // HANDOFF-21.md 3.3 and DS 6.1: margin 12 / 16 / 24, card gap 8 / 8 / 12, list pane 280, gap 12.
+        assertEquals(ByWindowSize(compact = 12.dp, medium = 16.dp, expanded = 24.dp), compact.screenMargin)
+        assertEquals(ByWindowSize(compact = 8.dp, medium = 8.dp, expanded = 12.dp), compact.cardGap)
+        assertEquals(280.dp, compact.listPaneWidth)
+        assertEquals(12.dp, compact.paneGap)
+        // HANDOFF-21.md 3.2 and the frame: content 12 inside its pane, name to text 6, card 4 under the bar.
+        assertEquals(12.dp, compact.paneInset)
+        assertEquals(6.dp, compact.textGap)
+        assertEquals(4.dp, compact.contentTopGap)
+        assertEquals(8.dp, compact.blockGap)
     }
 }

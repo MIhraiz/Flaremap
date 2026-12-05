@@ -6,7 +6,9 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Spacing and size tokens on the 2dp grid (`DESIGN_SYSTEM.md` section 6, owner 2026-11-30). Steps are named by 4dp
- * units, so [x3] is 3 x 4dp = 12dp and [x1Half] is 1.5 x 4dp = 6dp.
+ * units, so [x3] is 3 x 4dp = 12dp and [x1Half] is 1.5 x 4dp = 6dp. A step is a size and keeps its value at every
+ * density; a distance with a role (a gap, a margin, a padding) has a role-named token with one value per density
+ * (owner, 2026-12-06, S16), so a screen never picks a step for a role.
  */
 @Immutable
 public data class AppSpacing(
@@ -31,6 +33,17 @@ public data class AppSpacing(
     val listPaneWidth: Dp,
     /** Between the list and detail panes, no divider (proof slice `REVIEW.md` a2, `HANDOFF-21.md` section 3.3). */
     val paneGap: Dp,
+    /**
+     * Between a pane's edge and its content. The list-detail scene puts `screenMargin - paneInset` outside each pane,
+     * so the content lands on the screen margin (proof slice `REVIEW.md` d10, d39).
+     */
+    val paneInset: Dp,
+    /** Between a name and the text under it. */
+    val textGap: Dp,
+    /** Between a top bar and the content under it. */
+    val contentTopGap: Dp,
+    /** Between blocks stacked in a pane, such as the updating pill and the card under it. */
+    val blockGap: Dp,
 )
 
 /** A size that depends on the window: one value for compact, one for medium, one for expanded and larger. */
@@ -59,10 +72,28 @@ internal val DefaultSpacing = AppSpacing(
     cardGap = ByWindowSize(compact = 8.dp, medium = 12.dp, expanded = 16.dp),
     listPaneWidth = 320.dp,
     paneGap = 16.dp,
+    paneInset = 16.dp,
+    textGap = 8.dp,
+    contentTopGap = 8.dp,
+    blockGap = 8.dp,
 )
 
 /**
- * The spacing at Compact density (`DESIGN_SYSTEM.md` section 6.1): the same steps, so a step keeps its value, with the
- * card padding of 12 and the 40dp target (A11Y-01). The window margins, card gap and panes come with C34 step 38.
+ * The spacing at Compact density (`DESIGN_SYSTEM.md` section 6.1; `HANDOFF-21.md` 3.1 to 3.3): the same steps, so a
+ * step keeps its value, and the role tokens' Compact values. The card padding is 12 and the target 40dp (A11Y-01); the
+ * screen margin 12 / 16 / 24 and the card gap 8 / 8 / 12; the list pane 280 with a 12 gap; a pane's content 12 inside
+ * its edge; 6 from a name to its text; 4 between the top bar and the card, as the frame draws it
+ * (`proof-detail-content-light-desktop`). The block gap has no Compact value drawn and stays 8.
  */
-internal val CompactSpacing = DefaultSpacing.copy(cardPadding = 12.dp, minTouchTarget = 40.dp)
+internal val CompactSpacing = DefaultSpacing.copy(
+    cardPadding = 12.dp,
+    minTouchTarget = 40.dp,
+    screenMargin = ByWindowSize(compact = 12.dp, medium = 16.dp, expanded = 24.dp),
+    cardGap = ByWindowSize(compact = 8.dp, medium = 8.dp, expanded = 12.dp),
+    listPaneWidth = 280.dp,
+    paneGap = 12.dp,
+    paneInset = 12.dp,
+    textGap = 6.dp,
+    contentTopGap = 4.dp,
+    blockGap = 8.dp,
+)

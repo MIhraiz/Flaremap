@@ -98,9 +98,10 @@ internal fun DemoDetailScreen(
 }
 
 /**
- * The item's name and text on a card 16dp inside the pane and 8dp under the top bar (an implementation choice on the
- * spacing tokens, as the frames draw it), under the updating pill while a refresh runs. It scrolls, keeps clear of the
- * side system bars, which the scene has already taken on two panes (ADR 0004), and scrolls above the bottom one.
+ * The item's name and text on a card inside the pane and under the top bar, at the spacing tokens' distances (the pane
+ * inset, the content's top gap, the text gap and the block gap; `REVIEW.md` d39), under the updating pill while a
+ * refresh runs. It scrolls, keeps clear of the side system bars, which the scene has already taken on two panes
+ * (ADR 0004), and scrolls above the bottom one.
  */
 @Composable
 private fun DemoDetailContent(detail: DemoDetail?, isRefreshing: Boolean, modifier: Modifier = Modifier) {
@@ -110,8 +111,13 @@ private fun DemoDetailContent(detail: DemoDetail?, isRefreshing: Boolean, modifi
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
             .verticalScroll(rememberScrollState())
-            .padding(start = spacing.x4, end = spacing.x4, top = spacing.x2, bottom = spacing.x4),
-        verticalArrangement = Arrangement.spacedBy(spacing.x2),
+            .padding(
+                start = spacing.paneInset,
+                end = spacing.paneInset,
+                top = spacing.contentTopGap,
+                bottom = spacing.paneInset,
+            ),
+        verticalArrangement = Arrangement.spacedBy(spacing.blockGap),
     ) {
         if (isRefreshing) {
             AppUpdatingPill(
@@ -121,7 +127,7 @@ private fun DemoDetailContent(detail: DemoDetail?, isRefreshing: Boolean, modifi
         }
         if (detail != null) {
             AppCard {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.x2)) {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.textGap)) {
                     AppText(text = detail.title, style = AppTheme.typography.headlineSmall)
                     AppText(text = detail.note, style = AppTheme.typography.bodyLarge)
                 }
