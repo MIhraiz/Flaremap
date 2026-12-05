@@ -31,7 +31,7 @@ Option 3.
 | `:core:data` | Room database (internal), repositories and shared models (public) | `core:common`; `core:logging` from the first repository that logs |
 | `:core:designsystem` | Theme, tokens, motion wrapper, `App*` components, icons, fonts, preview harness, adaptive wrappers | nothing |
 | `:core:ui` | `ScreenStateLayout`, `DebouncedTextField`; `CollectEffects` after the gate | `core:designsystem`, `core:mvi` |
-| `:core:testing` | Test dispatchers, Store test helper, fakes for `core:*` | `core:common`, `core:mvi`, `core:logging` |
+| `:core:testing` | Test dispatchers, Store test helper, fakes for `core:*` | `core:common`, `core:mvi`, `core:logging`; `core:data` from P1 D1, for its repository fakes |
 | `:feature:<x>:api` | Routes, `<Feature>Navigation`, contract types | `core:navigation`; `kotlinx-coroutines-core` for `Flow` of live read-only values in the navigation interface (owner, 2026-12-03: "Allow it"; ADR 0010) |
 | `:feature:<x>:impl` | Screen, ViewModel, Processor, Reducer, entry | own `api`, `core:*` |
 | `:composeApp` | Koin application, `AppNavigator`, `App<Feature>Navigation`, `NavDisplay` host, iOS framework | everything above |

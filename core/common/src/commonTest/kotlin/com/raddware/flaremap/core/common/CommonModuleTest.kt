@@ -39,4 +39,14 @@ class CommonModuleTest {
         assertEquals("kotlin.time.Clock.System", clock::class.qualifiedName)
         assertSame(clock, koin.get<Clock>())
     }
+
+    @Test
+    fun startedKoinResolvesTheIdGeneratorAsOneUuidGenerator() {
+        val koin = startKoin<CommonTestApplication>().koin
+
+        val generator = koin.get<IdGenerator>()
+
+        assertIs<UuidIdGenerator>(generator)
+        assertSame(generator, koin.get<IdGenerator>())
+    }
 }
