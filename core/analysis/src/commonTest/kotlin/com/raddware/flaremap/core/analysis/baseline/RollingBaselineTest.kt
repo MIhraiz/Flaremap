@@ -7,7 +7,8 @@ import kotlin.test.assertEquals
 
 /**
  * Table tests of the rolling baseline (SPEC D8, P1 plan A1) over synthetic series. The policy values are test values,
- * not the product's: the gate is an owner decision (plan Q14), and the product's window is SPEC D8's 28 days.
+ * not the product's, except in the cases built from the product constants: SPEC D8's 28-day window and the owner's
+ * gate of 7 days with entries, with today left out (plan section 12, Q14).
  */
 class RollingBaselineTest {
     private class Case(
@@ -29,7 +30,29 @@ class RollingBaselineTest {
     private fun notEnough(days: Int, needed: Int): Outcome<Baseline> =
         Outcome.Success(Baseline.NotEnoughData(daysWithEntries = days, daysNeeded = needed))
 
+    private val today = 20_001L
+    private val productPolicy = BaselinePolicy(minDaysWithEntries = BASELINE_MIN_DAYS_WITH_ENTRIES)
+    private val productAsOf = today - BASELINE_AS_OF_DAYS_BEFORE_TODAY
+
+    private fun daysBeforeToday(vararg days: Long, value: Double) =
+        days.map { BaselineSample(epochDay = today - it, value = value) }
+
     private val cases = listOf(
+        Case(
+            name = "the product's gate gives a baseline from 7 days before today and leaves today out",
+            samples = daysBeforeToday(1, 2, 3, 5, 8, 13, 28, value = 2.0) +
+                daysBeforeToday(0, 0, 0, 0, 0, 0, 0, value = 9.0),
+            asOfEpochDay = productAsOf,
+            policy = productPolicy,
+            expected = established(median = 2.0, days = 7),
+        ),
+        Case(
+            name = "under the product's gate, 6 days before today and entries today are not enough data",
+            samples = daysBeforeToday(1, 2, 3, 5, 8, 28, value = 2.0) + daysBeforeToday(0, 29, value = 2.0),
+            asOfEpochDay = productAsOf,
+            policy = productPolicy,
+            expected = notEnough(days = 6, needed = 7),
+        ),
         Case(
             name = "an odd number of values gives the middle one",
             samples = listOf(sample(0, 5.0), sample(1, 1.0), sample(2, 3.0)),

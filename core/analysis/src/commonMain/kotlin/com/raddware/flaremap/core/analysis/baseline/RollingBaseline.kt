@@ -14,10 +14,23 @@ public data class BaselineSample(public val epochDay: Long, public val value: Do
 public const val BASELINE_WINDOW_DAYS: Int = 28
 
 /**
+ * The fewest days with entries in the window for a baseline to exist: 7 (owner, 2026-12-05, plan section 12, Q14).
+ * Callers pass it as [BaselinePolicy.minDaysWithEntries].
+ */
+public const val BASELINE_MIN_DAYS_WITH_ENTRIES: Int = 7
+
+/**
+ * How many days before today the baseline window ends: 1, so the window is the 28 days before today and today's
+ * entries are left out (owner, 2026-12-05, plan section 12, Q14). Callers pass today's local day minus this as the
+ * as-of day of [rollingBaseline].
+ */
+public const val BASELINE_AS_OF_DAYS_BEFORE_TODAY: Long = 1
+
+/**
  * How the baseline is computed.
  *
- * @property minDaysWithEntries the fewest days in the window with at least one value for a baseline to exist. It has
- *   no default: the value is the owner's (plan Q14).
+ * @property minDaysWithEntries the fewest days in the window with at least one value for a baseline to exist.
+ *   Callers use [BASELINE_MIN_DAYS_WITH_ENTRIES]; tests pass their own values.
  * @property windowDays the length of the window in days, ending on the as-of day and including it. Callers use
  *   [BASELINE_WINDOW_DAYS], the default; tests pass shorter windows.
  */
