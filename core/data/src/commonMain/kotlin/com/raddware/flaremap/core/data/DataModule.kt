@@ -2,6 +2,7 @@ package com.raddware.flaremap.core.data
 
 import com.raddware.flaremap.core.common.AppDirectories
 import com.raddware.flaremap.core.common.AppDispatchers
+import com.raddware.flaremap.core.data.people.PersonDao
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
@@ -19,4 +20,7 @@ public class DataModule {
 
     @Single
     internal fun settingDao(database: AppDatabase): SettingDao = database.settingDao()
+
+    @Single
+    internal fun personDao(database: AppDatabase): PersonDao = database.personDao()
 }

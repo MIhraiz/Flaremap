@@ -8,4 +8,7 @@ public enum class SettingKey(internal val storedName: String) {
     LoggingEnabled("logging_enabled"),
     ThemeMode("theme_mode"),
     MotionMode("motion_mode"),
+
+    /** The id of the person the user last chose (`people.ActivePerson`). */
+    ActivePerson("active_person"),
 }

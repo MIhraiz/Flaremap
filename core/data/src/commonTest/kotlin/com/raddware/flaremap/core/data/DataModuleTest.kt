@@ -4,6 +4,10 @@ import com.raddware.flaremap.core.common.AppDirectories
 import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.common.CommonModule
+import com.raddware.flaremap.core.data.people.ActivePerson
+import com.raddware.flaremap.core.data.people.PersonRepository
+import com.raddware.flaremap.core.data.people.RoomActivePerson
+import com.raddware.flaremap.core.data.people.RoomPersonRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.annotation.KoinApplication
@@ -43,6 +47,23 @@ class DataModuleTest {
 
             assertIs<RoomSettingsStore>(store)
             assertSame(store, application.koin.get<SettingsStore>())
+        } finally {
+            application.koin.get<AppDatabase>().close()
+            application.close()
+        }
+    }
+
+    @Test
+    fun thePeopleContractsAreOneRoomInstanceEach() {
+        val application = koinApplication<DataTestApplication>()
+        try {
+            val people = application.koin.get<PersonRepository>()
+            val active = application.koin.get<ActivePerson>()
+
+            assertIs<RoomPersonRepository>(people)
+            assertIs<RoomActivePerson>(active)
+            assertSame(people, application.koin.get<PersonRepository>())
+            assertSame(active, application.koin.get<ActivePerson>())
         } finally {
             application.koin.get<AppDatabase>().close()
             application.close()

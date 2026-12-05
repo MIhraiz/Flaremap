@@ -139,6 +139,8 @@ internal val ALLOWED_PUBLIC_IN_IMPL = listOf(
 internal val ALLOWED_WITHOUT_PERSON = listOf(
     // The app-level setting table.
     Allowed("$DATA_MAIN/SettingEntity.kt", adr = "0006"),
+    // The person table, the root that every person's rows point at (P1 plan, D1).
+    Allowed("$DATA_MAIN/people/PersonEntity.kt", adr = "0006"),
 )
 
 /**
