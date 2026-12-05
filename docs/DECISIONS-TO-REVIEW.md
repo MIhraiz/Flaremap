@@ -17,3 +17,5 @@ The owner decided on 2026-12-05 ("Take recommendation, log for review"): for sma
 | S11 | People | Names are trimmed, a blank name is refused, duplicates are allowed, and there is no length limit | Refuse duplicates, or set a length limit |
 | S12 | Crash screen (step 32) | Its 9 strings and `kotlinx-datetime` ship in every build, release included. The strings are a few KB, and the P1 features need `kotlinx-datetime` anyway. The overlay code stays debug-only. | Move the strings and the dependency behind the debug flag |
 | S13 | Crash screen | The "Repeated N times" line uses `bodyMedium` in `onSurfaceVariant`, under the message, and is translated in Arabic. The copied text stays English. | Another style, or English only |
+| S14 | Screen masking, iOS | `core:designsystem` exposes a public read of the light and dark background colours so the iOS app-switcher cover (S8) uses them | The Compose root pushes the current colour to the masking class |
+| S15 | Exit on Back (Android) | Draft wording "Press Back again to exit" (Arabic draft in UNVERIFIED); the second Back must come within the toast's 4 s | Other wording or time |
