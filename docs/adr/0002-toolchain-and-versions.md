@@ -81,6 +81,7 @@ table, before the commit that uses it.
 | `androidx.sqlite:sqlite-bundled` | 2.7.1 | Owner, 2026-11-25 | yes |
 | `androidx.room3:room3-testing` | 3.0.3 | Owner, 2026-11-25 | test only |
 | `kotlinx-io-core` | 0.9.3 | Owner, 2026-11-25 | yes |
+| `kotlinx-datetime` | 0.8.0 | Owner, 2026-12-05 ("Add kotlinx-datetime"; the latest stable release, which builds with Kotlin 2.4.21), declared in `:composeApp`; used first for the debug crash record's time (ADR 0010), and by the P1 features too (`DECISIONS-TO-REVIEW.md` S12) | yes |
 | `adaptive`, `adaptive-navigation3` | 1.3.0 | Owner, 2026-11-25 | `adaptive` yes; `adaptive-navigation3` test only since 2026-11-30 (below) |
 | `adaptive-layout` | 1.3.0 | Owner, 2026-11-30 | yes |
 | `savedstate-compose` | 1.4.0 | Owner, 2026-11-25; declared in the catalog and `:composeApp` in C24 (owner, 2026-11-30) | yes |

@@ -249,9 +249,37 @@ State at the window root:
   above 1 gets one more line after its text, `Repeated N times`, so a bug report keeps the repeat
   count. Both are English and not string resources: the text is a pasted debug report, like
   `text()`. Its tests include a redaction test (SEC-01).
-- For plan step 32: on desktop, a crash in the overlay's own composition reaches the feed through
-  `DesktopCrashHook` and would show the banner, which could crash again and loop. Step 32 tests or
-  guards that case (`UNVERIFIED.md`).
+- The crash loop (owner, 2026-12-05, below, 4): no guard. On desktop a crash in the overlay's own composition
+  or in its event handling goes to Compose's default window handler, which shows its dialog and closes the app (the
+  owner's "Keep Compose's dialog", 2026-12-03), so the banner is never drawn again to crash again; on Android and iOS
+  the crash ends the process; and the banner's Store logs its own failures without telling the sink. Instead the
+  overlay is total: `CrashOverlayBannerTest` draws a report with no exceptions, a null message, no frames, a 2,000-frame
+  trace and a 5,000-character message, as the banner and as the open record, as a sheet and as a dialog.
+- As built in plan step 32 (main session's calls and the owner's answers, 2026-12-05):
+  - `CrashOverlay` in the on directory reads the banner's Store from the graph once, a composition root on the DI-02
+    list, and draws `CrashOverlayContent` for the current window size; `CrashOverlay` in the off directory draws
+    nothing. The runtime gate is the feed's: in a release build it keeps nothing, so the banner never shows.
+  - `App()` composes the overlay first inside a `Box` and draws it above `AppNavHost` with `zIndex`, so the banner's
+    controls come first in the tab order (`HANDOFF.md` section 6) while it sits over the content.
+  - The banner sits 8dp under the top and side system-bar insets, the window less the screen margin wide, centred
+    and 560dp at most; it enters from the top on the theme's spatial spring while fading in and leaves by fading out,
+    and with reduced motion the slide snaps and the fade stays. Its title counts records (below, 1) and its line is
+    the newest record's first exception, its simple type name and masked message, always left to right.
+  - The record is `AppBottomSheet` on a compact window and `AppDialog` on wider ones, titled "Crash record" or "Crash
+    records". Each record shows its time, its first exception's simple type name and message, and "Repeated N times"
+    when its count is above 1; only the newest shows its trace, in `AppCodeBlock` named "Stack trace"; `AppDivider`
+    divides each pair, 12dp from the records on each side. The records scroll together inside the modal.
+  - The trace is `CrashReport.traceText()`, public in `core:logging` (main session, 2026-12-05): the exceptions as
+    `text()` writes them, without its header, with messages masked again. The type and message lines show the
+    report's messages as `CrashReportBuilder` masked them; `CrashOverlayBannerTest` proves no email or number reaches
+    the screen through that builder. `CrashOverlayRecordTest` covers the sheet and the dialog, the trace of the
+    newest record only, the divider and the repeat line.
+  - The time is `crashTimeText`, with `kotlinx-datetime` (ADR 0002), in the device's time zone: "3 Dec 2026,
+    00:12:05", English month names and Western digits in every locale (below, 3).
+  - The words are `:composeApp` string resources in `commonMain`; the two counts are plurals. The Arabic drafts are
+    in `UNVERIFIED.md`. The strings and `kotlinx-datetime` ship in every build, release included (release cut,
+    below; `DECISIONS-TO-REVIEW.md` S12). Copy, its "Copied" state (step 33) and the Escape order with focus going back to "Details"
+    (step 34) are later steps.
 - `App()` draws the overlay above `AppNavHost`, inside the theme.
 
 Release cut (owner, 2026-12-03: "Build flag, code left out"):
@@ -261,6 +289,9 @@ Release cut (owner, 2026-12-03: "Build flag, code left out"):
   its place, which holds only what the rest of the module names: a sink that does nothing and an
   overlay that draws nothing. Both are found by `AppModule`'s scan, so the flat `@KoinApplication`
   list is the same in either build.
+- The overlay's code is left out of a release build, but its strings ship: the string resources of plan step 32 are in
+  `commonMain`, as is the `kotlinx-datetime` dependency, which the P1 features use as well (`DECISIONS-TO-REVIEW.md`
+  S12).
 - A guard fails every release packaging task while the flag is on (Android release assemble and
   bundle, desktop packaging and `runRelease`, the iOS Release framework). One Gradle run can ask for
   debug and release together; it then fails instead of shipping the code.
@@ -385,6 +416,30 @@ Asked while building plan step 26:
    it, what brings it back?", the owner answered "A different crash only (Recommended)": a repeat
    of the newest crash only raises its count, and the banner stays dismissed until a different
    crash comes.
+
+## Owner answers (2026-12-05)
+
+Asked before plan step 32:
+
+1. The banner's count. Asked "What does the banner count? Count records, which matches the list in the record
+   ('Something crashed' for 1, 'N crashes' otherwise). A repeat leaves the title unchanged, and Copy already carries
+   'Repeated N times'. Alternative: count every crash, repeats included. Or show 'Repeated N times' in the record as
+   well.", the owner answered "Records + repeat line": the title counts records, and in the record each record whose
+   count is above 1 also shows "Repeated N times", in Copy's words, as a plural string resource.
+2. Older records. Asked "As drawn: the newest shows its trace; the older ones show time, type and message only, and
+   can't be expanded. Copy gives every trace. Alternative: tap an older record to show its trace.", the owner
+   answered "As drawn, not expandable (Recommended)".
+3. The time. Asked whether to add `kotlinx-datetime`, format per platform, or show `Instant.toString()`, the owner
+   answered "Add kotlinx-datetime (Recommended)", in the device's time zone. Asked "Device time zone, the frame's
+   format, month names in English in both locales, like the copied text. Alternative: localised month names and
+   digits in Arabic.", the owner answered "English months, Western digits (Recommended)".
+4. The crash loop. Asked whether to guard the overlay against a crash of its own (proposed: no guard, because Compose's
+   window handler closes the app on such a crash, and an overlay that draws any report, with tests), the owner
+   answered no guard: "it is hard to imagine this flow as possible which I believe doesn't need to waste our time
+   with it". The overlay is total instead (decision 3, "The crash loop").
+5. The trace's lines. Asked "the stack trace box shows the trace as the copied text writes it … slightly different
+   from the design mock-up's lines … Keep it matching Copy?", the owner answered "Match Copy (Recommended)": the
+   record's trace is `CrashReport.traceText()`, the same lines as Copy's ("exception", "caused by", "    at").
 
 ## Not verified, and what proves each
 

@@ -48,6 +48,7 @@ kotlin {
             implementation(libs.androidx.navigation3Ui)
             implementation(libs.androidx.lifecycle.viewmodelNavigation3)
             implementation(libs.androidx.savedstateCompose)
+            implementation(libs.kotlinx.datetime)
         }
         androidMain.dependencies {
             implementation(libs.koin.android)

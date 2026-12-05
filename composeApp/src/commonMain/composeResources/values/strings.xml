@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crash_banner_title">Something crashed</string>
+    <plurals name="crash_banner_title_count">
+        <item quantity="one">%1$d crash</item>
+        <item quantity="other">%1$d crashes</item>
+    </plurals>
+    <string name="crash_banner_details">Details</string>
+    <string name="crash_banner_dismiss">Dismiss</string>
+    <string name="crash_record_title">Crash record</string>
+    <string name="crash_record_title_several">Crash records</string>
+    <string name="crash_record_close">Close</string>
+    <string name="crash_record_trace">Stack trace</string>
+    <plurals name="crash_record_repeated">
+        <item quantity="one">Repeated %1$d time</item>
+        <item quantity="other">Repeated %1$d times</item>
+    </plurals>
+</resources>

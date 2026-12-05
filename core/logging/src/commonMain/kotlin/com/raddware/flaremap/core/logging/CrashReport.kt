@@ -18,8 +18,18 @@ public data class CrashReport(
         append("Time: ").append(time.toString()).append('\n')
         append("App version: ").append(appVersion).append('\n')
         append("Platform: ").append(platform).append('\n')
-        appendExceptions(exceptions.map { it.copy(message = it.message?.let(MessageMasker::mask)) })
+        appendExceptions(maskedExceptions())
     }
+
+    /**
+     * The exceptions alone, as [text] writes them: each one's type and message, then its frames, the first as
+     * "exception" and each cause as "caused by". Messages are masked again, as in [text] (ADR 0008). The debug crash
+     * record draws it as the stack trace (ADR 0010).
+     */
+    public fun traceText(): String = buildString { appendExceptions(maskedExceptions()) }.removePrefix("\n")
+
+    private fun maskedExceptions(): List<ExceptionRecord> =
+        exceptions.map { it.copy(message = it.message?.let(MessageMasker::mask)) }
 }
 
 /** One throwable: its type, its message with emails and numbers masked, and its stack frames, which are not masked. */

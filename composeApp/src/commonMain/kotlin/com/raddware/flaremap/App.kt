@@ -1,9 +1,11 @@
 package com.raddware.flaremap
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import com.raddware.flaremap.core.logging.AppLogger
 import com.raddware.flaremap.core.navigation.Navigator
 import org.koin.mp.KoinPlatform
@@ -14,6 +16,8 @@ import org.koin.mp.KoinPlatform
  * application scope before C30, so the root's composition runs it. Everything below it is in the theme of the stored
  * setting, System until that arrives (ADR 0007), and moves as the stored motion setting and the device say. The back
  * stack is saved with the root's saved state and restored into the navigator before the host shows it (plan, D3).
+ * The debug crash overlay is composed first, so its controls come first in the tab order, and drawn above the host
+ * (ADR 0010, decision 3); without the debug tools it draws nothing.
  */
 @Composable
 public fun App(modifier: Modifier = Modifier) {
@@ -25,6 +29,9 @@ public fun App(modifier: Modifier = Modifier) {
     LaunchedEffect(loggingSwitch) { loggingSwitch.follow() }
     SavedBackStack(navigator, logger)
     FlaremapTheme(themeSetting, motionSetting) {
-        AppNavHost(navigator = navigator, modifier = modifier, entries = appEntries)
+        Box(modifier) {
+            CrashOverlay(Modifier.zIndex(1f))
+            AppNavHost(navigator = navigator, entries = appEntries)
+        }
     }
 }
