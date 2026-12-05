@@ -1,21 +1,20 @@
 package com.raddware.flaremap.core.designsystem
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.ripple
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -25,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -63,6 +63,9 @@ internal const val FORWARD_TAG = "AppListRow.forward"
  * share the `extraLargeIncreased` corner (32dp), which is a full pill at the 64dp minimum and a rounded rectangle when
  * the row grows (proof slice review d2). The row is at least 64dp high and grows with its text at 200% (UI-15).
  * Rows sit 4dp apart; the list spaces them.
+ *
+ * It is Material's `ListItem` (UI-17), so the pill fades in and out with Material's colour motion, reduced motion
+ * included (owner, 2026-12-05; review d34).
  */
 @Composable
 public fun AppListRow(
@@ -97,6 +100,7 @@ public fun LetterAppListRow(
 /** What a row says. */
 private class ListRowText(val title: String, val line: String?)
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ListRow(
     text: ListRowText,
@@ -106,38 +110,55 @@ private fun ListRow(
     leading: (@Composable () -> Unit)?,
 ) {
     val colors = AppTheme.colors
+    val spacing = AppTheme.spacing
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = AppTheme.shapes.extraLargeIncreased
     val content = if (selected) colors.onPrimaryContainer else colors.onSurface
     val secondary = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
-    CompositionLocalProvider(LocalContentColor provides content) {
-        Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .focusRing(visible = focused, shape = shape, color = colors.onSurface)
-                .heightIn(min = ListRowMinHeight)
-                .clip(shape)
-                .background(if (selected) colors.primaryContainer else Color.Transparent)
-                .clickable(
-                    interactionSource = interaction,
-                    indication = ripple(),
-                    role = Role.Button,
-                    onClick = onClick,
-                )
-                .semantics { if (selected) this.selected = true }
-                .padding(horizontal = AppTheme.spacing.x4, vertical = AppTheme.spacing.x2),
-            horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x4),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (leading != null) leading()
-            Column(Modifier.weight(1f)) {
-                AppText(text = text.title, style = AppTheme.typography.titleMedium)
-                val line = text.line
-                if (line != null) AppText(text = line, style = AppTheme.typography.bodyMedium, color = secondary)
+    // Material's list item has no selected state without radio semantics, so the pill is its container colour.
+    ListItem(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            .focusRing(visible = focused, shape = shape, color = colors.onSurface)
+            .heightIn(min = ListRowMinHeight)
+            .semantics {
+                role = Role.Button
+                if (selected) this.selected = true
+            },
+        leadingContent = leading?.let { circle ->
+            // Material puts 12dp after the leading content; 4 more makes the 16 drawn.
+            { Box(Modifier.padding(end = spacing.x1)) { circle() } }
+        },
+        trailingContent = {
+            Box(Modifier.padding(start = spacing.x1)) {
+                AppIcon(AppIcons.Forward, contentDescription = null, Modifier.testTag(FORWARD_TAG), tint = secondary)
             }
-            AppIcon(AppIcons.Forward, contentDescription = null, Modifier.testTag(FORWARD_TAG), tint = secondary)
-        }
+        },
+        supportingContent = text.line?.let { line ->
+            { AppText(text = line, style = AppTheme.typography.bodyMedium, color = secondary) }
+        },
+        verticalAlignment = Alignment.CenterVertically,
+        shapes = ListItemDefaults.shapes(
+            shape = shape,
+            selectedShape = shape,
+            pressedShape = shape,
+            focusedShape = shape,
+            hoveredShape = shape,
+            draggedShape = shape,
+        ),
+        colors = ListItemDefaults.colors(
+            containerColor = if (selected) colors.primaryContainer else Color.Transparent,
+            contentColor = content,
+            leadingContentColor = content,
+            trailingContentColor = secondary,
+            supportingContentColor = secondary,
+        ),
+        contentPadding = PaddingValues(horizontal = spacing.x4, vertical = spacing.x2),
+        interactionSource = interaction,
+    ) {
+        AppText(text = text.title, style = AppTheme.typography.titleMedium, color = content)
     }
 }
 

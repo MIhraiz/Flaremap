@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
@@ -15,6 +18,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.captureToImage
@@ -22,6 +26,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.AnnotatedString
@@ -30,6 +35,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -197,6 +203,104 @@ class ListRowTest {
         onNodeWithTag(ROW).requestFocus()
         waitForIdle()
         assertTrue(ringIsDrawn(ROW), "the focus ring after focus")
+    }
+
+    @Test
+    fun atTwiceTheFontSizeTheTextHas8dpAboveAndBelowAndTheCircleAndIconStayCentred() = runComposeUiTest {
+        setContent {
+            Themed(fontScale = 2f) {
+                LetterAppListRow(LONG_LABEL, onClick = {}, modifier = Modifier.testTag(ROW).width(NarrowWidth))
+            }
+        }
+        val row = onNodeWithTag(ROW).getBoundsInRoot()
+        val name = onNodeWithText(LONG_LABEL, useUnmergedTree = true).getBoundsInRoot()
+        val circle = onNodeWithTag(LETTER_CIRCLE_TAG, useUnmergedTree = true).getBoundsInRoot()
+        val forward = onNodeWithTag(FORWARD_TAG, useUnmergedTree = true).getBoundsInRoot()
+
+        assertEquals(8.dp, name.top - row.top, "above the text")
+        assertEquals(8.dp, row.bottom - name.bottom, "below the text")
+        assertEquals(row.top + row.height / 2, circle.top + circle.height / 2, "the circle is centred")
+        assertEquals(row.top + row.height / 2, forward.top + forward.height / 2, "the forward icon is centred")
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun thePillHas32dpCornersAndKeepsThemWhenHovered() = runComposeUiTest {
+        setContent {
+            OnSurface { LetterAppListRow(NAME, onClick = {}, modifier = Tagged, line = LINE, selected = true) }
+        }
+        val fill = AppThemeSpec.light.colors.primaryContainer
+        // 1.5dp down, a 32dp corner's fill starts about 22.3dp in (Material's 16dp hovered corner: about 9.4dp).
+        assertTrue(abs(cornerFillStart(fill) - 22.3f) <= 1f, "the corner: ${cornerFillStart(fill)}dp")
+
+        onNodeWithTag(ROW).performMouseInput { moveTo(center) }
+        waitForIdle()
+        assertTrue(abs(cornerFillStart(fill) - 22.3f) <= 1.5f, "hovered: ${cornerFillStart(fill)}dp")
+    }
+
+    @Test
+    fun selectingARowFadesItsPillInAndDeselectingFadesItOut() = runComposeUiTest {
+        var selected by mutableStateOf(false)
+        setContent {
+            OnSurface { LetterAppListRow(NAME, onClick = {}, modifier = Tagged, line = LINE, selected = selected) }
+        }
+        waitForIdle()
+        val colors = AppThemeSpec.light.colors
+
+        // Material's own colour fade (owner, 2026-12-05, proof slice REVIEW.md d34): not there at once, then settled.
+        mainClock.autoAdvance = false
+        selected = true
+        mainClock.advanceTimeByFrame()
+        mainClock.advanceTimeByFrame()
+        assertFalse(rowFill().isNear(colors.primaryContainer, FILL_TOLERANCE), "fading in: ${rowFill()}")
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertTrue(rowFill().isNear(colors.primaryContainer, FILL_TOLERANCE), "settled: ${rowFill()}")
+
+        selected = false
+        waitForIdle()
+        assertTrue(rowFill().isNear(colors.surface, FILL_TOLERANCE), "cleared: ${rowFill()}")
+    }
+
+    @Test
+    fun aWrappedNameEnds16dpBeforeTheForwardIconInBothDirections() {
+        for (direction in LayoutDirection.entries) {
+            runComposeUiTest {
+                setContent {
+                    OnSurface(direction) {
+                        AppListRow(LONG_LABEL, onClick = {}, modifier = Modifier.testTag(ROW).width(NarrowWidth))
+                    }
+                }
+                val row = onNodeWithTag(ROW).getBoundsInRoot()
+                val name = onNodeWithText(LONG_LABEL, useUnmergedTree = true).getBoundsInRoot()
+                val forward = onNodeWithTag(FORWARD_TAG, useUnmergedTree = true).getBoundsInRoot()
+
+                val gap = fromEnd(row, name, direction) - fromEnd(row, forward, direction) - forward.width
+                assertEquals(16.dp, gap, "$direction: between the name and the forward icon")
+            }
+        }
+    }
+
+    @Test
+    fun inASelectedRowTheForwardIconIsOnPrimaryContainer() = runComposeUiTest {
+        setContent { OnSurface { AppListRow(NAME, onClick = {}, modifier = Tagged, line = LINE, selected = true) } }
+        val colors = AppThemeSpec.light.colors
+        val pixels = onNodeWithTag(FORWARD_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
+
+        fun count(colour: Color) = (0 until pixels.width).sumOf { x ->
+            (0 until pixels.height).count { y -> pixels[x, y].isNear(colour, EDGE_TOLERANCE) }
+        }
+        assertTrue(count(colors.onPrimaryContainer) > 0, "drawn in onPrimaryContainer")
+        assertEquals(0, count(colors.onSurfaceVariant), "not in onSurfaceVariant")
+    }
+
+    /** How far in from the start, 1.5dp below the top, the row's [fill] begins. */
+    private fun ComposeUiTest.cornerFillStart(fill: Color): Float {
+        val pixels = onNodeWithTag(ROW).captureToImage().toPixelMap()
+        val scale = pixels.width / RowWidth.value
+        val row = (scale * 1.5f).toInt()
+        val start = (0 until pixels.width).first { pixels[it, row].isNear(fill, EDGE_TOLERANCE) }
+        return start / scale
     }
 
     /** The row's fill near its end edge, at its vertical middle, clear of the forward icon. */
