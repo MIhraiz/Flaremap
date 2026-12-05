@@ -19,3 +19,7 @@ The owner decided on 2026-12-05 ("Take recommendation, log for review"): for sma
 | S13 | Crash screen | The "Repeated N times" line uses `bodyMedium` in `onSurfaceVariant`, under the message, and is translated in Arabic. The copied text stays English. | Another style, or English only |
 | S14 | Screen masking, iOS | `core:designsystem` exposes a public read of the light and dark background colours so the iOS app-switcher cover (S8) uses them | The Compose root pushes the current colour to the masking class |
 | S15 | Exit on Back (Android) | Draft wording "Press Back again to exit" (Arabic draft in UNVERIFIED); the second Back must come within the toast's 4 s | Other wording or time |
+| S16 | Compact spacing | Features use role-named spacing tokens (text gap, section padding, card gap…) with one value per density; the x-steps keep their literal values | Remap every x-step one size down at Compact |
+| S17 | Toasts | An Error toast without an action still takes the action place, because it stays until closed: a plain toast can show above it, and a newer action toast displaces it | Treat it as a plain toast |
+| S18 | Toasts | With three toasts already waiting, a new one drops the oldest waiting toast; an undo offer is never dropped | Leave the new one out |
+| S19 | Toasts | An undo offer pushed aside by a newer non-undo action toast (e.g. an Error) waits and returns; only a newer undo offer ends it (UI-11) | Any newer action toast ends it |
