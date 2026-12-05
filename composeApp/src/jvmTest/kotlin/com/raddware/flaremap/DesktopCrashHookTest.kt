@@ -16,6 +16,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -143,18 +144,21 @@ class DesktopCrashHookTest {
         assertTrue(logs.isFile)
     }
 
+    /** The handler has no catch (KT-08): its own failure leaves it, but only after the crash is handed on. */
     @Test
     fun aRecorderThatThrowsStillTellsTheSinkAndHandsTheCrashOn() {
+        val recorder = ThrowingRecorder()
         val sink = RecordingCrashSink()
-        DesktopCrashHook(ThrowingRecorder(), sink).install()
+        DesktopCrashHook(recorder, sink).install()
         val crashed = personalCrash()
 
-        val thread = crash(crashed)
+        val escaped = assertFailsWith<IllegalStateException> { handOnHere(crashed) }
 
+        assertSame(recorder.failure, escaped)
         assertEquals(listOf(crashed), sink.failures)
         assertEquals(1, previous.calls)
         assertSame(crashed, previous.throwable)
-        assertSame(thread, previous.thread)
+        assertSame(Thread.currentThread(), previous.thread)
     }
 
     /**
@@ -179,13 +183,30 @@ class DesktopCrashHookTest {
 
     @Test
     fun aSinkThatThrowsStillHandsTheCrashOn() {
-        DesktopCrashHook(CountingRecorder(), ThrowingSink()).install()
+        val sink = ThrowingSink()
+        DesktopCrashHook(CountingRecorder(), sink).install()
         val crashed = personalCrash()
 
-        crash(crashed)
+        val escaped = assertFailsWith<IllegalStateException> { handOnHere(crashed) }
 
+        assertSame(sink.failure, escaped)
         assertEquals(1, previous.calls)
         assertSame(crashed, previous.throwable)
+    }
+
+    /** When both throw, the sink's failure is the one that leaves the handler; the recorder's is lost. */
+    @Test
+    fun aRecorderAndASinkThatBothThrowStillHandTheCrashOn() {
+        val sink = ThrowingSink()
+        DesktopCrashHook(ThrowingRecorder(), sink).install()
+        val crashed = personalCrash()
+
+        val escaped = assertFailsWith<IllegalStateException> { handOnHere(crashed) }
+
+        assertSame(sink.failure, escaped)
+        assertEquals(1, previous.calls)
+        assertSame(crashed, previous.throwable)
+        assertSame(Thread.currentThread(), previous.thread)
     }
 
     @Test
@@ -218,6 +239,15 @@ class DesktopCrashHookTest {
         join()
     }
 
+    /**
+     * Calls the installed default handler on this thread, as the JVM would for a thread that died of [throwable], so
+     * that a failure of the handler itself reaches the test instead of the JVM's printing.
+     */
+    private fun handOnHere(throwable: Throwable) {
+        val handler = assertNotNull(Thread.getDefaultUncaughtExceptionHandler())
+        handler.uncaughtException(Thread.currentThread(), throwable)
+    }
+
     private fun Koin.crashMarker(): File = File(get<AppDirectories>().logs, "crash.txt")
 
     private fun personalCrash(): Throwable =
@@ -247,7 +277,9 @@ class DesktopCrashHookTest {
     }
 
     private class ThrowingRecorder : CrashRecorder {
-        override fun record(throwable: Throwable): Outcome<Unit> = error("The recorder failed")
+        val failure = IllegalStateException("The recorder failed")
+
+        override fun record(throwable: Throwable): Outcome<Unit> = throw failure
     }
 
     private class CountingRecorder : CrashRecorder {
@@ -261,7 +293,9 @@ class DesktopCrashHookTest {
     }
 
     private class ThrowingSink : CrashSink {
-        override fun tell(failure: Throwable): Unit = error("The sink failed")
+        val failure = IllegalStateException("The sink failed")
+
+        override fun tell(failure: Throwable): Unit = throw this.failure
     }
 
     private companion object {
