@@ -55,16 +55,37 @@ class NavigatorTest {
 
         navigator.navigate(Detail("1"))
 
-        assertEquals(NavigationSnapshot(listOf(Home)), snapshot)
+        assertEquals(NavigationSnapshot(listOf(listOf(Home))), snapshot)
     }
 
     @Test
-    fun aSnapshotIsNeverEmpty() {
+    fun aSnapshotHasAtLeastOneStack() {
         assertFailsWith<IllegalArgumentException> { NavigationSnapshot(emptyList()) }
+    }
+
+    @Test
+    fun aSnapshotHasNoEmptyStack() {
+        assertFailsWith<IllegalArgumentException> { NavigationSnapshot(listOf(listOf(Home), emptyList())) }
+    }
+
+    @Test
+    fun aSnapshotHasNoTwoStacksWithOneRoot() {
+        assertFailsWith<IllegalArgumentException> {
+            NavigationSnapshot(listOf(listOf(Home), listOf(Home, Detail("1"))))
+        }
+    }
+
+    @Test
+    fun aSnapshotKeepsSeveralStacksInOrder() {
+        val stacks = listOf(listOf(Other, Detail("2")), listOf(Home, Detail("1")))
+
+        assertEquals(stacks, NavigationSnapshot(stacks).stacks)
     }
 }
 
 private data object Home : NavKey
+
+private data object Other : NavKey
 
 private data class Detail(val id: String) : NavKey
 
@@ -82,9 +103,9 @@ private class ListNavigator(root: NavKey) : Navigator {
         if (canGoBack) backStack = backStack.dropLast(1)
     }
 
-    override fun snapshot(): NavigationSnapshot = NavigationSnapshot(backStack)
+    override fun snapshot(): NavigationSnapshot = NavigationSnapshot(listOf(backStack))
 
     override fun restore(snapshot: NavigationSnapshot) {
-        backStack = snapshot.stack
+        backStack = snapshot.stacks.flatten()
     }
 }

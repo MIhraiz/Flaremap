@@ -6,10 +6,11 @@ import org.koin.plugin.module.dsl.koinApplication
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-/** The desktop classes for the directories and the stack frames; nothing here reads or creates a directory. */
+/** The desktop classes for the directories, the stack frames and Back; nothing here reads or creates a directory. */
 class DesktopPlatformValuesTest {
     @Test
     fun theApplicationFindsTheDesktopClassesByScanning() {
@@ -17,6 +18,13 @@ class DesktopPlatformValuesTest {
 
         assertIs<DesktopAppDirectories>(koin.get<AppDirectories>())
         assertIs<DesktopThrowableFrames>(koin.get<ThrowableFrames>())
+        assertIs<DesktopSystemBack>(koin.get<SystemBack>())
+    }
+
+    /** Desktop's Escape acts as Back but never leaves the app, so nothing asks for a second one (owner, 2026-12-05). */
+    @Test
+    fun backAtTheRootDoesNotLeaveTheAppOnDesktop() {
+        assertFalse(DesktopSystemBack().leavesAppAtRoot)
     }
 
     @Test

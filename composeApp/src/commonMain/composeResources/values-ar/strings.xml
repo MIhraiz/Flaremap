@@ -23,4 +23,5 @@
         <item quantity="many">تكرر %1$d مرة</item>
         <item quantity="other">تكرر %1$d مرة</item>
     </plurals>
+    <string name="shell_exit_hint">اضغط رجوع مرة أخرى للخروج</string>
 </resources>

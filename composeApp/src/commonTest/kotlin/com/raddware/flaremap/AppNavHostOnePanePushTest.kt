@@ -200,11 +200,11 @@ private class OnePaneNavigator : Navigator {
         if (canGoBack) stack.removeAt(stack.lastIndex)
     }
 
-    override fun snapshot(): NavigationSnapshot = NavigationSnapshot(stack.toList())
+    override fun snapshot(): NavigationSnapshot = NavigationSnapshot(listOf(stack.toList()))
 
     override fun restore(snapshot: NavigationSnapshot) {
         stack.clear()
-        stack.addAll(snapshot.stack)
+        stack.addAll(snapshot.stacks.flatten())
     }
 }
 

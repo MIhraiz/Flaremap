@@ -4,6 +4,7 @@ import com.raddware.flaremap.core.common.AppDirectories
 import com.raddware.flaremap.core.logging.ThrowableFrames
 import org.koin.plugin.module.dsl.koinApplication
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -18,6 +19,11 @@ class IosPlatformValuesTest {
         assertIs<IosAppDirectories>(koin.get<AppDirectories>())
         assertIs<IosThrowableFrames>(koin.get<ThrowableFrames>())
         assertIs<IosCrashHook>(koin.get<CrashHook>())
+    }
+
+    @Test
+    fun backNeverLeavesTheApp() {
+        assertFalse(IosSystemBack().leavesAppAtRoot)
     }
 
     @Test

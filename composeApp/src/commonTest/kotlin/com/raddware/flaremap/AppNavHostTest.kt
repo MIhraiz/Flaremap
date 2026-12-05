@@ -163,6 +163,34 @@ class AppNavHostTest {
         onNodeWithTag(FIRST).assertIsDisplayed()
     }
 
+    /** ADR 0004, amendment of 2026-12-05: the stacks of destinations the user left are kept in the host's list. */
+    @Test
+    fun anEntryOfADestinationSwitchedAwayFromKeepsItsStateAndViewModelUntilItsStackIsDropped() = runComposeUiTest {
+        val appNavigator = AppNavigator(ImmediateMainDispatchers)
+        show(appNavigator) {
+            entry<DemoListRoute> { BasicText("root", Modifier.fillMaxSize().testTag(FIRST)) }
+            entry<TestDetailRoute> { route ->
+                viewModel(key = route.itemId) { RecordingViewModel(route.itemId, cleared) }
+                var taps by rememberSaveable { mutableIntStateOf(0) }
+                BasicText("${route.itemId}: $taps", Modifier.fillMaxSize().testTag(SECOND).clickable { taps++ })
+            }
+        }
+        appNavigator.switchTo(TestDetailRoute(itemId = "a"))
+        onNodeWithTag(SECOND).performClick().assertTextEquals("a: 1")
+
+        appNavigator.switchTo(TestDetailRoute(itemId = "b"))
+        onNodeWithTag(SECOND).assertTextEquals("b: 0")
+        appNavigator.switchTo(TestDetailRoute(itemId = "a"))
+
+        onNodeWithTag(SECOND).assertTextEquals("a: 1")
+        runOnIdle { assertEquals(emptyList(), cleared) }
+
+        appNavigator.goBack()
+
+        onNodeWithTag(FIRST).assertIsDisplayed()
+        runOnIdle { assertEquals(setOf("a", "b"), cleared.toSet()) }
+    }
+
     private fun ComposeUiTest.show(
         shown: Navigator = navigator,
         reducedMotion: Boolean = false,
@@ -267,10 +295,10 @@ private class SnapshotNavigator(root: NavKey) : Navigator {
         if (canGoBack) stack.removeAt(stack.lastIndex)
     }
 
-    override fun snapshot(): NavigationSnapshot = NavigationSnapshot(stack.toList())
+    override fun snapshot(): NavigationSnapshot = NavigationSnapshot(listOf(stack.toList()))
 
     override fun restore(snapshot: NavigationSnapshot) {
         stack.clear()
-        stack.addAll(snapshot.stack)
+        stack.addAll(snapshot.stacks.flatten())
     }
 }

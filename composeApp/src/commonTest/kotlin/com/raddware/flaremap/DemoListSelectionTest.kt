@@ -135,7 +135,7 @@ class DemoListSelectionTest {
     /** The app's host with the proof slice's entries over [stack], in a window [widthDp] wide. */
     private fun ComposeUiTest.show(widthDp: Int, vararg stack: NavKey, reducedMotion: Boolean = true): AppNavigator {
         val navigator = koin.get<AppNavigator>()
-        navigator.restore(NavigationSnapshot(stack.toList()))
+        navigator.restore(NavigationSnapshot(listOf(stack.toList())))
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
         }

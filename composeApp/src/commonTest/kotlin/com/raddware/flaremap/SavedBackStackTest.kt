@@ -67,14 +67,15 @@ class SavedBackStackTest {
 
     @Test
     fun aBackStackOfEveryRouteComesBackFromSavedStateUnchanged() {
-        val snapshot = NavigationSnapshot(everyRoute + everyRoute)
+        val snapshot = NavigationSnapshot(listOf(everyRoute + everyRoute))
 
         assertEquals(snapshot, decodeBackStack(encodeBackStack(snapshot)))
     }
 
     @Test
     fun aBackStackWithRouteArgumentsComesBackUnchangedWithTheModuleItIsSavedWith() {
-        val snapshot = NavigationSnapshot(everyRoute + TestDetailRoute(itemId = "1") + TestDetailRoute(itemId = "2"))
+        val stack = everyRoute + TestDetailRoute(itemId = "1") + TestDetailRoute(itemId = "2")
+        val snapshot = NavigationSnapshot(listOf(stack))
 
         assertEquals(snapshot, decodeBackStack(encodeBackStack(snapshot, testRouteSerializers), testRouteSerializers))
     }
@@ -82,7 +83,7 @@ class SavedBackStackTest {
     @Test
     fun aRouteThatIsNotRegisteredCannotBeSaved() {
         assertFailsWith<SerializationException> {
-            encodeBackStack(NavigationSnapshot(listOf(DemoListRoute, UnregisteredRoute)))
+            encodeBackStack(NavigationSnapshot(listOf(listOf(DemoListRoute, UnregisteredRoute))))
         }
     }
 
@@ -124,7 +125,7 @@ class SavedBackStackTest {
             runOnIdle { values = registry.performSave() }
         }
         val saved = values.values.flatten().filterIsInstance<SavedState>().single()
-        assertEquals(NavigationSnapshot(listOf(DemoListRoute, DemoListRoute)), decodeBackStack(saved))
+        assertEquals(NavigationSnapshot(listOf(listOf(DemoListRoute, DemoListRoute))), decodeBackStack(saved))
 
         val navigator = AppNavigator(ImmediateDispatchers)
         val logger = RecordingLogger()
@@ -140,7 +141,7 @@ class SavedBackStackTest {
     /** A restored back stack gives the list its open item before anything is tapped (ADR 0010, decision 1; L4). */
     @Test
     fun theRestoredBackStackGivesTheFirstOpenItem() = runTest {
-        val saved = encodeBackStack(NavigationSnapshot(listOf(DemoListRoute, DemoDetailRoute(itemId = "3"))))
+        val saved = encodeBackStack(NavigationSnapshot(listOf(listOf(DemoListRoute, DemoDetailRoute(itemId = "3")))))
         val navigator = AppNavigator(ImmediateDispatchers)
         val logger = RecordingLogger()
 
@@ -216,7 +217,7 @@ class SavedBackStackTest {
         assertNotRestored(
             encodeToSavedState(
                 NavigationSnapshot.serializer(),
-                NavigationSnapshot(listOf(DemoListRoute, UnregisteredRoute)),
+                NavigationSnapshot(listOf(listOf(DemoListRoute, UnregisteredRoute))),
                 withTheRoute,
             ),
             SavedBackStackEvent.UnreadableSerialization,
@@ -224,12 +225,46 @@ class SavedBackStackTest {
     }
 
     @Test
+    fun savedNavigationWithNoStackIsNotRestored() {
+        assertNotRestored(unchecked(emptyList()), SavedBackStackEvent.UnreadableIllegalArgument)
+    }
+
+    @Test
     fun anEmptySavedBackStackIsNotRestored() {
         assertNotRestored(
-            encodeToSavedState(EmptyStack.serializer(), EmptyStack(emptyList())),
+            unchecked(listOf(listOf(DemoListRoute), emptyList())),
             SavedBackStackEvent.UnreadableIllegalArgument,
         )
     }
+
+    @Test
+    fun twoSavedStacksWithOneRootAreNotRestored() {
+        assertNotRestored(
+            unchecked(listOf(listOf(DemoListRoute), listOf(DemoListRoute, TestDetailRoute(itemId = "2")))),
+            SavedBackStackEvent.UnreadableIllegalArgument,
+        )
+    }
+
+    @Test
+    fun severalSavedStacksComeBackInOrder() {
+        val snapshot = NavigationSnapshot(
+            listOf(listOf(TestDetailRoute(itemId = "a")), listOf(DemoListRoute), listOf(TestDetailRoute(itemId = "b"))),
+        )
+        val navigator = AppNavigator(ImmediateDispatchers)
+        val saved = encodeBackStack(snapshot, testRouteSerializers)
+
+        restoreBackStack(navigator, saved, RecordingLogger(), testRouteSerializers)
+
+        assertEquals(snapshot, navigator.snapshot())
+        assertEquals(snapshot.stacks.flatten(), navigator.backStack)
+    }
+
+    /** Saved state shaped like saved back stacks holding [stacks], which `NavigationSnapshot` would not accept. */
+    private fun unchecked(stacks: List<List<NavKey>>): SavedState = encodeToSavedState(
+        UncheckedStacks.serializer(),
+        UncheckedStacks(stacks),
+        SavedStateConfiguration { serializersModule = testRouteSerializers },
+    )
 
     /** [saved] leaves a navigator on its detail where it is, and one warning without the exception is logged. */
     private fun assertNotRestored(saved: SavedState, event: SavedBackStackEvent) {
@@ -377,13 +412,13 @@ class SavedBackStackTest {
 @Serializable
 private data object UnregisteredRoute : NavKey
 
-/** Saved state that is not a back stack: it has no `stack`. */
+/** Saved state that is not a back stack: it has no `stacks`. */
 @Serializable
 private data class NotABackStack(val other: Int)
 
-/** Saved state shaped like a back stack, with nothing in it. */
+/** Saved state shaped like saved back stacks, with whatever stacks a test gives, checked by nothing. */
 @Serializable
-private data class EmptyStack(val stack: List<Int>)
+private data class UncheckedStacks(val stacks: List<List<NavKey>>)
 
 /** Runs each block at once, on the calling thread, which is the test's UI thread here. */
 private object ImmediateDispatchers : AppDispatchers {

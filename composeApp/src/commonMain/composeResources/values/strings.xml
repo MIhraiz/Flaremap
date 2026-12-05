@@ -15,4 +15,5 @@
         <item quantity="one">Repeated %1$d time</item>
         <item quantity="other">Repeated %1$d times</item>
     </plurals>
+    <string name="shell_exit_hint">Press Back again to exit</string>
 </resources>

@@ -2,6 +2,7 @@ package com.raddware.flaremap
 
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.common.AppDispatchers
+import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.testing.TestAppDispatchers
 import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import kotlinx.coroutines.CoroutineDispatcher
@@ -131,7 +132,158 @@ class AppNavigatorTest {
 
         assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
     }
+
+    @Test
+    fun switchingToAnotherDestinationShowsItsRootAboveTheStartStack() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.navigate(TestDetailRoute(itemId = "1"))
+
+        navigator.switchTo(Illnesses)
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1"), Illnesses), navigator.backStack)
+        assertEquals(Illnesses, navigator.activeDestination.value)
+        assertTrue(navigator.canGoBack)
+    }
+
+    @Test
+    fun switchingBetweenOtherDestinationsKeepsBothStacksWithTheStartStackDirectlyBelow() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.switchTo(Illnesses)
+        navigator.navigate(TestDetailRoute(itemId = "i"))
+        navigator.switchTo(Insights)
+        navigator.navigate(TestDetailRoute(itemId = "s"))
+
+        navigator.switchTo(Illnesses)
+        testScheduler.runCurrent()
+
+        assertEquals(
+            listOf(Insights, TestDetailRoute("s"), DemoListRoute, Illnesses, TestDetailRoute("i")),
+            navigator.backStack,
+        )
+        assertEquals(Illnesses, navigator.activeDestination.value)
+    }
+
+    @Test
+    fun switchingToTheStartDestinationDropsEveryOtherStackAndKeepsItsOwn() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.navigate(TestDetailRoute(itemId = "1"))
+        navigator.switchTo(Illnesses)
+        navigator.switchTo(Insights)
+
+        navigator.switchTo(DemoListRoute)
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(DemoListRoute, navigator.activeDestination.value)
+    }
+
+    @Test
+    fun switchingToTheShownDestinationChangesNothing() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.switchTo(Illnesses)
+        navigator.navigate(TestDetailRoute(itemId = "1"))
+
+        navigator.switchTo(Illnesses)
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoListRoute, Illnesses, TestDetailRoute(itemId = "1")), navigator.backStack)
+    }
+
+    @Test
+    fun backAtAnotherDestinationsRootReturnsToTheStartDestinationAndDropsTheOthers() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.navigate(TestDetailRoute(itemId = "1"))
+        navigator.switchTo(Illnesses)
+        navigator.switchTo(Insights)
+
+        navigator.goBack()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(DemoListRoute, navigator.activeDestination.value)
+    }
+
+    @Test
+    fun backInsideAnotherDestinationPopsOnlyItsStack() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.switchTo(Illnesses)
+        navigator.navigate(TestDetailRoute(itemId = "1"))
+
+        navigator.goBack()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoListRoute, Illnesses), navigator.backStack)
+        assertEquals(Illnesses, navigator.activeDestination.value)
+    }
+
+    @Test
+    fun aSwitchFromAnotherDispatcherChangesTheStacksOnlyOnTheMainDispatcherInOneBlock() = runTest {
+        val dispatchers = RecordingMainDispatchers(testScheduler)
+        val navigator = AppNavigator(dispatchers)
+        var seenByCaller = emptyList<NavKey>()
+
+        launch(dispatchers.io) {
+            navigator.switchTo(Illnesses)
+            seenByCaller = navigator.backStack.toList()
+        }
+        testScheduler.runCurrent()
+
+        assertEquals(listOf<NavKey>(DemoListRoute), seenByCaller)
+        assertEquals(listOf(DemoListRoute, Illnesses), navigator.backStackFlow.value)
+        assertEquals(1, dispatchers.mainDispatches)
+    }
+
+    @Test
+    fun aSnapshotHoldsEachStackAndRestoresThemIntoANewNavigator() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.switchTo(Illnesses)
+        navigator.switchTo(Insights)
+        navigator.navigate(TestDetailRoute(itemId = "1"))
+        testScheduler.runCurrent()
+        val restored = AppNavigator(TestAppDispatchers(testScheduler))
+
+        restored.restore(navigator.snapshot())
+
+        assertEquals(
+            listOf(listOf(Illnesses), listOf(DemoListRoute), listOf(Insights, TestDetailRoute("1"))),
+            restored.snapshot().stacks,
+        )
+        assertEquals(Insights, restored.activeDestination.value)
+    }
+
+    @Test
+    fun restoringStacksWithoutTheStartDestinationPutsItBelowTheShownStack() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+
+        navigator.restore(NavigationSnapshot(listOf(listOf(Illnesses), listOf(Insights))))
+
+        assertEquals(listOf(Illnesses, DemoListRoute, Insights), navigator.backStack)
+    }
+
+    @Test
+    fun restoringStacksInAnotherOrderPutsTheStartStackDirectlyBelowTheShownOne() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+
+        navigator.restore(NavigationSnapshot(listOf(listOf(DemoListRoute), listOf(Illnesses), listOf(Insights))))
+
+        assertEquals(listOf(Illnesses, DemoListRoute, Insights), navigator.backStack)
+    }
+
+    @Test
+    fun restoringWithTheStartDestinationShownKeepsOnlyItsStack() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+
+        navigator.restore(NavigationSnapshot(listOf(listOf(Illnesses), listOf(DemoListRoute, TestDetailRoute("1")))))
+
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+    }
 }
+
+/** Stand-ins for the roots of two destinations other than the start one. */
+private data object Illnesses : NavKey
+
+private data object Insights : NavKey
 
 /** [TestAppDispatchers] whose main dispatcher counts the blocks it is given. */
 private class RecordingMainDispatchers(scheduler: TestCoroutineScheduler) : AppDispatchers {

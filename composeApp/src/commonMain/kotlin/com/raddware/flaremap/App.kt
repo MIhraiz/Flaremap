@@ -17,7 +17,8 @@ import org.koin.mp.KoinPlatform
  * setting, System until that arrives (ADR 0007), and moves as the stored motion setting and the device say. The back
  * stack is saved with the root's saved state and restored into the navigator before the host shows it (plan, D3).
  * The debug crash overlay is composed first, so its controls come first in the tab order, and drawn above the host
- * (ADR 0010, decision 3); without the debug tools it draws nothing.
+ * (ADR 0010, decision 3); without the debug tools it draws nothing. On Android, Back at the first screen asks for a
+ * second Back before the app is left (owner, 2026-12-05).
  */
 @Composable
 public fun App(modifier: Modifier = Modifier) {
@@ -26,8 +27,11 @@ public fun App(modifier: Modifier = Modifier) {
     val loggingSwitch = remember { KoinPlatform.getKoin().get<LoggingSwitch>() }
     val themeSetting = remember { KoinPlatform.getKoin().get<ThemeSetting>() }
     val motionSetting = remember { KoinPlatform.getKoin().get<MotionSetting>() }
+    val systemBack = remember { KoinPlatform.getKoin().get<SystemBack>() }
+    val shellMessages = remember { KoinPlatform.getKoin().get<ShellMessages>() }
     LaunchedEffect(loggingSwitch) { loggingSwitch.follow() }
     SavedBackStack(navigator, logger)
+    ExitOnSecondBack(navigator, systemBack.leavesAppAtRoot, shellMessages)
     FlaremapTheme(themeSetting, motionSetting) {
         Box(modifier) {
             CrashOverlay(Modifier.zIndex(1f))

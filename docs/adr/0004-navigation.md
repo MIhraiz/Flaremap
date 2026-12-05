@@ -326,6 +326,72 @@ route type (NAV-02). The list observes it with a start intent, and its Screen dr
 detail, from a read the list-detail scene provides. ADR 0010, decision 1, has the reasons, the rejected options and
 what is still unproven.
 
+## Amendment, 2026-12-05: a stack per top-level destination (P1 plan, lane S, S1)
+
+`SPEC.md` gives P1 three destinations, Today, Illnesses and Insights; the P1 plan (section 2, decision 4) adds a stack
+per destination. This replaces "One back stack" in the Decision; everything else stands.
+
+Behaviour (owner, 2026-12-05, "Back goes to Today", plan section 12):
+
+- Each open destination has its own stack, named by its root route. Switching between Illnesses and Insights keeps
+  both stacks. Going to the start destination (Today once S7 makes it the start; the proof list until then), by
+  switching or by Back, drops every other stack and keeps its own.
+- Back pops the shown stack. At the root of another destination it returns to the start destination. At the start
+  destination's root the platform handles it.
+- On Android the first Back at the start destination's root does not leave the app: it shows an Info toast, "Press
+  Back again to exit" (S15, draft), and a second Back within the toast's 4 s leaves the app. iOS and desktop have no
+  Back that leaves the app, so nothing is shown there.
+
+What was measured (throwaway host tests on the JVM, 2026-12-05, then kept as tests):
+
+- `NavDisplay` clears an entry's saved state and ViewModel once it is off its list and out of composition. To keep a
+  destination the user left, the host gets every kept stack in one list, the shown one last. Reordering that list
+  keeps each entry's state and ViewModel; the same route twice in the list does not fail.
+- `NavDisplay` takes Back whenever anything is below the top of its list. So no stack may sit below the start
+  destination's root, or Back there would never reach the platform. Dropping the other stacks on going to the start
+  destination, the owner's choice, keeps that true.
+
+Decision:
+
+- `NavigationSnapshot` holds `stacks: List<List<NavKey>>` in the host's order, the shown stack last. `init` rejects no
+  stack, an empty stack and two stacks with one root, so such saved state is logged and not restored, as before.
+  Saved state is not persisted to disk, so the shape change needs no migration.
+- `Navigator` keeps its members. `backStack` is every kept stack flattened, `canGoBack` is false only at the start
+  destination's root, `goBack` follows the behaviour above.
+- `AppNavigator` adds `switchTo(root)` and `activeDestination: StateFlow<NavKey>`, both on the class only, as
+  `navigateReplacing` is (taken by lane S, logged for review as S22 in `docs/DECISIONS-TO-REVIEW.md`):
+  only `:composeApp` switches. The start stack is the only stack or the one directly below the shown one, so a
+  predictive back gesture previews it. `switchTo` goes through the main dispatcher in one block, and the list, its
+  mirror and the destination change together (NAV-04). `restore` puts
+  saved stacks in this order whatever order they were saved in, adding the start stack if it is missing, so no stack is
+  ever below the start destination's root.
+- `ExitOnSecondBack` in `:composeApp`, composed by `App` before the host, holds the second-Back rule with a Navigation
+  Event back handler that is enabled only at the start root, where the platform's Back leaves the app, and not while
+  it waits for the second Back. `SystemBack` (one scanned class per platform, KMP-02) says where that is: Android only.
+  The message goes through `ShellMessages`, a seam the toast library's sender replaces; until then
+  `ToastsPendingShellMessages` logs it.
+- Not decided here: what a switch looks like (S3 and S4), tapping the shown destination again (S3), and whether the
+  same route in two stacks shares state (S3, quick log). Each is in `docs/UNVERIFIED.md`.
+
+Tests: `NavigatorTest` (snapshot shapes), `AppNavigatorTest` (switching, Back at another destination's root, going to
+the start destination, the shown destination, main-dispatcher order and the mirrors, snapshot and restore),
+`SavedBackStackTest` (several stacks round trip; no stack, an empty stack and a repeated root are not restored),
+`AppNavHostTest` (an entry of a destination switched away from keeps its state and ViewModel until its stack is
+dropped), `ExitOnSecondBackTest` (first Back shows the message and does not leave; a second within the time leaves;
+after it the message again; a root restored during the wait asks again, as the wait is not saved; nothing taken where
+Back never leaves or away from the root). Planted, each reverted:
+Back at another root doing nothing, going to the start keeping other stacks, the host given only the shown stack,
+a snapshot accepting a repeated root, the wait never ending, the handler not stepping aside while waiting, the wait saved with `rememberSaveable`.
+
+Design check:
+
+- Patterns: Memento (`NavigationSnapshot`) grows to several stacks; the second Back is a small State holder in a
+  composable, not a Store, because it has no input but Back and a timer.
+- SOLID: features still see only their `<Feature>Navigation` (dependency inversion); the shell's switching stays in
+  `:composeApp`, so the `Navigator` interface does not widen (interface segregation).
+- Clean Architecture: presentation only; no domain type. The toast seam keeps the shell independent of the toast
+  module's implementation.
+
 ## Options rejected
 
 - Detail pane motion, animate opening only (an entry wrapper that animates itself in): closing would still cut.
@@ -340,7 +406,8 @@ what is still unproven.
   handling, which no document specifies.
 - Back stack created in composition with `rememberNavBackStack`: a Processor could not reach it.
 - Navigation as an Effect collected by the screen: forbidden by MVI-10.
-- A stack per top-level destination now: nothing in the foundation can exercise it.
+- A stack per top-level destination in the foundation: nothing there could exercise it (added for P1 by the
+  amendment of 2026-12-05).
 
 ## Consequences
 

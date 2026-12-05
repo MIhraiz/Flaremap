@@ -85,6 +85,11 @@ class AppKoinTest {
     }
 
     @Test
+    fun theShellsMessagesGoToTheStandInUntilTheToastsLand() {
+        assertIs<ToastsPendingShellMessages>(koin.get<ShellMessages>())
+    }
+
+    @Test
     fun theAppsStoreConfigIsOneAndNeverFailsFast() {
         val config = koin.get<StoreConfig>()
 
