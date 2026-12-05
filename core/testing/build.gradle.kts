@@ -8,6 +8,7 @@ kotlin {
             api(project(":core:common"))
             api(project(":core:logging"))
             api(project(":core:mvi"))
+            api(project(":core:platform"))
             api(libs.kotlinx.coroutinesTest)
         }
     }
