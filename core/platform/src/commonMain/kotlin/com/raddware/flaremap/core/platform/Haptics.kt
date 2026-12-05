@@ -23,7 +23,10 @@ public enum class HapticEffect {
 }
 
 public sealed interface HapticResult {
-    /** The effect was handed to the platform. */
+    /**
+     * The effect was handed to the platform: it was requested, not necessarily felt, because a system setting (such as
+     * Android's touch feedback) may silence it.
+     */
     public data object Played : HapticResult
 
     /** The device has no haptics (ARCH-02). */
