@@ -2,6 +2,7 @@ package com.raddware.flaremap.core.designsystem
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -89,6 +90,27 @@ class CardTest {
         assertFalse(pixels[corner, corner].isNear(fill, FILL_TOLERANCE), "the corner is rounded")
         val edge = (scale * 14).roundToInt()
         assertTrue(pixels[edge, edge].isNear(fill, FILL_TOLERANCE), "inside the corner's arc is filled")
+        // Outside a 28dp arc, inside a 16dp one.
+        val between = (scale * 7).roundToInt()
+        assertFalse(pixels[between, between].isNear(fill, FILL_TOLERANCE), "the corner is 28dp, not smaller")
+    }
+
+    @Test
+    fun theCardCastsNoShadow() = runComposeUiTest {
+        var behind = Color.Unspecified
+        setContent {
+            Themed {
+                behind = AppTheme.colors.surface
+                Box(Modifier.testTag(PANE).width(NarrowPane).background(behind).padding(16.dp)) {
+                    AppCard { AppText(TEXT) }
+                }
+            }
+        }
+        val pixels = onNodeWithTag(PANE).captureToImage().toPixelMap()
+        val scale = pixels.width / NarrowPane.value
+
+        val below = pixels[pixels.width / 2, pixels.height - (scale * 12).roundToInt()]
+        assertTrue(below.isNear(behind, FILL_TOLERANCE), "no shadow under the card: $below")
     }
 
     @Test
@@ -99,6 +121,9 @@ class CardTest {
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
             .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.IsTraversalGroup))
+            // Material's surface marks itself a container, read as a group on desktop (owner, 2026-12-05, d35).
+            .assert(SemanticsMatcher("is a container") { node -> node.config.any { it.key.name == "IsContainer" } })
         // The text stays its own node: in the merged tree the card holds none of it.
         onNodeWithTag(CARD_SURFACE_TAG).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Text))
         onNodeWithText(TEXT).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.TestTag))
