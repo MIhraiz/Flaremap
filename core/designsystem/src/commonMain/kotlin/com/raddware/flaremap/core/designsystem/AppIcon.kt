@@ -5,6 +5,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -68,12 +69,18 @@ import org.jetbrains.compose.resources.painterResource
 /**
  * How large an icon is drawn. The artwork is on a 24 x 24 grid (`DESIGN_SYSTEM.md` section 8.1) and scales: [Small]
  * (18dp) marks a selected chip or segment, [Default] (24dp) is every other icon, [Large] (48dp) heads a screen state.
+ * At Compact density each is one step smaller: 16, 20 and 40dp (section 6.1).
  */
-public enum class AppIconSize(internal val dp: Dp) {
-    Small(18.dp),
-    Default(24.dp),
-    Large(48.dp),
+public enum class AppIconSize(internal val dp: Dp, internal val compactDp: Dp) {
+    Small(18.dp, 16.dp),
+    Default(24.dp, 20.dp),
+    Large(48.dp, 40.dp),
 }
+
+/** This size at the theme's density (section 6.1). */
+internal val AppIconSize.current: Dp
+    @Composable @ReadOnlyComposable
+    get() = if (AppTheme.density == AppDensity.Compact) compactDp else dp
 
 /**
  * One single-colour icon of [AppIcons]. [mirrorsInRtl] is the "Mirrors in RTL" column of section 8.6;
@@ -219,7 +226,7 @@ public fun AppIcon(
         painter = painterResource(icon.resource),
         contentDescription = contentDescription,
         modifier = modifier
-            .size(size.dp)
+            .size(size.current)
             .graphicsLayer { if (mirrored) scaleX = -1f },
         tint = if (tint.isSpecified) tint else LocalContentColor.current,
     )

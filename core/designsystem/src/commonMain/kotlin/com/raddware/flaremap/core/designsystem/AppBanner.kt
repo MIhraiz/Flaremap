@@ -99,7 +99,7 @@ private fun TwoRowBanner(parts: BannerParts, action: (@Composable () -> Unit)?) 
     Box(Modifier.padding(start = spacing.x4, top = spacing.x2, end = spacing.x2, bottom = spacing.x4)) {
         Column {
             Row {
-                BannerIcon(Modifier.padding(top = textTop + (firstLine - AppIconSize.Default.dp) / 2))
+                BannerIcon(Modifier.padding(top = textTop + (firstLine - AppIconSize.Default.current) / 2))
                 Spacer(Modifier.width(spacing.x3))
                 BannerText(parts, Modifier.weight(1f).padding(top = textTop))
                 // Dismiss's room; Dismiss itself is placed last, over it.

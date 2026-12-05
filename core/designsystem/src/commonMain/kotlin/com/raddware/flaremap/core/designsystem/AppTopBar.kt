@@ -22,6 +22,12 @@ import org.jetbrains.compose.resources.stringResource
 /** The top bar's minimum height at Default density (`DESIGN_SYSTEM.md` section 6.1); it grows with its title. */
 private val TopBarMinHeight = 64.dp
 
+/** The top bar's minimum height at Compact density (section 6.1). */
+private val CompactTopBarMinHeight = 48.dp
+
+/** At Compact, Back's 40dp target starts 2dp after Material's 4dp, so its 36dp circle starts 8dp in. */
+private val CompactBackStart = 2.dp
+
 /** The top bar's Back button: the label screen readers read for it, and what it does. */
 @Immutable
 public class AppTopBarBack(public val label: String, public val onClick: () -> Unit)
@@ -39,6 +45,10 @@ public class AppTopBarBack(public val label: String, public val onClick: () -> U
  * the title and the actions. The bar draws no fill of its own, its title and icons are `onSurface`, and screen readers
  * read it as one group; a tap on it outside its buttons stays on it (d36). It keeps clear of the status bar and of
  * side system bars, through Material's insets, because the scaffold does not inset its top bar slot.
+ *
+ * At Compact density (section 6.1; proof slice `HANDOFF-21.md` section 3.2) the bar is at least 48dp high with the
+ * title at 20 / 24; Back's 36dp circle starts 8dp in and the title 6dp after it, and the last action ends 12dp from
+ * the end edge. Without Back the title starts 16dp in, Material's smallest title inset.
  */
 @Composable
 public fun AppTopBar(
@@ -48,6 +58,7 @@ public fun AppTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val spacing = AppTheme.spacing
+    val compact = AppTheme.density == AppDensity.Compact
     TopAppBar(
         title = {
             if (title != null) {
@@ -66,19 +77,24 @@ public fun AppTopBar(
                     AppIcons.Back,
                     contentDescription = back.label,
                     onClick = back.onClick,
-                    modifier = Modifier.padding(start = spacing.x2, end = spacing.x1),
+                    modifier = if (compact) {
+                        // Material's 4dp before the title gives the 6dp after the circle's end.
+                        Modifier.padding(start = CompactBackStart)
+                    } else {
+                        Modifier.padding(start = spacing.x2, end = spacing.x1)
+                    },
                 )
             }
         },
         actions = actions,
-        expandedHeight = TopBarMinHeight,
+        expandedHeight = if (compact) CompactTopBarMinHeight else TopBarMinHeight,
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = Color.Transparent,
             // Material draws actions in onSurfaceVariant.
             actionIconContentColor = AppTheme.colors.onSurface,
         ),
-        // Material ends the actions 4dp in: 12 more ends them at 16.
-        contentPadding = PaddingValues(end = spacing.x3),
+        // Material ends the actions 4dp in: 12 more ends them at 16, 8 more at 12.
+        contentPadding = PaddingValues(end = if (compact) spacing.x2 else spacing.x3),
     )
 }
 

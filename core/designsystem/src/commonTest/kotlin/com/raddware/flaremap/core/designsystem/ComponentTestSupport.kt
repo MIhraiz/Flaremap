@@ -37,6 +37,7 @@ internal fun Themed(
     fontScale: Float = 1f,
     direction: LayoutDirection = LayoutDirection.Ltr,
     reducedMotion: Boolean = false,
+    appDensity: AppDensity = AppDensity.Default,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -44,7 +45,7 @@ internal fun Themed(
         LocalDensity provides Density(density.density, fontScale),
         LocalLayoutDirection provides direction,
     ) {
-        AppTheme(darkTheme = false, reducedMotion = reducedMotion, content = content)
+        AppTheme(darkTheme = false, reducedMotion = reducedMotion, density = appDensity, content = content)
     }
 }
 
