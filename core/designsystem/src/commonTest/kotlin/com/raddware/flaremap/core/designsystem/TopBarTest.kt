@@ -8,11 +8,13 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
@@ -103,6 +106,58 @@ class TopBarTest {
             (0 until pixels.height).count { y -> pixels[x, y].isNear(content, EDGE_TOLERANCE) }
         }
         assertTrue(inked > 0, "the icon is drawn in the surface's content colour")
+    }
+
+    @Test
+    fun aDisabledIconIsDrawnAt38PercentOfItsContentColour() = runComposeUiTest {
+        var content = Color.Unspecified
+        var behind = Color.Unspecified
+        setContent {
+            Themed {
+                content = AppTheme.colors.onSurface
+                behind = AppTheme.colors.surface
+                Box(Modifier.background(behind)) {
+                    AppIconButton(
+                        AppIcons.Close,
+                        BACK,
+                        onClick = {},
+                        modifier = Modifier.testTag(BUTTON),
+                        enabled = false,
+                    )
+                }
+            }
+        }
+        val pixels = onNodeWithTag(BUTTON).captureToImage().toPixelMap()
+        val faded = content.copy(alpha = 0.38f).compositeOver(behind)
+
+        fun count(colour: Color) = (0 until pixels.width).sumOf { x ->
+            (0 until pixels.height).count { y -> pixels[x, y].isNear(colour, EDGE_TOLERANCE) }
+        }
+        assertEquals(0, count(content), "nothing at full strength")
+        assertTrue(count(faded) > 0, "the icon at 38%")
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun theHoverLayerFillsThe48dpCircle() = runComposeUiTest {
+        var behind = Color.Unspecified
+        setContent {
+            Themed {
+                behind = AppTheme.colors.surface
+                Box(Modifier.background(behind)) {
+                    AppIconButton(AppIcons.Close, BACK, onClick = {}, modifier = Modifier.testTag(BUTTON))
+                }
+            }
+        }
+        onNodeWithTag(BUTTON).performMouseInput { moveTo(center) }
+        waitForIdle()
+        val pixels = onNodeWithTag(BUTTON).captureToImage().toPixelMap()
+        val scale = pixels.width / 48f
+
+        val nearTheEdge = pixels[(scale * 24).toInt(), (scale * 2).toInt()]
+        assertFalse(nearTheEdge.isNear(behind, FILL_TOLERANCE), "the layer reaches 2dp from the edge: $nearTheEdge")
+        val corner = pixels[(scale * 6).toInt(), (scale * 6).toInt()]
+        assertTrue(corner.isNear(behind, FILL_TOLERANCE), "and is a circle: 6dp in from the corner is outside it")
     }
 
     @Test
