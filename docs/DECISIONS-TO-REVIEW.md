@@ -1,0 +1,19 @@
+# Small decisions to review
+
+The owner decided on 2026-12-05 ("Take recommendation, log for review"): for small detail choices, such as look and feel, Material defaults and internal behaviour nobody notices, the recommended option is taken and listed here. Anything bigger is still asked: data, scope, product behaviour, and wording users read. To overturn an item, say its id. The change then goes to the lane that owns that area.
+
+| Id | Area | Decision taken | Alternative |
+|---|---|---|---|
+| S1 | Compact top bar (C34 step 36) | A title-only bar starts its title 16dp in. That is Material's minimum, against the frame's 12dp. With Back, the bar matches the frame. | Offset the title 4dp back, working around Material |
+| S2 | Compact tooltip | Material's placement: above the control when there is room, otherwise below | Always below |
+| S3 | Compact tooltip | A tooltip shown by keyboard focus hides after Material's ~1.5 s. One shown by hover stays until the pointer leaves. | Keep it while focused |
+| S4 | Compact tooltip | Screen readers announce the tooltip as Material does (an assertive live region), and the anchor gets a "Show tooltip" long-press action | Silence the tooltip for screen readers |
+| S5 | Haptics, Android | The view's own haptic feedback: no permission, and it follows the system touch-feedback setting | `Vibrator`, with the VIBRATE permission |
+| S6 | Haptics | Tick: Android's clock tick and iOS's selection feedback. Confirm: Android's confirm and iOS's success notification. | Other platform effects |
+| S7 | Haptics | The feature checks the Haptics switch and reduced motion before playing; the capability only plays | The capability checks them |
+| S8 | Screen masking, iOS | In the app switcher, a plain cover in the app's background colour | A blur, or the launch screen |
+| S9 | Screen masking | Off by default | On by default |
+| S10 | People | Active person: the one selected, otherwise the first by position. Adding a person does not switch to them, and deleting the active person falls back to the first. | Switch to each newly added person |
+| S11 | People | Names are trimmed, a blank name is refused, duplicates are allowed, and there is no length limit | Refuse duplicates, or set a length limit |
+| S12 | Crash screen (step 32) | Its 9 strings and `kotlinx-datetime` ship in every build, release included. The strings are a few KB, and the P1 features need `kotlinx-datetime` anyway. The overlay code stays debug-only. | Move the strings and the dependency behind the debug flag |
+| S13 | Crash screen | The "Repeated N times" line uses `bodyMedium` in `onSurfaceVariant`, under the message, and is translated in Arabic. The copied text stays English. | Another style, or English only |
