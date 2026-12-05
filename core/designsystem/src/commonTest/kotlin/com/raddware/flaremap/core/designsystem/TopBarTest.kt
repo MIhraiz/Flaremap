@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -24,6 +25,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -221,5 +224,96 @@ class TopBarTest {
         val (large, title) = boundsAt(2f)
         assertTrue(large.height > normal.height, "${large.height} at 200% is not taller than ${normal.height}")
         assertTrue(title.bottom <= large.bottom, "the wrapped title ends inside the bar")
+    }
+
+    @Test
+    fun atTwiceTheFontSizeTheBarIsAsTallAsItsWrappedTitle() = runComposeUiTest {
+        setContent {
+            Themed(fontScale = 2f) {
+                AppTopBar(title = LONG_LABEL, modifier = Modifier.testTag(BAR).width(NarrowWidth))
+            }
+        }
+        val bar = onNodeWithTag(BAR).getBoundsInRoot()
+        val title = onNodeWithText(LONG_LABEL).getBoundsInRoot()
+
+        // Material's own (owner, 2026-12-05, proof slice REVIEW.md d33): no space above or below a wrapped title.
+        assertEquals(bar.top, title.top, "above the title")
+        assertEquals(bar.bottom, title.bottom, "below the title")
+    }
+
+    @Test
+    fun aWrappedTitleEnds4dpBeforeTheActionsInBothDirections() {
+        for (direction in LayoutDirection.entries) {
+            runComposeUiTest {
+                setContent {
+                    Themed(direction = direction) {
+                        AppTopBar(title = LONG_LABEL, modifier = Modifier.testTag(BAR).width(NarrowWidth + 100.dp)) {
+                            AppIconButton(AppIcons.More, ACTION, onClick = {})
+                        }
+                    }
+                }
+                val bar = onNodeWithTag(BAR).getBoundsInRoot()
+                val title = onNodeWithText(LONG_LABEL).getBoundsInRoot()
+                val action = onNodeWithContentDescription(ACTION).getBoundsInRoot()
+
+                assertEquals(4.dp, fromEnd(bar, title, direction) - fromEnd(bar, action, direction) - action.width)
+            }
+        }
+    }
+
+    @Test
+    fun theTitleIsHeadlineSmall() = runComposeUiTest {
+        var expected = TextStyle.Default
+        setContent {
+            Themed {
+                expected = AppTheme.typography.headlineSmall
+                AppTopBar(title = TITLE)
+            }
+        }
+        val layouts = mutableListOf<TextLayoutResult>()
+        onNodeWithText(TITLE).assert(
+            SemanticsMatcher("has a text layout") {
+                it.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true
+            },
+        )
+        val style = layouts.first().layoutInput.style
+
+        assertEquals(expected.fontSize, style.fontSize)
+        assertEquals(expected.lineHeight, style.lineHeight)
+        assertEquals(expected.fontWeight, style.fontWeight)
+    }
+
+    @Test
+    fun screenReadersReadTheBarAsOneGroup() = runComposeUiTest {
+        setContent { Themed { AppTopBar(title = TITLE, modifier = Modifier.testTag(BAR)) } }
+
+        onNodeWithTag(BAR).assert(SemanticsMatcher.expectValue(SemanticsProperties.IsTraversalGroup, true))
+    }
+
+    @Test
+    fun theBarDrawsNoFillOfItsOwnAndItsIconsAreOnSurface() = runComposeUiTest {
+        var behind = Color.Unspecified
+        var ink = Color.Unspecified
+        setContent {
+            Themed {
+                behind = AppTheme.colors.errorContainer
+                ink = AppTheme.colors.onSurface
+                Box(Modifier.background(behind)) {
+                    AppTopBar(title = null, modifier = Modifier.testTag(BAR), back = AppTopBarBack(BACK) {}) {
+                        AppIconButton(AppIcons.More, ACTION, onClick = {})
+                    }
+                }
+            }
+        }
+        val bar = onNodeWithTag(BAR).captureToImage().toPixelMap()
+        assertTrue(bar[bar.width / 2, 2].isNear(behind, FILL_TOLERANCE), "What is behind the bar shows through")
+
+        for (name in listOf(BACK, ACTION)) {
+            val pixels = onNodeWithContentDescription(name).captureToImage().toPixelMap()
+            val inked = (0 until pixels.width).sumOf { x ->
+                (0 until pixels.height).count { y -> pixels[x, y].isNear(ink, EDGE_TOLERANCE) }
+            }
+            assertTrue(inked > 0, "$name is drawn in onSurface")
+        }
     }
 }

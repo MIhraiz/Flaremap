@@ -1,24 +1,14 @@
 package com.raddware.flaremap.core.designsystem
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,10 +32,13 @@ public class AppTopBarBack(public val label: String, public val onClick: () -> U
  * screen readers, then the [actions]. Either may be left out: a list has a title and no Back, and a detail whose item
  * has not loaded has Back and no title (proof slice review b4, n5).
  *
- * It is at least 64dp high and grows when the title wraps at 200% font (UI-15, A11Y-05). The title starts 16dp from
- * the bar's start edge; with Back, the 48dp button starts 4dp before that edge and the title 8dp after the button, as
- * drawn. It keeps clear of the status bar and of side system bars, as Material's top bar does, because the scaffold
- * does not inset its top bar slot.
+ * Built on Material's `TopAppBar` (UI-17). It is at least 64dp high and grows to its title's height when the title
+ * wraps at 200% font, with no space above or below it then (UI-15, A11Y-05; owner, 2026-12-05, proof slice `REVIEW.md`
+ * d33). The title starts 16dp from the bar's start edge; with Back, the 48dp button starts 4dp before that edge and the
+ * title 8dp after the button, as drawn; the last action ends 16dp from the end edge, and Material keeps 4dp between
+ * the title and the actions. The bar draws no fill of its own, its title and icons are `onSurface`, and screen readers
+ * read it as one group. It keeps clear of the status bar and of side system bars, through Material's insets, because
+ * the scaffold does not inset its top bar slot.
  */
 @Composable
 public fun AppTopBar(
@@ -55,36 +48,38 @@ public fun AppTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val spacing = AppTheme.spacing
-    CompositionLocalProvider(LocalContentColor provides AppTheme.colors.onSurface) {
-        Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
-                .heightIn(min = TopBarMinHeight)
-                .padding(
-                    start = if (back == null) spacing.x4 else spacing.x4 - spacing.x1,
-                    end = spacing.x4,
-                    top = spacing.x2,
-                    bottom = spacing.x2,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+    TopAppBar(
+        title = {
+            if (title != null) {
+                AppText(
+                    text = title,
+                    modifier = Modifier.semantics { heading() },
+                    style = AppTheme.typography.headlineSmall,
+                )
+            }
+        },
+        modifier = modifier,
+        navigationIcon = {
+            // Material starts the slot 4dp in and the title 4dp after it: this puts Back at 12 and the title at 68.
             if (back != null) {
-                AppIconButton(AppIcons.Back, contentDescription = back.label, onClick = back.onClick)
-                Spacer(Modifier.width(spacing.x2))
+                AppIconButton(
+                    AppIcons.Back,
+                    contentDescription = back.label,
+                    onClick = back.onClick,
+                    modifier = Modifier.padding(start = spacing.x2, end = spacing.x1),
+                )
             }
-            Box(Modifier.weight(1f)) {
-                if (title != null) {
-                    AppText(
-                        text = title,
-                        modifier = Modifier.semantics { heading() },
-                        style = AppTheme.typography.headlineSmall,
-                    )
-                }
-            }
-            actions()
-        }
-    }
+        },
+        actions = actions,
+        expandedHeight = TopBarMinHeight,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = Color.Transparent,
+            // Material draws actions in onSurfaceVariant.
+            actionIconContentColor = AppTheme.colors.onSurface,
+        ),
+        // Material ends the actions 4dp in: 12 more ends them at 16.
+        contentPadding = PaddingValues(end = spacing.x3),
+    )
 }
 
 /** What a top bar preview shows. */
