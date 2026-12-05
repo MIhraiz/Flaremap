@@ -30,3 +30,6 @@ The owner decided on 2026-12-05 ("Take recommendation, log for review"): for sma
 | S24 | Crash screen | If the banner was dismissed while the record was open, closing the record moves focus nowhere in particular | Move focus to the screen's first item |
 | S25 | Illnesses | Illness and metric names follow the person-name rule (trimmed, blank refused); archived illnesses are read separately; Restore and new items go last; metric direction is stored as `none` for types without one; the unit is used only by Count | Other ordering or rules |
 | S26 | Illnesses | The flare fields on an illness (flare threshold, calm days to end, good-day value) are added with the flare feature (D8), not with the first illness storage step | Add them now, unused |
+| S27 | Compact spacing | The card sits 4dp under the Compact top bar (measured on the frame; no document gives it), against 8dp at Default | 8dp at both densities |
+| S28 | Compact spacing | The gap between stacked blocks (e.g. the updating pill over the card) stays 8dp at Compact; no frame draws it | 6dp at Compact |
+| S29 | Compact spacing | One-pane windows keep today's margins until a one-pane scene exists; HANDOFF's Medium 16 at Compact is applied then | Apply it now |
