@@ -4,6 +4,10 @@ private const val DATA_MAIN = "core/data/src/commonMain/kotlin/com/raddware/flar
 private const val DEMO_DETAIL_MAIN =
     "feature/demodetail/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demodetail/impl"
 
+/** A file of a feature's `impl` `commonMain`, in its own package. */
+private fun featureMain(feature: String, file: String): String =
+    "feature/$feature/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/$feature/impl/$file.kt"
+
 /** KT-02: each file with the one diagnostic it may suppress. */
 internal val ALLOWED_SUPPRESSIONS = listOf(
     // Room's database constructor: its actuals exist only in generated code.
@@ -96,6 +100,35 @@ internal val ALLOWED_PUBLIC_IN_IMPL = listOf(
         "$DEMO_DETAIL_MAIN/DemoDetailEntries.kt",
         adr = "0004",
     ),
+    // The P1 features' Koin modules and entry functions (P1 plan, K2).
+    Allowed(featureMain("today", "TodayModule"), adr = "0005"),
+    Allowed(featureMain("today", "TodayEntries"), adr = "0004"),
+    Allowed(featureMain("people", "PeopleModule"), adr = "0005"),
+    Allowed(featureMain("people", "PeopleEntries"), adr = "0004"),
+    Allowed(featureMain("onboarding", "OnboardingModule"), adr = "0005"),
+    Allowed(featureMain("onboarding", "OnboardingEntries"), adr = "0004"),
+    Allowed(featureMain("illnesses", "IllnessesModule"), adr = "0005"),
+    Allowed(featureMain("illnesses", "IllnessesEntries"), adr = "0004"),
+    Allowed(featureMain("illnessdetail", "IllnessDetailModule"), adr = "0005"),
+    Allowed(featureMain("illnessdetail", "IllnessDetailEntries"), adr = "0004"),
+    Allowed(featureMain("checkin", "CheckInModule"), adr = "0005"),
+    Allowed(featureMain("checkin", "CheckInEntries"), adr = "0004"),
+    Allowed(featureMain("meals", "MealsModule"), adr = "0005"),
+    Allowed(featureMain("meals", "MealsEntries"), adr = "0004"),
+    Allowed(featureMain("sleep", "SleepModule"), adr = "0005"),
+    Allowed(featureMain("sleep", "SleepEntries"), adr = "0004"),
+    Allowed(featureMain("treatments", "TreatmentsModule"), adr = "0005"),
+    Allowed(featureMain("treatments", "TreatmentsEntries"), adr = "0004"),
+    Allowed(featureMain("flare", "FlareModule"), adr = "0005"),
+    Allowed(featureMain("flare", "FlareEntries"), adr = "0004"),
+    Allowed(featureMain("insights", "InsightsModule"), adr = "0005"),
+    Allowed(featureMain("insights", "InsightsEntries"), adr = "0004"),
+    Allowed(featureMain("reminders", "RemindersModule"), adr = "0005"),
+    Allowed(featureMain("reminders", "RemindersEntries"), adr = "0004"),
+    Allowed(featureMain("settings", "SettingsModule"), adr = "0005"),
+    Allowed(featureMain("settings", "SettingsEntries"), adr = "0004"),
+    Allowed(featureMain("lock", "LockModule"), adr = "0005"),
+    Allowed(featureMain("lock", "LockEntries"), adr = "0004"),
 )
 
 /** DATA-04: files with an entity that belongs to no person. */

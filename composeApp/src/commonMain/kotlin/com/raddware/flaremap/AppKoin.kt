@@ -10,8 +10,22 @@ import com.raddware.flaremap.core.logging.LogTag
 import com.raddware.flaremap.core.logging.LoggingModule
 import com.raddware.flaremap.core.mvi.StoreConfig
 import com.raddware.flaremap.core.mvi.StoreFailure
+import com.raddware.flaremap.feature.checkin.impl.CheckInModule
 import com.raddware.flaremap.feature.demo.impl.DemoModule
 import com.raddware.flaremap.feature.demodetail.impl.DemoDetailModule
+import com.raddware.flaremap.feature.flare.impl.FlareModule
+import com.raddware.flaremap.feature.illnessdetail.impl.IllnessDetailModule
+import com.raddware.flaremap.feature.illnesses.impl.IllnessesModule
+import com.raddware.flaremap.feature.insights.impl.InsightsModule
+import com.raddware.flaremap.feature.lock.impl.LockModule
+import com.raddware.flaremap.feature.meals.impl.MealsModule
+import com.raddware.flaremap.feature.onboarding.impl.OnboardingModule
+import com.raddware.flaremap.feature.people.impl.PeopleModule
+import com.raddware.flaremap.feature.reminders.impl.RemindersModule
+import com.raddware.flaremap.feature.settings.impl.SettingsModule
+import com.raddware.flaremap.feature.sleep.impl.SleepModule
+import com.raddware.flaremap.feature.today.impl.TodayModule
+import com.raddware.flaremap.feature.treatments.impl.TreatmentsModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.Koin
@@ -89,8 +103,26 @@ internal fun lostWriteReporter(logger: AppLogger): (Throwable) -> Unit = { failu
 /** Every module of the app, listed flat; a module left out fails the graph check (ADR 0005). */
 @KoinApplication(
     modules = [
-        AppModule::class, CommonModule::class, DataModule::class, LoggingModule::class, DemoModule::class,
+        AppModule::class,
+        CommonModule::class,
+        DataModule::class,
+        LoggingModule::class,
+        DemoModule::class,
         DemoDetailModule::class,
+        TodayModule::class,
+        PeopleModule::class,
+        OnboardingModule::class,
+        IllnessesModule::class,
+        IllnessDetailModule::class,
+        CheckInModule::class,
+        MealsModule::class,
+        SleepModule::class,
+        TreatmentsModule::class,
+        FlareModule::class,
+        InsightsModule::class,
+        RemindersModule::class,
+        SettingsModule::class,
+        LockModule::class,
     ],
 )
 internal class FlaremapKoinApplication

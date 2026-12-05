@@ -60,9 +60,6 @@ import kotlin.test.fail
  * navigator and only the saved values stands in for it.
  */
 class SavedBackStackTest {
-    /** One value of every route of every feature. A feature adds its routes here when it registers them. */
-    private val everyRoute: List<NavKey> = listOf(DemoListRoute, DemoDetailRoute(itemId = "1"))
-
     @Test
     fun everyRegisteredRouteIsInTheRoundTrip() {
         assertEquals(registeredRouteClasses(), everyRoute.map { it::class }.toSet())

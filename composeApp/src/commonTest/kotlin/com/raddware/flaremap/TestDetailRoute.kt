@@ -1,8 +1,6 @@
 package com.raddware.flaremap
 
 import androidx.navigation3.runtime.NavKey
-import com.raddware.flaremap.feature.demo.api.demoRoutes
-import com.raddware.flaremap.feature.demodetail.api.demoDetailRoutes
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -16,9 +14,8 @@ internal data class TestDetailRoute(val itemId: String) : NavKey
 
 /** The app's routes plus [TestDetailRoute], for the saved back stack in tests. */
 internal val testRouteSerializers: SerializersModule = SerializersModule {
+    include(routeSerializers)
     polymorphic(NavKey::class) {
-        demoRoutes()
-        demoDetailRoutes()
         subclass(TestDetailRoute::class, TestDetailRoute.serializer())
     }
 }

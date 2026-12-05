@@ -6,8 +6,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.raddware.flaremap.core.logging.AppLogger
 import com.raddware.flaremap.core.navigation.Navigator
-import com.raddware.flaremap.feature.demo.impl.demoEntries
-import com.raddware.flaremap.feature.demodetail.impl.demoDetailEntries
 import org.koin.mp.KoinPlatform
 
 /**
@@ -27,9 +25,6 @@ public fun App(modifier: Modifier = Modifier) {
     LaunchedEffect(loggingSwitch) { loggingSwitch.follow() }
     SavedBackStack(navigator, logger)
     FlaremapTheme(themeSetting, motionSetting) {
-        AppNavHost(navigator = navigator, modifier = modifier) {
-            demoEntries()
-            demoDetailEntries()
-        }
+        AppNavHost(navigator = navigator, modifier = modifier, entries = appEntries)
     }
 }

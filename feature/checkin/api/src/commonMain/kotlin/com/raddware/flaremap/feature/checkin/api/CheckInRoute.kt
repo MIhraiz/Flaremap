@@ -1,0 +1,15 @@
+package com.raddware.flaremap.feature.checkin.api
+
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.modules.PolymorphicModuleBuilder
+
+// The routes of B1, E1 input, E2, B4 context section (P1 plan, section 3).
+
+@Serializable
+public data class CheckInRoute(val checkInId: String? = null, val epochDay: Long? = null) : NavKey
+
+/** Registers every route of this feature for the polymorphic serialization of `NavKey` (ADR 0004). */
+public fun PolymorphicModuleBuilder<NavKey>.checkInRoutes() {
+    subclass(CheckInRoute::class, CheckInRoute.serializer())
+}

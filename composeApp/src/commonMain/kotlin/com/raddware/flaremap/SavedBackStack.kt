@@ -14,8 +14,22 @@ import com.raddware.flaremap.core.logging.LogEvent
 import com.raddware.flaremap.core.logging.LogTag
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
+import com.raddware.flaremap.feature.checkin.api.checkInRoutes
 import com.raddware.flaremap.feature.demo.api.demoRoutes
 import com.raddware.flaremap.feature.demodetail.api.demoDetailRoutes
+import com.raddware.flaremap.feature.flare.api.flareRoutes
+import com.raddware.flaremap.feature.illnessdetail.api.illnessDetailRoutes
+import com.raddware.flaremap.feature.illnesses.api.illnessesRoutes
+import com.raddware.flaremap.feature.insights.api.insightsRoutes
+import com.raddware.flaremap.feature.lock.api.lockRoutes
+import com.raddware.flaremap.feature.meals.api.mealsRoutes
+import com.raddware.flaremap.feature.onboarding.api.onboardingRoutes
+import com.raddware.flaremap.feature.people.api.peopleRoutes
+import com.raddware.flaremap.feature.reminders.api.remindersRoutes
+import com.raddware.flaremap.feature.settings.api.settingsRoutes
+import com.raddware.flaremap.feature.sleep.api.sleepRoutes
+import com.raddware.flaremap.feature.today.api.todayRoutes
+import com.raddware.flaremap.feature.treatments.api.treatmentsRoutes
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -28,6 +42,20 @@ internal val routeSerializers: SerializersModule = SerializersModule {
     polymorphic(NavKey::class) {
         demoRoutes()
         demoDetailRoutes()
+        todayRoutes()
+        peopleRoutes()
+        onboardingRoutes()
+        illnessesRoutes()
+        illnessDetailRoutes()
+        checkInRoutes()
+        mealsRoutes()
+        sleepRoutes()
+        treatmentsRoutes()
+        flareRoutes()
+        insightsRoutes()
+        remindersRoutes()
+        settingsRoutes()
+        lockRoutes()
     }
 }
 

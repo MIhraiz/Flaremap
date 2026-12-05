@@ -4,8 +4,22 @@ import com.raddware.flaremap.core.common.AppDirectories
 import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.mvi.StoreConfig
 import com.raddware.flaremap.core.navigation.Navigator
+import com.raddware.flaremap.feature.checkin.api.CheckInNavigation
 import com.raddware.flaremap.feature.demo.api.DemoNavigation
 import com.raddware.flaremap.feature.demodetail.api.DemoDetailNavigation
+import com.raddware.flaremap.feature.flare.api.FlareNavigation
+import com.raddware.flaremap.feature.illnessdetail.api.IllnessDetailNavigation
+import com.raddware.flaremap.feature.illnesses.api.IllnessesNavigation
+import com.raddware.flaremap.feature.insights.api.InsightsNavigation
+import com.raddware.flaremap.feature.lock.api.LockNavigation
+import com.raddware.flaremap.feature.meals.api.MealsNavigation
+import com.raddware.flaremap.feature.onboarding.api.OnboardingNavigation
+import com.raddware.flaremap.feature.people.api.PeopleNavigation
+import com.raddware.flaremap.feature.reminders.api.RemindersNavigation
+import com.raddware.flaremap.feature.settings.api.SettingsNavigation
+import com.raddware.flaremap.feature.sleep.api.SleepNavigation
+import com.raddware.flaremap.feature.today.api.TodayNavigation
+import com.raddware.flaremap.feature.treatments.api.TreatmentsNavigation
 import org.koin.core.Koin
 import org.koin.plugin.module.dsl.koinApplication
 import kotlin.test.Test
@@ -50,6 +64,24 @@ class AppKoinTest {
     @Test
     fun theProofSlicesNavigationsAreImplementedHere() {
         assertIs<AppDemoDetailNavigation>(koin.get<DemoDetailNavigation>())
+    }
+
+    @Test
+    fun theP1FeaturesNavigationsAreImplementedHere() {
+        assertIs<AppTodayNavigation>(koin.get<TodayNavigation>())
+        assertIs<AppPeopleNavigation>(koin.get<PeopleNavigation>())
+        assertIs<AppOnboardingNavigation>(koin.get<OnboardingNavigation>())
+        assertIs<AppIllnessesNavigation>(koin.get<IllnessesNavigation>())
+        assertIs<AppIllnessDetailNavigation>(koin.get<IllnessDetailNavigation>())
+        assertIs<AppCheckInNavigation>(koin.get<CheckInNavigation>())
+        assertIs<AppMealsNavigation>(koin.get<MealsNavigation>())
+        assertIs<AppSleepNavigation>(koin.get<SleepNavigation>())
+        assertIs<AppTreatmentsNavigation>(koin.get<TreatmentsNavigation>())
+        assertIs<AppFlareNavigation>(koin.get<FlareNavigation>())
+        assertIs<AppInsightsNavigation>(koin.get<InsightsNavigation>())
+        assertIs<AppRemindersNavigation>(koin.get<RemindersNavigation>())
+        assertIs<AppSettingsNavigation>(koin.get<SettingsNavigation>())
+        assertIs<AppLockNavigation>(koin.get<LockNavigation>())
     }
 
     @Test
