@@ -42,4 +42,10 @@ public interface IllnessRepository {
      * it is. `AppError.NotFound` for an unknown id.
      */
     public suspend fun restore(illnessId: String): Outcome<Unit>
+
+    /**
+     * Puts the person's active illnesses in the order of [illnessIds], which must list each of them exactly once
+     * ([IllnessRules.isCompleteOrder]), else `AppError.Invalid`. `AppError.NotFound` for an unknown person.
+     */
+    public suspend fun reorder(personId: String, illnessIds: List<String>): Outcome<Unit>
 }

@@ -86,6 +86,17 @@ class FakeMetricRepositoryTest {
     }
 
     @Test
+    fun theFullListPutsAnActiveMetricBeforeARetiredOneAtTheSamePosition() = runTest {
+        val illness = created(COUNT)
+        val puffs = repository.observeActive(illness).first().value().single()
+        val replacement = repository.update(puffs.id, COUNT.copy(unit = "doses")).value()
+
+        val all = repository.observeAll(illness).first().value()
+
+        assertEquals(listOf(replacement.id, puffs.id), all.map { it.id })
+    }
+
+    @Test
     fun aRetiredMetricCannotBeEdited() = runTest {
         val illness = created(SCALE)
         val itch = repository.observeActive(illness).first().value().single()

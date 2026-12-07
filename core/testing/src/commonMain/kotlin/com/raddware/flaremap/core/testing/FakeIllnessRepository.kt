@@ -120,6 +120,26 @@ public class FakeIllnessRepository(
         }
     }
 
+    override suspend fun reorder(personId: String, illnessIds: List<String>): Outcome<Unit> = unlessFailing {
+        val data = stored.value
+        val active = data.illnesses.filter { it.personId == personId && !it.isArchived }
+        when {
+            people != null && people.people.none { it.id == personId } -> Outcome.Failure(AppError.NotFound)
+
+            !IllnessRules.isCompleteOrder(active.map { it.id }, illnessIds) -> Outcome.Failure(AppError.Invalid)
+
+            else -> {
+                val positions = illnessIds.withIndex().associate { (index, id) -> id to index }
+                stored.value = data.copy(
+                    illnesses = data.illnesses.map { illness ->
+                        positions[illness.id]?.let { illness.copy(position = it) } ?: illness
+                    },
+                )
+                Outcome.Success(Unit)
+            }
+        }
+    }
+
     private fun changeIllness(illnessId: String, edit: (Illness) -> Illness): Outcome<Unit> {
         val data = stored.value
         if (data.illnesses.none { it.id == illnessId }) return Outcome.Failure(AppError.NotFound)
@@ -143,7 +163,7 @@ internal data class FakeIllnessData(
     val metrics: List<Metric> = emptyList(),
 ) {
     fun metricsOf(illnessId: String): List<Metric> =
-        metrics.filter { it.illnessId == illnessId }.sortedBy { it.position }
+        metrics.filter { it.illnessId == illnessId }.sortedWith(compareBy({ it.position }, { it.isRetired }, { it.id }))
 
     fun nextIllnessPosition(personId: String): Int =
         (illnesses.filter { it.personId == personId && !it.isArchived }.maxOfOrNull { it.position } ?: -1) + 1

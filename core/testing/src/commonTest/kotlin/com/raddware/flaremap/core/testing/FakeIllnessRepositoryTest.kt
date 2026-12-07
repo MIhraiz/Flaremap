@@ -147,6 +147,32 @@ class FakeIllnessRepositoryTest {
     }
 
     @Test
+    fun reorderingNeedsEveryActiveIllnessOfThePersonOnceAndTheListFollowsIt() = runTest {
+        val eczema = repository.create("p1", ECZEMA).value()
+        val ibs = repository.create("p1", ECZEMA.copy(name = "IBS")).value()
+        val acne = repository.create("p1", ECZEMA.copy(name = "Acne")).value()
+        val other = repository.create("p2", ECZEMA).value()
+        repository.archive(acne.id)
+
+        assertEquals(Outcome.Failure(AppError.Invalid), repository.reorder("p1", listOf(eczema.id)))
+        assertEquals(Outcome.Failure(AppError.Invalid), repository.reorder("p1", listOf(eczema.id, ibs.id, acne.id)))
+        assertEquals(Outcome.Failure(AppError.Invalid), repository.reorder("p1", listOf(eczema.id, other.id)))
+        assertEquals(Outcome.Success(Unit), repository.reorder("p1", listOf(ibs.id, eczema.id)))
+
+        val active = repository.observeActive("p1").first().value()
+        assertEquals(listOf(ibs.id, eczema.id), active.map { it.id })
+        assertEquals(listOf(0, 1), active.map { it.position })
+        assertEquals(Outcome.Success(listOf(other)), repository.observeActive("p2").first())
+    }
+
+    @Test
+    fun reorderingAnUnknownPersonIsNotFoundWhenThePeopleAreKnown() = runTest {
+        val known = FakeIllnessRepository(people = FakePersonRepository())
+
+        assertEquals(Outcome.Failure(AppError.NotFound), known.reorder("nobody", emptyList()))
+    }
+
+    @Test
     fun aSetFailureFailsEveryCallAndAFlowEndsAfterIt() = runTest {
         val illness = repository.create("p1", ECZEMA).value()
         repository.failure = AppError.Storage
@@ -156,6 +182,7 @@ class FakeIllnessRepositoryTest {
         assertEquals(storage, repository.update(illness.id, ECZEMA))
         assertEquals(storage, repository.archive(illness.id))
         assertEquals(storage, repository.restore(illness.id))
+        assertEquals(storage, repository.reorder("p1", listOf(illness.id)))
         assertEquals(listOf<Outcome<List<Illness>>>(storage), repository.observeActive("p1").toList())
         assertEquals(listOf<Outcome<List<Illness>>>(storage), repository.observeArchived("p1").toList())
         assertEquals(listOf<Outcome<Illness?>>(storage), repository.observe(illness.id).toList())

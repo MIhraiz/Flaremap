@@ -114,8 +114,8 @@ class RoomPersonRepositoryTest {
         val sam = repository.create(SAM).value()
         val alex = repository.create(ALEX).value()
         // A stand-in for the person tables to come: a child row that cascades, as each of them will (DATA-04). Room
-        // turns foreign keys on when it opens a database whose entities declare one; no entity does before D2, so the
-        // test turns them on as Room then will, on the one writer connection the delete uses.
+        // turns foreign keys on when it opens a database whose entities declare one; this test turns them on itself and
+        // so does not depend on that. The real cascade, with no pragma, is tested in `RoomIllnessRepositoryTest`.
         database.execute("PRAGMA foreign_keys = ON")
         database.execute(
             "CREATE TABLE child (id TEXT PRIMARY KEY NOT NULL, person_id TEXT NOT NULL " +
