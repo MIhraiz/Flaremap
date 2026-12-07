@@ -3,6 +3,11 @@ package com.raddware.flaremap.core.data
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
+import com.raddware.flaremap.core.data.checkin.CheckInDao
+import com.raddware.flaremap.core.data.checkin.CheckInEntity
+import com.raddware.flaremap.core.data.checkin.IllnessEntryEntity
+import com.raddware.flaremap.core.data.checkin.MetricValueEntity
+import com.raddware.flaremap.core.data.checkin.RegionValueEntity
 import com.raddware.flaremap.core.data.illnesses.IllnessDao
 import com.raddware.flaremap.core.data.illnesses.IllnessEntity
 import com.raddware.flaremap.core.data.illnesses.MetricDao
@@ -16,7 +21,16 @@ import com.raddware.flaremap.core.data.people.PersonEntity
  * version bump with a migration and its test (DATA-03).
  */
 @Database(
-    entities = [SettingEntity::class, PersonEntity::class, IllnessEntity::class, MetricEntity::class],
+    entities = [
+        SettingEntity::class,
+        PersonEntity::class,
+        IllnessEntity::class,
+        MetricEntity::class,
+        CheckInEntity::class,
+        IllnessEntryEntity::class,
+        MetricValueEntity::class,
+        RegionValueEntity::class,
+    ],
     version = 1,
     exportSchema = true,
 )
@@ -29,4 +43,6 @@ internal abstract class AppDatabase : RoomDatabase() {
     abstract fun illnessDao(): IllnessDao
 
     abstract fun metricDao(): MetricDao
+
+    abstract fun checkInDao(): CheckInDao
 }

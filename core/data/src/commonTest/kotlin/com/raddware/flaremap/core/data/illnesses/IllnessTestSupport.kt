@@ -60,3 +60,18 @@ internal suspend fun AppDatabase.ids(table: String): List<String> = useReaderCon
         buildList { while (statement.step()) add(statement.getText(0)) }
     }
 }
+
+/** The number of rows in [table]. */
+internal suspend fun AppDatabase.count(table: String): Int = useReaderConnection { connection ->
+    connection.usePrepared("SELECT COUNT(*) FROM $table") { statement ->
+        statement.step()
+        statement.getLong(0).toInt()
+    }
+}
+
+/** The `person_id` of each row of [table], in row order. */
+internal suspend fun AppDatabase.persons(table: String): List<String> = useReaderConnection { connection ->
+    connection.usePrepared("SELECT person_id FROM $table ORDER BY rowid") { statement ->
+        buildList { while (statement.step()) add(statement.getText(0)) }
+    }
+}

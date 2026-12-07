@@ -2,6 +2,7 @@ package com.raddware.flaremap.core.data
 
 import com.raddware.flaremap.core.common.AppDirectories
 import com.raddware.flaremap.core.common.AppDispatchers
+import com.raddware.flaremap.core.data.checkin.CheckInDao
 import com.raddware.flaremap.core.data.illnesses.BuiltInTemplates
 import com.raddware.flaremap.core.data.illnesses.IllnessDao
 import com.raddware.flaremap.core.data.illnesses.JsonTemplateRepository
@@ -34,6 +35,9 @@ public class DataModule {
 
     @Single
     internal fun metricDao(database: AppDatabase): MetricDao = database.metricDao()
+
+    @Single
+    internal fun checkInDao(database: AppDatabase): CheckInDao = database.checkInDao()
 
     @Single
     internal fun templateRepository(): TemplateRepository = JsonTemplateRepository(BuiltInTemplates.JSON)
