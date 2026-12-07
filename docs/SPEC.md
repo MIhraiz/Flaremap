@@ -198,8 +198,9 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 
 ### D3 · Flare episodes `P1` (snapshot, compare `P2`)
 
-- **Spec:** Detected from severity above threshold for two or more consecutive entries, or marked manually. Stores start, end, peak, duration and a snapshot of the preceding 72 hours (sleep, stress, top foods). A list view supports comparing two episodes.
+- **Spec:** Detected from any single entry with severity above the threshold, until a run of calm days ends it, or marked manually. Stores start, end, peak, duration and a snapshot of the preceding 72 hours (sleep, stress, top foods). A list view supports comparing two episodes.
 - **Done when:** manual edits to start and end override detection.
+- **Owner note, 2026-12-07 (plan section 12):** Detection no longer needs two or more consecutive entries: any single entry above the threshold starts a flare. A flare ends only after a run of calm days, not at one calmer entry; the number of calm days is a per-illness setting (default 5, range 1 to 14). A calm day is a day whose entries are all at or below the threshold, and days without entries are neutral. A band entry is compared by its midpoint (owner, 2026-12-07; plan section 12).
 - **v1.2 note:** Pulled forward to P1: the episode record (start, end, peak, duration), detection, manual marking and manual override. Still P2: the 72-hour snapshot and the list view that compares two episodes.
 
 ### D4 · Experiments (N-of-1) `P2`

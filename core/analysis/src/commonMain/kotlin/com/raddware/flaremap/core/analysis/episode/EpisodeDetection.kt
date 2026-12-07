@@ -141,7 +141,7 @@ private fun findRuns(history: EpisodeHistory, policy: DetectionPolicy): List<Det
     val episodes = mutableListOf<DetectedEpisode>()
     var open: OpenEpisode? = null
     var previousDay: Long? = null
-    for (dayReadings in history.readings.sortedBy { it.at }.splitByDay()) {
+    for (dayReadings in history.readings.sortedBy { it.at }.groupBy { it.epochDay }.values) {
         val day = dayReadings.first().epochDay
         val dayIsBlocked = isBlocked(day, day, history)
         if (dayIsBlocked || previousDay?.let { isBlockedBetween(it, day, history) } == true) {
@@ -177,22 +177,6 @@ private fun readDay(open: OpenEpisode?, dayReadings: List<SeverityReading>, poli
         it.calmDays = if (above.isEmpty()) it.calmDays + 1 else 0
     }
     return current
-}
-
-/** Splits entries in time order into runs of neighbours that share a local day. */
-private fun List<SeverityReading>.splitByDay(): List<List<SeverityReading>> {
-    val days = mutableListOf<MutableList<SeverityReading>>()
-    for (reading in this) {
-        val last = days.lastOrNull()
-        if (last != null &&
-            last.first().epochDay == reading.epochDay
-        ) {
-            last += reading
-        } else {
-            days += mutableListOf(reading)
-        }
-    }
-    return days
 }
 
 /** Whether a day strictly between [oneDay] and [otherDay] is excluded or pinned. */

@@ -150,6 +150,17 @@ class EpisodeDetectionTest {
             ),
         ),
         Case(
+            name = "a day that shows up twice after a time-zone change counts as one calm day",
+            history = history(
+                exact(3, 8.0),
+                exact(5, 5.0),
+                exact(4, 5.0).copy(at = exact(5, 5.0, hour = 1).at),
+                exact(5, 5.0, hour = 2),
+            ),
+            policy = atSix.copy(calmDaysToEnd = 3),
+            expected = found(episode(start = 3, end = null, peak = exact(3, 8.0), count = 1)),
+        ),
+        Case(
             name = "the highest calm days setting is valid",
             history = history(exact(0, 8.0), exact(1, 8.0)),
             policy = atSix.copy(calmDaysToEnd = MAX_CALM_DAYS_TO_END),
