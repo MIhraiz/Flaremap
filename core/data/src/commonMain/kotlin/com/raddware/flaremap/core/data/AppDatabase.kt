@@ -14,6 +14,9 @@ import com.raddware.flaremap.core.data.illnesses.MetricDao
 import com.raddware.flaremap.core.data.illnesses.MetricEntity
 import com.raddware.flaremap.core.data.people.PersonDao
 import com.raddware.flaremap.core.data.people.PersonEntity
+import com.raddware.flaremap.core.data.trackers.TrackerDao
+import com.raddware.flaremap.core.data.trackers.TrackerEntryEntity
+import com.raddware.flaremap.core.data.trackers.TrackerSwitchEntity
 
 /**
  * The app's one database (ADR 0006). Until the first release the schema stays at version 1 and is edited in place,
@@ -30,6 +33,8 @@ import com.raddware.flaremap.core.data.people.PersonEntity
         IllnessEntryEntity::class,
         MetricValueEntity::class,
         RegionValueEntity::class,
+        TrackerSwitchEntity::class,
+        TrackerEntryEntity::class,
     ],
     version = 1,
     exportSchema = true,
@@ -45,4 +50,6 @@ internal abstract class AppDatabase : RoomDatabase() {
     abstract fun metricDao(): MetricDao
 
     abstract fun checkInDao(): CheckInDao
+
+    abstract fun trackerDao(): TrackerDao
 }

@@ -9,6 +9,10 @@ import com.raddware.flaremap.core.data.illnesses.JsonTemplateRepository
 import com.raddware.flaremap.core.data.illnesses.MetricDao
 import com.raddware.flaremap.core.data.illnesses.TemplateRepository
 import com.raddware.flaremap.core.data.people.PersonDao
+import com.raddware.flaremap.core.data.trackers.BuiltInTrackers
+import com.raddware.flaremap.core.data.trackers.JsonTrackerDefinitionRepository
+import com.raddware.flaremap.core.data.trackers.TrackerDao
+import com.raddware.flaremap.core.data.trackers.TrackerDefinitionRepository
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
@@ -38,6 +42,13 @@ public class DataModule {
 
     @Single
     internal fun checkInDao(database: AppDatabase): CheckInDao = database.checkInDao()
+
+    @Single
+    internal fun trackerDao(database: AppDatabase): TrackerDao = database.trackerDao()
+
+    @Single
+    internal fun trackerDefinitions(): TrackerDefinitionRepository =
+        JsonTrackerDefinitionRepository(BuiltInTrackers.JSON)
 
     @Single
     internal fun templateRepository(): TemplateRepository = JsonTemplateRepository(BuiltInTemplates.JSON)
