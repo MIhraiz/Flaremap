@@ -22,4 +22,9 @@
     <string name="preview_copy">نسخ</string>
     <string name="preview_copied">تم النسخ</string>
     <string name="preview_copy_failed">تعذّر النسخ</string>
+    <string name="preview_nav_today">اليوم</string>
+    <string name="preview_nav_illnesses">الأمراض</string>
+    <string name="preview_nav_insights">الرؤى</string>
+    <string name="preview_quick_log">تسجيل سريع</string>
+    <string name="preview_log">تسجيل</string>
 </resources>

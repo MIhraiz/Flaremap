@@ -24,4 +24,9 @@
     <string name="preview_copy">Copy</string>
     <string name="preview_copied">Copied</string>
     <string name="preview_copy_failed">Couldn't copy</string>
+    <string name="preview_nav_today">Today</string>
+    <string name="preview_nav_illnesses">Illnesses</string>
+    <string name="preview_nav_insights">Insights</string>
+    <string name="preview_quick_log">Quick log</string>
+    <string name="preview_log">Log</string>
 </resources>

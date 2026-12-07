@@ -428,7 +428,7 @@ b3, b4, b9); the owner's changes to the design follow the tables.
 | Large severity shape (check-in) | 144 | 96 |
 | Quick-log button | 64 (corner 20) | 48 (corner 16) |
 | Extended "Log" | 56 | 40 |
-| Floating pill | 64 | 48 |
+| Floating pill | 64 | 64 (owner, 2026-12-07: "64dp on desktop too"; Material's toolbar keeps its 64 minimum) |
 | List row, one line / two lines | 64 min | 44 / 52 |
 | Illness card | 72 min | 56 |
 | Bento row (Today) | 168 (tile min width 176) | 128 (144) |
@@ -687,9 +687,9 @@ A floating pill with a separate FAB beside it, anchored bottom-centre.
 
 | Part | Spec |
 |---|---|
-| Pill | 64dp high, `full` corners, `surfaceContainerHighest`, level 3 shadow, 8dp inner padding, 4dp between items |
-| Inactive item | 48 x 48dp, icon only, `onSurfaceVariant` (the Coach icon uses `tertiary`) |
-| Active item | 48dp-high pill with icon and label in `labelLarge`; `primaryContainer` / `onPrimaryContainer`; Coach uses `tertiaryContainer` / `onTertiaryContainer` |
+| Pill | 64dp high at both densities (owner, 2026-12-07), `full` corners, `surfaceContainerHighest`, level 3 shadow, 8dp inner padding, 4dp between items |
+| Inactive item | Icon only, `onSurfaceVariant` (the Coach icon uses `tertiary`), in a target of at least 48 |
+| Active item | Indicator with icon and label in `labelLarge`; `primaryContainer` / `onPrimaryContainer`; Coach uses `tertiaryContainer` / `onTertiaryContainer`. Items are Material's `ShortNavigationBarItem` with the icon at the start, so the indicator is 40dp high, 36 at Compact (owner, 2026-12-07: "Material item, 40dp") |
 | FAB | 64 x 64dp, `largeIncreased` corners, `primary` / `onPrimary`, 8dp from the pill on the trailing side |
 | Position | 12dp above the system navigation inset, at least 16dp from each side edge |
 | Content inset | Scrolling content gets bottom padding equal to the pill height plus offsets, so the last item is never covered |
