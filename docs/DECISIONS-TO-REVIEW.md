@@ -39,3 +39,6 @@ The owner decided on 2026-12-05 ("Take recommendation, log for review"): for sma
 | S33 | Toasts | Swipe to dismiss works only on plain toasts that hide by themselves; on desktop Material also accepts a mouse drag | Touch only |
 | S34 | Toasts | Motion uses the app's spring motion for slide and fade, with no pause between one toast leaving and the next arriving; reduced motion jumps and fades | The sheet's 300/200 ms timing |
 | S35 | Toasts | The toast icon takes the border colour; the action text takes the message colour (`primary` on neutral kinds); screen readers hear the kind ("Attention", "Problem", "Offline") before the message | Other colours, or no spoken kind |
+| S36 | Dialogs | Dialog padding stays 16dp at both densities (HANDOFF 2.5, b7), not HANDOFF-21's 24dp at Default | 24dp at Default |
+| S37 | Desktop scroll bars | At Compact, the code block shows a thin 6dp position bar (wheel, trackpad and keyboard scroll it); the bar itself can't be dragged | A draggable bar |
+| S38 | Desktop scroll bars | Only the code block gets a scroll bar for now; the list and detail panes get one with the shell's desktop work | Add them now |
