@@ -4,8 +4,10 @@ import androidx.compose.ui.test.ComposeUiTest
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.AppWindowSize
 import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
+import com.raddware.flaremap.core.logging.AppLogger
 import com.raddware.flaremap.core.logging.CrashReport
 import com.raddware.flaremap.core.logging.ExceptionRecord
+import com.raddware.flaremap.core.testing.RecordingLogger
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
@@ -23,11 +25,12 @@ internal fun ComposeUiTest.showOverlay(
     state: CrashBannerState,
     size: AppWindowSize = AppWindowSize.Compact,
     onIntent: (CrashBannerIntent) -> Unit = {},
+    logger: AppLogger = RecordingLogger(),
 ) {
     setContent {
         AppTheme(darkTheme = false) {
             AppWindowSizeProvider(size) {
-                CrashOverlayContent(state, onIntent = onIntent, timeZone = TimeZone.UTC)
+                CrashOverlayContent(state, onIntent = onIntent, logger = logger, timeZone = TimeZone.UTC)
             }
         }
     }

@@ -15,6 +15,9 @@
     <string name="crash_record_title_several">سجلات الأعطال</string>
     <string name="crash_record_close">إغلاق</string>
     <string name="crash_record_trace">تتبّع المكدّس</string>
+    <string name="crash_record_copy">نسخ</string>
+    <string name="crash_record_copied">تم النسخ</string>
+    <string name="crash_record_copy_failed">تعذّر النسخ</string>
     <plurals name="crash_record_repeated">
         <item quantity="zero">تكرر %1$d مرة</item>
         <item quantity="one">تكرر مرة واحدة</item>

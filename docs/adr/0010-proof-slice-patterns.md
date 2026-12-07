@@ -242,7 +242,7 @@ State at the window root:
   `crashBannerConfig`, which takes only a logger. A new newest record shows the banner, also after
   a dismissal; a repeat of the newest crash only raises its count and leaves the banner as it is
   (owner, 2026-12-04, below, 3). Dismissing leaves an open record open; there is no record to open
-  without records. Copy and its "Copied" state are plan step 33.
+  without records. Copy and its states are plan step 33.
 - The copied text, as built in the first half of plan step 33 (main session's calls, 2026-12-05):
   `crashCopyText(records)` in the on directory joins each record's `CrashReport.text()` in the
   feed's order, newest first. Records are divided by a `---` line with a blank line on each side,
@@ -279,7 +279,22 @@ State at the window root:
     00:12:05", English month names and Western digits in every locale (below, 3).
   - The words are `:composeApp` string resources in `commonMain`; the two counts are plurals. The Arabic drafts are
     in `UNVERIFIED.md`. The strings and `kotlinx-datetime` ship in every build, release included (release cut,
-    below; `DECISIONS-TO-REVIEW.md` S12). Copy and its "Copied" state (step 33) are a later step.
+    below; `DECISIONS-TO-REVIEW.md` S12). Copy is plan step 33's second half (below).
+- As built in the second half of plan step 33, Copy (owner, 2026-12-05 and 2026-12-07; `DECISIONS-TO-REVIEW.md` S46
+  and S47):
+  - `CrashCopyButton` in the on directory is `AppCopyButton` at the top of the record's content, above the entries
+    (S47). A press puts `crashCopyText(records)` on the clipboard; the button reads "Copied", or "Couldn't copy" when
+    the clipboard refused, for 2 seconds, then "Copy" again; a press meanwhile starts over. The three words are
+    `:composeApp` string resources; the Arabic drafts are in `UNVERIFIED.md`.
+  - Everything is in the on directory, so nothing ships in release. The call is `LocalClipboardManager.setText`,
+    which is deprecated for `Clipboard`, because common code cannot build a text `ClipEntry` (`expect class
+    ClipEntry` in Compose Multiplatform 1.12.2); a compile warning is accepted (S46). Move to `Clipboard.setClipEntry`
+    once common code can build one.
+  - Only the two Kotlin-common types the call can throw are caught (KT-08): `IllegalStateException` and
+    `UnsupportedOperationException`, each logged with its own event (`CrashCopyEvent`, no user data) and shown as
+    "Couldn't copy". The call does not suspend, so no `CancellationException` can come from it. Android's
+    `SecurityException` and other platform-only errors are not caught, so they would crash the app (debug builds only)
+    (`UNVERIFIED.md`).
 - As built in plan step 34, the Escape order (L6; main session's calls, 2026-12-05; `DECISIONS-TO-REVIEW.md` S23 and S24):
   - The open record closes first. It is Material's modal, which closes on Back; on desktop an Escape that nothing
     used is Back (ADR 0004). `DesktopCrashOverlayTest` proves on the root, with a detail open, that Back closes the
@@ -450,6 +465,11 @@ Asked before plan step 32:
 5. The trace's lines. Asked "the stack trace box shows the trace as the copied text writes it … slightly different
    from the design mock-up's lines … Keep it matching Copy?", the owner answered "Match Copy (Recommended)": the
    record's trace is `CrashReport.traceText()`, the same lines as Copy's ("exception", "caused by", "    at").
+
+6. A copy that fails. Asked "copying to the clipboard can occasionally fail ... What should the user see?", the owner
+   answered "Show 'Couldn't copy' briefly": the button reads "Couldn't copy" for 2 seconds, then "Copy" again,
+   announced politely like "Copied". Asked how to catch the failure, the owner chose to catch common errors only
+   (2026-12-07): see "As built in the second half of plan step 33".
 
 ## Not verified, and what proves each
 

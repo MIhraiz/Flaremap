@@ -34,6 +34,7 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.AppWindowSize
 import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
+import com.raddware.flaremap.core.testing.RecordingLogger
 import flaremap.composeapp.generated.resources.Res
 import flaremap.composeapp.generated.resources.crash_banner_details
 import flaremap.composeapp.generated.resources.crash_banner_title
@@ -165,7 +166,12 @@ class CrashOverlayEscapeTest {
             AppTheme(darkTheme = false) {
                 AppWindowSizeProvider(size) {
                     Column(Modifier.onKeyEvent { event -> false.also { reachedOutside += event } }) {
-                        CrashOverlayContent(state, onIntent = ::apply, timeZone = TimeZone.UTC)
+                        CrashOverlayContent(
+                            state,
+                            onIntent = ::apply,
+                            logger = RecordingLogger(),
+                            timeZone = TimeZone.UTC,
+                        )
                         Box(Modifier.testTag(ELSEWHERE).focusable())
                     }
                 }

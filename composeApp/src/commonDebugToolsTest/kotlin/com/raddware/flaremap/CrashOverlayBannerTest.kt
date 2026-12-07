@@ -14,6 +14,7 @@ import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.AppWindowSize
 import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
 import com.raddware.flaremap.core.logging.CrashReportBuilder
+import com.raddware.flaremap.core.testing.RecordingLogger
 import flaremap.composeapp.generated.resources.Res
 import flaremap.composeapp.generated.resources.crash_banner_details
 import flaremap.composeapp.generated.resources.crash_banner_dismiss
@@ -113,7 +114,7 @@ class CrashOverlayBannerTest {
         setContent {
             AppTheme(darkTheme = false) {
                 AppWindowSizeProvider(size) {
-                    CrashOverlayContent(state, onIntent = {}, timeZone = TimeZone.UTC)
+                    CrashOverlayContent(state, onIntent = {}, logger = RecordingLogger(), timeZone = TimeZone.UTC)
                 }
             }
         }

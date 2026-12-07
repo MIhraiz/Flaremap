@@ -11,6 +11,9 @@
     <string name="crash_record_title_several">Crash records</string>
     <string name="crash_record_close">Close</string>
     <string name="crash_record_trace">Stack trace</string>
+    <string name="crash_record_copy">Copy</string>
+    <string name="crash_record_copied">Copied</string>
+    <string name="crash_record_copy_failed">Couldn't copy</string>
     <plurals name="crash_record_repeated">
         <item quantity="one">Repeated %1$d time</item>
         <item quantity="other">Repeated %1$d times</item>

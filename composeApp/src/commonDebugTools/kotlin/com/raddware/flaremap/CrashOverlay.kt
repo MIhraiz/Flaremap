@@ -53,6 +53,7 @@ import com.raddware.flaremap.core.designsystem.AppWindowSize
 import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
 import com.raddware.flaremap.core.designsystem.OnCardAppButton
 import com.raddware.flaremap.core.designsystem.currentAppWindowSize
+import com.raddware.flaremap.core.logging.AppLogger
 import com.raddware.flaremap.core.logging.ExceptionRecord
 import flaremap.composeapp.generated.resources.Res
 import flaremap.composeapp.generated.resources.crash_banner_details
@@ -78,9 +79,10 @@ internal const val CRASH_RECORD_DIVIDER_TAG = "CrashRecord.divider"
 @Composable
 internal fun CrashOverlay(modifier: Modifier = Modifier) {
     val store = remember { KoinPlatform.getKoin().get<CrashBannerStore>() }
+    val logger = remember { KoinPlatform.getKoin().get<AppLogger>() }
     val state by store.state.collectAsState()
     AppWindowSizeProvider(currentAppWindowSize()) {
-        CrashOverlayContent(state, onIntent = store::dispatch, modifier = modifier)
+        CrashOverlayContent(state, onIntent = store::dispatch, logger = logger, modifier = modifier)
     }
 }
 
@@ -100,6 +102,7 @@ internal fun CrashOverlay(modifier: Modifier = Modifier) {
 internal fun CrashOverlayContent(
     state: CrashBannerState,
     onIntent: (CrashBannerIntent) -> Unit,
+    logger: AppLogger,
     modifier: Modifier = Modifier,
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) {
@@ -130,7 +133,7 @@ internal fun CrashOverlayContent(
         }
     }
     if (state.isRecordOpen && state.records.isNotEmpty()) {
-        CrashRecord(state.records, onIntent, timeZone)
+        CrashRecord(state.records, onIntent, logger, timeZone)
     }
 }
 
@@ -194,13 +197,18 @@ private fun ExceptionRecord.simpleType(): String = type.substringAfterLast('.')
 
 /** The open record: titled by how many records there are, closed by Close, the scrim, Back or dragging down. */
 @Composable
-private fun CrashRecord(records: List<CrashFeedRecord>, onIntent: (CrashBannerIntent) -> Unit, timeZone: TimeZone) {
+private fun CrashRecord(
+    records: List<CrashFeedRecord>,
+    onIntent: (CrashBannerIntent) -> Unit,
+    logger: AppLogger,
+    timeZone: TimeZone,
+) {
     val title = stringResource(
         if (records.size == 1) Res.string.crash_record_title else Res.string.crash_record_title_several,
     )
     val closeLabel = stringResource(Res.string.crash_record_close)
     val close = { onIntent(CrashBannerIntent.CloseRecord) }
-    val content: @Composable ColumnScope.() -> Unit = { CrashRecordEntries(records, timeZone) }
+    val content: @Composable ColumnScope.() -> Unit = { CrashRecordEntries(records, logger, timeZone) }
     if (AppTheme.windowSize == AppWindowSize.Compact) {
         AppBottomSheet(title = title, closeLabel = closeLabel, onDismissRequest = close, content = content)
     } else {
@@ -209,12 +217,14 @@ private fun CrashRecord(records: List<CrashFeedRecord>, onIntent: (CrashBannerIn
 }
 
 /**
- * The records newest first, as drawn: the newest with its trace, the older ones with time, type and message only
- * (owner, 2026-12-05), each pair divided by a line with 12dp on each side, as the frame draws it.
+ * Copy, then the records newest first, as drawn: the newest with its trace, the older ones with time, type and
+ * message only (owner, 2026-12-05), each pair divided by a line with 12dp on each side, as the frame draws it.
  */
 @Composable
-private fun CrashRecordEntries(records: List<CrashFeedRecord>, timeZone: TimeZone) {
+private fun CrashRecordEntries(records: List<CrashFeedRecord>, logger: AppLogger, timeZone: TimeZone) {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+        CrashCopyButton(records, logger)
+        Spacer(Modifier.height(AppTheme.spacing.x3))
         records.forEachIndexed { index, record ->
             if (index > 0) {
                 AppDivider(Modifier.padding(vertical = AppTheme.spacing.x3).testTag(CRASH_RECORD_DIVIDER_TAG))
