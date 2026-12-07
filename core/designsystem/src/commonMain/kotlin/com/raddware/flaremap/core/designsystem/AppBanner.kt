@@ -59,8 +59,9 @@ public class AppBannerDismiss(public val label: String, public val onClick: () -
  * is marked a container, which desktop screen readers still read as a label because it carries the banner's text.
  *
  * Sizes from the frames, the main session's calls of 2026-12-04 under the owner's "Follow the frames" (`REVIEW.md`
- * d14 to d20): padding 16, with Dismiss 8 in from the top and end edges; the text 12 after the icon; the title's first
- * line centred on Dismiss and the icon on that line; the line 4 under the title; the second row 6 under the text.
+ * d14 to d20; Compact density, d41): padding 16 (12 at Compact), with Dismiss 8 in from the top and end edges; the
+ * text 12 after the icon; the title's first line centred on Dismiss and the icon on that line; the line 4 under the
+ * title; the second row 6 under the text.
  */
 @Composable
 public fun AppBanner(
@@ -88,27 +89,70 @@ public fun AppBanner(
 /** What every banner layout shows besides its action. */
 private class BannerParts(val title: String, val line: String?, val dismiss: AppBannerDismiss)
 
+/**
+ * The banner's distances, which follow the density (`REVIEW.md` d41). The padding is the card padding (16, 12 at
+ * Compact). Dismiss's circle sits 8dp from the top and end edges and the action 16dp (12 at Compact) from it at both
+ * densities, but at Compact the circle is 36dp inside a 40dp target, so the layout, which places the target, takes
+ * 2dp off each distance to the circle (`overhang`).
+ */
+private class BannerSizes(
+    val padding: Dp,
+    /** Between the banner's top and end edges and Dismiss's target. */
+    val dismissInset: Dp,
+    /** Between the icon and the text. */
+    val iconGap: Dp,
+    /** Before the action. */
+    val beforeAction: Dp,
+    /** Between the action and Dismiss's target. */
+    val afterAction: Dp,
+    /** Dismiss's target, which its room in the text row reserves. */
+    val dismissTarget: Dp,
+)
+
+@Composable
+private fun bannerSizes(): BannerSizes {
+    val spacing = AppTheme.spacing
+    val overhang = (spacing.minTouchTarget - AppTheme.density.iconButtonSize) / 2
+    val actionGap = if (AppTheme.density == AppDensity.Compact) spacing.x3 else spacing.x4
+    return BannerSizes(
+        padding = spacing.cardPadding,
+        dismissInset = spacing.x2 - overhang,
+        iconGap = spacing.x3,
+        beforeAction = actionGap,
+        afterAction = actionGap - overhang,
+        dismissTarget = spacing.minTouchTarget,
+    )
+}
+
 /** Icon, text and Dismiss on the first row; the action, if any, on a second row at the end. */
 @Composable
 private fun TwoRowBanner(parts: BannerParts, action: (@Composable () -> Unit)?) {
     val spacing = AppTheme.spacing
+    val sizes = bannerSizes()
     // The title's first line is centred on Dismiss, which sits x2 from the top; the icon is centred on that line.
     val firstLine = with(LocalDensity.current) { AppTheme.typography.titleMedium.lineHeight.toDp() }
-    val textTop = ((spacing.x12 - firstLine) / 2).coerceAtLeast(Dp(0f))
+    val textTop = ((sizes.dismissTarget - firstLine) / 2).coerceAtLeast(Dp(0f))
     // Dismiss is placed after the action, so the tab order is "Details", then Dismiss (HANDOFF.md, tab order).
-    Box(Modifier.padding(start = spacing.x4, top = spacing.x2, end = spacing.x2, bottom = spacing.x4)) {
+    Box(
+        Modifier.padding(
+            start = sizes.padding,
+            top = sizes.dismissInset,
+            end = sizes.dismissInset,
+            bottom = sizes.padding,
+        ),
+    ) {
         Column {
             Row {
                 BannerIcon(Modifier.padding(top = textTop + (firstLine - AppIconSize.Default.current) / 2))
-                Spacer(Modifier.width(spacing.x3))
+                Spacer(Modifier.width(sizes.iconGap))
                 BannerText(parts, Modifier.weight(1f).padding(top = textTop))
                 // Dismiss's room; Dismiss itself is placed last, over it.
-                Spacer(Modifier.size(spacing.x12))
+                Spacer(Modifier.size(sizes.dismissTarget))
             }
             if (action != null) {
                 Spacer(Modifier.height(spacing.x1Half))
                 Box(
-                    Modifier.fillMaxWidth().padding(end = spacing.x4 - spacing.x2),
+                    Modifier.fillMaxWidth().padding(end = sizes.padding - sizes.dismissInset),
                     contentAlignment = Alignment.CenterEnd,
                 ) {
                     action()
@@ -127,27 +171,26 @@ private fun TwoRowBanner(parts: BannerParts, action: (@Composable () -> Unit)?) 
 /** Icon, text, the action and Dismiss on one row, each centred on it. */
 @Composable
 private fun OneRowBanner(parts: BannerParts, action: (@Composable () -> Unit)?) {
-    val spacing = AppTheme.spacing
+    val sizes = bannerSizes()
     Row(
-        Modifier.padding(start = spacing.x4, end = spacing.x2),
+        Modifier.padding(start = sizes.padding, end = sizes.dismissInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BannerIcon()
-        Spacer(Modifier.width(spacing.x3))
-        BannerText(parts, Modifier.weight(1f).padding(vertical = spacing.x4))
-        BannerAction(action)
+        Spacer(Modifier.width(sizes.iconGap))
+        BannerText(parts, Modifier.weight(1f).padding(vertical = sizes.padding))
+        BannerAction(action, sizes)
         AppIconButton(AppIcons.Close, contentDescription = parts.dismiss.label, onClick = parts.dismiss.onClick)
     }
 }
 
-/** The action with 16dp on each side, or nothing. */
+/** The action with its gaps on each side, or nothing. */
 @Composable
-private fun RowScope.BannerAction(action: (@Composable () -> Unit)?) {
+private fun RowScope.BannerAction(action: (@Composable () -> Unit)?, sizes: BannerSizes) {
     if (action != null) {
-        val spacing = AppTheme.spacing
-        Spacer(Modifier.width(spacing.x4))
+        Spacer(Modifier.width(sizes.beforeAction))
         Box(Modifier.align(Alignment.CenterVertically)) { action() }
-        Spacer(Modifier.width(spacing.x4))
+        Spacer(Modifier.width(sizes.afterAction))
     }
 }
 

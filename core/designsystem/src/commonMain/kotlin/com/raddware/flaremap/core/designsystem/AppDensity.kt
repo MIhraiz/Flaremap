@@ -19,4 +19,11 @@ public enum class AppDensity {
             Default -> 48.dp
             Compact -> 40.dp
         }
+
+    /** The icon button's circle (section 6.1); its touch target is [minimumTarget], which is the larger at Compact. */
+    internal val iconButtonSize: Dp
+        get() = when (this) {
+            Default -> 48.dp
+            Compact -> 36.dp
+        }
 }

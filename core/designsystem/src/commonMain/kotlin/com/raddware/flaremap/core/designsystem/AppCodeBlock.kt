@@ -42,13 +42,17 @@ private val CodeBlockMaxHeight = 208.dp
  * 12dp padding. Lines never wrap; the block grows with [text] up to 208dp (d31) and scrolls both ways. It reads left
  * to right in either layout direction. It is a tab stop with the focus ring, named by [label] for screen readers;
  * from the keyboard Page Up and Page Down scroll it down and up, and only a pointer scrolls it sideways (owner,
- * 2026-12-05, `REVIEW.md` d32). The desktop scroll bar comes with the Compact sizes (infrastructure plan, C34 step 39).
+ * 2026-12-05, `REVIEW.md` d32). At Compact density it also draws a 6dp `outline` scroll bar on the right and at the
+ * bottom while its text overflows (owner, 2026-11-30, `REVIEW.md` a7; `HANDOFF-21.md` 3.5; d41): a thumb that shows
+ * the place and takes no input ([scrollbars]).
  */
 @Composable
 public fun AppCodeBlock(text: String, label: String, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = AppTheme.shapes.small
+    val across = rememberScrollState()
+    val down = rememberScrollState()
     Surface(
         modifier = modifier.focusRing(visible = focused, shape = shape, color = AppTheme.colors.onSurface),
         shape = shape,
@@ -60,22 +64,35 @@ public fun AppCodeBlock(text: String, label: String, modifier: Modifier = Modifi
             Box(
                 Modifier
                     .heightIn(max = CodeBlockMaxHeight)
-                    // Unbounded across, so no line wraps.
-                    .horizontalScroll(rememberScrollState())
-                    // Innermost of the two, so Page Up and Page Down from the focused block scroll it down and up.
-                    .verticalScroll(rememberScrollState())
-                    .focusable(interactionSource = interaction)
-                    .semantics { contentDescription = label }
-                    .padding(AppTheme.spacing.x3),
-            ) {
-                Text(
-                    text = text,
-                    modifier = Modifier.testTag(CODE_BLOCK_TEXT_TAG),
-                    style = AppTheme.typography.bodySmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        textDirection = TextDirection.Ltr,
+                    // Over the whole viewport, outside the scrolling, so the thumb does not scroll with the text.
+                    .scrollbars(
+                        horizontal = across,
+                        vertical = down,
+                        color = AppTheme.colors.outline,
+                        enabled = AppTheme.density == AppDensity.Compact,
                     ),
-                )
+                // The surface's own minimum size reaches the scrolling box, as it did before the bars.
+                propagateMinConstraints = true,
+            ) {
+                Box(
+                    Modifier
+                        // Unbounded across, so no line wraps.
+                        .horizontalScroll(across)
+                        // Innermost of the two, so Page Up and Page Down from the focused block scroll it down and up.
+                        .verticalScroll(down)
+                        .focusable(interactionSource = interaction)
+                        .semantics { contentDescription = label }
+                        .padding(AppTheme.spacing.x3),
+                ) {
+                    Text(
+                        text = text,
+                        modifier = Modifier.testTag(CODE_BLOCK_TEXT_TAG),
+                        style = AppTheme.typography.bodySmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            textDirection = TextDirection.Ltr,
+                        ),
+                    )
+                }
             }
         }
     }

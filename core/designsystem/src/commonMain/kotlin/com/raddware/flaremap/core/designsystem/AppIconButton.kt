@@ -17,19 +17,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import flaremap.core.designsystem.generated.resources.Res
 import flaremap.core.designsystem.generated.resources.preview_back
 import org.jetbrains.compose.resources.stringResource
-
-/**
- * The icon button at Default density (`DESIGN_SYSTEM.md` section 6): 48dp, which is also its touch target (A11Y-01).
- * It holds an icon, which does not scale with text, so the size is fixed (UI-15).
- */
-private val IconButtonSize = 48.dp
-
-/** The icon button at Compact density (section 6.1); Material pads it to the 40dp target (A11Y-01). */
-private val CompactIconButtonSize = 36.dp
 
 /**
  * A button that shows only [icon] (`DESIGN_SYSTEM.md` sections 6 and 11): a 48dp circle with a 24dp icon in the
@@ -69,10 +59,10 @@ public fun AppIconButton(
     if (AppTheme.density == AppDensity.Compact) {
         // The target is outside the tooltip, so the tooltip sits 4dp from the circle, not from the target.
         Box(modifier.minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {
-            AppTooltip(text = contentDescription) { button(Modifier, CompactIconButtonSize) }
+            AppTooltip(text = contentDescription) { button(Modifier, AppDensity.Compact.iconButtonSize) }
         }
     } else {
-        button(modifier, IconButtonSize)
+        button(modifier, AppDensity.Default.iconButtonSize)
     }
 }
 
