@@ -253,6 +253,7 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 - **Done when:** a region can be logged in two taps and the overlay works for any range.
 - **v1.2 note:** Pulled forward to P1: the silhouette, its regions, tap or brush selection and severity per region, because the body-area metric type (A2) needs them. Still P2: the heat overlay over a range.
 - **Owner note, 2026-11-30 (design review):** "About 30" is exactly 30 regions, 15 front and 15 back: each hand is part of its forearm and each foot part of its lower leg, because smaller regions fall under the 48dp target on a phone. The region ids are frozen before code, since they are stored; the silhouette drawing is a placeholder and may be refined later without changing ids (owner, 2026-11-30; design review 04-b2).
+- **Owner note, 2026-12-07 (Q9):** The answer "add hands, feet, face" gives 39 region ids, superseding the 2026-11-30 note: 16 per side (head, neck, left and right shoulder, upper arm, forearm, hand, thigh, lower leg and foot), plus front `face`, `chest`, `abdomen` and `pelvis` and back `upper_back`, `lower_back` and `buttocks`. Hands and feet are regions of their own, and the forearm and lower leg stop at the wrist and ankle. The ids are logged as S48 in `docs/DECISIONS-TO-REVIEW.md`; the frames and the silhouette still show 30 and are redrawn from this note.
 
 ### E2 · Products tracker `P2` (create and stop `P1`)
 
