@@ -33,3 +33,9 @@ The owner decided on 2026-12-05 ("Take recommendation, log for review"): for sma
 | S27 | Compact spacing | The card sits 4dp under the Compact top bar (measured on the frame; no document gives it), against 8dp at Default | 8dp at both densities |
 | S28 | Compact spacing | The gap between stacked blocks (e.g. the updating pill over the card) stays 8dp at Compact; no frame draws it | 6dp at Compact |
 | S29 | Compact spacing | One-pane windows keep today's margins until a one-pane scene exists; HANDOFF's Medium 16 at Compact is applied then | Apply it now |
+| S30 | Toasts | A toast's time grows with its text: +1 s per 40 characters beyond the first 40, on top of the larger of the base time and the platform's accessibility timeout | No growth, or another formula |
+| S31 | Toasts | A toast action may carry an icon (Retry shows `ic_retry` at 18dp, HANDOFF 2.1) | Text-only actions |
+| S32 | Toasts | Sizes: 56dp minimum height at Default (DS 6.1), 44dp at Compact; 8dp between a plain toast and an action toast below it | HANDOFF's 48dp |
+| S33 | Toasts | Swipe to dismiss works only on plain toasts that hide by themselves; on desktop Material also accepts a mouse drag | Touch only |
+| S34 | Toasts | Motion uses the app's spring motion for slide and fade, with no pause between one toast leaving and the next arriving; reduced motion jumps and fades | The sheet's 300/200 ms timing |
+| S35 | Toasts | The toast icon takes the border colour; the action text takes the message colour (`primary` on neutral kinds); screen readers hear the kind ("Attention", "Problem", "Offline") before the message | Other colours, or no spoken kind |
