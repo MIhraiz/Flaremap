@@ -93,6 +93,9 @@ class TokenTest {
         assertEquals(8.dp, spacing.textGap)
         assertEquals(8.dp, spacing.contentTopGap)
         assertEquals(8.dp, spacing.blockGap)
+        assertEquals(4.dp, spacing.rowGap)
+        assertEquals(24.dp, spacing.sectionPadding)
+        assertEquals(16.dp, spacing.sectionGap)
         assertEquals(ByWindowSize(compact = 16.dp, medium = 24.dp, expanded = 32.dp), spacing.screenMargin)
         assertEquals(ByWindowSize(compact = 8.dp, medium = 12.dp, expanded = 16.dp), spacing.cardGap)
     }
@@ -117,5 +120,9 @@ class TokenTest {
         assertEquals(6.dp, compact.textGap)
         assertEquals(4.dp, compact.contentTopGap)
         assertEquals(8.dp, compact.blockGap)
+        // Rows stay 4 apart (HANDOFF-21.md 3.1); no frame draws another section padding or gap.
+        assertEquals(4.dp, compact.rowGap)
+        assertEquals(24.dp, compact.sectionPadding)
+        assertEquals(16.dp, compact.sectionGap)
     }
 }

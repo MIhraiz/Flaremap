@@ -85,9 +85,10 @@ internal fun DemoListScreen(state: DemoListState, onIntent: (DemoListIntent) -> 
 }
 
 /**
- * The rows, 4dp apart, under the updating pill while a refresh runs, 8dp above the rows (`HANDOFF.md` section 2.1;
- * the 8dp is an implementation choice on the spacing token). The rows keep clear of the side system bars, which the
- * list-detail scene has already taken on two panes (ADR 0004), and scroll above the bottom one.
+ * The rows, a row gap apart (4dp, `HANDOFF.md` section 2.1), under the updating pill while a refresh runs, a block
+ * gap above the rows (8dp, an implementation choice on the spacing token; `REVIEW.md` d42). The rows keep clear of the
+ * side system bars, which the list-detail scene has already taken on two panes (ADR 0004), and scroll above the bottom
+ * one.
  */
 @Composable
 private fun DemoListContent(
@@ -102,13 +103,12 @@ private fun DemoListContent(
         if (isRefreshing) {
             AppUpdatingPill(
                 label = stringResource(Res.string.demo_list_updating),
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = AppTheme.spacing.x2),
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = AppTheme.spacing.blockGap),
             )
         }
         LazyColumn(
             contentPadding = WindowInsets.systemBars.only(WindowInsetsSides.Bottom).asPaddingValues(),
-            // Step 35 (Compact density): a semantic row-gap token takes the place of `x1` here.
-            verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1),
+            verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.rowGap),
         ) {
             items(state.items, key = { it.id }) { item ->
                 LetterAppListRow(

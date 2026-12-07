@@ -15,7 +15,7 @@ class AppPreviewTest {
     fun thePrimaryStateGetsEveryVariantAndEachOtherStateLightAndDark() {
         val values = StatesProvider(linkedSetOf("content", "empty", "error")).values.toList()
 
-        assertEquals(4 + 2 * 2, values.size)
+        assertEquals(5 + 2 * 2, values.size)
         assertEquals(
             PreviewConfig.entries.map { ThemedPreviewParameter("content", it) },
             values.filter { it.value == "content" },
@@ -36,11 +36,13 @@ class AppPreviewTest {
     @Test
     fun eachVariantDrawsInItsThemeFontScaleAndDirection() = runComposeUiTest {
         val seen = mutableMapOf<PreviewConfig, Triple<Boolean, Float, LayoutDirection>>()
+        val densities = mutableMapOf<PreviewConfig, AppDensity>()
         setContent {
             for (config in PreviewConfig.entries) {
                 AppPreview(config) {
                     seen[config] =
                         Triple(AppTheme.isDarkTheme, LocalDensity.current.fontScale, LocalLayoutDirection.current)
+                    densities[config] = AppTheme.density
                 }
             }
         }
@@ -50,5 +52,11 @@ class AppPreviewTest {
         assertEquals(Triple(true, 1f, LayoutDirection.Ltr), seen[PreviewConfig.Dark])
         assertEquals(Triple(false, 2f, LayoutDirection.Ltr), seen[PreviewConfig.FontScale200])
         assertEquals(Triple(false, 1f, LayoutDirection.Rtl), seen[PreviewConfig.Rtl])
+        assertEquals(Triple(false, 1f, LayoutDirection.Ltr), seen[PreviewConfig.Compact])
+        // Only the Compact variant draws at Compact density.
+        val expected = PreviewConfig.entries.associateWith {
+            if (it == PreviewConfig.Compact) AppDensity.Compact else AppDensity.Default
+        }
+        assertEquals(expected, densities)
     }
 }

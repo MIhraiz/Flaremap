@@ -44,6 +44,12 @@ public data class AppSpacing(
     val contentTopGap: Dp,
     /** Between blocks stacked in a pane, such as the updating pill and the card under it. */
     val blockGap: Dp,
+    /** Between the rows of a list. */
+    val rowGap: Dp,
+    /** Between a pane's edge and a section that fills it, such as a placeholder. */
+    val sectionPadding: Dp,
+    /** Between the parts of such a section. */
+    val sectionGap: Dp,
 )
 
 /** A size that depends on the window: one value for compact, one for medium, one for expanded and larger. */
@@ -76,6 +82,9 @@ internal val DefaultSpacing = AppSpacing(
     textGap = 8.dp,
     contentTopGap = 8.dp,
     blockGap = 8.dp,
+    rowGap = 4.dp,
+    sectionPadding = 24.dp,
+    sectionGap = 16.dp,
 )
 
 /**
@@ -83,7 +92,8 @@ internal val DefaultSpacing = AppSpacing(
  * step keeps its value, and the role tokens' Compact values. The card padding is 12 and the target 40dp (A11Y-01); the
  * screen margin 12 / 16 / 24 and the card gap 8 / 8 / 12; the list pane 280 with a 12 gap; a pane's content 12 inside
  * its edge; 6 from a name to its text; 4 between the top bar and the card, as the frame draws it
- * (`proof-detail-content-light-desktop`). The block gap has no Compact value drawn and stays 8.
+ * (`proof-detail-content-light-desktop`). The block gap, the row gap (rows 4 apart, `HANDOFF-21.md` 3.1) and the
+ * section padding and gap have no different Compact value drawn and stay 8, 4, 24 and 16.
  */
 internal val CompactSpacing = DefaultSpacing.copy(
     cardPadding = 12.dp,

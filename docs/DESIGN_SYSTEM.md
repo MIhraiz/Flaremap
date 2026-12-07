@@ -457,7 +457,7 @@ are sizes and keep their value at both densities. A distance with a role has a r
 with one value per density, which a screen reads through `AppTheme.spacing` and never through the density
 (UI-09): the screen margin and the card gap by window size, the card padding, `paneInset` (a pane's content from its
 edge), `textGap` (a name to its text), `contentTopGap` (the content under a top bar), `blockGap` (blocks stacked
-in a pane), the list pane's width and the pane gap.
+in a pane), `rowGap`, `sectionPadding` and `sectionGap`, the list pane's width and the pane gap.
 
 | Token | Default | Compact |
 |---|---|---|
@@ -469,6 +469,8 @@ in a pane), the list pane's width and the pane gap.
 | `textGap` | 8 | 6 |
 | `contentTopGap` | 8 | 4 |
 | `blockGap` | 8 | 8 |
+| `rowGap` (between list rows) | 4 | 4 |
+| `sectionPadding`, `sectionGap` (a placeholder in a pane) | 24, 16 | 24, 16 |
 
 **Navigation.** Floating rail (Medium and Expanded): 64 wide, indicator 48 x 28, label
 `labelSmall`. Docked rail (Large, from 1200dp): 200 wide, items 36. Top bar 48, title

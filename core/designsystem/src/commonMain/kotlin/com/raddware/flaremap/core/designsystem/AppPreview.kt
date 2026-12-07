@@ -10,8 +10,11 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 
-/** The variants every preview is drawn in (UI-07, ADR 0007). */
-public enum class PreviewConfig { Light, Dark, FontScale200, Rtl }
+/**
+ * The variants every preview is drawn in (UI-07, ADR 0007). [Compact] is the desktop's Compact density in the light
+ * theme (`DESIGN_SYSTEM.md` section 6.1).
+ */
+public enum class PreviewConfig { Light, Dark, FontScale200, Rtl, Compact }
 
 /** One preview: a state of the screen or component and the variant it is drawn in. */
 public data class ThemedPreviewParameter<T>(val value: T, val config: PreviewConfig)
@@ -19,7 +22,7 @@ public data class ThemedPreviewParameter<T>(val value: T, val config: PreviewCon
 /**
  * The base of every screen's preview provider. A subclass declares only [parameters], its states with the
  * primary state first. [values] pairs the primary state with every [PreviewConfig] and each other state with
- * [PreviewConfig.Light] and [PreviewConfig.Dark], so n states give 4 + 2 (n - 1) previews and none can be left
+ * [PreviewConfig.Light] and [PreviewConfig.Dark], so n states give 5 + 2 (n - 1) previews and none can be left
  * out. Equal states collapse into one, because [parameters] is a set.
  */
 public abstract class ThemedPreviewParameterProvider<T> : PreviewParameterProvider<ThemedPreviewParameter<T>> {
@@ -39,7 +42,8 @@ public class PreviewConfigProvider : PreviewParameterProvider<PreviewConfig> {
 
 /**
  * Draws [content] in [config]: the app theme, light or dark, on a `surface` background, at twice the font scale
- * for [PreviewConfig.FontScale200] and right to left for [PreviewConfig.Rtl]. Strings stay in the default
+ * for [PreviewConfig.FontScale200], right to left for [PreviewConfig.Rtl] and at Compact density for
+ * [PreviewConfig.Compact]. Strings stay in the default
  * language.
  */
 @Composable
@@ -51,7 +55,8 @@ public fun AppPreview(config: PreviewConfig, modifier: Modifier = Modifier, cont
     }
     val direction = if (config == PreviewConfig.Rtl) LayoutDirection.Rtl else LocalLayoutDirection.current
     CompositionLocalProvider(LocalDensity provides previewDensity, LocalLayoutDirection provides direction) {
-        AppTheme(darkTheme = config == PreviewConfig.Dark) {
+        val appDensity = if (config == PreviewConfig.Compact) AppDensity.Compact else AppDensity.Default
+        AppTheme(darkTheme = config == PreviewConfig.Dark, density = appDensity) {
             Surface(
                 modifier = modifier,
                 color = AppTheme.colors.surface,

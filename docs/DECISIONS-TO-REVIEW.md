@@ -42,3 +42,4 @@ The owner decided on 2026-12-05 ("Take recommendation, log for review"): for sma
 | S36 | Dialogs | Dialog padding stays 16dp at both densities (HANDOFF 2.5, b7), not HANDOFF-21's 24dp at Default | 24dp at Default |
 | S37 | Desktop scroll bars | At Compact, the code block shows a thin 6dp position bar (wheel, trackpad and keyboard scroll it); the bar itself can't be dragged | A draggable bar |
 | S38 | Desktop scroll bars | Only the code block gets a scroll bar for now; the list and detail panes get one with the shell's desktop work | Add them now |
+| S39 | Compact spacing and previews | Section padding stays 24dp at Compact; no frame draws it. Compact previews are light only. | Section padding one step down, 16dp; Compact previews also at 200% text |

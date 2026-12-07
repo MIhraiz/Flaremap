@@ -123,7 +123,7 @@ Dark on a light system would see light illustrations on a dark screen.
 - Previews (D15), one copy in this module, using `androidx.compose.ui.tooling.preview`:
 
   ```kotlin
-  public enum class PreviewConfig { Light, Dark, FontScale200, Rtl }
+  public enum class PreviewConfig { Light, Dark, FontScale200, Rtl, Compact }
 
   public data class ThemedPreviewParameter<T>(val value: T, val config: PreviewConfig)
 
@@ -141,10 +141,11 @@ Dark on a light system would see light illustrations on a dark screen.
 
   - A subclass declares only `parameters`; `values` is final, so no preview can leave a variant out.
   - To avoid a full product: the first element of `parameters` (the primary state) is paired with
-    all four configs, every other element with `Light` and `Dark`. A screen with n states gets
-    4 + 2 (n - 1) previews.
+    all five configs, every other element with `Light` and `Dark`. A screen with n states gets
+    5 + 2 (n - 1) previews (`Compact` added in C34 step 40).
   - `AppPreview` applies `AppTheme` for the config, a `Surface` so the dark variant has a dark
-    background, font scale 2 for `FontScale200`, and right-to-left layout for `Rtl`.
+    background, font scale 2 for `FontScale200`, right-to-left layout for `Rtl`, and the Compact density
+    (`DESIGN_SYSTEM.md` section 6.1), in the light theme, for `Compact`.
   - Preview values are the screen's State data classes. No ViewModel is built in a preview.
   - `Rtl` sets the layout direction. Real Arabic strings through the annotation's locale parameter
     are tried when the pattern is first built; unproven.
