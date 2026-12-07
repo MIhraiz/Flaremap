@@ -55,7 +55,7 @@ feature.
 
 - A later toast library replaces everything behind `Toaster` and the host; no feature changes.
 - `:composeApp` includes `ToastModule`, creates the one host per window, and calls `endUndoOffer()` on a person
-  switch; the shell passes the space the floating pill takes at the bottom.
+  switch; the shell passes the space the floating pill takes at the bottom (lane S, step S3, passes `clearance`).
 - The toast row of `UNVERIFIED.md` lists what common tests cannot show (iOS runs, screen readers, real pointers).
 
 ## Design check

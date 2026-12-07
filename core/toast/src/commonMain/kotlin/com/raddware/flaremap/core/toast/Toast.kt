@@ -41,11 +41,16 @@ public sealed interface Toast {
 }
 
 /**
- * A text action on a toast ("Retry", "Change"). [onAction] runs once, on the thread that drew the toast, after
- * the toast has left the screen; like [Toast.Undo.onUndo], it must not depend on the sending screen still being
- * there.
+ * A text action on a toast ("Retry", "Change"), with an optional [icon]. [onAction] runs once, on the thread that
+ * drew the toast, after the toast has left the screen; like [Toast.Undo.onUndo], it must not depend on the sending
+ * screen still being there.
  */
-public data class ToastAction(val label: StringResource, val onAction: () -> Unit)
+public data class ToastAction(val label: StringResource, val icon: ToastActionIcon? = null, val onAction: () -> Unit)
+
+/** The icon an action may carry before its label (HANDOFF section 2.1: "Retry" carries `ic_retry`). */
+public enum class ToastActionIcon {
+    Retry,
+}
 
 /** The icon of the action an undo offer reverses (HANDOFF section 3, question 2). */
 public enum class UndoIcon {

@@ -52,7 +52,7 @@ class ContrastTest {
     }
 
     private fun pairs(palette: AppPalette): List<TokenPair> = with(palette.colors) {
-        onColours(this) + fixed(this) + onSurfaceTiers(this) + keyColours(this)
+        onColours(this) + fixed(this) + onSurfaceTiers(this) + keyColours(this) + toast(this)
     } + severityAndSleep(palette) + accents(palette)
 
     private fun onColours(c: AppColors) = listOf(
@@ -103,6 +103,25 @@ class ContrastTest {
     private fun keyColours(c: AppColors): List<TokenPair> =
         mapOf("primary" to c.primary, "secondary" to c.secondary, "tertiary" to c.tertiary, "error" to c.error)
             .map { (name, colour) -> TokenPair("$name as text on surface", colour, c.surface, TEXT) }
+
+    /**
+     * The toast (17-b1, 21-n7; S20): each border colour is a boundary on `surface` and, as the kind's
+     * icon, a graphic on its own container, both 3:1; the neutral kinds' action is `primary` text on their container.
+     */
+    private fun toast(c: AppColors): List<TokenPair> {
+        val borders = mapOf(
+            "primary" to (c.primary to c.primaryContainer),
+            "secondary" to (c.secondary to c.secondaryContainer),
+            "error" to (c.error to c.errorContainer),
+            "outline" to (c.outline to c.surfaceContainerHighest),
+        )
+        return borders.flatMap { (name, colours) ->
+            listOf(
+                TokenPair("toast border $name on surface", colours.first, c.surface, LARGE_TEXT_OR_GRAPHIC),
+                TokenPair("toast icon $name on its container", colours.first, colours.second, LARGE_TEXT_OR_GRAPHIC),
+            )
+        } + TokenPair("toast action primary on surfaceContainerHighest", c.primary, c.surfaceContainerHighest, TEXT)
+    }
 
     private fun severityAndSleep(palette: AppPalette): List<TokenPair> {
         val numbers = (SEVERITY_MIN..SEVERITY_MAX).map { value ->

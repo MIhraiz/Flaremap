@@ -39,6 +39,9 @@ public class ToastCenter internal constructor(private val origin: TimeMark) : To
         mutableQueue.update { it.resume(id, reason, now()) }
     }
 
+    /** How long from now until the next visible toast times out, or null when none is running. May be negative. */
+    internal fun untilNextDeadline(): Duration? = mutableQueue.value.nextDeadline()?.let { it - now() }
+
     /** Ends what has timed out by now; the host calls it at [ToastQueue.nextDeadline]. */
     internal fun expire() {
         mutableQueue.update { it.expired(now()) }
