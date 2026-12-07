@@ -2,6 +2,7 @@ plugins {
     id("flaremap.kmp.library")
     id("flaremap.koin")
     id("flaremap.room")
+    id("flaremap.serialization")
 }
 
 kotlin {

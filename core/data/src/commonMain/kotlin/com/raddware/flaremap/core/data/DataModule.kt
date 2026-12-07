@@ -2,8 +2,11 @@ package com.raddware.flaremap.core.data
 
 import com.raddware.flaremap.core.common.AppDirectories
 import com.raddware.flaremap.core.common.AppDispatchers
+import com.raddware.flaremap.core.data.illnesses.BuiltInTemplates
 import com.raddware.flaremap.core.data.illnesses.IllnessDao
+import com.raddware.flaremap.core.data.illnesses.JsonTemplateRepository
 import com.raddware.flaremap.core.data.illnesses.MetricDao
+import com.raddware.flaremap.core.data.illnesses.TemplateRepository
 import com.raddware.flaremap.core.data.people.PersonDao
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Module
@@ -31,4 +34,7 @@ public class DataModule {
 
     @Single
     internal fun metricDao(database: AppDatabase): MetricDao = database.metricDao()
+
+    @Single
+    internal fun templateRepository(): TemplateRepository = JsonTemplateRepository(BuiltInTemplates.JSON)
 }
