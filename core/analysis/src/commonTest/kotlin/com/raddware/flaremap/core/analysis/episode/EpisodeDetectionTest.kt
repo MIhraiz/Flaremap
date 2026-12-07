@@ -9,7 +9,7 @@ import kotlin.time.Instant
 
 /**
  * Table tests of flare-episode detection (SPEC D3, B6 notes 11-b1 and 11-b7; P1 plan A2) over synthetic series. The
- * threshold and the band bound are test values: both are owner decisions (plan Q14, 11-b1).
+ * threshold is a test value (plan Q14); band entries are compared by their midpoint (owner decision).
  */
 class EpisodeDetectionTest {
     private class Case(
@@ -21,7 +21,12 @@ class EpisodeDetectionTest {
 
     private val firstDay = 20_000L
     private val origin = Instant.fromEpochSeconds(firstDay * SECONDS_PER_DAY)
-    private val atSix = DetectionPolicy(threshold = 6.0, bandBound = BandBound.Low)
+
+    /** Threshold 6; a single calm day ends an episode, the shortest the setting allows, so cases read as entry runs. */
+    private val atSix = DetectionPolicy(threshold = 6.0, calmDaysToEnd = 1)
+
+    /** The same with the owner's default of five calm days. */
+    private val withDefaultCalmDays = atSix.copy(calmDaysToEnd = DEFAULT_CALM_DAYS_TO_END)
 
     /** An exact entry at noon UTC of day [day] after [firstDay], [hour] hours later than noon. */
     private fun exact(day: Long, value: Double, hour: Int = 0) = reading(day, value, value, hour)
@@ -58,25 +63,127 @@ class EpisodeDetectionTest {
 
     private val cases = listOf(
         Case(
-            name = "two consecutive entries above the threshold make an episode that a calmer entry ends",
+            name = "entries above the threshold make an episode that one calm day ends",
             history = history(exact(0, 3.0), exact(1, 7.0), exact(2, 9.0), exact(3, 2.0)),
             policy = atSix,
             expected = found(episode(start = 1, end = 2, peak = exact(2, 9.0), count = 2)),
         ),
         Case(
-            name = "one entry above the threshold is not an episode",
+            name = "the owner's example: 8, 8, one calmer 5, then 8, 8 is one flare",
+            history = history(exact(0, 8.0), exact(1, 8.0), exact(2, 5.0), exact(3, 8.0), exact(4, 8.0)),
+            policy = withDefaultCalmDays,
+            expected = found(episode(start = 0, end = null, peak = exact(0, 8.0), count = 4)),
+        ),
+        Case(
+            name = "five calm days after the last entry above the threshold end the flare on that entry's day",
+            history = history(
+                exact(0, 8.0),
+                exact(1, 8.0),
+                exact(2, 5.0),
+                exact(3, 8.0),
+                exact(4, 8.0),
+                *(5L..9L).map { exact(it, 2.0) }.toTypedArray(),
+            ),
+            policy = withDefaultCalmDays,
+            expected = found(episode(start = 0, end = 4, peak = exact(0, 8.0), count = 4)),
+        ),
+        Case(
+            name = "four calm days are not enough with a setting of five, so the flare is ongoing",
+            history = history(exact(0, 8.0), exact(1, 8.0), *(2L..5L).map { exact(it, 2.0) }.toTypedArray()),
+            policy = withDefaultCalmDays,
+            expected = found(episode(start = 0, end = null, peak = exact(0, 8.0), count = 2)),
+        ),
+        Case(
+            name = "days without entries neither count as calm nor break the calm run",
+            history = history(exact(0, 8.0), exact(1, 8.0), exact(2, 5.0), exact(6, 5.0), exact(7, 5.0), exact(8, 8.0)),
+            policy = atSix.copy(calmDaysToEnd = 3),
+            expected = found(
+                episode(start = 0, end = 1, peak = exact(0, 8.0), count = 2),
+                episode(start = 8, end = null, peak = exact(8, 8.0), count = 1),
+            ),
+        ),
+        Case(
+            name = "a gap does not complete the calm run: two calm days and a gap leave the flare going",
+            history = history(exact(0, 8.0), exact(1, 8.0), exact(2, 5.0), exact(6, 5.0), exact(9, 8.0)),
+            policy = atSix.copy(calmDaysToEnd = 3),
+            expected = found(episode(start = 0, end = null, peak = exact(0, 8.0), count = 3)),
+        ),
+        Case(
+            name = "a day with a calm entry and an entry above the threshold is not calm",
+            history = history(
+                exact(0, 8.0),
+                exact(1, 8.0),
+                exact(2, 5.0),
+                exact(3, 5.0),
+                exact(3, 8.0, hour = 3),
+                exact(4, 5.0),
+            ),
+            policy = atSix.copy(calmDaysToEnd = 2),
+            expected = found(episode(start = 0, end = null, peak = exact(0, 8.0), count = 3)),
+        ),
+        Case(
+            name = "8, 5, 8, 5 is one flare, still ongoing before the calm days are over",
+            history = history(exact(0, 8.0), exact(1, 5.0), exact(2, 8.0), exact(3, 5.0)),
+            policy = withDefaultCalmDays,
+            expected = found(episode(start = 0, end = null, peak = exact(0, 8.0), count = 2)),
+        ),
+        Case(
+            name = "an entry above the threshold, a calmer one, then a run is one episode from the first entry",
+            history = history(exact(0, 8.0), exact(1, 5.0), exact(2, 8.0), exact(3, 8.0)),
+            policy = withDefaultCalmDays,
+            expected = found(episode(start = 0, end = null, peak = exact(0, 8.0), count = 3)),
+        ),
+        Case(
+            name = "an exclusion between a flare and later entries ends it at its last entry above the threshold",
+            history = history(
+                exact(0, 8.0),
+                exact(1, 8.0),
+                exact(2, 5.0),
+                exact(3, 8.0),
+                exact(4, 8.0),
+                exclusions = listOf(days(2, 2)),
+            ),
+            policy = withDefaultCalmDays,
+            expected = found(
+                episode(start = 0, end = 1, peak = exact(0, 8.0), count = 2),
+                episode(start = 3, end = null, peak = exact(3, 8.0), count = 2),
+            ),
+        ),
+        Case(
+            name = "the highest calm days setting is valid",
+            history = history(exact(0, 8.0), exact(1, 8.0)),
+            policy = atSix.copy(calmDaysToEnd = MAX_CALM_DAYS_TO_END),
+            expected = found(episode(start = 0, end = null, peak = exact(0, 8.0), count = 2)),
+        ),
+        Case(
+            name = "calm days under the lowest bound are invalid",
+            history = history(exact(0, 8.0)),
+            policy = atSix.copy(calmDaysToEnd = MIN_CALM_DAYS_TO_END - 1),
+            expected = invalid,
+        ),
+        Case(
+            name = "calm days over the highest bound are invalid",
+            history = history(exact(0, 8.0)),
+            policy = atSix.copy(calmDaysToEnd = MAX_CALM_DAYS_TO_END + 1),
+            expected = invalid,
+        ),
+        Case(
+            name = "a single entry above the threshold starts a flare",
             history = history(exact(0, 8.0), exact(1, 2.0), exact(2, 8.0), exact(3, 2.0)),
             policy = atSix,
-            expected = found(),
+            expected = found(
+                episode(start = 0, end = 0, peak = exact(0, 8.0), count = 1),
+                episode(start = 2, end = 2, peak = exact(2, 8.0), count = 1),
+            ),
         ),
         Case(
             name = "an entry at the threshold is not above it",
             history = history(exact(0, 6.0), exact(1, 6.0), exact(2, 7.0), exact(3, 2.0)),
             policy = atSix,
-            expected = found(),
+            expected = found(episode(start = 2, end = 2, peak = exact(2, 7.0), count = 1)),
         ),
         Case(
-            name = "a calmer entry splits two runs into two episodes",
+            name = "a calm day splits two runs into two episodes when one day suffices",
             history = history(exact(0, 7.0), exact(1, 8.0), exact(2, 3.0), exact(3, 9.0), exact(4, 7.0), exact(5, 1.0)),
             policy = atSix,
             expected = found(
@@ -158,10 +265,13 @@ class EpisodeDetectionTest {
             ),
         ),
         Case(
-            name = "single entries on each side of excluded days without entries make no episode",
+            name = "single entries on each side of excluded days without entries are two flares",
             history = history(exact(1, 8.0), exact(4, 9.0), exact(5, 1.0), exclusions = listOf(days(2, 3))),
             policy = atSix,
-            expected = found(),
+            expected = found(
+                episode(start = 1, end = 1, peak = exact(1, 8.0), count = 1),
+                episode(start = 4, end = 4, peak = exact(4, 9.0), count = 1),
+            ),
         ),
         Case(
             name = "a pinned episode's days without entries still break a run",
@@ -247,22 +357,28 @@ class EpisodeDetectionTest {
             expected = found(episode(start = 2, end = null, peak = exact(3, 8.0), count = 2)),
         ),
         Case(
-            name = "a band entry compared by its low end is not above a threshold equal to it",
-            history = history(band(0, 6.0, 7.0), band(1, 6.0, 7.0), exact(2, 1.0)),
-            policy = atSix,
+            name = "a band entry is compared by its midpoint: 7 to 8 is 7.5, above a threshold of 7",
+            history = history(band(0, 7.0, 8.0), band(1, 7.0, 8.0), exact(2, 1.0)),
+            policy = atSix.copy(threshold = 7.0),
+            expected = found(episode(start = 0, end = 1, peak = band(0, 7.0, 8.0), count = 2)),
+        ),
+        Case(
+            name = "a band whose midpoint equals the threshold is not above it, though its high end is",
+            history = history(band(0, 6.0, 8.0), band(1, 6.0, 8.0), exact(2, 1.0)),
+            policy = atSix.copy(threshold = 7.0),
             expected = found(),
         ),
         Case(
-            name = "a band entry compared by its high end is above a threshold equal to its low end",
-            history = history(band(0, 6.0, 7.0), band(1, 6.0, 7.0), exact(2, 1.0)),
-            policy = atSix.copy(bandBound = BandBound.High),
-            expected = found(episode(start = 0, end = 1, peak = band(0, 6.0, 7.0), count = 2)),
+            name = "the peak is ranked by the midpoint of a band entry",
+            history = history(band(0, 7.0, 8.0), exact(1, 7.4), exact(2, 1.0)),
+            policy = atSix,
+            expected = found(episode(start = 0, end = 1, peak = band(0, 7.0, 8.0), count = 2)),
         ),
         Case(
-            name = "the peak is ranked by the compared end of a band entry",
-            history = history(band(0, 7.0, 8.0), exact(1, 7.5), exact(2, 1.0)),
-            policy = atSix.copy(bandBound = BandBound.High),
-            expected = found(episode(start = 0, end = 1, peak = band(0, 7.0, 8.0), count = 2)),
+            name = "a wide band ranks by its midpoint, not its high end",
+            history = history(band(0, 2.0, 10.0), exact(1, 7.0), exact(2, 7.0), exact(3, 1.0)),
+            policy = atSix,
+            expected = found(episode(start = 1, end = 2, peak = exact(1, 7.0), count = 2)),
         ),
         Case(
             name = "a later entry on an earlier local day, after a time-zone change, keeps the start before the end",
@@ -275,12 +391,6 @@ class EpisodeDetectionTest {
             expected = found(
                 episode(start = 4, end = 5, peak = exact(4, 8.0).copy(at = exact(5, 8.0, hour = 2).at), count = 2),
             ),
-        ),
-        Case(
-            name = "the run length is a parameter",
-            history = history(exact(0, 7.0), exact(1, 8.0), exact(2, 1.0), exact(3, 7.0), exact(4, 7.0), exact(5, 7.0)),
-            policy = atSix.copy(minConsecutiveEntries = 3),
-            expected = found(episode(start = 3, end = null, peak = exact(3, 7.0), count = 3)),
         ),
         Case(
             name = "no entries find no episode",
@@ -318,12 +428,6 @@ class EpisodeDetectionTest {
             policy = atSix,
             expected = invalid,
         ),
-        Case(
-            name = "a run length under one is invalid",
-            history = history(exact(0, 7.0)),
-            policy = atSix.copy(minConsecutiveEntries = 0),
-            expected = invalid,
-        ),
     )
 
     @Test
@@ -337,21 +441,20 @@ class EpisodeDetectionTest {
     }
 
     @Test
-    fun theRunLengthIsTheTwoEntriesOfSpecD3() {
-        assertEquals(2, FLARE_MIN_CONSECUTIVE_ENTRIES)
+    fun theCalmDaysDefaultAndBoundsAreTheOwners() {
+        assertEquals(listOf(5, 1, 14), listOf(DEFAULT_CALM_DAYS_TO_END, MIN_CALM_DAYS_TO_END, MAX_CALM_DAYS_TO_END))
     }
 
     @Test
-    fun thePeakOfAnyEpisodeIsItsHighestEntryInItsDays() {
+    fun thePeakOfAnyEpisodeIsItsHighestMidpointInItsDaysAndTheEarliestOnATie() {
         val readings = listOf(exact(0, 9.0), exact(1, 5.0), band(2, 7.0, 8.0), exact(3, 7.5), exact(4, 9.0))
 
         assertEquals(
-            listOf(exact(3, 7.5), band(2, 7.0, 8.0), exact(4, 9.0), null).map { Outcome.Success(it) },
+            listOf(band(2, 7.0, 8.0), exact(4, 9.0), null).map { Outcome.Success(it) },
             listOf(
-                episodePeak(readings, firstDay + 1, firstDay + 3, BandBound.Low),
-                episodePeak(readings, firstDay + 1, firstDay + 3, BandBound.High),
-                episodePeak(readings, firstDay + 1, null, BandBound.Low),
-                episodePeak(readings, firstDay + 5, null, BandBound.Low),
+                episodePeak(readings, firstDay + 1, firstDay + 3),
+                episodePeak(readings, firstDay + 1, null),
+                episodePeak(readings, firstDay + 5, null),
             ),
         )
     }
@@ -365,9 +468,9 @@ class EpisodeDetectionTest {
         assertEquals(
             listOf(invalidPeak, invalidPeak, invalidPeak),
             listOf(
-                episodePeak(listOf(nan, exact(1, 7.0)), firstDay, null, BandBound.Low),
-                episodePeak(listOf(exact(0, 7.0), inverted), firstDay, null, BandBound.Low),
-                episodePeak(listOf(exact(0, 7.0), infinite), firstDay, firstDay + 3, BandBound.High),
+                episodePeak(listOf(nan, exact(1, 7.0)), firstDay, null),
+                episodePeak(listOf(exact(0, 7.0), inverted), firstDay, null),
+                episodePeak(listOf(exact(0, 7.0), infinite), firstDay, firstDay + 3),
             ),
         )
     }

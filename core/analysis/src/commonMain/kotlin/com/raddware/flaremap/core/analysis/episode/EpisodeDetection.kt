@@ -4,13 +4,23 @@ import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
 import kotlin.time.Instant
 
-/** The fewest consecutive entries above the threshold that make a flare episode: SPEC D3 says two or more. */
-public const val FLARE_MIN_CONSECUTIVE_ENTRIES: Int = 2
+/**
+ * How many consecutive calm days end a flare when the illness has no setting of its own: 5 (owner decision; a single
+ * calmer entry does not end a flare). Callers pass the illness's setting, or this, as [DetectionPolicy.calmDaysToEnd].
+ */
+public const val DEFAULT_CALM_DAYS_TO_END: Int = 5
+
+/** The fewest calm days a per-illness setting may ask for before a flare ends: 1. */
+public const val MIN_CALM_DAYS_TO_END: Int = 1
+
+/** The most calm days a per-illness setting may ask for before a flare ends: 14. */
+public const val MAX_CALM_DAYS_TO_END: Int = 14
 
 /**
  * One logged severity value of the illness's flare metric, at [at], on the local day the record stores
  * ([epochDay], days since the epoch; P1 plan, decision 7). An exact entry has [low] equal to [high]; a band entry from
- * flare mode (11-b1) carries the band's range.
+ * flare mode (11-b1) carries the band's range. Detection compares an entry by the midpoint of its range (owner
+ * decision: a band "7 to 8" is 7.5, above a threshold of 7).
  */
 public data class SeverityReading(
     public val at: Instant,
@@ -20,10 +30,10 @@ public data class SeverityReading(
 ) {
     /** Whether both ends are finite and [low] is not above [high]. */
     internal val isValid: Boolean get() = low.isFinite() && high.isFinite() && low <= high
-}
 
-/** Which end of a band entry's range is compared with the threshold and ranks the peak. It has no default (11-b1). */
-public enum class BandBound { Low, High }
+    /** The value detection compares with the threshold and ranks the peak by: the midpoint of [low] and [high]. */
+    internal val compared: Double get() = (low + high) / 2
+}
 
 /** Days from [fromDay] to [toDay], both included, as days since the epoch. */
 public data class DayRange(public val fromDay: Long, public val toDay: Long)
@@ -39,14 +49,11 @@ public data class PinnedEpisode(public val startDay: Long, public val endDay: Lo
  * How detection runs.
  *
  * @property threshold an entry is part of a flare when its compared value is strictly above this.
- * @property bandBound which end of a band entry is compared.
- * @property minConsecutiveEntries callers use [FLARE_MIN_CONSECUTIVE_ENTRIES]; tests may pass other values.
+ * @property calmDaysToEnd how many consecutive calm days end a flare, from [MIN_CALM_DAYS_TO_END] to
+ *   [MAX_CALM_DAYS_TO_END]. It is a per-illness setting with no default here; callers use [DEFAULT_CALM_DAYS_TO_END]
+ *   when the illness has not set one.
  */
-public data class DetectionPolicy(
-    public val threshold: Double,
-    public val bandBound: BandBound,
-    public val minConsecutiveEntries: Int = FLARE_MIN_CONSECUTIVE_ENTRIES,
-)
+public data class DetectionPolicy(public val threshold: Double, public val calmDaysToEnd: Int)
 
 /**
  * What detection reads for one illness.
@@ -61,8 +68,9 @@ public data class EpisodeHistory(
 )
 
 /**
- * An episode found in the entries. [endDay] is null while it is ongoing: no entry has been logged after its last entry
- * above the threshold. [peak] is the entry with the highest compared value, the earliest one on a tie.
+ * An episode found in the entries. [endDay] is null while it is ongoing: fewer than the policy's calm days have
+ * followed its last entry above the threshold. Otherwise it is the day of that last entry. [peak] is the entry with
+ * the highest compared value, the earliest one on a tie. [entryCount] counts the entries above the threshold.
  */
 public data class DetectedEpisode(
     public val startDay: Long,
@@ -72,13 +80,17 @@ public data class DetectedEpisode(
 )
 
 /**
- * Detects flare episodes (SPEC D3): runs of at least [DetectionPolicy.minConsecutiveEntries] consecutive entries, in
- * time order, whose compared value is above the threshold. Days without entries are gaps and neither break nor extend
- * a run (H3). An excluded day or a pinned episode's day breaks the run, whether or not it has entries, so no detected
- * episode covers those days. An episode starts on the earliest local day of its entries and ends on the latest.
+ * Detects flare episodes (SPEC D3). A single entry above the threshold starts an episode (owner answer, plan section
+ * 12), which holds the entries above the threshold from its first to its last. A calmer entry does not end it: it
+ * ends only after [DetectionPolicy.calmDaysToEnd] consecutive calm days, and its end day is its last entry above
+ * the threshold. A calm day is a day with entries, all at or below the threshold;
+ * a day with any entry above the threshold is not calm and restarts the count. Days without entries are gaps and
+ * neither count as calm nor break the run (H3). An excluded day or a pinned episode's day ends an episode at once,
+ * whether or not it has entries, so no detected episode covers those days.
  *
  * Fails with [AppError.Invalid] when a value or the threshold is not finite, a reading's low is above its high, a
- * range ends before it starts, or the run length is under one.
+ * range ends before it starts, or the calm days are outside
+ * [MIN_CALM_DAYS_TO_END]..[MAX_CALM_DAYS_TO_END].
  */
 public fun detectEpisodes(history: EpisodeHistory, policy: DetectionPolicy): Outcome<List<DetectedEpisode>> =
     if (isValid(history, policy)) Outcome.Success(findRuns(history, policy)) else Outcome.Failure(AppError.Invalid)
@@ -89,21 +101,17 @@ public fun detectEpisodes(history: EpisodeHistory, policy: DetectionPolicy): Out
  *
  * Fails with [AppError.Invalid] when a value is not finite or a reading's low is above its high.
  */
-public fun episodePeak(
-    readings: List<SeverityReading>,
-    startDay: Long,
-    endDay: Long?,
-    bandBound: BandBound,
-): Outcome<SeverityReading?> = if (readings.all { it.isValid }) {
-    Outcome.Success(
-        readings
-            .filter { it.epochDay >= startDay && (endDay == null || it.epochDay <= endDay) }
-            .sortedBy { it.at }
-            .peakBy(bandBound),
-    )
-} else {
-    Outcome.Failure(AppError.Invalid)
-}
+public fun episodePeak(readings: List<SeverityReading>, startDay: Long, endDay: Long?): Outcome<SeverityReading?> =
+    if (readings.all { it.isValid }) {
+        Outcome.Success(
+            readings
+                .filter { it.epochDay >= startDay && (endDay == null || it.epochDay <= endDay) }
+                .sortedBy { it.at }
+                .peak(),
+        )
+    } else {
+        Outcome.Failure(AppError.Invalid)
+    }
 
 /**
  * The length of an episode in days, both ends included. An ongoing episode is counted to [todayEpochDay]. An end
@@ -113,41 +121,79 @@ public fun episodeDurationDays(startDay: Long, endDay: Long?, todayEpochDay: Lon
     ((endDay ?: todayEpochDay) - startDay + 1).coerceAtLeast(1)
 
 private fun isValid(history: EpisodeHistory, policy: DetectionPolicy): Boolean = policy.threshold.isFinite() &&
-    policy.minConsecutiveEntries >= 1 &&
+    policy.calmDaysToEnd in MIN_CALM_DAYS_TO_END..MAX_CALM_DAYS_TO_END &&
     history.readings.all { it.isValid } &&
     history.exclusions.all { it.fromDay <= it.toDay } &&
     history.pinned.all { it.endDay == null || it.startDay <= it.endDay }
 
+/** An episode being built: the entries above the threshold so far, and the calm days since the last of them. */
+private class OpenEpisode {
+    val entries = mutableListOf<SeverityReading>()
+    var calmDays = 0
+}
+
 /**
- * The one place that decides where a run ends: at its last entry above the threshold, when the next entry is not above
- * it, or when an excluded or pinned day lies between the two, even a day without entries. The last run is ongoing
- * unless an excluded or pinned day comes after its last entry.
+ * The one place that decides where an episode ends: after the policy's calm days in a row, or when an excluded or
+ * pinned day lies after its last day with an entry above the threshold (even a day without entries). The last episode
+ * is ongoing unless one of those comes after its last entry above the threshold.
  */
 private fun findRuns(history: EpisodeHistory, policy: DetectionPolicy): List<DetectedEpisode> {
     val episodes = mutableListOf<DetectedEpisode>()
-    var run = emptyList<SeverityReading>()
-    for (reading in history.readings.sortedBy { it.at }) {
-        val previous = run.lastOrNull()
-        if (previous != null && isBlockedBetween(previous.epochDay, reading.epochDay, history)) {
-            episodes += toEpisode(run, policy, ongoing = false)
-            run = emptyList()
+    var open: OpenEpisode? = null
+    var previousDay: Long? = null
+    for (dayReadings in history.readings.sortedBy { it.at }.splitByDay()) {
+        val day = dayReadings.first().epochDay
+        val dayIsBlocked = isBlocked(day, day, history)
+        if (dayIsBlocked || previousDay?.let { isBlockedBetween(it, day, history) } == true) {
+            open?.let { episodes += toEpisode(it, ongoing = false) }
+            open = null
         }
-        if (isAbove(reading, history, policy)) {
-            run = run + reading
-        } else {
-            episodes += toEpisode(run, policy, ongoing = false)
-            run = emptyList()
+        if (!dayIsBlocked) {
+            open = readDay(open, dayReadings, policy)?.let { current ->
+                if (current.calmDays >= policy.calmDaysToEnd) {
+                    episodes += toEpisode(current, ongoing = false)
+                    null
+                } else {
+                    current
+                }
+            }
         }
+        previousDay = day
     }
-    val lastDay = run.maxOfOrNull { it.epochDay }
-    val ongoing = lastDay == null || !isBlocked(lastDay + 1, Long.MAX_VALUE, history)
-    episodes += toEpisode(run, policy, ongoing = ongoing)
+    open?.let { episode ->
+        val lastDay = episode.entries.maxOfOrNull { it.epochDay }
+        val ongoing = lastDay == null || !isBlocked(lastDay + 1, Long.MAX_VALUE, history)
+        episodes += toEpisode(episode, ongoing = ongoing)
+    }
     return episodes
 }
 
-private fun isAbove(reading: SeverityReading, history: EpisodeHistory, policy: DetectionPolicy): Boolean =
-    !isBlocked(reading.epochDay, reading.epochDay, history) &&
-        reading.compared(policy.bandBound) > policy.threshold
+/** Adds one unblocked day's entries to [open] (or starts an episode) and counts the day as calm when it is one. */
+private fun readDay(open: OpenEpisode?, dayReadings: List<SeverityReading>, policy: DetectionPolicy): OpenEpisode? {
+    val above = dayReadings.filter { it.compared > policy.threshold }
+    val current = if (above.isEmpty()) open else open ?: OpenEpisode()
+    current?.let {
+        it.entries += above
+        it.calmDays = if (above.isEmpty()) it.calmDays + 1 else 0
+    }
+    return current
+}
+
+/** Splits entries in time order into runs of neighbours that share a local day. */
+private fun List<SeverityReading>.splitByDay(): List<List<SeverityReading>> {
+    val days = mutableListOf<MutableList<SeverityReading>>()
+    for (reading in this) {
+        val last = days.lastOrNull()
+        if (last != null &&
+            last.first().epochDay == reading.epochDay
+        ) {
+            last += reading
+        } else {
+            days += mutableListOf(reading)
+        }
+    }
+    return days
+}
 
 /** Whether a day strictly between [oneDay] and [otherDay] is excluded or pinned. */
 private fun isBlockedBetween(oneDay: Long, otherDay: Long, history: EpisodeHistory): Boolean {
@@ -161,29 +207,23 @@ private fun isBlocked(fromDay: Long, toDay: Long, history: EpisodeHistory): Bool
     history.exclusions.any { it.fromDay <= toDay && it.toDay >= fromDay } ||
         history.pinned.any { it.startDay <= toDay && (it.endDay == null || it.endDay >= fromDay) }
 
-private fun toEpisode(run: List<SeverityReading>, policy: DetectionPolicy, ongoing: Boolean): List<DetectedEpisode> {
-    val peak = run.peakBy(policy.bandBound)
-    return if (run.size < policy.minConsecutiveEntries || peak == null) {
+private fun toEpisode(episode: OpenEpisode, ongoing: Boolean): List<DetectedEpisode> {
+    val peak = episode.entries.peak()
+    return if (peak == null) {
         emptyList()
     } else {
         listOf(
             DetectedEpisode(
-                startDay = run.minOf { it.epochDay },
-                endDay = if (ongoing) null else run.maxOf { it.epochDay },
+                startDay = episode.entries.minOf { it.epochDay },
+                endDay = if (ongoing) null else episode.entries.maxOf { it.epochDay },
                 peak = peak,
-                entryCount = run.size,
+                entryCount = episode.entries.size,
             ),
         )
     }
 }
 
-private fun SeverityReading.compared(bound: BandBound): Double = when (bound) {
-    BandBound.Low -> low
-    BandBound.High -> high
+/** The first of the readings with the highest compared value, so the earliest wins a tie in time order. */
+private fun List<SeverityReading>.peak(): SeverityReading? = fold(null as SeverityReading?) { best, next ->
+    if (best == null || next.compared > best.compared) next else best
 }
-
-/** The first of the highest readings, so the earliest wins a tie when the list is in time order. */
-private fun List<SeverityReading>.peakBy(bound: BandBound): SeverityReading? =
-    fold(null as SeverityReading?) { best, next ->
-        if (best == null || next.compared(bound) > best.compared(bound)) next else best
-    }
