@@ -56,6 +56,7 @@ Checked on 2026-11-25 (plugin documentation, release notes and issue tracker):
 - On Android the classes take the `Context` from the graph. The Android entry point sets it with
   `androidContext()` from `koin-android` (approved by the owner, 2026-11-25).
 - `Dispatchers.*` appear only in the `core:common` DI file; the application scope is created in `:composeApp` (`AppModule`, from C30; ADR 0003, gap 4).
+- A definition provides a non-generic named class or interface, never a typealias of a generic type (DI-03; owner, 2026-12-07). Koin keys a definition by the erased class, so two `Store<...>` typealiases replaced each other and a lookup failed with a ClassCastException. Each Store is its own class that implements `StateStore` from `core:mvi` by delegation to a `Store`, and builds its own scope from the injected dispatchers (KT-05): `ShellStore` and, in the debug tools, `CrashBannerStore`. Each Store is annotated `@Single(binds = [])`, so Koin does not also bind it to `StateStore`, whose erased type every Store shares (`AppKoinTest` shows no definition answers to it). Known, harmless limit: a `@Single class Foo<T>` is not caught, because the checks read function return types and lookups of `Store`. Koin would key it by the erased `Foo`, which collides only if two instantiations were defined; the app has no generic definition class, so nothing is affected.
 
 ## Proven in C11
 

@@ -236,8 +236,9 @@ State at the window root:
 - Its `StoreConfig` logs a failure and does not tell the sink, so the banner cannot feed itself.
 - As built in plan step 31 (main session's calls, 2026-12-04): the State, intents, Reducer and
   Processor are in the on directory, with their tests in `commonDebugToolsTest`. The Store is the
-  top-level `@Single` function `crashBannerStore` in `CrashBannerModule.kt`, the debug tools' DI
-  file, typed `CrashBannerStore`; it is found by the scan like the feed. Its config is
+  `@Single` class `CrashBannerStore` in `CrashBannerStore.kt` (a class of its own implementing
+  `StateStore` by delegation since 2026-12-07, DI-03; it was a function and a typealias); it is found by
+  the scan like the feed. Its config is
   `crashBannerConfig`, which takes only a logger. A new newest record shows the banner, also after
   a dismissal; a repeat of the newest crash only raises its count and leaves the banner as it is
   (owner, 2026-12-04, below, 3). Dismissing leaves an open record open; there is no record to open

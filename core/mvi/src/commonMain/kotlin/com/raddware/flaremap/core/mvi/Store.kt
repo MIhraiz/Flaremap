@@ -45,7 +45,7 @@ public class Store<S, I, P, E>(
     private val config: StoreConfig,
     private val scope: CoroutineScope,
     startIntents: List<I> = emptyList(),
-) {
+) : StateStore<S, I, E> {
     /** Where every Processor runs; cancelled when the Store stops. */
     private val work = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
 
@@ -56,12 +56,12 @@ public class Store<S, I, P, E>(
     private val _state = MutableStateFlow(initialState)
 
     /** The screen's one State (MVI-01). */
-    public val state: StateFlow<S> = _state.asStateFlow()
+    override val state: StateFlow<S> = _state.asStateFlow()
 
     private val _effects = Channel<E>(Channel.UNLIMITED)
 
     /** Effects for the screen's one collector; each is delivered once and never replayed (MVI-10). */
-    public val effects: Flow<E> = _effects.receiveAsFlow()
+    override val effects: Flow<E> = _effects.receiveAsFlow()
 
     private val outputs = Channel<Output<P, E>>(Channel.UNLIMITED)
 
@@ -82,7 +82,7 @@ public class Store<S, I, P, E>(
     }
 
     /** Runs [intent] by its policy. */
-    public fun dispatch(intent: I) {
+    override fun dispatch(intent: I) {
         // The bookkeeping is done here, at once, so that two dispatches in one event see each other.
         when (val rule = policy(intent)) {
             IntentPolicy.Concurrent -> work.launch { run(intent) }

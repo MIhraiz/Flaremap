@@ -120,6 +120,17 @@ private val DEFINITION_NAMES = listOf(
     "createdAtStart",
 )
 
+/** A typealias of a `Store`, which Koin would key by the erased class and so confuse with every other Store (DI-03). */
+private val STORE_ALIAS = Regex("""\btypealias\s+\w+\s*=\s*(?:[\w.]+\.)?Store\s*<""")
+
+/** A Koin lookup of the shared Store interface or of `Store`, which every Store would answer to (DI-03). */
+private val STORE_LOOKUP = Regex(
+    """\b(?:get|getOrNull|getAll|inject|injectOrNull|koinInject|koinViewModel|viewModel|getViewModel)""" +
+        """\s*<\s*(?:[\w.]+\.)?(?:StateStore|Store)\s*<""",
+)
+
+private val DEFINITION_ANNOTATIONS = listOf("Single", "Factory", "Scoped")
+
 private val KOIN_NAMES = (LOOKUP_NAMES + DEFINITION_NAMES).joinToString("|")
 
 /** A lookup or definition by name, or a star import that could bring one; the annotation packages hold no lookup. */
@@ -142,6 +153,40 @@ class DependencyInjectionRulesTest {
         val test = modulesOf(Sources.text(TEST_APP_KOIN), "TestFlaremapKoinApplication")
 
         assertEquals(application + "TestDirectoriesModule", test, "DI-01: $TEST_APP_KOIN")
+    }
+
+    @Test
+    fun `DI-03 no typealias of a Store`() {
+        assertNone(matches(Sources.files.code(), STORE_ALIAS).map { "DI-03: $it" })
+    }
+
+    @Test
+    fun `DI-03 a Koin definition function returns a type without type arguments`() {
+        val violations = Sources.files.flatMap { file ->
+            file.ko.functions(includeNested = true, includeLocal = false)
+                .filter { function -> DEFINITION_ANNOTATIONS.any { file.isAnnotated(function, it) } }
+                .filter { definition -> '<' in definition.returnType?.text.orEmpty() }
+                .map { definition -> "${file.path}: ${definition.name}(): ${definition.returnType?.text}" }
+        }
+
+        assertNone(violations.map { "DI-03: $it" })
+    }
+
+    @Test
+    fun `DI-03 a Koin definition function declares its return type`() {
+        val violations = Sources.files.flatMap { file ->
+            file.ko.functions(includeNested = true, includeLocal = false)
+                .filter { definition -> DEFINITION_ANNOTATIONS.any { file.isAnnotated(definition, it) } }
+                .filter { definition -> definition.returnType == null }
+                .map { definition -> "${file.path}: ${definition.name}() has no declared return type" }
+        }
+
+        assertNone(violations.map { "DI-03: $it" })
+    }
+
+    @Test
+    fun `DI-03 no Koin lookup of StateStore or Store, a Store is looked up by its own class`() {
+        assertNone(matches(Sources.production.code(), STORE_LOOKUP).map { "DI-03: $it" })
     }
 
     /** The module class names in the `@KoinApplication` annotation directly before `class <name>`. */

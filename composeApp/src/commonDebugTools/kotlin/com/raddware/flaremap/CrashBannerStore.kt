@@ -2,6 +2,7 @@ package com.raddware.flaremap
 
 import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.logging.AppLogger
+import com.raddware.flaremap.core.mvi.StateStore
 import com.raddware.flaremap.core.mvi.Store
 import com.raddware.flaremap.core.mvi.StoreConfig
 import com.raddware.flaremap.core.mvi.StoreLogic
@@ -9,16 +10,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.annotation.Single
 
-/** The banner's Store: a plain Store, not a ViewModel, because there is no navigation entry at the root (ADR 0010). */
-internal typealias CrashBannerStore = Store<CrashBannerState, CrashBannerIntent, CrashBannerPartial, Nothing>
-
 /**
  * The banner's one Store for the life of the process, on a main-dispatcher scope created here (KT-05), so it also
- * survives an Android activity being recreated (ADR 0010, decision 3). It starts by observing the feed (MVI-13).
+ * survives an Android activity being recreated (ADR 0010, decision 3). It is a plain Store, not a ViewModel, because
+ * there is no navigation entry at the root, and a class of its own that implements [StateStore] by delegation, so
+ * Koin keys it by this type (DI-03). It starts by observing the feed (MVI-13).
  */
-@Single
-internal fun crashBannerStore(feed: CrashFeed, logger: AppLogger, dispatchers: AppDispatchers): CrashBannerStore =
-    Store(
+// The written `binds = []` must stay: without it Koin also binds the shared StateStore (DI-03).
+@Single(binds = [])
+internal class CrashBannerStore(feed: CrashFeed, logger: AppLogger, dispatchers: AppDispatchers) :
+    StateStore<CrashBannerState, CrashBannerIntent, Nothing> by Store(
         initialState = CrashBannerState(),
         logic = StoreLogic(CrashBannerProcessor(feed), CrashBannerReducer, ::crashBannerPolicy),
         config = crashBannerConfig(logger),

@@ -102,6 +102,7 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 |---|---|---|---|
 | DI-01 | Koin definitions use annotations through the Koin Compiler Plugin, applied with compile safety on in every module that declares definitions, because a module without it is invisible to graph checks. | M: a module with Koin annotations applies the convention plugin. | K1 |
 | DI-02 | Classes receive dependencies through their constructor; `KoinComponent`, `get()` and `inject()` appear only at composition roots and entry wrappers, so every class can be built with fakes. | K: `KoinComponent` and Koin lookup imports only in allowlisted files. | |
+| DI-03 | A Koin definition provides a non-generic named class or interface, never a typealias of a generic type, because Koin keys a definition by the erased class and two Stores would replace each other. Each Store is its own class implementing the shared `StateStore` interface of `core:mvi`, and builds its own scope from the injected dispatchers (KT-05) (owner, 2026-12-07). A Store is bound to its own class only (`@Single(binds = [])`), and a lookup uses that class, never `StateStore<` or `Store<`. | K: no `typealias ... = Store<`; every `@Single`, `@Factory` or `@Scoped` function declares its return type, and it has no type arguments; no Koin lookup with a `StateStore<` or `Store<` type argument in production code. T: no Store answers to `StateStore`. | |
 
 ## KT: Kotlin
 
@@ -197,7 +198,7 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 |---|---|---|
 | Kotlin compiler, Gradle | In use | MVI-01, MVI-04, MOD-03, UI-06, BUILD-02 |
 | Module-dependency check (`build-logic`) | Approved | ARCH-01, MOD-01, MOD-02, DI-01, KT-02, KMP-03, KMP-04, DATA-03, UI-04, TEST-01, BUILD-01, BUILD-03, BUILD-04, BUILD-05, SEC-02 |
-| Konsist tests (JVM test module) | Approved: `com.lemonappdev:konsist:0.18.1` | MVI-01, MVI-04 to MVI-07, MVI-09, MVI-12, MVI-14, NAV-01 to NAV-03, MOD-03, DI-02, KT-01 to KT-03, KT-05 to KT-08, KMP-01, KMP-02, DATA-01 to DATA-04, UI-01 to UI-03, UI-05 to UI-07, UI-16, TEST-01, SEC-01 |
+| Konsist tests (JVM test module) | Approved: `com.lemonappdev:konsist:0.18.1` | MVI-01, MVI-04 to MVI-07, MVI-09, MVI-12, MVI-14, NAV-01 to NAV-03, MOD-03, DI-02, DI-03, KT-01 to KT-03, KT-05 to KT-08, KMP-01, KMP-02, DATA-01 to DATA-04, UI-01 to UI-03, UI-05 to UI-07, UI-16, TEST-01, SEC-01 |
 | detekt with compose-rules | Approved: `dev.detekt` 2.0.0-alpha.6 and `io.nlopez.compose.rules:detekt:0.6.8`. In use from C12: `detektAll`, settings in `build-logic/detekt.yml` (ADR 0009); iOS-only source sets run without type resolution | KT-01, KT-02, KT-04, KT-05, KT-08, MVI-14, UI-01, UI-08 (each has a Konsist or reviewer gate meanwhile) |
 | ktlint | Approved: `io.github.ktlint.core:ktlint-cli:2.0.0-ALPHA-5`, run by a `build-logic` task | formatting |
 | Tests (`commonTest`, harness in `core:mvi`) | In use | ARCH-02 to ARCH-04, MVI-02, MVI-03, MVI-06 to MVI-08, MVI-10 to MVI-13, NAV-04, NAV-05, KMP-04, UI-11, UI-12, UI-16, A11Y-01 to A11Y-03, A11Y-06 |

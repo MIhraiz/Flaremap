@@ -2,6 +2,7 @@ package com.raddware.flaremap
 
 import com.raddware.flaremap.core.common.AppDirectories
 import com.raddware.flaremap.core.common.AppDispatchers
+import com.raddware.flaremap.core.mvi.StateStore
 import com.raddware.flaremap.core.mvi.StoreConfig
 import com.raddware.flaremap.core.navigation.Navigator
 import com.raddware.flaremap.feature.checkin.api.CheckInNavigation
@@ -103,6 +104,12 @@ class AppKoinTest {
         val store = koin.get<ShellStore>()
 
         assertSame(store, koin.get<ShellStore>())
-        assertEquals(ShellState(), store.store.state.value)
+        assertEquals(ShellState(), store.state.value)
+    }
+
+    /** A Store is found by its own class only: the shared interface would be one erased key for every Store (DI-03). */
+    @Test
+    fun noStoreIsBoundToTheSharedStoreInterface() {
+        assertEquals(emptyList(), koin.getAll<StateStore<*, *, *>>())
     }
 }
