@@ -472,7 +472,7 @@ in a pane), `rowGap`, `sectionPadding` and `sectionGap`, the list pane's width a
 | `rowGap` (between list rows) | 4 | 4 |
 | `sectionPadding`, `sectionGap` (a placeholder in a pane) | 24, 16 | 24, 16 |
 
-**Navigation.** Floating rail (Medium and Expanded): 64 wide, indicator 48 x 28, label
+**Navigation.** Floating rail (Medium and Expanded): 72 wide (owner, 2026-12-07), indicator 48 x 28, label
 `labelSmall`. Docked rail (Large, from 1200dp): 200 wide, items 36. Top bar 48, title
 `headlineSmall` at 20sp. Rail at 150% text and up drops its labels and uses tooltips. The person
 switcher is a menu under the avatar from Medium up (rows 40, avatar 24, tick on the current person,
@@ -740,7 +740,7 @@ Rail sizes (owner, 2026-11-30; design review 03-b1):
 
 | Part | Spec |
 |---|---|
-| Floating rail | 80dp wide, 16dp from the leading and top edges, 32dp corners, `surfaceContainerHighest`, level 3 shadow; 56 x 32dp active indicator; label in `labelMedium` beneath the icon; FAB on top |
+| Floating rail | 80dp wide (72 at Compact density: owner, 2026-12-07, because Material keeps 20dp beside an item and the indicator stays 48 x 28), 16dp from the leading and top edges, 32dp corners, `surfaceContainerHighest`, level 3 shadow; 56 x 32dp active indicator; label in `labelMedium` beneath the icon; FAB on top |
 | Docked rail | 220dp wide, full height, no shadow; 56dp-high items with the icon and a `labelLarge` label beside it; the extended FAB (section 6) on top, with no shadow |
 
 ## 10. Adaptive layout

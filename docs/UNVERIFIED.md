@@ -256,6 +256,9 @@ decision.
 | detekt's `CompositionLocalAllowlist` matches names only: the seven theme locals of `core:designsystem` are allowed by name in `build-logic/detekt.yml`, so a composition local with one of those names elsewhere passes | reviewer |
 | `PreviewParameterProvider` previews render from common code, and a preview with the annotation's Arabic locale shows Arabic strings: C19 compiles the providers, `AppPreview` and two previews in `core:designsystem` (one per variant, and `ComponentsArabicPreview` with the annotation's `ar` locale) on every target and tests the variants on the JVM; no preview was rendered (no IDE run), and the Arabic strings in `values-ar` were never seen in one | the owner, in the IDE preview |
 | ADR 0010 and the owner's answer of 2026-12-03 on abandoned saves: that a Room write cancelled when the user leaves is never applied, so "the save will fail" is true. The owner takes it as known; nothing has shown it, and real Room could not be paused deterministically in C30 | a `core:data` test or a run by hand, before the leave dialog (plan, section 0, item 12) is worded |
+| The pill and the rails (P1 DS1) against the app-shell frames, which are not in the repo: the tests check the sizes in DS 9.1, 9.3 and 6.1, not the look; the docked rail's `surfaceContainer` container (S59) and the rail label colours are my choice | the owner |
+| The rails' hover tooltips at Compact: wired through `AppTooltip`, but only the pill's is tested | the owner, on the desktop app |
+| Material's `WideNavigationRail` and `HorizontalFloatingToolbar` sizes (the 72dp collapsed width, the 20dp item padding, the 64dp toolbar minimum) on Android and iOS: measured on the desktop only | the owner, on a device |
 
 ## Needs a Mac; no planned commit proves it
 
