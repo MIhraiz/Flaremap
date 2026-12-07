@@ -29,7 +29,9 @@ public fun App(modifier: Modifier = Modifier) {
     val motionSetting = remember { KoinPlatform.getKoin().get<MotionSetting>() }
     val systemBack = remember { KoinPlatform.getKoin().get<SystemBack>() }
     val shellMessages = remember { KoinPlatform.getKoin().get<ShellMessages>() }
+    val undoOffers = remember { KoinPlatform.getKoin().get<UndoOfferOnPersonSwitch>() }
     LaunchedEffect(loggingSwitch) { loggingSwitch.follow() }
+    LaunchedEffect(undoOffers) { undoOffers.follow() }
     SavedBackStack(navigator, logger)
     ExitOnSecondBack(navigator, systemBack.leavesAppAtRoot, shellMessages)
     FlaremapTheme(themeSetting, motionSetting) {

@@ -6,8 +6,11 @@ import kotlin.time.Duration.Companion.seconds
 /** How many toasts wait at most (17-b6). */
 internal const val MAX_WAITING = 3
 
-/** A toast without an action that hides by itself (17-b4). */
-internal val PLAIN_TIMEOUT = 4.seconds
+/**
+ * How long a toast without an action that hides by itself stays (17-b4; owner, S15). Public so the app's exit window,
+ * which must last as long as the exit toast, is this value and not a copy of it.
+ */
+public val PlainToastTimeout: Duration = 4.seconds
 
 /** A toast with an action that hides by itself (17-b4). */
 internal val ACTION_TIMEOUT = 10.seconds
@@ -18,13 +21,13 @@ internal val ACTION_TIMEOUT = 10.seconds
  */
 internal fun baseTimeout(toast: Toast): Duration? = when (toast) {
     is Toast.Error, is Toast.Undo -> null
-    is Toast.Confirmation -> PLAIN_TIMEOUT
+    is Toast.Confirmation -> PlainToastTimeout
     is Toast.Info -> toast.action.timeout()
     is Toast.Warning -> toast.action.timeout()
     is Toast.Offline -> toast.action.timeout()
 }
 
-private fun ToastAction?.timeout(): Duration = if (this == null) PLAIN_TIMEOUT else ACTION_TIMEOUT
+private fun ToastAction?.timeout(): Duration = if (this == null) PlainToastTimeout else ACTION_TIMEOUT
 
 /**
  * The two places a toast can show (17-b6): a plain toast may show above an action toast, so at most two are visible.

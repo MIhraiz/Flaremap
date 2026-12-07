@@ -1,8 +1,9 @@
 package com.raddware.flaremap
 
-import com.raddware.flaremap.core.logging.AppLogger
-import com.raddware.flaremap.core.logging.LogEvent
-import com.raddware.flaremap.core.logging.LogTag
+import com.raddware.flaremap.core.toast.Toast
+import com.raddware.flaremap.core.toast.Toaster
+import flaremap.composeapp.generated.resources.Res
+import flaremap.composeapp.generated.resources.shell_exit_hint
 import org.koin.core.annotation.Single
 
 /** A message the shell shows the user as a toast. */
@@ -11,24 +12,19 @@ internal enum class ShellMessage {
     PressBackAgainToExit,
 }
 
-/**
- * Where the shell sends its messages. The toast library's sender takes its place once it lands (plan, lane T); until
- * then [ToastsPendingShellMessages] stands in.
- */
+/** Where the shell sends its messages. [ToastShellMessages] shows them as toasts. */
 internal fun interface ShellMessages {
     fun show(message: ShellMessage)
 }
 
-/** What the stand-in logs; no user data (SEC-01). */
-internal enum class ShellMessageEvent : LogEvent {
-    /** A message was sent before there was a toast to show it. */
-    NotShownWithoutToasts,
+/** Shows each shell message as the toast it is (S15); the toast library queues it and times it. */
+@Single
+internal class ToastShellMessages(private val toaster: Toaster) : ShellMessages {
+    override fun show(message: ShellMessage) {
+        toaster.show(message.toast())
+    }
 }
 
-/** Logs each message instead of showing it, until the toast library replaces it (plan, lane T). */
-@Single
-internal class ToastsPendingShellMessages(private val logger: AppLogger) : ShellMessages {
-    override fun show(message: ShellMessage) {
-        logger.info(LogTag.Navigation, ShellMessageEvent.NotShownWithoutToasts)
-    }
+private fun ShellMessage.toast(): Toast = when (this) {
+    ShellMessage.PressBackAgainToExit -> Toast.Info(Res.string.shell_exit_hint)
 }

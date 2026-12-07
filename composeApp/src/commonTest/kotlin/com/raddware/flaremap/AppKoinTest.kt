@@ -5,6 +5,8 @@ import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.mvi.StateStore
 import com.raddware.flaremap.core.mvi.StoreConfig
 import com.raddware.flaremap.core.navigation.Navigator
+import com.raddware.flaremap.core.toast.ToastCenter
+import com.raddware.flaremap.core.toast.Toaster
 import com.raddware.flaremap.feature.checkin.api.CheckInNavigation
 import com.raddware.flaremap.feature.demo.api.DemoNavigation
 import com.raddware.flaremap.feature.demodetail.api.DemoDetailNavigation
@@ -87,8 +89,9 @@ class AppKoinTest {
     }
 
     @Test
-    fun theShellsMessagesGoToTheStandInUntilTheToastsLand() {
-        assertIs<ToastsPendingShellMessages>(koin.get<ShellMessages>())
+    fun theShellsMessagesAreShownAsToastsOnTheOneToastCenter() {
+        assertIs<ToastShellMessages>(koin.get<ShellMessages>())
+        assertSame(koin.get<ToastCenter>(), koin.get<Toaster>())
     }
 
     @Test

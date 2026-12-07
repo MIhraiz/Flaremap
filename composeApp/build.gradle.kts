@@ -13,6 +13,7 @@ kotlin {
             implementation(project(":core:mvi"))
             implementation(project(":core:navigation"))
             implementation(project(":core:platform"))
+            implementation(project(":core:toast"))
             implementation(project(":feature:demo:api"))
             implementation(project(":feature:demo:impl"))
             implementation(project(":feature:demodetail:api"))

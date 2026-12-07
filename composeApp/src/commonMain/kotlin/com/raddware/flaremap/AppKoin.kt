@@ -10,6 +10,7 @@ import com.raddware.flaremap.core.logging.LogTag
 import com.raddware.flaremap.core.logging.LoggingModule
 import com.raddware.flaremap.core.mvi.StoreConfig
 import com.raddware.flaremap.core.mvi.StoreFailure
+import com.raddware.flaremap.core.toast.ToastModule
 import com.raddware.flaremap.feature.checkin.impl.CheckInModule
 import com.raddware.flaremap.feature.demo.impl.DemoModule
 import com.raddware.flaremap.feature.demodetail.impl.DemoDetailModule
@@ -107,6 +108,7 @@ internal fun lostWriteReporter(logger: AppLogger): (Throwable) -> Unit = { failu
         CommonModule::class,
         DataModule::class,
         LoggingModule::class,
+        ToastModule::class,
         DemoModule::class,
         DemoDetailModule::class,
         TodayModule::class,

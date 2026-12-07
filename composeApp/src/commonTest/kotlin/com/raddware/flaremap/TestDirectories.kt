@@ -4,6 +4,7 @@ import com.raddware.flaremap.core.common.AppDirectories
 import com.raddware.flaremap.core.common.CommonModule
 import com.raddware.flaremap.core.data.DataModule
 import com.raddware.flaremap.core.logging.LoggingModule
+import com.raddware.flaremap.core.toast.ToastModule
 import com.raddware.flaremap.feature.checkin.impl.CheckInModule
 import com.raddware.flaremap.feature.demo.impl.DemoModule
 import com.raddware.flaremap.feature.demodetail.impl.DemoDetailModule
@@ -56,6 +57,7 @@ internal class TestDirectoriesModule {
         CommonModule::class,
         DataModule::class,
         LoggingModule::class,
+        ToastModule::class,
         DemoModule::class,
         DemoDetailModule::class,
         TodayModule::class,

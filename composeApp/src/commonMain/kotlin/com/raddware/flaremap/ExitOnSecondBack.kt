@@ -10,12 +10,15 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.raddware.flaremap.core.navigation.Navigator
+import com.raddware.flaremap.core.toast.PlainToastTimeout
 import kotlinx.coroutines.delay
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
-/** How long a second Back leaves the app: the time the toast is shown (owner, 2026-12-05). */
-internal val ExitConfirmationWindow: Duration = 4.seconds
+/**
+ * How long a second Back leaves the app: the time the toast is shown (owner, 2026-12-05; S15). The toast library's
+ * own plain-toast time, so the two cannot drift apart.
+ */
+internal val ExitConfirmationWindow: Duration = PlainToastTimeout
 
 /**
  * Back at the start destination's root does not leave the app at once (owner, 2026-12-05): the first Back sends

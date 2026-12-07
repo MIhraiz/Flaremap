@@ -20,7 +20,8 @@ feature.
 
 1. **Module `core:toast`** (`flaremap.kmp.compose`, `flaremap.koin`), which may depend on `core:designsystem`. Its
    public contract is `Toast` (a sealed type, one subtype per kind), `ToastAction`, `UndoIcon`, `Toaster`, `ToastHandle`,
-   `ToastStatus`, the `ToastModule` and the host composable. The queue (`ToastQueue` and its steps), the store
+   `ToastStatus`, `PlainToastTimeout` (the time of a plain toast, which the app's exit window shares), the
+   `ToastModule` and the host composable. The queue (`ToastQueue` and its steps), the store
    (`ToastCenter`'s host-facing functions `shown`, `pause`, `resume`, `expire`, `close`, `act`) and `ToastPause` are
    `internal` (MOD-03). A feature sees only `Toaster`.
 2. **`ToastCenter` is the one store above the screens and owns the undo offer** (UI-11, DS 11). It is a Koin
