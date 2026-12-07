@@ -8,7 +8,7 @@ in `frames/`. Sample data only; every number is invented. Built on briefs 1 to 1
 - Drawn: Insights in every state, the "All" view, the overlay picker, plus list and chart side by
   side, right-to-left and 200% font.
 - Two new icons in `icons/`: `ic_chart`, `ic_completeness`.
-- No AI: the screen shows computed numbers and plain one-line summaries.
+- No AI: the screen shows computed numbers. Owner, 2026-12-07 (plan section 12): the visible summary sentence is removed; each card shows numbers only. The screen-reader text summary stays (A11Y-03) and reads out the card's numbers. Written summaries are planned only for when the user turns on a future local AI coach. Wherever this hand-off shows a visible summary line, show the numbers instead.
 - Everything in section 3 is a proposal until the owner answers it.
 
 ## 1. Frames
@@ -28,7 +28,7 @@ in `frames/`. Sample data only; every number is invented. Built on briefs 1 to 1
 | Flares | "2 flares · 10 days" in `titleLarge` and a 16dp track across the range with a `secondary` band per episode |
 | By weekday, by time of day | Brief 13's bar cards |
 | Days with entries | "27 of 30 days" in `titleLarge` and an 8dp meter, `primary` on `outlineVariant`. Neutral wording |
-| Summaries | Every card ends with one plain line, which is also its spoken text |
+| Summaries | The visible summary line is removed (owner, 2026-12-07): numbers only. The spoken text stays and reads out the numbers; see section 5 |
 | Overlay picker | A bottom sheet: Sleep, Stress, "A food tag", "A treatment start", each a row with a switch. The last two show chips to pick one when on. Tonal "Done" |
 
 States: with too little data each chart is replaced by "Not enough entries in this range yet."; with
@@ -53,17 +53,19 @@ no entries at all the screen shows the empty-state shape, "No entries yet" and t
 | 1 | Chart guides | Dotted lines at 5 and 10 besides the dashed baseline | A 0 to 10 scale needs reference points |
 | 2 | Flare track | Bands on a 16dp track | New, small chart |
 | 3 | Time direction in Arabic | The Arabic frame runs right to left; brief 13's ran left to right | Both are to be shown until decided (DS 12) |
-| 4 | Axis labels at 200% | They keep their size; the summary grows | The summary carries the meaning |
+| 4 | Axis labels at 200% | They keep their size; the numbers shown and the spoken readout carry the meaning (the visible summary line is removed, owner 2026-12-07) | The numbers and the screen-reader text carry the meaning |
 
 ## 5. Chart summaries and spoken labels
 
+Owner, 2026-12-07 (plan section 12): the visible summary sentence is removed; each card shows numbers only. The screen-reader text summary stays (A11Y-03) and reads out the card's numbers. Written summaries are planned only for when the user turns on a future local AI coach. The lines below are the old drafts of the spoken text; each is to be replaced by a numbers readout.
+
 | Chart | Summary |
 |---|---|
-| Severity over time | "Mostly 2 to 4. A peak of 8 on 23 Nov. Three days without an entry." |
-| Flares | "9 to 12 Nov (4 days, peak 6) and 21 to 26 Nov (6 days, peak 8)." |
-| By weekday | "Higher on Saturdays and Sundays." |
-| By time of day | "Highest in the evening." |
-| Days with entries | "27 of 30 days have entries" |
+| Severity over time | "Mostly 2 to 4. A peak of 8 on 23 Nov. Three days without an entry." (to be replaced by a numbers readout) |
+| Flares | "9 to 12 Nov (4 days, peak 6) and 21 to 26 Nov (6 days, peak 8)." (to be replaced by a numbers readout) |
+| By weekday | "Higher on Saturdays and Sundays." (to be replaced by a numbers readout) |
+| By time of day | "Highest in the evening." (to be replaced by a numbers readout) |
+| Days with entries | "27 of 30 days have entries" (to be replaced by a numbers readout) |
 
 Filter chips read "Eczema, selected". The overlay chip reads "Overlays, 2 on".
 

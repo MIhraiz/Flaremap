@@ -27,7 +27,7 @@ HTML, in `frames/`. Sample data only. Built on briefs 1 to 12.
 | Range | The range selector, applied to every tab |
 | Tabs | Four connected segments: Timeline, Patterns, Treatments, Photos, 48dp high, labels in `labelMedium` at 600 weight; the selected one in `primaryContainer` |
 | Timeline | Day headings in `titleSmall` ("Today · Mon 30 Nov"). Rows: a check-in (40dp severity shape, time and metric, value in `titleLarge`), a treatment, a meal, a night. A flare start is a `secondaryContainer` band with `ic_flare`. Days without entries are one dashed, neutral line: "26 and 27 Nov · no entries". Every row opens its editor |
-| Patterns | Overlay chips; a card "Itch by day" with a month of 40dp heatmap cells, Monday first; "By weekday" and "By time of day" as bar cards in the illness accent with the value above each bar. Each card ends with a one-line summary |
+| Patterns | Overlay chips; a card "Itch by day" with a month of 40dp heatmap cells, Monday first; "By weekday" and "By time of day" as bar cards in the illness accent with the value above each bar. Each card ends with a one-line summary (the visible line is removed and replaced by numbers only, owner 2026-12-07; the spoken text stays) |
 | Overlay | A selected overlay marks its days with an 8dp `onSurface` dot in the cell corner, explained by a legend line |
 | Long ranges | Beyond 90 days one cell is a week's median; beyond a year, a month's |
 | Treatments | Brief 10's rows for this illness and a tonal "Add treatment" |
@@ -58,14 +58,16 @@ HTML, in `frames/`. Sample data only. Built on briefs 1 to 12.
 
 ## 5. Spoken labels and chart summaries
 
+Owner, 2026-12-07 (plan section 12): the visible summary sentence is removed; each card shows numbers only. The screen-reader text summary stays (A11Y-03) and reads out the card's numbers. Written summaries are planned only for when the user turns on a future local AI coach. The weekday and time-of-day lines in the table below are old drafts, each to be replaced by a numbers readout.
+
 | Control or graphic | Spoken text |
 |---|---|
 | Status shape | "Itch now 6 of 10, 2 above usual" |
 | Timeline row | "Check-in, 7:30 AM, Itch 6. Opens for editing" |
 | Photo tile | "Photo, 23 Nov" |
 | Heatmap | "Itch by day, November: mostly 2 to 4, a rise to 8 on the 23rd, three days without an entry" |
-| Weekday chart | "Higher on Saturdays and Sundays" |
-| Time-of-day chart | "Highest in the evening" |
+| Weekday chart | "Higher on Saturdays and Sundays" (to be replaced by a numbers readout) |
+| Time-of-day chart | "Highest in the evening" (to be replaced by a numbers readout) |
 
 ## 6. Motion
 
