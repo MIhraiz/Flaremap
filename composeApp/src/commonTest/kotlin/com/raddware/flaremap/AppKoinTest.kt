@@ -23,6 +23,7 @@ import com.raddware.flaremap.feature.treatments.api.TreatmentsNavigation
 import org.koin.core.Koin
 import org.koin.plugin.module.dsl.koinApplication
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertSame
@@ -95,5 +96,13 @@ class AppKoinTest {
 
         assertFalse(config.failFast)
         assertSame(config, koin.get<StoreConfig>())
+    }
+
+    @Test
+    fun theShellStoreIsOneAndShowsTheShellUntilSomethingHidesIt() {
+        val store = koin.get<ShellStore>()
+
+        assertSame(store, koin.get<ShellStore>())
+        assertEquals(ShellState(), store.store.state.value)
     }
 }

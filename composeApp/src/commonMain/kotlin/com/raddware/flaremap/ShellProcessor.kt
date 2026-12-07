@@ -1,0 +1,52 @@
+package com.raddware.flaremap
+
+import androidx.navigation3.runtime.NavKey
+import com.raddware.flaremap.core.mvi.IntentPolicy
+import com.raddware.flaremap.core.mvi.Output
+import com.raddware.flaremap.core.mvi.Processor
+import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
+import com.raddware.flaremap.feature.insights.api.InsightsRoute
+import com.raddware.flaremap.feature.today.api.TodayRoute
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+
+private const val DESTINATION_KEY = "destination"
+private const val SELECT_KEY = "select"
+
+/**
+ * Follows the navigator's shown destination and switches destination when one is picked (ADR 0004, amendment of
+ * 2026-12-05). The shell is part of `:composeApp`, so it switches through [AppNavigator] itself; it never writes State
+ * (MVI-07).
+ */
+internal class ShellProcessor(private val navigator: AppNavigator) :
+    Processor<ShellIntent, ShellState, ShellPartial, Nothing> {
+    override fun process(intent: ShellIntent, state: () -> ShellState): Flow<Output<ShellPartial, Nothing>> = flow {
+        when (intent) {
+            ShellIntent.ObserveDestination -> navigator.activeDestination.collect { root ->
+                emit(Output.Partial(ShellPartial.DestinationChanged(destinationOf(root))))
+            }
+
+            is ShellIntent.SelectDestination -> navigator.switchTo(rootOf(intent.destination))
+        }
+    }
+}
+
+/** The root route of each destination. */
+internal fun rootOf(destination: ShellDestination): NavKey = when (destination) {
+    ShellDestination.Today -> TodayRoute
+    ShellDestination.Illnesses -> IllnessesRoute
+    ShellDestination.Insights -> InsightsRoute
+}
+
+/** The destination whose root is [root], or `null` for any other root. */
+internal fun destinationOf(root: NavKey): ShellDestination? =
+    ShellDestination.entries.firstOrNull { rootOf(it) == root }
+
+/**
+ * How each shell intent runs (MVI-12): the destination is observed once for the Store's life; navigation is `Once`
+ * (P1 plan, decision 8), so a repeated tap in the same event switches once.
+ */
+internal fun shellPolicy(intent: ShellIntent): IntentPolicy = when (intent) {
+    ShellIntent.ObserveDestination -> IntentPolicy.Once(DESTINATION_KEY)
+    is ShellIntent.SelectDestination -> IntentPolicy.Once(SELECT_KEY)
+}
