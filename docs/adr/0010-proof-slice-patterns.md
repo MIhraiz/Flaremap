@@ -278,8 +278,17 @@ State at the window root:
     00:12:05", English month names and Western digits in every locale (below, 3).
   - The words are `:composeApp` string resources in `commonMain`; the two counts are plurals. The Arabic drafts are
     in `UNVERIFIED.md`. The strings and `kotlinx-datetime` ship in every build, release included (release cut,
-    below; `DECISIONS-TO-REVIEW.md` S12). Copy, its "Copied" state (step 33) and the Escape order with focus going back to "Details"
-    (step 34) are later steps.
+    below; `DECISIONS-TO-REVIEW.md` S12). Copy and its "Copied" state (step 33) are a later step.
+- As built in plan step 34, the Escape order (L6; main session's calls, 2026-12-05; `DECISIONS-TO-REVIEW.md` S23 and S24):
+  - The open record closes first. It is Material's modal, which closes on Back; on desktop an Escape that nothing
+    used is Back (ADR 0004). `DesktopCrashOverlayTest` proves on the root, with a detail open, that Back closes the
+    record and leaves the detail, and that the next Back closes the detail.
+  - Then the banner, while focus is inside it: an Escape press there dismisses it and is used up, so it never
+    becomes Back. An Escape with focus elsewhere is left to the screen. Last, the open detail (ADR 0004).
+  - When the record closes, focus goes to "Details", whether a pointer or the keyboard closed it (S23); when the banner
+    was dismissed meanwhile, "Details" is not there and focus moves nowhere (S24). A banner whose record never opened takes no
+    focus. `CrashOverlayEscapeTest` covers each case; the tests send Back through the window's back input, as
+    `DialogTest` does.
 - `App()` draws the overlay above `AppNavHost`, inside the theme.
 
 Release cut (owner, 2026-12-03: "Build flag, code left out"):

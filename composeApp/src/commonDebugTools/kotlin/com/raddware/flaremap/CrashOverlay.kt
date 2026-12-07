@@ -20,11 +20,24 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextDirection
 import com.raddware.flaremap.core.designsystem.AppBanner
@@ -78,6 +91,10 @@ internal fun CrashOverlay(modifier: Modifier = Modifier) {
  * sheet on a compact window and a dialog on wider ones (`HANDOFF-21.md` section 3.5); as Material's modals they sit
  * above the banner (owner, 2026-12-04). It draws any report, with no guard against a crash of its own (owner,
  * 2026-12-05; ADR 0010). Times are in [timeZone], the device's.
+ *
+ * Escape (L6, plan step 34): the open record closes on Back, which is Escape on desktop, before anything under it;
+ * then Escape dismisses the banner while focus is inside it and is used up there; elsewhere it is left to the screen.
+ * When the record closes while the banner shows, focus goes back to "Details" (main session, 2026-12-05).
  */
 @Composable
 internal fun CrashOverlayContent(
@@ -88,15 +105,19 @@ internal fun CrashOverlayContent(
 ) {
     val newest = state.records.firstOrNull()
     val motion = AppTheme.motion
+    val bannerShown = state.isShown && newest != null
+    val details = remember { FocusRequester() }
+    ReturnFocusOnClose(state.isRecordOpen, bannerShown, details)
     Box(
         modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
         AnimatedVisibility(
-            visible = state.isShown && newest != null,
+            visible = bannerShown,
             modifier = Modifier
                 .align(Alignment.TopCenter)
+                .onKeyEvent { event -> dismissesOn(event).also { if (it) onIntent(CrashBannerIntent.Dismiss) } }
                 .padding(top = AppTheme.spacing.x2, start = AppTheme.screenMargin, end = AppTheme.screenMargin)
                 .widthIn(max = AppBannerDefaults.MaxWidth)
                 .fillMaxWidth(),
@@ -104,7 +125,7 @@ internal fun CrashOverlayContent(
             exit = fadeOut(motion.effects()),
         ) {
             if (newest != null) {
-                CrashBanner(state.records.size, newest, onIntent)
+                CrashBanner(state.records.size, newest, onIntent, details)
             }
         }
     }
@@ -115,7 +136,12 @@ internal fun CrashOverlayContent(
 
 /** The banner: "Something crashed" for one record, "N crashes" for more (owner, 2026-12-05); the newest's line. */
 @Composable
-private fun CrashBanner(recordCount: Int, newest: CrashFeedRecord, onIntent: (CrashBannerIntent) -> Unit) {
+private fun CrashBanner(
+    recordCount: Int,
+    newest: CrashFeedRecord,
+    onIntent: (CrashBannerIntent) -> Unit,
+    details: FocusRequester,
+) {
     val title = if (recordCount == 1) {
         stringResource(Res.string.crash_banner_title)
     } else {
@@ -131,9 +157,33 @@ private fun CrashBanner(recordCount: Int, newest: CrashFeedRecord, onIntent: (Cr
             OnCardAppButton(
                 text = stringResource(Res.string.crash_banner_details),
                 onClick = { onIntent(CrashBannerIntent.OpenRecord) },
+                modifier = Modifier.focusRequester(details),
             )
         },
     )
+}
+
+/** An Escape press, the half of the key the screen's own Escape handling uses too (ADR 0004). */
+private fun dismissesOn(event: KeyEvent): Boolean = event.type == KeyEventType.KeyDown && event.key == Key.Escape
+
+/**
+ * Gives [details] focus when the record closes, so the keyboard is back where it opened the record. Nothing happens
+ * when the record was never open, or when the banner is not [bannerShown]: "Details" is not there to take focus.
+ */
+@Composable
+private fun ReturnFocusOnClose(isRecordOpen: Boolean, bannerShown: Boolean, details: FocusRequester) {
+    var wasOpen by remember { mutableStateOf(false) }
+    val showsBanner by rememberUpdatedState(bannerShown)
+    LaunchedEffect(isRecordOpen) {
+        if (isRecordOpen) {
+            wasOpen = true
+        } else if (wasOpen) {
+            wasOpen = false
+            // After the frame that takes the modal away, so focus is not handed back into a closing layer.
+            withFrameNanos { }
+            if (showsBanner) details.requestFocus()
+        }
+    }
 }
 
 /** "IllegalStateException: sample failure": the type's simple name, then the masked message if there is one. */
