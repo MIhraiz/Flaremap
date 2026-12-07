@@ -12,11 +12,15 @@ import kotlinx.coroutines.flow.flow
 
 private const val DESTINATION_KEY = "destination"
 private const val SELECT_KEY = "select"
+private const val QUICK_LOG_KEY = "quickLog"
 
 /**
- * Follows the navigator's shown destination and switches destination when one is picked (ADR 0004, amendment of
- * 2026-12-05). The shell is part of `:composeApp`, so it switches through [AppNavigator] itself; it never writes State
- * (MVI-07).
+ * Follows the navigator's shown destination, switches destination when one is picked and opens the quick log (ADR 0004,
+ * amendment of 2026-12-05). The shell is part of `:composeApp`, so it navigates through [AppNavigator] itself; it never
+ * writes State (MVI-07). A pick or a quick log while the shell is hidden (flare mode, onboarding, the lock) is ignored,
+ * so a shortcut cannot get past the lock. The quick log opens a new check-in on the shown stack, also when an
+ * unfinished one is kept in another stack, and does nothing when one is on top of the shown stack (owner, 2026-12-07);
+ * [AppNavigator.openCheckIn] decides.
  */
 internal class ShellProcessor(private val navigator: AppNavigator) :
     Processor<ShellIntent, ShellState, ShellPartial, Nothing> {
@@ -26,7 +30,9 @@ internal class ShellProcessor(private val navigator: AppNavigator) :
                 emit(Output.Partial(ShellPartial.DestinationChanged(destinationOf(root))))
             }
 
-            is ShellIntent.SelectDestination -> navigator.switchTo(rootOf(intent.destination))
+            is ShellIntent.SelectDestination -> if (state().isShown) navigator.switchTo(rootOf(intent.destination))
+
+            ShellIntent.OpenQuickLog -> if (state().isShown) navigator.openCheckIn()
         }
     }
 }
@@ -49,4 +55,5 @@ internal fun destinationOf(root: NavKey): ShellDestination? =
 internal fun shellPolicy(intent: ShellIntent): IntentPolicy = when (intent) {
     ShellIntent.ObserveDestination -> IntentPolicy.Once(DESTINATION_KEY)
     is ShellIntent.SelectDestination -> IntentPolicy.Once(SELECT_KEY)
+    ShellIntent.OpenQuickLog -> IntentPolicy.Once(QUICK_LOG_KEY)
 }

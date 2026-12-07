@@ -60,7 +60,7 @@ internal val everyRoute: List<NavKey> = listOf(
     MetricEditorRoute(illnessId = "i1", metricId = "m1"),
     IllnessDetailRoute(illnessId = "i1"),
     PhotoRoute(photoId = "ph1"),
-    CheckInRoute(checkInId = "c1", epochDay = 20_000L),
+    CheckInRoute(checkInId = "c1", epochDay = 20_000L, opening = 2),
     MealRoute(mealId = "me1"),
     MealTagsRoute,
     NightRoute(wakeEpochDay = 20_000L),

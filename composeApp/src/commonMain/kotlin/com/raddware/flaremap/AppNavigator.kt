@@ -5,6 +5,7 @@ import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
+import com.raddware.flaremap.feature.checkin.api.CheckInRoute
 import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,6 +59,25 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
      */
     fun navigateReplacing(route: NavKey, replaces: (NavKey) -> Boolean) {
         change { editShown { stack -> if (replaces(stack.last())) stack.dropLast(1) + route else stack + route } }
+    }
+
+    /**
+     * Opens a new check-in on the shown stack (owner, 2026-12-07: "Open a new one here", "Ignore if one is on top"):
+     * nothing happens when the top of the shown stack already is one. It is numbered past every check-in kept in any
+     * stack, so equal routes in two kept stacks never share saved state or a ViewModel. Both are decided when the
+     * change runs, after every change queued before it (NAV-04).
+     */
+    fun openCheckIn() {
+        change {
+            editShown { stack ->
+                if (stack.last() is CheckInRoute) {
+                    stack
+                } else {
+                    val next = stacks.flatten().filterIsInstance<CheckInRoute>().maxOfOrNull { it.opening + 1 } ?: 0
+                    stack + CheckInRoute(opening = next)
+                }
+            }
+        }
     }
 
     /**

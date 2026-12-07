@@ -17,7 +17,7 @@ class CheckInRoutesTest {
 
     /** One value of every route of this feature, with its own serializer. */
     private val everyRoute: List<Pair<NavKey, KSerializer<out NavKey>>> = listOf(
-        CheckInRoute(checkInId = "c1", epochDay = 20_000L) to CheckInRoute.serializer(),
+        CheckInRoute(checkInId = "c1", epochDay = 20_000L, opening = 2) to CheckInRoute.serializer(),
     )
 
     @Test

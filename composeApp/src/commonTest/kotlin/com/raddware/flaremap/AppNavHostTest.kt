@@ -32,7 +32,10 @@ import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
+import com.raddware.flaremap.feature.checkin.api.CheckInRoute
 import com.raddware.flaremap.feature.demo.api.DemoListRoute
+import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
+import com.raddware.flaremap.feature.today.api.TodayRoute
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Runnable
 import kotlin.coroutines.CoroutineContext
@@ -191,6 +194,38 @@ class AppNavHostTest {
         runOnIdle { assertEquals(setOf("a", "b"), cleared.toSet()) }
     }
 
+    /**
+     * Owner, 2026-12-07 ("Open a new one here"): the quick log opens a check-in in the shown destination even when one
+     * is open in another. Equal routes would share a content key, so saved state and ViewModel; the `opening` of the
+     * route keeps them apart.
+     */
+    @Test
+    fun twoCheckInsInTwoKeptStacksKeepTheirOwnStateAndViewModels() = runComposeUiTest {
+        val appNavigator = AppNavigator(ImmediateMainDispatchers)
+        var created = 0
+        show(appNavigator) {
+            entry<DemoListRoute> { BasicText("root", Modifier.fillMaxSize().testTag(FIRST)) }
+            entry<TodayRoute> { BasicText("today", Modifier.fillMaxSize()) }
+            entry<IllnessesRoute> { BasicText("illnesses", Modifier.fillMaxSize()) }
+            entry<CheckInRoute> {
+                val number = viewModel { NumberedViewModel(++created) }.number
+                var taps by rememberSaveable { mutableIntStateOf(0) }
+                BasicText("$number: $taps", Modifier.fillMaxSize().testTag(SECOND).clickable { taps++ })
+            }
+        }
+        appNavigator.switchTo(TodayRoute)
+        appNavigator.navigate(CheckInRoute())
+        onNodeWithTag(SECOND).performClick().assertTextEquals("1: 1")
+
+        appNavigator.switchTo(IllnessesRoute)
+        appNavigator.navigate(CheckInRoute(opening = 1))
+        onNodeWithTag(SECOND).assertTextEquals("2: 0")
+        onNodeWithTag(SECOND).performClick().performClick().assertTextEquals("2: 2")
+
+        appNavigator.switchTo(TodayRoute)
+        onNodeWithTag(SECOND).assertTextEquals("1: 1")
+    }
+
     private fun ComposeUiTest.show(
         shown: Navigator = navigator,
         reducedMotion: Boolean = false,
@@ -260,6 +295,8 @@ class AppNavHostTest {
 private data object First : NavKey
 
 private data class Second(val id: String) : NavKey
+
+private class NumberedViewModel(val number: Int) : ViewModel()
 
 private class RecordingViewModel(private val id: String, private val cleared: MutableList<String>) : ViewModel() {
     override fun onCleared() {

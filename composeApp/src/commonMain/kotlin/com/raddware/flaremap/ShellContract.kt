@@ -37,6 +37,9 @@ internal sealed interface ShellIntent {
 
     /** The user picked [destination] in the bar or rail. */
     data class SelectDestination(val destination: ShellDestination) : ShellIntent
+
+    /** The user asked for the quick log: the button, or the desktop shortcut. */
+    data object OpenQuickLog : ShellIntent
 }
 
 internal sealed interface ShellPartial {

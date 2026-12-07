@@ -28,6 +28,7 @@ fun main() {
             state = windowState,
             title = "Flaremap",
             icon = windowIcon,
+            onPreviewKeyEvent = ::handleShellShortcut,
         ) {
             val minimum = AppWindowDefaults.minimumWithin(usable.width, usable.height)
             window.minimumSize = Dimension(minimum.width, minimum.height)

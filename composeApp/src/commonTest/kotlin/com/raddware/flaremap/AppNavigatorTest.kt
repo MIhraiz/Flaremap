@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.testing.TestAppDispatchers
+import com.raddware.flaremap.feature.checkin.api.CheckInRoute
 import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -78,6 +79,56 @@ class AppNavigatorTest {
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun openCheckInPushesTheFirstOneNumberedZero() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+
+        navigator.openCheckIn()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoListRoute, CheckInRoute(opening = 0)), navigator.backStack.toList())
+    }
+
+    /** Owner, 2026-12-07 ("Ignore if one is on top"): the decision is made in the main block, after earlier changes. */
+    @Test
+    fun openCheckInDoesNothingWhenACheckInIsOnTopOfTheShownStack() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+
+        navigator.openCheckIn()
+        navigator.openCheckIn()
+        navigator.openCheckIn()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoListRoute, CheckInRoute(opening = 0)), navigator.backStack.toList())
+    }
+
+    @Test
+    fun openCheckInOpensANewOneInAnotherDestinationNumberedPastTheKeptOnes() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.switchTo(Illnesses)
+        navigator.openCheckIn()
+        navigator.switchTo(Insights)
+        navigator.openCheckIn()
+        testScheduler.runCurrent()
+
+        assertEquals(
+            listOf(0, 1),
+            navigator.backStack.filterIsInstance<CheckInRoute>().map { it.opening },
+        )
+        assertEquals(CheckInRoute(opening = 1), navigator.backStack.last())
+    }
+
+    @Test
+    fun openCheckInOpensAnotherOnceTheFirstHasBeenClosed() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.openCheckIn()
+        navigator.goBack()
+        navigator.openCheckIn()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoListRoute, CheckInRoute(opening = 0)), navigator.backStack.toList())
+    }
+
     @Test
     fun navigateReplacingSwapsAMatchingTopRouteInOneMainBlock() = runTest {
         val dispatchers = RecordingMainDispatchers(testScheduler)

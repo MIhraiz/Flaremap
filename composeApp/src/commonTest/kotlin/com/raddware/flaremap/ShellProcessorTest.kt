@@ -5,6 +5,7 @@ import com.raddware.flaremap.core.mvi.Reducer
 import com.raddware.flaremap.core.mvi.StoreLogic
 import com.raddware.flaremap.core.testing.StoreHarness
 import com.raddware.flaremap.core.testing.TestAppDispatchers
+import com.raddware.flaremap.feature.checkin.api.CheckInRoute
 import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.insights.api.InsightsRoute
@@ -30,9 +31,9 @@ class ShellProcessorTest {
 
     private fun TestScope.navigator() = AppNavigator(TestAppDispatchers(testScheduler))
 
-    private fun TestScope.harness(navigator: AppNavigator) = StoreHarness(
+    private fun TestScope.harness(navigator: AppNavigator, state: ShellState = ShellState()) = StoreHarness(
         this,
-        ShellState(),
+        state,
         StoreLogic(ShellProcessor(navigator), countingReducer, ::shellPolicy),
         startIntents = listOf<ShellIntent>(ShellIntent.ObserveDestination),
     )
@@ -96,5 +97,68 @@ class ShellProcessorTest {
         )
         for (destination in ShellDestination.entries) assertEquals(destination, destinationOf(rootOf(destination)))
         assertNull(destinationOf(DemoListRoute))
+    }
+
+    @Test
+    fun theQuickLogOpensTheCheckInOnTopOfTheShownStack() = runTest {
+        val navigator = navigator()
+        val harness = harness(navigator)
+        navigator.switchTo(IllnessesRoute)
+        runCurrent()
+
+        harness.dispatch(ShellIntent.OpenQuickLog)
+        runCurrent()
+
+        assertEquals(listOf<NavKey>(DemoListRoute, IllnessesRoute, CheckInRoute()), navigator.backStack.toList())
+    }
+
+    @Test
+    fun theQuickLogIsIgnoredWhileACheckInIsOnTopOfTheShownStack() = runTest {
+        val navigator = navigator()
+        val harness = harness(navigator)
+        runCurrent()
+
+        harness.dispatch(ShellIntent.OpenQuickLog)
+        runCurrent()
+        harness.dispatch(ShellIntent.OpenQuickLog)
+        runCurrent()
+
+        assertEquals(1, navigator.backStack.count { it is CheckInRoute })
+    }
+
+    @Test
+    fun theQuickLogOpensANewCheckInInTheShownDestinationAlthoughAnotherKeepsOne() = runTest {
+        val navigator = navigator()
+        val harness = harness(navigator)
+        navigator.switchTo(TodayRoute)
+        runCurrent()
+        harness.dispatch(ShellIntent.OpenQuickLog)
+        runCurrent()
+        navigator.switchTo(IllnessesRoute)
+        runCurrent()
+
+        harness.dispatch(ShellIntent.OpenQuickLog)
+        runCurrent()
+
+        assertEquals(IllnessesRoute, navigator.activeDestination.value)
+        val checkIns = navigator.backStack.filterIsInstance<CheckInRoute>()
+        assertEquals(listOf(CheckInRoute(), CheckInRoute(opening = 1)), checkIns)
+        assertEquals(CheckInRoute(opening = 1), navigator.backStack.last())
+    }
+
+    @Test
+    fun nothingIsDoneWhileTheShellIsHidden() = runTest {
+        for (reason in ShellHideReason.entries) {
+            val navigator = navigator()
+            val before = navigator.backStack.toList()
+            val harness = harness(navigator, ShellState(hiddenFor = setOf(reason)))
+            runCurrent()
+
+            harness.dispatch(ShellIntent.OpenQuickLog)
+            harness.dispatch(ShellIntent.SelectDestination(ShellDestination.Insights))
+            runCurrent()
+
+            assertEquals(before, navigator.backStack.toList())
+        }
     }
 }
