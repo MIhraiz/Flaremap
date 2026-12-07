@@ -263,6 +263,7 @@ Roles: SE = senior engineer, E = engineer. Lanes as in 4.3.
 | E5-2 | `feat(data): add the environment snapshot and the city` | Migration test | Data, E | Q-18 |
 | E5-3 | `feat(data): fetch and cache the daily snapshot` | With no city or no network: no request, no error, the app unchanged (SPEC done-when); at most one fetch per city and day | Data, SE | Q-20, Q-21 |
 | E5-4 | `feat(settings): add the weather section` | The opt-in text says what is sent; each failure has its own message | settings, E | design |
+| E5-5 | `feat(analysis): add solar-midnight sleep timing` | Moved from P1 (owner, 2026-12-07): the sleep midpoint relative to solar midnight, from the chosen city's coordinates with the offline NOAA solar equations; shown only when a city is chosen; clock time stays beside it | analysis, SE | E5-2, P1 A7, research `2026-12-07-sleep-timing.md` section 4 |
 | B4-1 | `feat(data): add the weather tracker` | Read-only; appears as an overlay with no new screen (B4 done-when) | Data, E | Q-16, Q-17, Q-37, XD-9 |
 | B4-2 | `feat(data): add the cycle tracker`, then its switch and input | Hidden until enabled, per person | Data, then settings and checkin, E | Q-15, design |
 
