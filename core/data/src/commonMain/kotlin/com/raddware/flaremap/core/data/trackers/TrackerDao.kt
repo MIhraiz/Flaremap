@@ -38,6 +38,10 @@ internal interface TrackerDao {
     @Query("SELECT EXISTS(SELECT 1 FROM person WHERE id = :id)")
     suspend fun personExists(id: String): Boolean
 
+    /** The owner of a meal, or `null` when there is no such meal. */
+    @Query("SELECT person_id FROM meal WHERE id = :id")
+    suspend fun mealOwner(id: String): String?
+
     /** The owner of a sheet, or `null` when there is no such sheet. */
     @Query("SELECT person_id FROM check_in WHERE id = :id")
     suspend fun sheetOwner(id: String): String?

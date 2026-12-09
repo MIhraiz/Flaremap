@@ -6,6 +6,7 @@ import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 import com.raddware.flaremap.core.data.checkin.CheckInEntity
+import com.raddware.flaremap.core.data.meals.MealEntity
 import com.raddware.flaremap.core.data.people.PersonEntity
 import kotlin.time.Instant
 
@@ -29,8 +30,8 @@ internal data class TrackerSwitchEntity(
 )
 
 /**
- * A row of `tracker_entry`. It goes with its person and with the sheet it was logged with, when it has one.
- * [mealId] has no foreign key yet: the meal table comes with the meals step, which adds it.
+ * A row of `tracker_entry`. It goes with its person, with the sheet it was logged with and with the meal it was
+ * logged with (a drink with a meal is this one record, 05-b6), when it has them.
  */
 @Entity(
     tableName = "tracker_entry",
@@ -47,8 +48,14 @@ internal data class TrackerSwitchEntity(
             childColumns = ["check_in_id"],
             onDelete = ForeignKey.CASCADE,
         ),
+        ForeignKey(
+            entity = MealEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["meal_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
     ],
-    indices = [Index("person_id", "local_day"), Index("check_in_id")],
+    indices = [Index("person_id", "local_day"), Index("check_in_id"), Index("meal_id")],
 )
 internal data class TrackerEntryEntity(
     @PrimaryKey val id: String,

@@ -144,6 +144,9 @@ internal val ALLOWED_WITHOUT_PERSON = listOf(
     Allowed("$DATA_MAIN/SettingEntity.kt", adr = "0006"),
     // The person table, the root that every person's rows point at (P1 plan, D1).
     Allowed("$DATA_MAIN/people/PersonEntity.kt", adr = "0006"),
+    // The food tag list is one list shared by every person on the device (owner, 2026-12-09, Q10: "the accounts are
+    // sharing the same device so there is nothing to hide here and this keeps everything simple").
+    Allowed("$DATA_MAIN/meals/FoodTagEntity.kt", adr = "0006"),
 )
 
 /**

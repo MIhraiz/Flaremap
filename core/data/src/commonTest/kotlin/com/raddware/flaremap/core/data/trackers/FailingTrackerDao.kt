@@ -22,5 +22,7 @@ internal class FailingTrackerDao(private val failure: () -> Nothing) : TrackerDa
 
     override suspend fun personExists(id: String): Boolean = failure()
 
+    override suspend fun mealOwner(id: String): String? = failure()
+
     override suspend fun sheetOwner(id: String): String? = failure()
 }

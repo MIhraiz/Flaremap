@@ -11,4 +11,7 @@ public enum class SettingKey(internal val storedName: String) {
 
     /** The id of the person the user last chose (`people.ActivePerson`). */
     ActivePerson("active_person"),
+
+    /** Set once the starter food tags have been added, so a starter tag the users remove does not return. */
+    StarterTagsSeeded("starter_tags_seeded"),
 }

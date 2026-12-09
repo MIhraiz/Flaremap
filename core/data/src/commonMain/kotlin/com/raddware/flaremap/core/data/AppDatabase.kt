@@ -12,6 +12,14 @@ import com.raddware.flaremap.core.data.illnesses.IllnessDao
 import com.raddware.flaremap.core.data.illnesses.IllnessEntity
 import com.raddware.flaremap.core.data.illnesses.MetricDao
 import com.raddware.flaremap.core.data.illnesses.MetricEntity
+import com.raddware.flaremap.core.data.meals.FoodTagDao
+import com.raddware.flaremap.core.data.meals.FoodTagEntity
+import com.raddware.flaremap.core.data.meals.MealDao
+import com.raddware.flaremap.core.data.meals.MealEntity
+import com.raddware.flaremap.core.data.meals.MealTagEntity
+import com.raddware.flaremap.core.data.meals.UsualMealDao
+import com.raddware.flaremap.core.data.meals.UsualMealEntity
+import com.raddware.flaremap.core.data.meals.UsualMealTagEntity
 import com.raddware.flaremap.core.data.people.PersonDao
 import com.raddware.flaremap.core.data.people.PersonEntity
 import com.raddware.flaremap.core.data.trackers.TrackerDao
@@ -35,6 +43,11 @@ import com.raddware.flaremap.core.data.trackers.TrackerSwitchEntity
         RegionValueEntity::class,
         TrackerSwitchEntity::class,
         TrackerEntryEntity::class,
+        FoodTagEntity::class,
+        UsualMealEntity::class,
+        UsualMealTagEntity::class,
+        MealEntity::class,
+        MealTagEntity::class,
     ],
     version = 1,
     exportSchema = true,
@@ -52,4 +65,10 @@ internal abstract class AppDatabase : RoomDatabase() {
     abstract fun checkInDao(): CheckInDao
 
     abstract fun trackerDao(): TrackerDao
+
+    abstract fun foodTagDao(): FoodTagDao
+
+    abstract fun mealDao(): MealDao
+
+    abstract fun usualMealDao(): UsualMealDao
 }

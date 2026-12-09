@@ -100,7 +100,8 @@ internal class RoomTrackerRepository(
         }
         val day = TrackerRules.validate(details, definition, clock.now(), previousDay)
         val sheetFits = details.checkInId == null || dao.sheetOwner(details.checkInId) == personId
-        return if (day != null && sheetFits) Outcome.Success(day) else Outcome.Failure(AppError.Invalid)
+        val mealFits = details.mealId == null || dao.mealOwner(details.mealId) == personId
+        return if (day != null && sheetFits && mealFits) Outcome.Success(day) else Outcome.Failure(AppError.Invalid)
     }
 
     /**
