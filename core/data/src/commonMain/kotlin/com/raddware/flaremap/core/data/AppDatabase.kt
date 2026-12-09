@@ -22,6 +22,12 @@ import com.raddware.flaremap.core.data.meals.UsualMealEntity
 import com.raddware.flaremap.core.data.meals.UsualMealTagEntity
 import com.raddware.flaremap.core.data.people.PersonDao
 import com.raddware.flaremap.core.data.people.PersonEntity
+import com.raddware.flaremap.core.data.people.PersonSettingDao
+import com.raddware.flaremap.core.data.people.PersonSettingEntity
+import com.raddware.flaremap.core.data.sleep.NapEntity
+import com.raddware.flaremap.core.data.sleep.NightEntity
+import com.raddware.flaremap.core.data.sleep.NightTagEntity
+import com.raddware.flaremap.core.data.sleep.SleepDao
 import com.raddware.flaremap.core.data.trackers.TrackerDao
 import com.raddware.flaremap.core.data.trackers.TrackerEntryEntity
 import com.raddware.flaremap.core.data.trackers.TrackerSwitchEntity
@@ -48,6 +54,10 @@ import com.raddware.flaremap.core.data.trackers.TrackerSwitchEntity
         UsualMealTagEntity::class,
         MealEntity::class,
         MealTagEntity::class,
+        PersonSettingEntity::class,
+        NightEntity::class,
+        NightTagEntity::class,
+        NapEntity::class,
     ],
     version = 1,
     exportSchema = true,
@@ -71,4 +81,8 @@ internal abstract class AppDatabase : RoomDatabase() {
     abstract fun mealDao(): MealDao
 
     abstract fun usualMealDao(): UsualMealDao
+
+    abstract fun personSettingDao(): PersonSettingDao
+
+    abstract fun sleepDao(): SleepDao
 }
