@@ -31,6 +31,11 @@ import com.raddware.flaremap.core.data.sleep.SleepDao
 import com.raddware.flaremap.core.data.trackers.TrackerDao
 import com.raddware.flaremap.core.data.trackers.TrackerEntryEntity
 import com.raddware.flaremap.core.data.trackers.TrackerSwitchEntity
+import com.raddware.flaremap.core.data.treatments.DoseEntity
+import com.raddware.flaremap.core.data.treatments.TreatmentDao
+import com.raddware.flaremap.core.data.treatments.TreatmentEntity
+import com.raddware.flaremap.core.data.treatments.TreatmentIllnessEntity
+import com.raddware.flaremap.core.data.treatments.TreatmentTimeEntity
 
 /**
  * The app's one database (ADR 0006). Until the first release the schema stays at version 1 and is edited in place,
@@ -58,6 +63,10 @@ import com.raddware.flaremap.core.data.trackers.TrackerSwitchEntity
         NightEntity::class,
         NightTagEntity::class,
         NapEntity::class,
+        TreatmentEntity::class,
+        TreatmentTimeEntity::class,
+        TreatmentIllnessEntity::class,
+        DoseEntity::class,
     ],
     version = 1,
     exportSchema = true,
@@ -85,4 +94,6 @@ internal abstract class AppDatabase : RoomDatabase() {
     abstract fun personSettingDao(): PersonSettingDao
 
     abstract fun sleepDao(): SleepDao
+
+    abstract fun treatmentDao(): TreatmentDao
 }

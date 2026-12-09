@@ -2,6 +2,22 @@
 # defaults (`buildUponDefaultConfig`); no module can change or replace them (BUILD-04). Nothing here
 # switches a rule off.
 
+complexity:
+  TooManyFunctions:
+    # ADR 0009, amendment of 2026-12-09 (owner: "Exempt that one class"): `AppDatabase` is the registry Room requires,
+    # one abstract getter per DAO, so it grows with the number of features. Every other class keeps the limit of 11.
+    # `excludes` replaces detekt's default list, so that list (test source sets) is repeated here.
+    excludes:
+      - '**/test/**'
+      - '**/androidTest/**'
+      - '**/commonTest/**'
+      - '**/jvmTest/**'
+      - '**/androidUnitTest/**'
+      - '**/androidInstrumentedTest/**'
+      - '**/jsTest/**'
+      - '**/iosTest/**'
+      - '**/core/data/src/commonMain/kotlin/com/raddware/flaremap/core/data/AppDatabase.kt'
+
 coroutines:
   GlobalCoroutineUsage:
     # KT-05.

@@ -385,6 +385,14 @@ unspecific `retry` outside the allowlist (Konsist). For the reduced-motion reads
 branch removed, the last-resort branch removed (the tests fail); `catch` of `IndexOutOfBoundsException` put back in
 `readOr` (detekt).
 
+## Amendment: `AppDatabase` and `TooManyFunctions` (owner, 2026-12-09)
+
+The data area reached detekt's limit of 11 functions per class on `AppDatabase`, which holds one abstract getter per
+DAO. The owner decided: "Exempt that one class". `build-logic/detekt.yml` excludes the file of `AppDatabase` from
+`TooManyFunctions` with a configuration `excludes` entry (not a `@Suppress`). `AppDatabase` is a registry Room
+requires, so it grows with the features; every other class and interface keeps the limit. A planted twelfth function
+on another class still fails (D7).
+
 ## Design check
 
 - Patterns: none needed. Each check is a task with declared inputs; a shared "rule engine" was
