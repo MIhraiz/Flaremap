@@ -1,0 +1,254 @@
+package com.raddware.flaremap.core.designsystem
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.dp
+import flaremap.core.designsystem.generated.resources.Res
+import flaremap.core.designsystem.generated.resources.preview_row_title
+import flaremap.core.designsystem.generated.resources.preview_row_title_second
+import org.jetbrains.compose.resources.stringResource
+
+/** Where a chip sits, which gives its unselected container (`DESIGN_SYSTEM.md` section 3.2). */
+public enum class AppChipPlacement {
+    /** On the screen's `surface`: the chip is `surfaceContainer`. */
+    Screen,
+
+    /** On a card's `surfaceContainer`: the chip is `surface`. */
+    Card,
+
+    /** In a sheet, dialog or side pane (`surfaceContainerLow`): the chip is `surfaceContainerHigh`. */
+    Sheet,
+}
+
+/** How an [AppChip] looks and behaves apart from its label and selection, in one value (BUILD-04). */
+@Immutable
+public data class AppChipOptions(
+    val enabled: Boolean = true,
+    /** Shown before the label while the chip is not selected; a selected chip shows `ic_check` instead (S112). */
+    val leadingIcon: AppIconSource? = null,
+    val placement: AppChipPlacement = AppChipPlacement.Screen,
+)
+
+/** Test tag on a chip's own leading icon, or an illness chip's dot. */
+internal const val CHIP_LEADING_TAG = "chip-leading"
+
+/** Test tag on a selected chip's check. */
+internal const val CHIP_CHECK_TAG = "chip-check"
+
+/** A chip's minimum height at Default density, and at Compact (`DESIGN_SYSTEM.md` sections 6 and 6.1). */
+internal val ChipHeight = 32.dp
+internal val CompactChipHeight = 28.dp
+
+/** The accent dot of an unselected illness chip (S113). */
+internal val IllnessChipDotSize = 8.dp
+
+/** The accent outline of a selected illness chip (`DESIGN_SYSTEM.md` section 11; design review 06-b5). */
+internal val IllnessChipOutline = 2.dp
+
+/**
+ * A chip that is selected or not (`DESIGN_SYSTEM.md` section 11): Material's `FilterChip` (UI-17), at least 32dp high
+ * (28dp at Compact density, section 6.1) with
+ * `full` corners and its [label] in `labelMedium`. Unselected it takes the container of its placement (section 3.2)
+ * and no outline (S111); selected it is `primaryContainer` with `ic_check` at 18dp in `onPrimaryContainer`, so the
+ * selection is never colour alone (A11Y-04). The container cross-fades and Material brings the check in on the motion
+ * scheme, so with reduced motion the colour still fades and the check appears at once (section 7).
+ *
+ * Screen readers read a checkbox named [label] with its selected state (A11Y-03). The touch target is at least the
+ * theme's minimum (48dp, 40dp at Compact density; A11Y-01) around the chip, and [modifier] applies to the target.
+ * The chip grows with its text (UI-15). A disabled chip takes Material's disabled colours. Keyboard focus draws the
+ * focus ring around the chip.
+ */
+@Composable
+public fun AppChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    options: AppChipOptions = AppChipOptions(),
+) {
+    val colors = AppTheme.colors
+    val ownIcon = options.leadingIcon
+    ChipFrame(
+        chip = ChipSpec(
+            label = label,
+            selected = selected,
+            enabled = options.enabled,
+            look = ChipLook(
+                container = if (selected) colors.primaryContainer else options.placement.container(),
+                content = if (selected) colors.onPrimaryContainer else colors.onSurface,
+                outline = null,
+            ),
+            leading = when {
+                selected -> checkIcon()
+                ownIcon != null -> ownIcon(ownIcon)
+                else -> null
+            },
+        ),
+        onClick = onClick,
+        modifier = modifier,
+    )
+}
+
+/**
+ * An illness's chip (check-in; `DESIGN_SYSTEM.md` section 11, the owner's exception of design review 06-b5): the
+ * same chip, always with the illness [name]. Unselected it is `surfaceContainerHigh`, as it sits in the check-in
+ * sheet, with an 8dp dot in the accent (S113); selected it is the [accent] container pair with `ic_check` and a 2dp
+ * outline in the accent, so neither the accent nor the selection is colour alone (A11Y-04). Several can be selected.
+ */
+@Composable
+public fun AppIllnessChip(
+    name: String,
+    accent: AccentColors,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = AppTheme.colors
+    ChipFrame(
+        chip = ChipSpec(
+            label = name,
+            selected = selected,
+            enabled = true,
+            look = ChipLook(
+                container = if (selected) accent.container else colors.surfaceContainerHigh,
+                content = if (selected) accent.onContainer else colors.onSurface,
+                outline = if (selected) BorderStroke(IllnessChipOutline, accent.color) else null,
+            ),
+            leading = if (selected) {
+                checkIcon()
+            } else {
+                { AccentDot(accent.color) }
+            },
+        ),
+        onClick = onClick,
+        modifier = modifier,
+    )
+}
+
+/** A chip's colours in its current state; [outline] null draws none. */
+private class ChipLook(val container: Color, val content: Color, val outline: BorderStroke?)
+
+/** What a chip shows; [leading] draws in the content colour Material gives it, which follows [enabled]. */
+private class ChipSpec(
+    val label: String,
+    val selected: Boolean,
+    val enabled: Boolean,
+    val look: ChipLook,
+    val leading: (@Composable () -> Unit)?,
+)
+
+/**
+ * Material's `FilterChip` showing [chip], inside a box that keeps the touch target (A11Y-01). The chip itself is given
+ * no minimum target, so the box holds the target and the chip keeps its own size: the focus ring then follows the
+ * chip, not the target, as the icon button does at Compact density. The chip's minimum height is a minimum
+ * constraint, which Material's own 32dp minimum gives way to, so the chip still grows with its text.
+ */
+@Composable
+private fun ChipFrame(chip: ChipSpec, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val look = chip.look
+    val motion = AppTheme.motion
+    val container by animateColorAsState(look.container, motion.effects(), label = "chip container")
+    val content by animateColorAsState(look.content, motion.effects(), label = "chip content")
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val shape = AppTheme.shapes.full
+    Box(modifier.minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+            FilterChip(
+                selected = chip.selected,
+                onClick = onClick,
+                // The label and icon take Material's content colour, its disabled one included.
+                label = { AppText(text = chip.label, style = AppTheme.typography.labelMedium) },
+                modifier = Modifier
+                    .focusRing(visible = focused, shape = shape, color = AppTheme.colors.onSurface)
+                    .heightIn(min = if (AppTheme.density == AppDensity.Compact) CompactChipHeight else ChipHeight),
+                enabled = chip.enabled,
+                leadingIcon = chip.leading,
+                shape = shape,
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = container,
+                    labelColor = content,
+                    iconColor = content,
+                    selectedContainerColor = container,
+                    selectedLabelColor = content,
+                    selectedLeadingIconColor = content,
+                ),
+                border = look.outline,
+                horizontalArrangement = FilterChipDefaults.horizontalArrangement(AppTheme.spacing.x1Half),
+                interactionSource = interaction,
+            )
+        }
+    }
+}
+
+/** The check of a selected chip, as a chip's leading content. */
+private fun checkIcon(): @Composable () -> Unit = { ChipIcon(AppIcons.Check, CHIP_CHECK_TAG) }
+
+/** A chip's own [icon], as its leading content. */
+private fun ownIcon(icon: AppIconSource): @Composable () -> Unit = { ChipIcon(icon, CHIP_LEADING_TAG) }
+
+@Composable
+private fun ChipIcon(icon: AppIconSource, tag: String) {
+    AppIcon(icon = icon, contentDescription = null, modifier = Modifier.testTag(tag), size = AppIconSize.Small)
+}
+
+@Composable
+private fun AccentDot(color: Color) {
+    Box(Modifier.testTag(CHIP_LEADING_TAG).size(IllnessChipDotSize).background(color, AppTheme.shapes.full))
+}
+
+@Composable
+@ReadOnlyComposable
+private fun AppChipPlacement.container(): Color = when (this) {
+    AppChipPlacement.Screen -> AppTheme.colors.surfaceContainer
+    AppChipPlacement.Card -> AppTheme.colors.surface
+    AppChipPlacement.Sheet -> AppTheme.colors.surfaceContainerHigh
+}
+
+/** Chips unselected and selected, with an icon, disabled, and illness chips in two accents. */
+@Preview
+@Composable
+private fun AppChipPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
+    AppPreview(config) {
+        val first = stringResource(Res.string.preview_row_title)
+        val second = stringResource(Res.string.preview_row_title_second)
+        val accents = AppTheme.accents
+        Column {
+            FlowRow {
+                AppChip(first, selected = false, onClick = {})
+                AppChip(second, selected = true, onClick = {})
+                AppChip(first, selected = false, onClick = {}, options = AppChipOptions(leadingIcon = AppIcons.Back))
+                AppChip(first, selected = false, onClick = {}, options = AppChipOptions(enabled = false))
+            }
+            FlowRow {
+                AppIllnessChip(first, accents.terracotta, selected = false, onClick = {})
+                AppIllnessChip(first, accents.terracotta, selected = true, onClick = {})
+                AppIllnessChip(second, accents.blue, selected = true, onClick = {})
+            }
+        }
+    }
+}
