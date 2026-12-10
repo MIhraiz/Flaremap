@@ -41,7 +41,10 @@ internal data class CheckInEntity(
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
 )
 
-/** A row of `illness_entry`: one illness's part of a sheet. [source] is the stored key of [EntrySource]. */
+/**
+ * A row of `illness_entry`: one illness's part of a sheet. [source] is the stored key of [EntrySource]. [localDay] is
+ * the sheet's day, repeated so the database allows one entry per illness per day.
+ */
 @Entity(
     tableName = "illness_entry",
     foreignKeys = [
@@ -64,13 +67,19 @@ internal data class CheckInEntity(
             onDelete = ForeignKey.CASCADE,
         ),
     ],
-    indices = [Index("person_id"), Index("check_in_id"), Index("illness_id", "person_id")],
+    indices = [
+        Index("person_id"),
+        Index("check_in_id"),
+        Index("illness_id", "person_id"),
+        Index("illness_id", "local_day", unique = true),
+    ],
 )
 internal data class IllnessEntryEntity(
     @PrimaryKey val id: String,
     @ColumnInfo(name = "person_id") val personId: String,
     @ColumnInfo(name = "check_in_id") val checkInId: String,
     @ColumnInfo(name = "illness_id") val illnessId: String,
+    @ColumnInfo(name = "local_day") val localDay: Long,
     val source: String,
 )
 
@@ -197,12 +206,19 @@ private fun MetricValueEntity.toReadingOrNull(rows: SheetRows): MetricReading? {
 }
 
 /** The rows for [details] under the sheet [checkInId] of [personId], with new ids from [nextId]. */
-internal fun rowsOf(personId: String, checkInId: String, entries: List<EntryDetails>, nextId: () -> String): SheetRows {
+internal fun rowsOf(
+    personId: String,
+    checkInId: String,
+    localDay: Long,
+    entries: List<EntryDetails>,
+    nextId: () -> String,
+): SheetRows {
     val entryRows = mutableListOf<IllnessEntryEntity>()
     val valueRows = mutableListOf<MetricValueEntity>()
     val regionRows = mutableListOf<RegionValueEntity>()
     entries.forEach { entry ->
-        val entryRow = IllnessEntryEntity(nextId(), personId, checkInId, entry.illnessId, entry.source.storedName)
+        val entryRow =
+            IllnessEntryEntity(nextId(), personId, checkInId, entry.illnessId, localDay, entry.source.storedName)
         entryRows += entryRow
         entry.readings.forEach { reading ->
             val valueRow = reading.toRow(nextId(), personId, entryRow.id)

@@ -9,6 +9,7 @@ import com.raddware.flaremap.core.data.checkin.EntrySource
 import com.raddware.flaremap.core.data.checkin.NoDetection
 import com.raddware.flaremap.core.data.checkin.RoomCheckInRepository
 import com.raddware.flaremap.core.data.checkin.RoomTransactionRunner
+import com.raddware.flaremap.core.data.checkin.saved
 import com.raddware.flaremap.core.data.illnesses.ECZEMA
 import com.raddware.flaremap.core.data.illnesses.IllnessFixture
 import com.raddware.flaremap.core.data.illnesses.START
@@ -207,7 +208,7 @@ class RoomTrackerRepositoryTest {
                     stress = false,
                     entries = listOf(EntryDetails(illness.id, EntrySource.Sheet, emptyList())),
                 ),
-            ).value()
+            ).saved()
             val repository = RoomTrackerRepository(
                 database.trackerDao(),
                 definitions,

@@ -78,6 +78,9 @@ internal interface SheetRowQueries {
     )
     suspend fun regionsInRange(personId: String, fromDay: Long, toDay: Long): List<RegionValueEntity>
 
+    @Query("SELECT * FROM illness_entry WHERE person_id = :personId AND illness_id = :illnessId AND local_day = :day")
+    suspend fun entriesOn(personId: String, illnessId: String, day: Long): List<IllnessEntryEntity>
+
     @Query("SELECT * FROM illness_entry WHERE check_in_id = :checkInId ORDER BY rowid")
     suspend fun entriesOfSheet(checkInId: String): List<IllnessEntryEntity>
 

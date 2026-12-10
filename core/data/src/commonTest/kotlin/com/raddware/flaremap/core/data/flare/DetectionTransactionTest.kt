@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** A check-in write and the detection after it are one transaction: a failed detection keeps neither. */
 class DetectionTransactionTest {
@@ -48,6 +49,17 @@ class DetectionTransactionTest {
         val kept = f.checkIns.observe(sheet.id).first().value()
         assertEquals(sheet, kept)
         assertEquals(1, f.episodes().size)
+    }
+
+    @Test
+    fun `a failed detection keeps the day of the sheet and of its entry`() = withFlare { f ->
+        val sheet = f.log(90, 8.0)
+        val repository = failingRepository(f)
+
+        assertEquals(storage, repository.update(sheet.id, f.sheet(93, 8.0)))
+
+        assertEquals(sheet, f.checkIns.entryOn(f.people.sam.id, f.illnessId, 90).value())
+        assertNull(f.checkIns.entryOn(f.people.sam.id, f.illnessId, 93).value())
     }
 
     @Test

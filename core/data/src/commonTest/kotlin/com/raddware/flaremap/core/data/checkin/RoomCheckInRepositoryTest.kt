@@ -46,7 +46,7 @@ class RoomCheckInRepositoryTest {
             ),
         )
 
-        val sheet = repository.create(f.sam.id, details).value()
+        val sheet = repository.create(f.sam.id, details).saved()
 
         assertEquals("rough", sheet.note)
         assertEquals(true, sheet.travel)
@@ -83,7 +83,7 @@ class RoomCheckInRepositoryTest {
 
     @Test
     fun anotherPersonsSheetsAreNeverReturned() = withSetup { f, repository, s ->
-        val sams = repository.create(f.sam.id, details(s)).value()
+        val sams = repository.create(f.sam.id, details(s)).saved()
         val alexIllness = f.illnesses.create(f.alex.id, ECZEMA, listOf(ITCH_DETAILS)).value()
         val alexItch = f.metrics.observeActive(alexIllness.id).first().value().single()
         val alexs = repository.create(
@@ -102,7 +102,7 @@ class RoomCheckInRepositoryTest {
                     ),
                 ),
             ),
-        ).value()
+        ).saved()
 
         assertEquals(Outcome.Success(listOf(sams)), repository.observeRange(f.sam.id, -100, 100).first())
         assertEquals(Outcome.Success(listOf(alexs)), repository.observeRange(f.alex.id, -100, 100).first())
@@ -116,9 +116,20 @@ class RoomCheckInRepositoryTest {
 
     @Test
     fun rangesAreInclusiveAndEarliestFirst() = withSetup { f, repository, s ->
-        val late = repository.create(f.sam.id, details(s, time = f.clock.now() + 1.hours)).value()
-        val early = repository.create(f.sam.id, details(s, time = f.clock.now())).value()
-        val yesterday = repository.create(f.sam.id, details(s, time = f.clock.now() - 1.days)).value()
+        val late = repository.create(f.sam.id, details(s, time = f.clock.now() + 1.hours)).saved()
+        val other = f.illnesses.create(
+            f.sam.id,
+            IllnessDetails(
+                "Asthma",
+                com.raddware.flaremap.core.data.Accent.Rose,
+                com.raddware.flaremap.core.data.IdentityShape.Arch,
+            ),
+            listOf(ITCH_DETAILS),
+        ).value()
+        val earlySheet = details(s, time = f.clock.now())
+            .copy(entries = listOf(EntryDetails(other.id, EntrySource.Sheet, emptyList())))
+        val early = repository.create(f.sam.id, earlySheet).saved()
+        val yesterday = repository.create(f.sam.id, details(s, time = f.clock.now() - 1.days)).saved()
 
         assertEquals(Outcome.Success(listOf(early, late)), repository.observeDay(f.sam.id, 0).first())
         assertEquals(Outcome.Success(listOf(yesterday, early, late)), repository.observeRange(f.sam.id, -1, 0).first())
@@ -133,13 +144,13 @@ class RoomCheckInRepositoryTest {
                 s,
                 readings = listOf(MetricReading(s.areas, areas(BodyRegion.FrontHead to 4, BodyRegion.BackNeck to 1))),
             ),
-        ).value()
+        ).saved()
         f.clock.advanceBy(2.hours)
 
         val updated = repository.update(
             sheet.id,
             details(s, note = "edited", readings = listOf(MetricReading(s.itch, ReadingValue.Number(5.0)))),
-        ).value()
+        ).saved()
 
         assertEquals(sheet.id, updated.id)
         assertEquals(sheet.created, updated.created)
@@ -159,7 +170,7 @@ class RoomCheckInRepositoryTest {
 
     @Test
     fun anOlderSheetCanBeEditedButNotMovedBeyondTheWindow() = withSetup { f, repository, s ->
-        val sheet = repository.create(f.sam.id, details(s, time = f.clock.now() - 20.days)).value()
+        val sheet = repository.create(f.sam.id, details(s, time = f.clock.now() - 20.days)).saved()
         f.clock.advanceBy(15.days)
 
         assertTrue(
@@ -176,7 +187,7 @@ class RoomCheckInRepositoryTest {
         val sheet = repository.create(
             f.sam.id,
             details(s, readings = listOf(MetricReading(s.itch, ReadingValue.Number(2.0)))),
-        ).value()
+        ).saved()
         f.metrics.remove(s.itch)
         f.illnesses.archive(s.illness)
 
@@ -187,19 +198,21 @@ class RoomCheckInRepositoryTest {
 
     @Test
     fun aRangeOfMoreSheetsThanSqliteAllowsBoundVariablesIsStillRead() = withSetup { f, repository, s ->
-        // 40,000 sheets with one entry each is more ids than the 32,766 variables SQLite binds in one statement.
+        // 40,000 sheets (one day each) with one entry each are more ids than the 32,766 variables SQLite binds
+        // in one statement.
         val count = 40_000
         s.database.execute(
             "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < $count) " +
                 "INSERT INTO check_in (id, person_id, time, zone_id, local_day, note, travel, stress, " +
-                "created_at, updated_at) SELECT 'bulk' || i, '${f.sam.id}', i, 'UTC', 0, NULL, 0, 0, i, i FROM n",
+                "created_at, updated_at) SELECT 'bulk' || i, '${f.sam.id}', i, 'UTC', i, NULL, 0, 0, i, i FROM n",
         )
         s.database.execute(
-            "INSERT INTO illness_entry (id, person_id, check_in_id, illness_id, source) " +
-                "SELECT 'entry' || id, person_id, id, '${s.illness}', 'sheet' FROM check_in WHERE id LIKE 'bulk%'",
+            "INSERT INTO illness_entry (id, person_id, check_in_id, illness_id, local_day, source) " +
+                "SELECT 'entry' || id, person_id, id, '${s.illness}', local_day, 'sheet' " +
+                "FROM check_in WHERE id LIKE 'bulk%'",
         )
 
-        val sheets = (repository.observeRange(f.sam.id, 0, 0).first() as Outcome.Success).value
+        val sheets = (repository.observeRange(f.sam.id, 0, count.toLong()).first() as Outcome.Success).value
 
         assertEquals(count, sheets.size)
         assertEquals("entrybulk1", sheets.first().entries.single().id)
@@ -211,7 +224,7 @@ class RoomCheckInRepositoryTest {
         val sheet = repository.create(
             f.sam.id,
             details(s, readings = listOf(MetricReading(s.areas, areas(BodyRegion.FrontHead to 4)))),
-        ).value()
+        ).saved()
 
         assertEquals(Outcome.Success(Unit), repository.delete(sheet.id))
 
@@ -253,7 +266,7 @@ class RoomCheckInRepositoryTest {
                     ),
                 ),
             ),
-        ).value()
+        ).saved()
 
         assertEquals(Outcome.Success(Unit), f.people.delete(f.sam.id))
 
@@ -284,7 +297,7 @@ class RoomCheckInRepositoryTest {
                     MetricReading(s.puffs, ReadingValue.Number(2.0)),
                 ),
             ),
-        ).value()
+        ).saved()
         repository.create(
             f.sam.id,
             details(
@@ -307,7 +320,7 @@ class RoomCheckInRepositoryTest {
             repository.create(
                 f.sam.id,
                 details(s, readings = listOf(MetricReading(s.areas, areas(BodyRegion.FrontHead to 4)))),
-            ).value()
+            ).saved()
 
         s.database.execute("UPDATE region_value SET region = 'front_tail'")
 
@@ -329,6 +342,7 @@ class RoomCheckInRepositoryTest {
         assertEquals(storage, repository.update("c1", some))
         assertEquals(storage, repository.delete("c1"))
         assertEquals(storage, repository.lastEntry("p1", "i1"))
+        assertEquals(storage, repository.entryOn("p1", "i1", 0))
         assertEquals(listOf<Outcome<List<CheckIn>>>(storage), repository.observeDay("p1", 0).toList())
         assertEquals(listOf<Outcome<List<CheckIn>>>(storage), repository.observeRange("p1", 0, 1).toList())
         assertEquals(listOf<Outcome<CheckIn?>>(storage), repository.observe("c1").toList())

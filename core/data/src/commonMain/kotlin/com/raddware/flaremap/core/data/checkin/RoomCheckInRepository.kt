@@ -62,7 +62,12 @@ internal class RoomCheckInRepository(
         }
     }
 
-    override suspend fun create(personId: String, details: CheckInDetails): Outcome<CheckIn> = write {
+    override suspend fun entryOn(personId: String, illnessId: String, epochDay: Long): Outcome<CheckIn?> = write {
+        val entry = dao.entriesOn(personId, illnessId, epochDay).firstOrNull()
+        if (entry == null) Outcome.Success(null) else dao.loadSheet(entry.checkInId).toOutcome().mapSingle()
+    }
+
+    override suspend fun create(personId: String, details: CheckInDetails): Outcome<CheckInSave> = write {
         if (!dao.personExists(personId)) return@write Outcome.Failure(AppError.NotFound)
         val context = dao.context(personId)
         val valid = context?.let { validate(details, it, activeOnly = true, keep = emptySet(), previousDay = null) }
@@ -75,10 +80,12 @@ internal class RoomCheckInRepository(
                 val now = clock.now().toEpochMilliseconds()
                 val id = ids.next()
                 val row = valid.toRow(id, personId, createdAt = now, updatedAt = now)
-                val rows = rowsOf(personId, id, valid.details.entries, ids::next)
+                val rows = rowsOf(personId, id, valid.localDay, valid.details.entries, ids::next)
                 transactions.run {
+                    val taken = dao.entryTakenBy(personId, valid, exceptCheckInId = id)
+                    if (taken != null) return@run Outcome.Success(taken)
                     dao.save(row, rows)
-                    val saved = row.toCheckInOrNull(rows)?.let { Outcome.Success(it) }
+                    val saved = row.toCheckInOrNull(rows)?.let { Outcome.Success(CheckInSave.Saved(it)) }
                         ?: Outcome.Failure(AppError.Storage)
                     saved.afterWrite(personId, valid.details.entries.map { it.illnessId }.toSet(), valid.details.zoneId)
                 }
@@ -86,7 +93,7 @@ internal class RoomCheckInRepository(
         }
     }
 
-    override suspend fun update(checkInId: String, details: CheckInDetails): Outcome<CheckIn> = write {
+    override suspend fun update(checkInId: String, details: CheckInDetails): Outcome<CheckInSave> = write {
         val loaded = dao.loadSheet(checkInId)
         val current = loaded.sheets.firstOrNull() ?: return@write Outcome.Failure(AppError.NotFound)
         val before = loaded.toOutcome()
@@ -106,13 +113,15 @@ internal class RoomCheckInRepository(
             else -> {
                 val row =
                     valid.toRow(current.id, current.personId, current.createdAt, clock.now().toEpochMilliseconds())
-                val rows = rowsOf(current.personId, current.id, valid.details.entries, ids::next)
+                val rows = rowsOf(current.personId, current.id, valid.localDay, valid.details.entries, ids::next)
                 transactions.run {
+                    val taken = dao.entryTakenBy(current.personId, valid, exceptCheckInId = current.id)
+                    if (taken != null) return@run Outcome.Success(taken)
                     when (dao.replace(row, rows)) {
                         0 -> Outcome.Failure(AppError.NotFound)
 
                         else -> {
-                            val saved = row.toCheckInOrNull(rows)?.let { Outcome.Success(it) }
+                            val saved = row.toCheckInOrNull(rows)?.let { Outcome.Success(CheckInSave.Saved(it)) }
                                 ?: Outcome.Failure(AppError.Storage)
                             val illnesses =
                                 sheet.entries.map { it.illnessId } + valid.details.entries.map { it.illnessId }
@@ -171,6 +180,16 @@ internal class RoomCheckInRepository(
             Outcome.Failure(AppError.Storage)
         }
     }
+}
+
+/** The refusal for the first illness of [valid] that has an entry that day in a sheet other than the excepted one. */
+private suspend fun CheckInDao.entryTakenBy(
+    personId: String,
+    valid: ValidCheckIn,
+    exceptCheckInId: String,
+): CheckInSave.EntryTaken? = valid.details.entries.firstNotNullOfOrNull { entry ->
+    entriesOn(personId, entry.illnessId, valid.localDay).firstOrNull { it.checkInId != exceptCheckInId }
+        ?.let { CheckInSave.EntryTaken(entry.illnessId, valid.localDay, it.checkInId) }
 }
 
 /** What a sheet is checked against: the person's illnesses and all their metrics. */

@@ -18,6 +18,8 @@ internal class FailingCheckInDao(private val failure: () -> Nothing) : CheckInDa
 
     override suspend fun observeRangeOnce(personId: String, fromDay: Long, toDay: Long): List<CheckInEntity> = failure()
 
+    override suspend fun entriesOn(personId: String, illnessId: String, day: Long): List<IllnessEntryEntity> = failure()
+
     override suspend fun entriesInRange(personId: String, fromDay: Long, toDay: Long): List<IllnessEntryEntity> =
         failure()
 

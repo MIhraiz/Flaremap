@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "722e7609bca926396c60a0cd1b73eac9",
+    "identityHash": "a9c52bea550c44f489d7fe0719057270",
     "entities": [
       {
         "tableName": "setting",
@@ -403,7 +403,7 @@
       },
       {
         "tableName": "illness_entry",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `person_id` TEXT NOT NULL, `check_in_id` TEXT NOT NULL, `illness_id` TEXT NOT NULL, `source` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`person_id`) REFERENCES `person`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`check_in_id`) REFERENCES `check_in`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`illness_id`) REFERENCES `illness`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `person_id` TEXT NOT NULL, `check_in_id` TEXT NOT NULL, `illness_id` TEXT NOT NULL, `local_day` INTEGER NOT NULL, `source` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`person_id`) REFERENCES `person`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`check_in_id`) REFERENCES `check_in`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`illness_id`) REFERENCES `illness`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -427,6 +427,12 @@
             "fieldPath": "illnessId",
             "columnName": "illness_id",
             "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localDay",
+            "columnName": "local_day",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
@@ -470,6 +476,16 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_illness_entry_illness_id_person_id` ON `${TABLE_NAME}` (`illness_id`, `person_id`)"
+          },
+          {
+            "name": "index_illness_entry_illness_id_local_day",
+            "unique": true,
+            "columnNames": [
+              "illness_id",
+              "local_day"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_illness_entry_illness_id_local_day` ON `${TABLE_NAME}` (`illness_id`, `local_day`)"
           }
         ],
         "foreignKeys": [
@@ -2357,7 +2373,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '722e7609bca926396c60a0cd1b73eac9')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'a9c52bea550c44f489d7fe0719057270')"
     ]
   }
 }

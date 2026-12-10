@@ -26,17 +26,26 @@ public interface CheckInRepository {
     public suspend fun lastEntry(personId: String, illnessId: String): Outcome<IllnessEntry?>
 
     /**
-     * Saves a new sheet for the person. `AppError.Invalid` when [details] cannot be saved ([CheckInRules.validate]),
-     * `AppError.NotFound` for an unknown person.
+     * The sheet that holds the person's entry for the illness on local day [epochDay], `null` when there is none: what
+     * check-in opens for editing, since an illness has one entry a day. The sheet may hold other illnesses' entries
+     * too.
      */
-    public suspend fun create(personId: String, details: CheckInDetails): Outcome<CheckIn>
+    public suspend fun entryOn(personId: String, illnessId: String, epochDay: Long): Outcome<CheckIn?>
+
+    /**
+     * Saves a new sheet for the person. `AppError.Invalid` when [details] cannot be saved ([CheckInRules.validate]),
+     * `AppError.NotFound` for an unknown person. [CheckInSave.EntryTaken] when an illness in it already has an entry
+     * that day; nothing is saved.
+     */
+    public suspend fun create(personId: String, details: CheckInDetails): Outcome<CheckInSave>
 
     /**
      * Replaces everything of the sheet but its id and creation time, and sets its updated time. A sheet older than 30
      * days can be edited, but not moved to another day beyond that window. `AppError.Invalid` when [details] cannot
-     * be saved, `AppError.NotFound` for an unknown id.
+     * be saved, `AppError.NotFound` for an unknown id. [CheckInSave.EntryTaken] when the sheet would hold an
+     * illness's second entry on a day (moved onto a taken day, or an illness added to it); nothing changes.
      */
-    public suspend fun update(checkInId: String, details: CheckInDetails): Outcome<CheckIn>
+    public suspend fun update(checkInId: String, details: CheckInDetails): Outcome<CheckInSave>
 
     /** Deletes the sheet with its entries and readings. `AppError.NotFound` for an unknown id. */
     public suspend fun delete(checkInId: String): Outcome<Unit>

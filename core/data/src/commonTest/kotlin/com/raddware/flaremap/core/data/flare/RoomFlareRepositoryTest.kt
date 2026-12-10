@@ -173,9 +173,9 @@ class RoomFlareRepositoryTest {
         f.log(91, 8.0)
         assertEquals(1, f.episodes().size)
 
-        f.flares.exclude(f.illnessId, 90, 91, "UTC").value()
+        f.flares.exclude(f.illnessId, 90, 92, "UTC").value()
         assertTrue(f.episodes().isEmpty())
-        f.log(91, 9.0)
+        f.log(92, 9.0)
 
         assertTrue(f.episodes().isEmpty())
     }

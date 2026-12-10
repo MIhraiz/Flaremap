@@ -8,6 +8,7 @@ import com.raddware.flaremap.core.data.checkin.BodyRegion
 import com.raddware.flaremap.core.data.checkin.CheckIn
 import com.raddware.flaremap.core.data.checkin.CheckInDetails
 import com.raddware.flaremap.core.data.checkin.CheckInRules
+import com.raddware.flaremap.core.data.checkin.CheckInSave
 import com.raddware.flaremap.core.data.checkin.EntryDetails
 import com.raddware.flaremap.core.data.checkin.EntrySource
 import com.raddware.flaremap.core.data.checkin.MetricReading
@@ -38,7 +39,7 @@ class FakeCheckInRepositoryTest {
     fun aCreatedSheetHasTheNextIdTheLocalDayAndTheCreationTimeAsItsUpdateTime() = runTest {
         val setup = illnessWithMetrics()
 
-        val sheet = repository.create("p1", details(setup, reading(setup.itch, 6.0), note = " rough ")).value()
+        val sheet = repository.create("p1", details(setup, reading(setup.itch, 6.0), note = " rough ")).saved()
 
         assertEquals("c1", sheet.id)
         assertEquals("rough", sheet.note)
@@ -71,9 +72,16 @@ class FakeCheckInRepositoryTest {
     @Test
     fun sheetsComeEarliestFirstWithinADayAndARangeIsInclusive() = runTest {
         val setup = illnessWithMetrics()
-        val late = repository.create("p1", details(setup, time = clock.now() + 1.hours)).value()
-        val early = repository.create("p1", details(setup, time = clock.now() - 1.hours)).value()
-        val yesterday = repository.create("p1", details(setup, time = clock.now() - 1.days)).value()
+        val late = repository.create("p1", details(setup, time = clock.now() + 1.hours)).saved()
+        val other = illnesses.create(
+            "p1",
+            IllnessDetails("Asthma", Accent.Rose, IdentityShape.Arch),
+            listOf(MetricDetails(MetricType.Scale, "Wheeze", false, MetricDirection.Lower, null)),
+        ).value()
+        val earlySheet = details(setup, time = clock.now() - 1.hours)
+            .copy(entries = listOf(EntryDetails(other.id, EntrySource.Sheet, emptyList())))
+        val early = repository.create("p1", earlySheet).saved()
+        val yesterday = repository.create("p1", details(setup, time = clock.now() - 1.days)).saved()
 
         val day = late.localDay
         assertEquals(Outcome.Success(listOf(early, late)), repository.observeDay("p1", day).first())
@@ -86,12 +94,12 @@ class FakeCheckInRepositoryTest {
     fun anUpdateReplacesTheSheetKeepsItsCreationTimeAndMayKeepAnOlderDay() = runTest {
         val setup = illnessWithMetrics()
         val oldTime = clock.now() - 20.days
-        val sheet = repository.create("p1", details(setup, reading(setup.itch, 2.0), time = oldTime)).value()
+        val sheet = repository.create("p1", details(setup, reading(setup.itch, 2.0), time = oldTime)).saved()
         clock.advanceBy(15.days)
 
         val band = reading(setup.itch, 5.0, band = true)
         val edited = details(setup, band, time = oldTime + 1.hours, note = "edited", travel = true)
-        val updated = repository.update(sheet.id, edited).value()
+        val updated = repository.update(sheet.id, edited).saved()
 
         assertEquals(sheet.id, updated.id)
         assertEquals(sheet.created, updated.created)
@@ -107,7 +115,7 @@ class FakeCheckInRepositoryTest {
     @Test
     fun aRetiredMetricStaysInTheSheetThatHasItButCannotBeAddedToANewOne() = runTest {
         val setup = illnessWithMetrics()
-        val sheet = repository.create("p1", details(setup, reading(setup.itch, 2.0))).value()
+        val sheet = repository.create("p1", details(setup, reading(setup.itch, 2.0))).saved()
         metrics.remove(setup.itch)
 
         assertTrue(repository.update(sheet.id, details(setup, reading(setup.itch, 3.0))) is Outcome.Success)
@@ -118,7 +126,7 @@ class FakeCheckInRepositoryTest {
     @Test
     fun aNewSheetNeedsAnActiveIllnessButAnEditAcceptsAnArchivedOne() = runTest {
         val setup = illnessWithMetrics()
-        val sheet = repository.create("p1", details(setup, reading(setup.itch, 2.0))).value()
+        val sheet = repository.create("p1", details(setup, reading(setup.itch, 2.0))).saved()
         illnesses.archive(setup.illness)
 
         assertEquals(Outcome.Failure(AppError.Invalid), repository.create("p1", details(setup)))
@@ -128,7 +136,7 @@ class FakeCheckInRepositoryTest {
     @Test
     fun deleteRemovesTheSheetAndAnUnknownIdIsNotFound() = runTest {
         val setup = illnessWithMetrics()
-        val sheet = repository.create("p1", details(setup)).value()
+        val sheet = repository.create("p1", details(setup)).saved()
 
         assertEquals(Outcome.Success(Unit), repository.delete(sheet.id))
         assertEquals(Outcome.Failure(AppError.NotFound), repository.delete(sheet.id))
@@ -144,7 +152,7 @@ class FakeCheckInRepositoryTest {
         val newer = repository.create(
             "p1",
             details(setup, reading(setup.itch, 4.0), face, time = clock.now() - 1.days),
-        ).value()
+        ).saved()
         repository.create("p1", details(setup, reading(setup.itch, 9.0), time = clock.now() + 1.hours))
         metrics.remove(setup.itch)
 
@@ -156,9 +164,23 @@ class FakeCheckInRepositoryTest {
     }
 
     @Test
+    fun aFailureSetAfterAFlowIsMadeIsSeenWhenItIsCollected() = runTest {
+        val setup = illnessWithMetrics()
+        val sheet = repository.create("p1", details(setup)).saved()
+        val range = repository.observeRange("p1", sheet.localDay, sheet.localDay)
+        val one = repository.observe(sheet.id)
+
+        repository.failure = AppError.Storage
+
+        val storage = Outcome.Failure(AppError.Storage)
+        assertEquals(listOf<Outcome<List<CheckIn>>>(storage), range.toList())
+        assertEquals(listOf<Outcome<CheckIn?>>(storage), one.toList())
+    }
+
+    @Test
     fun aSetFailureFailsEveryCallAndAFlowEndsAfterIt() = runTest {
         val setup = illnessWithMetrics()
-        val sheet = repository.create("p1", details(setup)).value()
+        val sheet = repository.create("p1", details(setup)).saved()
         repository.failure = AppError.Storage
         val storage = Outcome.Failure(AppError.Storage)
 
@@ -166,6 +188,7 @@ class FakeCheckInRepositoryTest {
         assertEquals(storage, repository.update(sheet.id, details(setup)))
         assertEquals(storage, repository.delete(sheet.id))
         assertEquals(storage, repository.lastEntry("p1", setup.illness))
+        assertEquals(storage, repository.entryOn("p1", setup.illness, 0))
         assertEquals(listOf<Outcome<List<CheckIn>>>(storage), repository.observeDay("p1", sheet.localDay).toList())
         assertEquals(listOf<Outcome<List<CheckIn>>>(storage), repository.observeRange("p1", 0, 1).toList())
         assertEquals(listOf<Outcome<CheckIn?>>(storage), repository.observe(sheet.id).toList())
@@ -173,6 +196,41 @@ class FakeCheckInRepositoryTest {
 
         repository.failure = null
         assertEquals(Outcome.Success<CheckIn?>(sheet), repository.observe(sheet.id).first())
+    }
+
+    @Test
+    fun anIllnessHasOneEntryADay() = runTest {
+        val setup = illnessWithMetrics()
+        val first = repository.create("p1", details(setup)).saved()
+
+        val again = repository.create("p1", details(setup, time = clock.now() + 1.hours))
+
+        assertEquals(Outcome.Success(CheckInSave.EntryTaken(setup.illness, first.localDay, first.id)), again)
+        assertEquals(listOf(first), repository.checkIns)
+    }
+
+    @Test
+    fun aSheetCannotMoveOntoATakenDayButCanBeEditedOnItsOwn() = runTest {
+        val setup = illnessWithMetrics()
+        val today = repository.create("p1", details(setup)).saved()
+        val yesterday = repository.create("p1", details(setup, time = clock.now() - 1.days)).saved()
+
+        val moved = repository.update(yesterday.id, details(setup, time = clock.now()))
+        val edited = repository.update(yesterday.id, details(setup, time = clock.now() - 1.days, note = "same day"))
+
+        assertEquals(Outcome.Success(CheckInSave.EntryTaken(setup.illness, today.localDay, today.id)), moved)
+        assertEquals("same day", edited.saved().note)
+        assertEquals(yesterday.localDay, repository.checkIns.single { it.id == yesterday.id }.localDay)
+    }
+
+    @Test
+    fun entryOnFindsTheSheetOfThatPersonAndDay() = runTest {
+        val setup = illnessWithMetrics()
+        val sheet = repository.create("p1", details(setup)).saved()
+
+        assertEquals(Outcome.Success(sheet), repository.entryOn("p1", setup.illness, sheet.localDay))
+        assertEquals(Outcome.Success(null), repository.entryOn("p2", setup.illness, sheet.localDay))
+        assertEquals(Outcome.Success(null), repository.entryOn("p1", setup.illness, sheet.localDay - 1))
     }
 
     private class Setup(val illness: String, val itch: String, val areas: String)
@@ -210,4 +268,10 @@ class FakeCheckInRepositoryTest {
         stress = false,
         entries = listOf(EntryDetails(setup.illness, EntrySource.Sheet, readings.toList())),
     )
+}
+
+/** The sheet of a save that is expected to have been saved; the test fails on anything else. */
+private fun Outcome<CheckInSave>.saved(): CheckIn {
+    val result = (this as? Outcome.Success)?.value as? CheckInSave.Saved
+    return checkNotNull(result) { "not saved: $this" }.checkIn
 }

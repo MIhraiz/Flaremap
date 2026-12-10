@@ -9,6 +9,7 @@ import com.raddware.flaremap.core.data.checkin.MetricReading
 import com.raddware.flaremap.core.data.checkin.ReadingValue
 import com.raddware.flaremap.core.data.checkin.RoomCheckInRepository
 import com.raddware.flaremap.core.data.checkin.RoomTransactionRunner
+import com.raddware.flaremap.core.data.checkin.saved
 import com.raddware.flaremap.core.data.illnesses.ECZEMA
 import com.raddware.flaremap.core.data.illnesses.ITCH
 import com.raddware.flaremap.core.data.illnesses.IllnessFixture
@@ -45,7 +46,7 @@ internal class FlareFixture(
 
     /** Logs [level] of itch on local [day], a band when [band]; returns the saved sheet. */
     suspend fun log(day: Long, level: Double, band: Boolean = false): CheckIn =
-        checkIns.create(people.sam.id, sheet(day, level, band)).value()
+        checkIns.create(people.sam.id, sheet(day, level, band)).saved()
 
     fun sheet(day: Long, level: Double, band: Boolean = false) = CheckInDetails(
         time = utc(day, 9),
