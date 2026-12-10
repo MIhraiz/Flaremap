@@ -19,4 +19,8 @@
         <item quantity="other">Repeated %1$d times</item>
     </plurals>
     <string name="shell_exit_hint">Press Back again to exit</string>
+    <string name="shell_nav_today">Today</string>
+    <string name="shell_nav_illnesses">Illnesses</string>
+    <string name="shell_nav_insights">Insights</string>
+    <string name="shell_quick_log">Quick log</string>
 </resources>

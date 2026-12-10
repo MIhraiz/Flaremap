@@ -19,6 +19,8 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.designsystem.AppPaneRole
 import com.raddware.flaremap.core.designsystem.AppTheme
+import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
+import com.raddware.flaremap.core.designsystem.currentAppWindowSize
 import com.raddware.flaremap.core.designsystem.isListBesideDetail
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
@@ -137,14 +139,19 @@ class AppNavHostScenesTest {
         val window = FixedWindow(widthDp, density.density)
         setContent {
             CompositionLocalProvider(LocalViewModelStoreOwner provides owner, LocalWindowInfo provides window) {
-                AppNavHost(navigator = navigator) {
-                    val placeholder = AppPaneRole.list { BasicText("Pick an item", Modifier.testTag(PLACEHOLDER)) }
-                    entry<ListRoute>(metadata = placeholder) {
-                        BasicText("beside: ${isListBesideDetail()}", Modifier.testTag(LIST))
-                    }
-                    entry<DetailRoute>(metadata = AppPaneRole.detail()) {
-                        val beside = "beside: ${isListBesideDetail()}"
-                        BasicText(if (detailReadsBeside) beside else AppTheme.windowSize.name, Modifier.testTag(DETAIL))
+                AppWindowSizeProvider(currentAppWindowSize()) {
+                    AppNavHost(navigator = navigator) {
+                        val placeholder = AppPaneRole.list { BasicText("Pick an item", Modifier.testTag(PLACEHOLDER)) }
+                        entry<ListRoute>(metadata = placeholder) {
+                            BasicText("beside: ${isListBesideDetail()}", Modifier.testTag(LIST))
+                        }
+                        entry<DetailRoute>(metadata = AppPaneRole.detail()) {
+                            val beside = "beside: ${isListBesideDetail()}"
+                            BasicText(
+                                if (detailReadsBeside) beside else AppTheme.windowSize.name,
+                                Modifier.testTag(DETAIL),
+                            )
+                        }
                     }
                 }
             }

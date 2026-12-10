@@ -30,6 +30,8 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.designsystem.AppTheme
+import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
+import com.raddware.flaremap.core.designsystem.currentAppWindowSize
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
 import com.raddware.flaremap.feature.checkin.api.CheckInRoute
@@ -241,7 +243,9 @@ class AppNavHostTest {
                     LocalViewModelStoreOwner provides owner,
                     LocalLayoutDirection provides layoutDirection,
                 ) {
-                    AppNavHost(navigator = shown, entries = entries)
+                    AppWindowSizeProvider(currentAppWindowSize()) {
+                        AppNavHost(navigator = shown, entries = entries)
+                    }
                 }
             }
         }

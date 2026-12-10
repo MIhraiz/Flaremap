@@ -19,6 +19,8 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.designsystem.AppTheme
+import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
+import com.raddware.flaremap.core.designsystem.currentAppWindowSize
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import com.raddware.flaremap.feature.demo.impl.demoEntries
@@ -143,9 +145,11 @@ class DemoListSelectionTest {
         setContent {
             CompositionLocalProvider(LocalViewModelStoreOwner provides owner, LocalWindowInfo provides window) {
                 AppTheme(darkTheme = false, reducedMotion = reducedMotion) {
-                    AppNavHost(navigator = navigator) {
-                        demoEntries()
-                        demoDetailEntries()
+                    AppWindowSizeProvider(currentAppWindowSize()) {
+                        AppNavHost(navigator = navigator) {
+                            demoEntries()
+                            demoDetailEntries()
+                        }
                     }
                 }
             }

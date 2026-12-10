@@ -37,12 +37,19 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
     private val shown = mutableStateListOf(StartRoute)
     private val mirror = MutableStateFlow(shown.toList())
     private val destination = MutableStateFlow(StartRoute)
+    private val shownStack = MutableStateFlow(listOf<NavKey>(StartRoute))
 
     /** The host's list as a `Flow`, for app code that observes it outside a composition, such as the open item. */
     val backStackFlow: StateFlow<List<NavKey>> = mirror.asStateFlow()
 
     /** The root route of the shown destination, for the shell (ADR 0004). */
     val activeDestination: StateFlow<NavKey> = destination.asStateFlow()
+
+    /**
+     * The shown stack alone (its first route is the shown destination's root), published in the same block as the
+     * rest, so the shell reads the destination and whether it is at its root from one observation.
+     */
+    val shownStackFlow: StateFlow<List<NavKey>> = shownStack.asStateFlow()
 
     override val backStack: List<NavKey> get() = shown
 
@@ -159,5 +166,6 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
         shown.addAll(list)
         mirror.value = list
         destination.value = stacks.last().first()
+        shownStack.value = stacks.last()
     }
 }

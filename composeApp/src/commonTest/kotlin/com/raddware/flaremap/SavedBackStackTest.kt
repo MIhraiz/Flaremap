@@ -25,6 +25,8 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import androidx.savedstate.serialization.encodeToSavedState
 import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.designsystem.AppTheme
+import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
+import com.raddware.flaremap.core.designsystem.currentAppWindowSize
 import com.raddware.flaremap.core.logging.AppLogger
 import com.raddware.flaremap.core.logging.LogTag
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
@@ -351,11 +353,13 @@ class SavedBackStackTest {
             ) {
                 SavedBackStack(navigator, logger, testRouteSerializers)
                 AppTheme(darkTheme = false, reducedMotion = true) {
-                    AppNavHost(navigator = navigator) {
-                        entry<DemoListRoute> { BasicText("root", Modifier.testTag(ROOT)) }
-                        entry<TestDetailRoute> { route ->
-                            var taps by rememberSaveable { mutableIntStateOf(0) }
-                            BasicText("${route.itemId}: $taps", Modifier.testTag(DETAIL).clickable { taps++ })
+                    AppWindowSizeProvider(currentAppWindowSize()) {
+                        AppNavHost(navigator = navigator) {
+                            entry<DemoListRoute> { BasicText("root", Modifier.testTag(ROOT)) }
+                            entry<TestDetailRoute> { route ->
+                                var taps by rememberSaveable { mutableIntStateOf(0) }
+                                BasicText("${route.itemId}: $taps", Modifier.testTag(DETAIL).clickable { taps++ })
+                            }
                         }
                     }
                 }

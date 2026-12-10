@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /** The language whose text uses the Arabic families and line heights (`DESIGN_SYSTEM.md` section 4.2). */
 private const val ARABIC = "ar"
@@ -21,6 +22,9 @@ internal val LocalSpacing = staticCompositionLocalOf { AppThemeSpec.spacing }
 internal val LocalIsDarkTheme = staticCompositionLocalOf { false }
 internal val LocalReducedMotion = staticCompositionLocalOf { false }
 internal val LocalAppDensity = staticCompositionLocalOf { AppDensity.Default }
+
+/** No space until the shell provides the pill's through [AppShellInsetProvider]. */
+internal val LocalShellBottomInset = staticCompositionLocalOf { 0.dp }
 
 /** Compact until the root provides the window's size through [AppWindowSizeProvider]. */
 internal val LocalAppWindowSize = staticCompositionLocalOf { AppWindowSize.Compact }
@@ -115,6 +119,14 @@ public object AppTheme {
     public val windowSize: AppWindowSize
         @Composable @ReadOnlyComposable
         get() = LocalAppWindowSize.current
+
+    /**
+     * The space at the bottom that the shell's floating pill takes, which a screen's scrolling content adds to its
+     * bottom `contentPadding` so the last item is never covered (`DESIGN_SYSTEM.md` section 9.1).
+     */
+    public val shellBottomInset: Dp
+        @Composable @ReadOnlyComposable
+        get() = LocalShellBottomInset.current
 
     /** The margin between the window edge and the content for this window size (section 6). */
     public val screenMargin: Dp

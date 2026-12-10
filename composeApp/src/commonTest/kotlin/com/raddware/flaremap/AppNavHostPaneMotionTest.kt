@@ -39,6 +39,8 @@ import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.designsystem.AppDensity
 import com.raddware.flaremap.core.designsystem.AppPaneRole
 import com.raddware.flaremap.core.designsystem.AppTheme
+import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
+import com.raddware.flaremap.core.designsystem.currentAppWindowSize
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
 import kotlin.test.Test
@@ -425,22 +427,27 @@ class AppNavHostPaneMotionTest {
                     // A share of the 1024dp root, as raw sizes stay in the design system (UI-01).
                     val host = hostWidthDp?.let { Modifier.fillMaxWidth(it / ROOT_WIDTH_DP).fillMaxHeight() }
                         ?: Modifier
-                    AppNavHost(navigator = navigator, modifier = host) {
-                        val withPlaceholder = AppPaneRole.list { Box(Modifier.fillMaxSize().testTag(PLACEHOLDER)) }
-                        entry<PaneList>(metadata = withPlaceholder) {
-                            Box(Modifier.fillMaxSize().testTag(LIST))
-                        }
-                        entry<PaneDetail>(metadata = AppPaneRole.detail()) {
-                            viewModel { ClearRecordingViewModel(DETAIL_ID, cleared) }
-                            var taps by remember { mutableIntStateOf(0) }
-                            BasicText("$taps", Modifier.fillMaxSize().testTag(DETAIL).clickable { taps++ })
-                        }
-                        entry<PlainDetail>(metadata = AppPaneRole.detail()) {
-                            Box(Modifier.fillMaxSize().testTag(PLAIN))
-                        }
-                        entry<NumberedDetail>(metadata = AppPaneRole.detail()) { route ->
-                            var taps by rememberSaveable { mutableIntStateOf(0) }
-                            BasicText("$taps", Modifier.fillMaxSize().testTag(numbered(route.id)).clickable { taps++ })
+                    AppWindowSizeProvider(currentAppWindowSize()) {
+                        AppNavHost(navigator = navigator, modifier = host) {
+                            val withPlaceholder = AppPaneRole.list { Box(Modifier.fillMaxSize().testTag(PLACEHOLDER)) }
+                            entry<PaneList>(metadata = withPlaceholder) {
+                                Box(Modifier.fillMaxSize().testTag(LIST))
+                            }
+                            entry<PaneDetail>(metadata = AppPaneRole.detail()) {
+                                viewModel { ClearRecordingViewModel(DETAIL_ID, cleared) }
+                                var taps by remember { mutableIntStateOf(0) }
+                                BasicText("$taps", Modifier.fillMaxSize().testTag(DETAIL).clickable { taps++ })
+                            }
+                            entry<PlainDetail>(metadata = AppPaneRole.detail()) {
+                                Box(Modifier.fillMaxSize().testTag(PLAIN))
+                            }
+                            entry<NumberedDetail>(metadata = AppPaneRole.detail()) { route ->
+                                var taps by rememberSaveable { mutableIntStateOf(0) }
+                                BasicText(
+                                    "$taps",
+                                    Modifier.fillMaxSize().testTag(numbered(route.id)).clickable { taps++ },
+                                )
+                            }
                         }
                     }
                 }

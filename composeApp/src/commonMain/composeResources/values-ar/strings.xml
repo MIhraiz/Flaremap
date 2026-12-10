@@ -27,4 +27,8 @@
         <item quantity="other">تكرر %1$d مرة</item>
     </plurals>
     <string name="shell_exit_hint">اضغط رجوع مرة أخرى للخروج</string>
+    <string name="shell_nav_today">اليوم</string>
+    <string name="shell_nav_illnesses">الأمراض</string>
+    <string name="shell_nav_insights">الرؤى</string>
+    <string name="shell_quick_log">تسجيل سريع</string>
 </resources>

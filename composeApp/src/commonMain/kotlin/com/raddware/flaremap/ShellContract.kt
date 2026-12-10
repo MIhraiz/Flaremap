@@ -21,10 +21,13 @@ internal enum class ShellHideReason {
 
 /**
  * The shell at the window root: the shown [destination], `null` while a route outside the three is the root (the
- * proof list until S7), and the reasons it is hidden. It is not a screen's State, so it has no `ScreenPhase`.
+ * proof list until S7), whether the shown stack is just that destination's root ([atRoot], so no screen is pushed on
+ * it; both come from one observation of the navigator), and the reasons it is hidden. It is not a screen's State, so
+ * it has no `ScreenPhase`.
  */
 internal data class ShellState(
     val destination: ShellDestination? = null,
+    val atRoot: Boolean = false,
     val hiddenFor: Set<ShellHideReason> = emptySet(),
 ) {
     /** Shown only when nothing hides it. */
@@ -43,7 +46,7 @@ internal sealed interface ShellIntent {
 }
 
 internal sealed interface ShellPartial {
-    data class DestinationChanged(val destination: ShellDestination?) : ShellPartial
+    data class DestinationChanged(val destination: ShellDestination?, val atRoot: Boolean) : ShellPartial
 
     /**
      * [reason] started or stopped hiding the shell. Nothing sends it yet: flare mode, onboarding-done and the lock

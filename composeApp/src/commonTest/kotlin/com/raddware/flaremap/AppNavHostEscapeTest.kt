@@ -30,6 +30,8 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.designsystem.AppPaneRole
 import com.raddware.flaremap.core.designsystem.AppTheme
+import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
+import com.raddware.flaremap.core.designsystem.currentAppWindowSize
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
 import kotlin.test.Test
@@ -137,14 +139,16 @@ class AppNavHostEscapeTest {
                         reachedOutside += event
                         false
                     }
-                    AppNavHost(navigator = navigator, modifier = recorder) {
-                        entry<EscapeRoot> { Box(Modifier.fillMaxSize()) }
-                        entry<EscapeList>(metadata = AppPaneRole.list()) {
-                            Box(Modifier.fillMaxSize().testTag(LIST).focusable())
-                        }
-                        entry<EscapeDetail>(metadata = AppPaneRole.detail()) {
-                            Box(Modifier.fillMaxSize().testTag(DETAIL).focusable()) {
-                                Box(Modifier.testTag(ESCAPE_EATER).onKeyEvent(::eatsEscape).focusable())
+                    AppWindowSizeProvider(currentAppWindowSize()) {
+                        AppNavHost(navigator = navigator, modifier = recorder) {
+                            entry<EscapeRoot> { Box(Modifier.fillMaxSize()) }
+                            entry<EscapeList>(metadata = AppPaneRole.list()) {
+                                Box(Modifier.fillMaxSize().testTag(LIST).focusable())
+                            }
+                            entry<EscapeDetail>(metadata = AppPaneRole.detail()) {
+                                Box(Modifier.fillMaxSize().testTag(DETAIL).focusable()) {
+                                    Box(Modifier.testTag(ESCAPE_EATER).onKeyEvent(::eatsEscape).focusable())
+                                }
                             }
                         }
                     }

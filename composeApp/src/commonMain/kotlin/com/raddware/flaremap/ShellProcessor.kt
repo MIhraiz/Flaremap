@@ -26,8 +26,8 @@ internal class ShellProcessor(private val navigator: AppNavigator) :
     Processor<ShellIntent, ShellState, ShellPartial, Nothing> {
     override fun process(intent: ShellIntent, state: () -> ShellState): Flow<Output<ShellPartial, Nothing>> = flow {
         when (intent) {
-            ShellIntent.ObserveDestination -> navigator.activeDestination.collect { root ->
-                emit(Output.Partial(ShellPartial.DestinationChanged(destinationOf(root))))
+            ShellIntent.ObserveDestination -> navigator.shownStackFlow.collect { stack ->
+                emit(Output.Partial(ShellPartial.DestinationChanged(destinationOf(stack.first()), stack.size == 1)))
             }
 
             is ShellIntent.SelectDestination -> if (state().isShown) navigator.switchTo(rootOf(intent.destination))

@@ -76,6 +76,31 @@ class ShellProcessorTest {
         assertNull(harness.state.destination)
     }
 
+    /** The pill depends on this one State: the destination and whether it is at its root change together. */
+    @Test
+    fun theDestinationAndWhetherItIsAtItsRootChangeInOneStep() = runTest {
+        val navigator = navigator()
+        val harness = harness(navigator)
+        runCurrent()
+        assertEquals(ShellState(destination = null, atRoot = true), harness.state)
+
+        navigator.switchTo(IllnessesRoute)
+        runCurrent()
+        assertEquals(ShellState(ShellDestination.Illnesses, atRoot = true), harness.state)
+
+        navigator.navigate(CheckInRoute())
+        runCurrent()
+        assertEquals(ShellState(ShellDestination.Illnesses, atRoot = false), harness.state)
+
+        navigator.goBack()
+        runCurrent()
+        assertEquals(ShellState(ShellDestination.Illnesses, atRoot = true), harness.state)
+
+        navigator.switchTo(TodayRoute)
+        runCurrent()
+        assertEquals(ShellState(ShellDestination.Today, atRoot = true), harness.state)
+    }
+
     @Test
     fun aSecondStartIntentDoesNotFollowTwice() = runTest {
         val navigator = navigator()

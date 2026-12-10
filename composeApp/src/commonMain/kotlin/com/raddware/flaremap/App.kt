@@ -3,11 +3,21 @@ package com.raddware.flaremap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavKey
+import com.raddware.flaremap.core.designsystem.AppNavigationPillDefaults
+import com.raddware.flaremap.core.designsystem.AppShellInsetProvider
+import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
+import com.raddware.flaremap.core.designsystem.currentAppWindowSize
 import com.raddware.flaremap.core.logging.AppLogger
 import com.raddware.flaremap.core.navigation.Navigator
+import com.raddware.flaremap.core.toast.ToastCenter
+import com.raddware.flaremap.core.toast.ToastHost
 import org.koin.mp.KoinPlatform
 
 /**
@@ -18,10 +28,17 @@ import org.koin.mp.KoinPlatform
  * stack is saved with the root's saved state and restored into the navigator before the host shows it (plan, D3).
  * The debug crash overlay is composed first, so its controls come first in the tab order, and drawn above the host
  * (ADR 0010, decision 3); without the debug tools it draws nothing. On Android, Back at the first screen asks for a
- * second Back before the app is left (owner, 2026-12-05).
+ * second Back before the app is left (owner, 2026-12-05). The shell draws the navigation pill and the quick-log button
+ * on a compact window, at the root of a destination (plan S3), and the window's toast host above them.
  */
 @Composable
 public fun App(modifier: Modifier = Modifier) {
+    AppRoot(appEntries, modifier)
+}
+
+/** The root of [App] over the given [entries]; a test gives its own to see what the screens receive from the shell. */
+@Composable
+internal fun AppRoot(entries: EntryProviderScope<NavKey>.() -> Unit, modifier: Modifier = Modifier) {
     val navigator = remember { KoinPlatform.getKoin().get<Navigator>() }
     val logger = remember { KoinPlatform.getKoin().get<AppLogger>() }
     val loggingSwitch = remember { KoinPlatform.getKoin().get<LoggingSwitch>() }
@@ -30,14 +47,32 @@ public fun App(modifier: Modifier = Modifier) {
     val systemBack = remember { KoinPlatform.getKoin().get<SystemBack>() }
     val shellMessages = remember { KoinPlatform.getKoin().get<ShellMessages>() }
     val undoOffers = remember { KoinPlatform.getKoin().get<UndoOfferOnPersonSwitch>() }
+    val shell = remember { KoinPlatform.getKoin().get<ShellStore>() }
+    val toastCenter = remember { KoinPlatform.getKoin().get<ToastCenter>() }
     LaunchedEffect(loggingSwitch) { loggingSwitch.follow() }
     LaunchedEffect(undoOffers) { undoOffers.follow() }
     SavedBackStack(navigator, logger)
     ExitOnSecondBack(navigator, systemBack.leavesAppAtRoot, shellMessages)
     FlaremapTheme(themeSetting, motionSetting) {
-        Box(modifier) {
-            CrashOverlay(Modifier.zIndex(1f))
-            AppNavHost(navigator = navigator, entries = appEntries)
+        val windowSize = currentAppWindowSize()
+        val shellState by shell.state.collectAsState()
+        val pill = shellPillDestination(shellState, windowSize, isKeyboardVisible())
+        val pillSpace = AppNavigationPillDefaults.Clearance
+        AppWindowSizeProvider(windowSize) {
+            Box(modifier) {
+                CrashOverlay(Modifier.zIndex(1f))
+                AppShellInsetProvider(bottom = if (pill != null) pillSpace else AppNavigationPillDefaults.None) {
+                    AppNavHost(navigator = navigator, entries = entries)
+                }
+                if (pill != null) {
+                    ShellNavigation(
+                        selected = pill,
+                        onSelect = { shell.dispatch(ShellIntent.SelectDestination(it)) },
+                        onQuickLog = { shell.dispatch(ShellIntent.OpenQuickLog) },
+                    )
+                }
+                ToastHost(toastCenter, clearance = if (pill != null) pillSpace else null)
+            }
         }
     }
 }
