@@ -38,13 +38,19 @@ private val MIN_TICK = 50.milliseconds
  * (proof slice d21). It draws what [center] holds, a plain toast above an action toast, and drives the rest: it tells
  * the store when a toast is on screen, so its timer starts then (17-b4), reports pauses, and ends toasts when their
  * time is up. [clearance] is the space from the system bar to the top of the shell's floating navigation pill, or null
- * when there is none (`DESIGN_SYSTEM.md` section 11).
+ * when there is none (`DESIGN_SYSTEM.md` section 11); [startInset] is the space the shell's rail takes at the start of
+ * a wider window, beside which the toasts are centred (17-b10).
  */
 @Composable
-public fun ToastHost(center: ToastCenter, modifier: Modifier = Modifier, clearance: Dp? = null) {
+public fun ToastHost(
+    center: ToastCenter,
+    modifier: Modifier = Modifier,
+    clearance: Dp? = null,
+    startInset: Dp? = null,
+) {
     val queue by center.queue.collectAsState()
     ExpireWhenDue(center, queue.nextDeadline())
-    AppToastHost(modifier, clearance) {
+    AppToastHost(modifier, clearance, startInset) {
         AppToastSlot(queue.plain, key = { it.id }) { ToastView(it, center) }
         AppToastSlot(queue.action, key = { it.id }) { ToastView(it, center) }
     }

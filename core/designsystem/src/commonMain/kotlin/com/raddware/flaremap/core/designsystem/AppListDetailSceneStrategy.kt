@@ -187,7 +187,7 @@ private fun <T : Any> ListDetailPanes(list: NavEntry<T>, detail: NavEntry<T>?, d
                 CompositionLocalProvider(LocalListBesideDetail provides besideDetail) { list.Content() }
             }
         },
-        detailPane = { DetailPane(detail, placeholder) },
+        detailPane = { WithoutShellStartInset { DetailPane(detail, placeholder) } },
     )
 }
 

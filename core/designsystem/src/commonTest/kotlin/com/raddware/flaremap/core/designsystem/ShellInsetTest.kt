@@ -40,4 +40,47 @@ class ShellInsetTest {
 
         assertEquals(AppDensity.entries.associateWith<AppDensity, Dp?> { 76.dp }, clearance)
     }
+
+    @Test
+    fun theProvidedStartInsetIsWhatScreensRead() = runComposeUiTest {
+        var inset: Dp? = null
+        setContent {
+            Themed { AppShellInsetProvider(bottom = 0.dp, start = 112.dp) { inset = AppTheme.shellStartInset } }
+        }
+        waitForIdle()
+
+        assertEquals(112.dp, inset)
+    }
+
+    @Test
+    fun withoutAShellThereIsNoStartInset() = runComposeUiTest {
+        var inset: Dp? = null
+        setContent { Themed { inset = AppTheme.shellStartInset } }
+        waitForIdle()
+
+        assertEquals(0.dp, inset)
+    }
+
+    /** Content starts 16dp past the floating rail's trailing edge, and at the docked rail's (S120). */
+    @Test
+    fun theRailsTakeTheirWidthAtBothDensities() {
+        val insets = AppDensity.entries.associateWith { density ->
+            var read: Pair<Dp, Dp>? = null
+            runComposeUiTest {
+                setContent {
+                    Themed(appDensity = density) {
+                        val floating = AppNavigationRailDefaults.FloatingStartInset
+                        read = floating to AppNavigationRailDefaults.DockedStartInset
+                    }
+                }
+                waitForIdle()
+            }
+            read
+        }
+
+        assertEquals(
+            mapOf(AppDensity.Default to (112.dp to 220.dp), AppDensity.Compact to (104.dp to 200.dp)),
+            insets,
+        )
+    }
 }

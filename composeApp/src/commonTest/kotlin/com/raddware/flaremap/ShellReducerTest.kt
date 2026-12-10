@@ -17,10 +17,10 @@ class ShellReducerTest {
     fun aDestinationChangeSetsTheDestinationAndKeepsWhatHidesTheShell() {
         for (state in every) {
             for (destination in ShellDestination.entries + null) {
-                for (atRoot in listOf(true, false)) {
+                for (above in ShellAbove.entries) {
                     assertEquals(
-                        state.copy(destination = destination, atRoot = atRoot),
-                        ShellReducer.reduce(state, ShellPartial.DestinationChanged(destination, atRoot)),
+                        state.copy(destination = destination, above = above),
+                        ShellReducer.reduce(state, ShellPartial.DestinationChanged(destination, above)),
                     )
                 }
             }

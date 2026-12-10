@@ -44,10 +44,10 @@ private val PreviewHeight = 480.dp
 private val RailShadow = 6.dp
 
 /** The rails' widths at Default and Compact density (`DESIGN_SYSTEM.md` sections 9.3 and 6.1). */
-private val FloatingRailWidth = 80.dp
-private val CompactFloatingRailWidth = 72.dp
-private val DockedRailWidth = 220.dp
-private val CompactDockedRailWidth = 200.dp
+internal val FloatingRailWidth = 80.dp
+internal val CompactFloatingRailWidth = 72.dp
+internal val DockedRailWidth = 220.dp
+internal val CompactDockedRailWidth = 200.dp
 
 /** The active indicator of the floating rail at Default and Compact density (section 9.3 and 6.1). */
 private val IndicatorWidth = 56.dp

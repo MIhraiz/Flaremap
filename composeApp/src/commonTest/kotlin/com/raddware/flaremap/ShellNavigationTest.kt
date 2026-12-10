@@ -23,57 +23,104 @@ import com.raddware.flaremap.core.designsystem.AppWindowSize
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** When the shell shows its pill and quick-log button, and what they say (plan S3; DS 9.1; owner, 2026-12-07/10). */
+/** When the shell shows its navigation and quick-log button, and what they say (plan S3, S4; DS 9.1, 9.3). */
 @OptIn(ExperimentalTestApi::class)
 class ShellNavigationTest {
-    private val atIllnessesRoot = ShellState(destination = ShellDestination.Illnesses, atRoot = true)
+    private val atIllnessesRoot = ShellState(destination = ShellDestination.Illnesses, above = ShellAbove.None)
 
-    private fun destinationShown(
+    private fun shown(
         state: ShellState = atIllnessesRoot,
         windowSize: AppWindowSize = AppWindowSize.Compact,
         keyboardVisible: Boolean = false,
-    ): ShellDestination? = shellPillDestination(state, windowSize, keyboardVisible)
+    ): ShellNavigationState? = shellNavigation(state, windowSize, keyboardVisible)
+
+    private fun above(above: ShellAbove) = atIllnessesRoot.copy(above = above)
+
+    private fun kinds(state: ShellState): Map<AppWindowSize, ShellNavigationKind?> =
+        AppWindowSize.entries.associateWith { shown(state, it)?.kind }
 
     @Test
-    fun theDestinationShowsOnACompactWindowAtTheRootOfADestination() {
-        assertEquals(ShellDestination.Illnesses, destinationShown())
+    fun theDestinationShowsAtTheRootOfADestination() {
+        assertEquals(ShellNavigationState(ShellDestination.Illnesses, ShellNavigationKind.Pill), shown())
         assertEquals(
-            ShellDestination.Today,
-            destinationShown(ShellState(destination = ShellDestination.Today, atRoot = true)),
+            ShellNavigationState(ShellDestination.Today, ShellNavigationKind.Pill),
+            shown(ShellState(destination = ShellDestination.Today, above = ShellAbove.None)),
         )
     }
 
-    /** Owner, 2026-12-07/10: only when the shown stack is exactly one of the three roots. */
+    /** `DESIGN_SYSTEM.md` 9.3: the pill, the floating rail at Medium and Expanded, the docked rail from 1200dp. */
     @Test
-    fun aPushedScreenAndTheProofListShowNoPill() {
-        assertEquals(null, destinationShown(atIllnessesRoot.copy(atRoot = false)))
-        assertEquals(null, destinationShown(ShellState(destination = null, atRoot = true)))
-        assertEquals(null, destinationShown(ShellState()))
+    fun theWindowSizeClassPicksTheKind() {
+        assertEquals(
+            mapOf(
+                AppWindowSize.Compact to ShellNavigationKind.Pill,
+                AppWindowSize.Medium to ShellNavigationKind.FloatingRail,
+                AppWindowSize.Expanded to ShellNavigationKind.FloatingRail,
+                AppWindowSize.Large to ShellNavigationKind.DockedRail,
+            ),
+            kinds(atIllnessesRoot),
+        )
+    }
+
+    /** "Keep it while main shows" (owner, 2026-12-10): a form leaves the root shown, except under the pill. */
+    @Test
+    fun aFormKeepsTheRailAtMediumAndWiderButHidesThePill() {
+        assertEquals(
+            mapOf(
+                AppWindowSize.Compact to null,
+                AppWindowSize.Medium to ShellNavigationKind.FloatingRail,
+                AppWindowSize.Expanded to ShellNavigationKind.FloatingRail,
+                AppWindowSize.Large to ShellNavigationKind.DockedRail,
+            ),
+            kinds(above(ShellAbove.Forms)),
+        )
+    }
+
+    /** A detail is beside its list from Expanded; at Medium and Compact it replaces the list. */
+    @Test
+    fun aDetailKeepsTheRailOnlyWhereItIsBesideTheList() {
+        assertEquals(
+            mapOf(
+                AppWindowSize.Compact to null,
+                AppWindowSize.Medium to null,
+                AppWindowSize.Expanded to ShellNavigationKind.FloatingRail,
+                AppWindowSize.Large to ShellNavigationKind.DockedRail,
+            ),
+            kinds(above(ShellAbove.Details)),
+        )
+    }
+
+    /** Owner, 2026-12-07/10: a screen that replaces the root hides the navigation at every size. */
+    @Test
+    fun aFullScreenPushAndTheProofListShowNoNavigation() {
+        for (size in AppWindowSize.entries) {
+            assertEquals(null, shown(above(ShellAbove.Screens), size))
+            assertEquals(null, shown(ShellState(destination = null, above = ShellAbove.None), size))
+            assertEquals(null, shown(ShellState(), size))
+        }
     }
 
     @Test
-    fun everyReasonThatHidesTheShellHidesThePill() {
+    fun everyReasonThatHidesTheShellHidesTheNavigationAtEverySize() {
         for (reason in ShellHideReason.entries) {
-            assertEquals(null, destinationShown(atIllnessesRoot.copy(hiddenFor = setOf(reason))))
+            for (size in AppWindowSize.entries) {
+                assertEquals(null, shown(atIllnessesRoot.copy(hiddenFor = setOf(reason)), size))
+            }
         }
     }
 
-    /** Owner, 2026-12-10: nothing on medium and wider windows until the rails (S4). */
+    /** Owner, 2026-12-10: the pill hides while the keyboard is up; a rail stays (S122). */
     @Test
-    fun widerWindowsShowNoPillYet() {
+    fun theKeyboardHidesThePillButNotARail() {
+        assertEquals(null, shown(keyboardVisible = true))
         for (size in AppWindowSize.entries - AppWindowSize.Compact) {
-            assertEquals(null, destinationShown(windowSize = size))
+            assertEquals(ShellDestination.Illnesses, shown(windowSize = size, keyboardVisible = true)?.destination)
         }
-    }
-
-    /** Owner, 2026-12-10: hidden while the on-screen keyboard is visible. */
-    @Test
-    fun theKeyboardHidesThePill() {
-        assertEquals(null, destinationShown(keyboardVisible = true))
     }
 
     private fun androidx.compose.ui.test.ComposeUiTest.showNavigation(
         selected: ShellDestination,
+        kind: ShellNavigationKind = ShellNavigationKind.Pill,
         fontScale: Float = 1f,
         picked: MutableList<ShellDestination> = mutableListOf(),
         quickLogs: MutableList<Unit> = mutableListOf(),
@@ -83,7 +130,7 @@ class ShellNavigationTest {
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 AppTheme(darkTheme = false, reducedMotion = true, density = AppDensity.Default) {
                     ShellNavigation(
-                        selected = selected,
+                        navigation = ShellNavigationState(selected, kind),
                         onSelect = { picked += it },
                         onQuickLog = { quickLogs += Unit },
                     )

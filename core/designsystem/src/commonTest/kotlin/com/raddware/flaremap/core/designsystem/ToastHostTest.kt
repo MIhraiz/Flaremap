@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
@@ -79,13 +80,56 @@ class ToastHostTest {
     @Test
     fun onAWiderWindowTheToastIs480dpWideCentredAnd24dpFromTheBottom() = runComposeUiTest {
         setContent {
-            Themed { Window(AppWindowSize.Medium, width = 800.dp, height = 600.dp) { Placeholder(UPPER) } }
+            Themed { Window(AppWindowSize.Medium, WindowArea(800.dp, 600.dp)) { Placeholder(UPPER) } }
         }
 
         val toast = boundsOf(UPPER)
         assertEquals(480.dp, toast.width)
         assertEquals(160.dp, toast.left)
         assertEquals(600.dp - 24.dp, toast.bottom)
+    }
+
+    /** 17-b10: beside a rail the toast is centred in the content area, not the window, and never over the rail. */
+    @Test
+    fun besideAFloatingRailTheToastIsCentredInTheContentArea() = runComposeUiTest {
+        setContent {
+            Themed {
+                Window(AppWindowSize.Medium, WindowArea(800.dp, 600.dp, startInset = 112.dp)) {
+                    Placeholder(UPPER)
+                }
+            }
+        }
+
+        val toast = boundsOf(UPPER)
+        assertEquals(480.dp, toast.width)
+        assertEquals(112.dp + (688.dp - 480.dp) / 2, toast.left)
+        assertEquals(600.dp - 24.dp, toast.bottom)
+    }
+
+    @Test
+    fun besideTheDockedRailTheToastIsCentredOnTheContent() = runComposeUiTest {
+        setContent {
+            Themed {
+                Window(AppWindowSize.Large, WindowArea(1000.dp, 800.dp, startInset = 220.dp)) {
+                    Placeholder(UPPER)
+                }
+            }
+        }
+
+        assertEquals(220.dp + (780.dp - 480.dp) / 2, boundsOf(UPPER).left)
+    }
+
+    @Test
+    fun inRightToLeftTheRailIsOnTheRightSoTheContentAreaStartsAtTheLeft() = runComposeUiTest {
+        setContent {
+            Themed(direction = LayoutDirection.Rtl) {
+                Window(AppWindowSize.Medium, WindowArea(800.dp, 600.dp, startInset = 112.dp)) {
+                    Placeholder(UPPER)
+                }
+            }
+        }
+
+        assertEquals((688.dp - 480.dp) / 2, boundsOf(UPPER).left)
     }
 
     @Test
@@ -142,18 +186,20 @@ class ToastHostTest {
 /** What a slot shows in the test. */
 private class SlotEntry(val id: Long)
 
-/** A window of [width] by [height] with a host over it. */
+/** The size of the test window, and the space a rail takes at its start, if any. */
+private class WindowArea(val width: Dp = 360.dp, val height: Dp = 640.dp, val startInset: Dp? = null)
+
+/** A window of [area] with a host over it. */
 @Composable
 private fun Window(
     size: AppWindowSize,
-    width: Dp = 360.dp,
-    height: Dp = 640.dp,
+    area: WindowArea = WindowArea(),
     clearance: Dp? = null,
     content: @Composable () -> Unit,
 ) {
     AppWindowSizeProvider(size) {
-        Box(Modifier.size(width, height).testTag(WINDOW)) {
-            AppToastHost(clearance = clearance) { content() }
+        Box(Modifier.size(area.width, area.height).testTag(WINDOW)) {
+            AppToastHost(clearance = clearance, startInset = area.startInset) { content() }
         }
     }
 }

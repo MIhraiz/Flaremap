@@ -236,7 +236,9 @@ private fun <T : Any> SupportingPane(entry: NavEntry<T>, mainFocus: FocusRequest
             Modifier.fillMaxSize().padding(top = spacing.x4).focusRequester(focus).focusGroup(),
             propagateMinConstraints = true,
         ) {
-            CompositionLocalProvider(LocalInSupportingPane provides true) { entry.Content() }
+            CompositionLocalProvider(LocalInSupportingPane provides true) {
+                WithoutShellStartInset { entry.Content() }
+            }
         }
     }
     // Once, when the pane enters; its focus targets are ready on the next frame (as in the list-detail scene).

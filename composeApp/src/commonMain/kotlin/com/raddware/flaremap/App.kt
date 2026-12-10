@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import com.raddware.flaremap.core.designsystem.AppNavigationPillDefaults
 import com.raddware.flaremap.core.designsystem.AppShellInsetProvider
 import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
 import com.raddware.flaremap.core.designsystem.currentAppWindowSize
@@ -56,22 +55,23 @@ internal fun AppRoot(entries: EntryProviderScope<NavKey>.() -> Unit, modifier: M
     FlaremapTheme(themeSetting, motionSetting) {
         val windowSize = currentAppWindowSize()
         val shellState by shell.state.collectAsState()
-        val pill = shellPillDestination(shellState, windowSize, isKeyboardVisible())
-        val pillSpace = AppNavigationPillDefaults.Clearance
+        val navigation = shellNavigation(shellState, windowSize, isKeyboardVisible())
+        val insets = shellInsetsOf(navigation?.kind)
         AppWindowSizeProvider(windowSize) {
             Box(modifier) {
                 CrashOverlay(Modifier.zIndex(1f))
-                AppShellInsetProvider(bottom = if (pill != null) pillSpace else AppNavigationPillDefaults.None) {
+                AppShellInsetProvider(bottom = insets.bottom, start = insets.start) {
                     AppNavHost(navigator = navigator, entries = entries)
                 }
-                if (pill != null) {
+                if (navigation != null) {
                     ShellNavigation(
-                        selected = pill,
+                        navigation = navigation,
                         onSelect = { shell.dispatch(ShellIntent.SelectDestination(it)) },
                         onQuickLog = { shell.dispatch(ShellIntent.OpenQuickLog) },
                     )
                 }
-                ToastHost(toastCenter, clearance = if (pill != null) pillSpace else null)
+                val pillClearance = insets.bottom.takeIf { navigation?.kind == ShellNavigationKind.Pill }
+                ToastHost(toastCenter, clearance = pillClearance, startInset = insets.start)
             }
         }
     }

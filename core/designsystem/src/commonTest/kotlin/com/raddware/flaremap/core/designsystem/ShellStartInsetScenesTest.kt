@@ -1,0 +1,129 @@
+package com.raddware.flaremap.core.designsystem
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+private const val SCREEN = "screen"
+private const val LIST = "list"
+private const val DETAIL = "detail"
+private const val FORM = "form"
+private const val RAIL_INSET = 112f
+private const val COMPACT_DP = 400
+private const val MEDIUM_DP = 700
+private const val EXPANDED_DP = 1000
+
+/**
+ * The rail's start space reaches the screen beside the rail once (S120, S128): the leading pane gets it, and a detail
+ * beside a list, a supporting pane, a dialog and a sheet get none, so the rail's width is not added again.
+ */
+@OptIn(ExperimentalTestApi::class)
+class ShellStartInsetScenesTest {
+    private val stack = mutableStateListOf<String>()
+
+    private fun ComposeUiTest.inset(tag: String): Float {
+        val text = onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString { it.text }
+        return text.substringAfter("=").toFloat()
+    }
+
+    @Test
+    fun aScreenAloneGetsTheRailsSpace() = runComposeUiTest {
+        show(MEDIUM_DP, SCREEN)
+
+        assertEquals(RAIL_INSET, inset(SCREEN))
+    }
+
+    @Test
+    fun aSheetOverTheScreenGetsNoneButTheScreenKeepsIt() = runComposeUiTest {
+        show(COMPACT_DP, SCREEN, FORM)
+
+        assertEquals(RAIL_INSET, inset(SCREEN))
+        assertEquals(0f, inset(FORM))
+    }
+
+    @Test
+    fun aDialogOverTheScreenGetsNone() = runComposeUiTest {
+        show(MEDIUM_DP, SCREEN, FORM)
+
+        assertEquals(RAIL_INSET, inset(SCREEN))
+        assertEquals(0f, inset(FORM))
+    }
+
+    @Test
+    fun aSupportingPaneGetsNoneAndTheScreenBesideItKeepsTheSpace() = runComposeUiTest {
+        show(EXPANDED_DP, SCREEN, FORM)
+
+        assertEquals(RAIL_INSET, inset(SCREEN))
+        assertEquals(0f, inset(FORM))
+    }
+
+    @Test
+    fun theListBesideADetailGetsTheSpaceAndTheDetailNone() = runComposeUiTest {
+        show(EXPANDED_DP, LIST, DETAIL)
+
+        assertEquals(RAIL_INSET, inset(LIST))
+        assertEquals(0f, inset(DETAIL))
+    }
+
+    /** One pane below 840dp: the detail alone is the leading screen, so it keeps the space. */
+    @Test
+    fun aDetailAloneAtMediumGetsTheSpace() = runComposeUiTest {
+        show(MEDIUM_DP, LIST, DETAIL)
+
+        assertEquals(RAIL_INSET, inset(DETAIL))
+    }
+
+    private fun ComposeUiTest.show(widthDp: Int, vararg entries: String) {
+        stack.clear()
+        stack.addAll(entries)
+        setContent {
+            CompositionLocalProvider(LocalWindowInfo provides FixedWindow(widthDp, density.density)) {
+                Themed {
+                    AppWindowSizeProvider(currentAppWindowSize()) {
+                        AppShellInsetProvider(bottom = 0.dp, start = RAIL_INSET.dp) { Host() }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+    }
+
+    @Composable
+    private fun Host() {
+        NavDisplay(
+            backStack = stack,
+            onBack = { stack.removeAt(stack.lastIndex) },
+            entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
+            sceneStrategies = rememberAppSceneStrategies(),
+            entryProvider = { key ->
+                when (key) {
+                    LIST -> NavEntry(key, metadata = AppPaneRole.list()) { Probe(key) }
+                    DETAIL -> NavEntry(key, metadata = AppPaneRole.detail()) { Probe(key) }
+                    FORM -> NavEntry(key, metadata = AppModalRole.form()) { Probe(key) }
+                    else -> NavEntry(key) { Probe(key) }
+                }
+            },
+        )
+    }
+
+    @Composable
+    private fun Probe(name: String) {
+        Box { BasicText("inset=${AppTheme.shellStartInset.value}", Modifier.testTag(name)) }
+    }
+}

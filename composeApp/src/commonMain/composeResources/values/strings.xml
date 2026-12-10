@@ -23,4 +23,5 @@
     <string name="shell_nav_illnesses">Illnesses</string>
     <string name="shell_nav_insights">Insights</string>
     <string name="shell_quick_log">Quick log</string>
+    <string name="shell_quick_log_short">Log</string>
 </resources>

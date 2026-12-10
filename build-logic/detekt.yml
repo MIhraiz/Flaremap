@@ -60,10 +60,12 @@ Compose:
     # ADR 0010, decision 1: LocalListBesideDetail, private to the list-detail scene and read through `isListBesideDetail()`.
     # P1 S3 (decision S100): LocalShellBottomInset, the space the shell's floating pill takes, read through
     # `AppTheme.shellBottomInset` and provided by `AppShellInsetProvider`.
+    # P1 S4 (decision S120): LocalShellStartInset, the space the shell's rail takes at the start, read through
+    # `AppTheme.shellStartInset` and provided by the same `AppShellInsetProvider`.
     # P1 DS2 (decision S105): LocalInSupportingPane, internal, declared in the supporting-pane scene's file, read only by
     # `AppModalForm`, which names the pane for screen readers with its title.
     # Any other name still fails. The list matches names only, so one of these names declared elsewhere passes.
-    allowedCompositionLocals: LocalAppPalette,LocalAppTypography,LocalAppShapes,LocalSpacing,LocalIsDarkTheme,LocalReducedMotion,LocalAppDensity,LocalAppWindowSize,LocalListBesideDetail,LocalShellBottomInset,LocalInSupportingPane
+    allowedCompositionLocals: LocalAppPalette,LocalAppTypography,LocalAppShapes,LocalSpacing,LocalIsDarkTheme,LocalReducedMotion,LocalAppDensity,LocalAppWindowSize,LocalListBesideDetail,LocalShellBottomInset,LocalShellStartInset,LocalInSupportingPane
   ModifierMissing:
     # UI-08: a feature's composables are `internal` (MOD-03), so the default (public only) would read none of them.
     # This reads public and internal ones, which tightens the rule.

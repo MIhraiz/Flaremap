@@ -32,6 +32,9 @@ public object AppPaneRole {
 
     /** The detail of a [list]: beside the list in a wide window, on its own otherwise. */
     public fun detail(): Map<String, Any> = metadata { put(PaneRoleKey, PaneRole.Detail) }
+
+    /** Whether an entry's [metadata] declares it a [detail], for the shell to tell what is shown beside a screen. */
+    public fun isDetail(metadata: Map<String, Any>): Boolean = metadata[PaneRoleKey] == PaneRole.Detail
 }
 
 /**
@@ -47,6 +50,9 @@ public object AppModalRole {
      * while it is open, the same entry moves to the new container. An entry alone on the stack shows as a screen.
      */
     public fun form(): Map<String, Any> = metadata { put(ModalRoleKey, ModalRole.Form) }
+
+    /** Whether an entry's [metadata] declares it a [form], for the shell to tell what is shown over a screen. */
+    public fun isForm(metadata: Map<String, Any>): Boolean = metadata[ModalRoleKey] == ModalRole.Form
 }
 
 /** The modal an entry asks for, read by the scene strategies. */

@@ -1,6 +1,10 @@
 package com.raddware.flaremap
 
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import com.raddware.flaremap.core.designsystem.AppModalRole
+import com.raddware.flaremap.core.designsystem.AppPaneRole
 import com.raddware.flaremap.core.mvi.IntentPolicy
 import com.raddware.flaremap.core.mvi.Output
 import com.raddware.flaremap.core.mvi.Processor
@@ -22,18 +26,50 @@ private const val QUICK_LOG_KEY = "quickLog"
  * unfinished one is kept in another stack, and does nothing when one is on top of the shown stack (owner, 2026-12-07);
  * [AppNavigator.openCheckIn] decides.
  */
-internal class ShellProcessor(private val navigator: AppNavigator) :
-    Processor<ShellIntent, ShellState, ShellPartial, Nothing> {
+internal class ShellProcessor(
+    private val navigator: AppNavigator,
+    private val roleOf: (NavKey) -> EntryRole = ::appEntryRole,
+) : Processor<ShellIntent, ShellState, ShellPartial, Nothing> {
     override fun process(intent: ShellIntent, state: () -> ShellState): Flow<Output<ShellPartial, Nothing>> = flow {
         when (intent) {
             ShellIntent.ObserveDestination -> navigator.shownStackFlow.collect { stack ->
-                emit(Output.Partial(ShellPartial.DestinationChanged(destinationOf(stack.first()), stack.size == 1)))
+                val destination = destinationOf(stack.first())
+                emit(Output.Partial(ShellPartial.DestinationChanged(destination, aboveRoot(stack, roleOf))))
             }
 
             is ShellIntent.SelectDestination -> if (state().isShown) navigator.switchTo(rootOf(intent.destination))
 
             ShellIntent.OpenQuickLog -> if (state().isShown) navigator.openCheckIn()
         }
+    }
+}
+
+/**
+ * What [stack] holds above its root: nothing, only forms, only details, or anything else (a screen, or a mix). The
+ * roles are the entries' own metadata, read through [roleOf], in the same observation as the destination (S121).
+ */
+internal fun aboveRoot(stack: List<NavKey>, roleOf: (NavKey) -> EntryRole): ShellAbove {
+    val roles = stack.drop(1).map(roleOf)
+    return when {
+        roles.isEmpty() -> ShellAbove.None
+        roles.all { it == EntryRole.Form } -> ShellAbove.Forms
+        roles.all { it == EntryRole.Detail } -> ShellAbove.Details
+        else -> ShellAbove.Screens
+    }
+}
+
+/** How an entry opens, from its metadata: over a screen as a form, beside a list as a detail, or as a screen. */
+internal enum class EntryRole { Form, Detail, Screen }
+
+private val appEntryProvider = entryProvider<NavKey>(fallback = { key -> NavEntry(key) {} }, builder = appEntries)
+
+/** The [EntryRole] of the app's entry for [key]; a route without an entry counts as a screen. */
+internal fun appEntryRole(key: NavKey): EntryRole {
+    val metadata = appEntryProvider(key).metadata
+    return when {
+        AppModalRole.isForm(metadata) -> EntryRole.Form
+        AppPaneRole.isDetail(metadata) -> EntryRole.Detail
+        else -> EntryRole.Screen
     }
 }
 

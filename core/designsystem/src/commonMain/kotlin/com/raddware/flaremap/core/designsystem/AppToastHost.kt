@@ -38,14 +38,16 @@ private val SlideDistance = 16.dp
  *
  * On a compact window a toast fills the width less 16dp on each side and sits 16dp above the system bar, or 8dp above
  * the shell's floating navigation pill when [clearance] is given: the space from the system bar to the top of the pill,
- * which the shell knows (12 + 64 on a phone). On a wider window it is centred, at most [AppToastDefaults.MaxWidth] wide
- * and 24dp from the bottom. An open keyboard lifts it to 8dp above the keyboard. [content] is the toasts, from the
+ * which the shell knows (12 + 64 on a phone). On a wider window it is centred in the content area beside the shell's
+ * rail, which takes [startInset] at the start (17-b10, S129), at most [AppToastDefaults.MaxWidth] wide and 24dp from
+ * the bottom. An open keyboard lifts it to 8dp above the keyboard. [content] is the toasts, from the
  * top: a plain toast above an action toast, 8dp apart, each in an [AppToastSlot].
  */
 @Composable
 public fun AppToastHost(
     modifier: Modifier = Modifier,
     clearance: Dp? = null,
+    startInset: Dp? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val spacing = AppTheme.spacing
@@ -56,7 +58,10 @@ public fun AppToastHost(
         keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding(),
         spacing = spacing,
     )
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+    Box(
+        modifier.fillMaxSize().padding(start = startInset ?: AppNavigationPillDefaults.None),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
         Column(
             modifier = Modifier
                 .padding(start = spacing.x4, end = spacing.x4, bottom = bottom)

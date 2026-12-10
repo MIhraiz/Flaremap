@@ -77,7 +77,7 @@ private class FormSheetScene<T : Any>(
         SideEffect { sheetState = state }
         ModalSheetContainer(onDismissRequest = onBack, sheetState = state) {
             // Inside the sheet's own layer, so Escape reaches it wherever focus is in the form.
-            Box(Modifier.onKeyEvent(rememberBackOnEscape(enabled = true))) { form.Content() }
+            Box(Modifier.onKeyEvent(rememberBackOnEscape(enabled = true))) { WithoutShellStartInset { form.Content() } }
         }
     }
 
@@ -119,7 +119,7 @@ private class FormDialogScene<T : Any>(
                 Modifier
                     .onKeyEvent(rememberBackOnEscape(enabled = true))
                     .padding(top = AppTheme.spacing.x4),
-            ) { form.Content() }
+            ) { WithoutShellStartInset { form.Content() } }
         }
     }
 

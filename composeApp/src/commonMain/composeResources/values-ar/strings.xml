@@ -31,4 +31,5 @@
     <string name="shell_nav_illnesses">الأمراض</string>
     <string name="shell_nav_insights">الرؤى</string>
     <string name="shell_quick_log">تسجيل سريع</string>
+    <string name="shell_quick_log_short">سجّل</string>
 </resources>

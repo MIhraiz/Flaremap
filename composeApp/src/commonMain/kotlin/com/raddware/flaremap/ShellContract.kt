@@ -19,17 +19,35 @@ internal enum class ShellHideReason {
     Lock,
 }
 
+/** What the shown stack holds above the destination's root: it decides whether the root is still shown (S121). */
+internal enum class ShellAbove {
+    /** Nothing: the root alone. */
+    None,
+
+    /** Only forms, a sheet, a dialog or a supporting pane over the root. */
+    Forms,
+
+    /** Only details, which sit beside the root's list when the window is wide enough. */
+    Details,
+
+    /** Any other screen, which replaces the root; also the value before the navigator has been observed. */
+    Screens,
+}
+
 /**
  * The shell at the window root: the shown [destination], `null` while a route outside the three is the root (the
- * proof list until S7), whether the shown stack is just that destination's root ([atRoot], so no screen is pushed on
- * it; both come from one observation of the navigator), and the reasons it is hidden. It is not a screen's State, so
- * it has no `ScreenPhase`.
+ * proof list until S7), what the shown stack holds [above] that destination's root (both from one observation of the
+ * navigator; [atRoot] when nothing), and the reasons it is hidden. It is not a screen's State, so it has no
+ * `ScreenPhase`.
  */
 internal data class ShellState(
     val destination: ShellDestination? = null,
-    val atRoot: Boolean = false,
+    val above: ShellAbove = ShellAbove.Screens,
     val hiddenFor: Set<ShellHideReason> = emptySet(),
 ) {
+    /** The shown stack is the destination's root alone. */
+    val atRoot: Boolean get() = above == ShellAbove.None
+
     /** Shown only when nothing hides it. */
     val isShown: Boolean get() = hiddenFor.isEmpty()
 }
@@ -46,7 +64,7 @@ internal sealed interface ShellIntent {
 }
 
 internal sealed interface ShellPartial {
-    data class DestinationChanged(val destination: ShellDestination?, val atRoot: Boolean) : ShellPartial
+    data class DestinationChanged(val destination: ShellDestination?, val above: ShellAbove) : ShellPartial
 
     /**
      * [reason] started or stopped hiding the shell. Nothing sends it yet: flare mode, onboarding-done and the lock

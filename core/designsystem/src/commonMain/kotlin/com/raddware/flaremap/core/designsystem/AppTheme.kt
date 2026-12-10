@@ -26,6 +26,9 @@ internal val LocalAppDensity = staticCompositionLocalOf { AppDensity.Default }
 /** No space until the shell provides the pill's through [AppShellInsetProvider]. */
 internal val LocalShellBottomInset = staticCompositionLocalOf { 0.dp }
 
+/** No space until the shell provides the rail's through [AppShellInsetProvider]. */
+internal val LocalShellStartInset = staticCompositionLocalOf { 0.dp }
+
 /** Compact until the root provides the window's size through [AppWindowSizeProvider]. */
 internal val LocalAppWindowSize = staticCompositionLocalOf { AppWindowSize.Compact }
 
@@ -127,6 +130,14 @@ public object AppTheme {
     public val shellBottomInset: Dp
         @Composable @ReadOnlyComposable
         get() = LocalShellBottomInset.current
+
+    /**
+     * The space at the start that the shell's rail takes on a wider window, which a screen's content adds to its
+     * start padding so it begins beside the rail, not under it (S120).
+     */
+    public val shellStartInset: Dp
+        @Composable @ReadOnlyComposable
+        get() = LocalShellStartInset.current
 
     /** The margin between the window edge and the content for this window size (section 6). */
     public val screenMargin: Dp

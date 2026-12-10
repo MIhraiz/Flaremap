@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.platform.testTag
@@ -15,15 +16,18 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -34,6 +38,7 @@ import com.raddware.flaremap.core.toast.Toast
 import com.raddware.flaremap.core.toast.Toaster
 import com.raddware.flaremap.feature.checkin.api.CheckInRoute
 import com.raddware.flaremap.feature.demo.api.DemoListRoute
+import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.today.api.TodayRoute
 import flaremap.composeapp.generated.resources.Res
@@ -45,6 +50,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /** The shell on the whole root: the pill and the quick-log button on a compact window (plan S3). */
 @OptIn(ExperimentalTestApi::class)
@@ -65,6 +71,7 @@ class AppShellTest {
 
     private fun withApp(
         widthDp: Int = COMPACT_WIDTH,
+        direction: LayoutDirection = LayoutDirection.Ltr,
         entries: EntryProviderScope<NavKey>.() -> Unit = appEntries,
         block: ComposeUiTest.() -> Unit,
     ) = runComposeUiTest {
@@ -76,11 +83,21 @@ class AppShellTest {
                 override val isWindowFocused: Boolean = true
                 override val containerSize: IntSize = IntSize((widthDp * density.density).toInt(), HEIGHT_PX)
             }
-            CompositionLocalProvider(LocalViewModelStoreOwner provides owner, LocalWindowInfo provides window) {
+            CompositionLocalProvider(
+                LocalViewModelStoreOwner provides owner,
+                LocalWindowInfo provides window,
+                LocalLayoutDirection provides direction,
+            ) {
                 AppRoot(entries)
             }
         }
         block()
+    }
+
+    private fun ComposeUiTest.untilRail() {
+        waitUntil(timeoutMillis = WAIT_MILLIS) {
+            onAllNodes(hasContentDescription("Quick log")).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     private fun ComposeUiTest.untilDestination(root: NavKey) {
@@ -138,14 +155,121 @@ class AppShellTest {
         onAllNodes(isTab).assertCountEquals(0)
     }
 
-    /** Owner, 2026-12-10: nothing on medium and wider windows until the rails (S4). */
+    /** `DESIGN_SYSTEM.md` 9.3: the floating rail at Medium and Expanded, with the quick-log button on top (S4). */
     @Test
-    fun aMediumWindowShowsNoPill() = withApp(widthDp = MEDIUM_WIDTH) {
+    fun aMediumAndAnExpandedWindowShowTheFloatingRail() {
+        for (width in listOf(MEDIUM_WIDTH, EXPANDED_WIDTH)) {
+            withApp(widthDp = width) {
+                koin.get<AppNavigator>().switchTo(TodayRoute)
+                untilDestination(TodayRoute)
+                untilRail()
+
+                onNodeWithText("Today").assertIsDisplayed()
+                onNodeWithText("Illnesses").assertIsDisplayed()
+                onNodeWithContentDescription("Quick log").assertIsDisplayed()
+                onAllNodes(hasText("Log"), useUnmergedTree = true).assertCountEquals(0)
+            }
+        }
+    }
+
+    /** From 1200dp the docked rail, with the extended quick-log button named "Log" and spoken "Quick log" (S4). */
+    @Test
+    fun aLargeWindowShowsTheDockedRailWithTheExtendedQuickLog() = withApp(widthDp = LARGE_WIDTH) {
         koin.get<AppNavigator>().switchTo(TodayRoute)
         untilDestination(TodayRoute)
-        waitForIdle()
+        untilRail()
 
-        onAllNodes(isTab).assertCountEquals(0)
+        onNodeWithText("Illnesses").assertIsDisplayed()
+        onNodeWithText("Log", useUnmergedTree = true).assertIsDisplayed()
+        onNodeWithContentDescription("Quick log").assertIsDisplayed()
+    }
+
+    @Test
+    fun pickingARailItemSwitchesTheDestinationAndTheQuickLogOpensCheckIn() = withApp(widthDp = MEDIUM_WIDTH) {
+        val navigator = koin.get<AppNavigator>()
+        navigator.switchTo(TodayRoute)
+        untilDestination(TodayRoute)
+        untilRail()
+
+        onNodeWithText("Illnesses").performClick()
+        untilDestination(IllnessesRoute)
+        untilRail()
+        onNodeWithContentDescription("Quick log").performClick()
+
+        waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStack.lastOrNull() is CheckInRoute }
+    }
+
+    /** The rail is on the leading edge: the left in Latin scripts, the right in Arabic (DS 9.3, UI-05). */
+    @Test
+    fun theRailIsOnTheLeadingEdge() {
+        val sides = LayoutDirection.entries.associateWith { direction ->
+            var onLeft: Boolean? = null
+            withApp(widthDp = MEDIUM_WIDTH, direction = direction) {
+                koin.get<AppNavigator>().switchTo(TodayRoute)
+                untilDestination(TodayRoute)
+                untilRail()
+                val bounds = onNodeWithContentDescription("Quick log").getUnclippedBoundsInRoot()
+                val root = onRoot().getUnclippedBoundsInRoot()
+                onLeft = (bounds.left + bounds.right) < (root.left + root.right)
+            }
+            onLeft
+        }
+
+        assertEquals(mapOf(LayoutDirection.Ltr to true, LayoutDirection.Rtl to false), sides)
+    }
+
+    /** "Keep it while main shows" (owner, 2026-12-10): the rail stays under the check-in dialog and beside its pane. */
+    @Test
+    fun aFormKeepsTheRailAtMediumAndExpanded() {
+        for (width in listOf(MEDIUM_WIDTH, EXPANDED_WIDTH)) {
+            withApp(widthDp = width) {
+                val navigator = koin.get<AppNavigator>()
+                navigator.switchTo(TodayRoute)
+                untilDestination(TodayRoute)
+                untilRail()
+                onNodeWithContentDescription("Quick log").performClick()
+                waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStack.lastOrNull() is CheckInRoute }
+                waitForIdle()
+
+                onNodeWithText("Illnesses").assertIsDisplayed()
+                onNodeWithContentDescription("Quick log").assertIsDisplayed()
+            }
+        }
+    }
+
+    /** A screen that replaces the root hides the rail, as it hides the pill. */
+    @Test
+    fun aFullScreenPushShowsNoRail() = withApp(widthDp = MEDIUM_WIDTH) {
+        val navigator = koin.get<AppNavigator>()
+        navigator.switchTo(TodayRoute)
+        untilDestination(TodayRoute)
+        untilRail()
+
+        navigator.navigate(IllnessesRoute)
+        waitUntil(timeoutMillis = WAIT_MILLIS) {
+            onAllNodes(hasContentDescription("Quick log")).fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    /** At Medium a detail replaces its list, so the rail hides; at Expanded it is beside the list, so it stays. */
+    @Test
+    fun aDetailHidesTheRailAtMediumAndKeepsItAtExpanded() {
+        val shown = listOf(MEDIUM_WIDTH, EXPANDED_WIDTH).associateWith { width ->
+            var railShown = false
+            withApp(widthDp = width) {
+                val navigator = koin.get<AppNavigator>()
+                navigator.switchTo(IllnessesRoute)
+                untilDestination(IllnessesRoute)
+                untilRail()
+                navigator.navigate(DemoDetailRoute("a"))
+                waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStack.lastOrNull() is DemoDetailRoute }
+                waitForIdle()
+                railShown = onAllNodes(hasContentDescription("Quick log")).fetchSemanticsNodes().isNotEmpty()
+            }
+            railShown
+        }
+
+        assertEquals(mapOf(MEDIUM_WIDTH to false, EXPANDED_WIDTH to true), shown)
     }
 
     /** What each screen reads as the space under the pill, on a root, a pushed screen and a medium window. */
@@ -157,7 +281,10 @@ class AppShellTest {
 
     @Composable
     private fun InsetProbe(name: String) {
-        BasicText("$name inset ${AppTheme.shellBottomInset.value}", Modifier.testTag(name))
+        BasicText(
+            "$name inset ${AppTheme.shellBottomInset.value} start ${AppTheme.shellStartInset.value}",
+            Modifier.testTag(name),
+        )
     }
 
     private fun ComposeUiTest.inset(name: String): String {
@@ -169,9 +296,9 @@ class AppShellTest {
     fun aRootAtCompactGivesItsScreenThePillsSpace() = withApp(entries = probeEntries) {
         koin.get<AppNavigator>().switchTo(TodayRoute)
         untilDestination(TodayRoute)
-        waitUntil(timeoutMillis = WAIT_MILLIS) { inset("today") == "today inset 76.0" }
+        waitUntil(timeoutMillis = WAIT_MILLIS) { inset("today") == "today inset 76.0 start 0.0" }
 
-        assertEquals("today inset 76.0", inset("today"))
+        assertEquals("today inset 76.0 start 0.0", inset("today"))
     }
 
     @Test
@@ -182,20 +309,59 @@ class AppShellTest {
         onNodeWithContentDescription("Quick log").performClick()
         waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStack.lastOrNull() is CheckInRoute }
 
-        waitUntil(timeoutMillis = WAIT_MILLIS) { inset("checkin") == "checkin inset 0.0" }
-        assertEquals("checkin inset 0.0", inset("checkin"))
+        waitUntil(timeoutMillis = WAIT_MILLIS) { inset("checkin") == "checkin inset 0.0 start 0.0" }
+        assertEquals("checkin inset 0.0 start 0.0", inset("checkin"))
     }
 
     @Test
-    fun theStartScreenAndAMediumWindowGetNoSpace() {
-        withApp(entries = probeEntries) { assertEquals("start inset 0.0", inset("start")) }
-        withApp(widthDp = MEDIUM_WIDTH, entries = probeEntries) {
-            koin.get<AppNavigator>().switchTo(TodayRoute)
-            untilDestination(TodayRoute)
-            waitForIdle()
+    fun theStartScreenGetsNoSpace() = withApp(entries = probeEntries) {
+        assertEquals("start inset 0.0 start 0.0", inset("start"))
+    }
 
-            assertEquals("today inset 0.0", inset("today"))
+    /** S120: content starts 16dp past the floating rail (112dp) and at the docked rail's edge (220dp). */
+    @Test
+    fun aRailGivesItsScreenTheStartSpaceAndNoBottomSpace() {
+        val seen = listOf(MEDIUM_WIDTH, EXPANDED_WIDTH, LARGE_WIDTH).associateWith { width ->
+            var text = ""
+            withApp(widthDp = width, entries = probeEntries) {
+                koin.get<AppNavigator>().switchTo(TodayRoute)
+                untilDestination(TodayRoute)
+                waitUntil(timeoutMillis = WAIT_MILLIS) { inset("today") != "today inset 0.0 start 0.0" }
+                text = inset("today")
+            }
+            text
         }
+
+        assertEquals(
+            mapOf(
+                MEDIUM_WIDTH to "today inset 0.0 start 112.0",
+                EXPANDED_WIDTH to "today inset 0.0 start 112.0",
+                LARGE_WIDTH to "today inset 0.0 start 220.0",
+            ),
+            seen,
+        )
+    }
+
+    /** 17-b10: beside a rail the toast sits in the content area, clear of the rail (112dp floating, 220dp docked). */
+    @Test
+    fun aToastBesideARailIsClearOfTheRail() {
+        val lefts = listOf(MEDIUM_WIDTH, LARGE_WIDTH).associateWith { width ->
+            var left = 0f
+            withApp(widthDp = width) {
+                koin.get<AppNavigator>().switchTo(TodayRoute)
+                untilDestination(TodayRoute)
+                untilRail()
+                koin.get<Toaster>().show(Toast.Info(Res.string.shell_exit_hint))
+                waitUntil(timeoutMillis = WAIT_MILLIS) {
+                    onAllNodes(hasText("Press Back again to exit")).fetchSemanticsNodes().isNotEmpty()
+                }
+                left = onNodeWithText("Press Back again to exit").getUnclippedBoundsInRoot().left.value
+            }
+            left
+        }
+
+        assertTrue(lefts.getValue(MEDIUM_WIDTH) >= FLOATING_INSET, "Clear of the floating rail: $lefts")
+        assertTrue(lefts.getValue(LARGE_WIDTH) >= DOCKED_INSET, "Clear of the docked rail: $lefts")
     }
 
     /** The shell places the window's toast host (ADR 0011), above the pill. */
@@ -217,6 +383,10 @@ class AppShellTest {
     private companion object {
         const val COMPACT_WIDTH = 400
         const val MEDIUM_WIDTH = 700
+        const val EXPANDED_WIDTH = 1000
+        const val LARGE_WIDTH = 1300
+        const val FLOATING_INSET = 112f
+        const val DOCKED_INSET = 220f
         const val HEIGHT_PX = 1600
         const val WAIT_MILLIS = 5_000L
     }
