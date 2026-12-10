@@ -124,7 +124,7 @@ class AppShellTest {
     }
 
     @Test
-    fun theQuickLogOpensTheCheckInFullScreenWithNoPill() = withApp {
+    fun theQuickLogOpensTheCheckInWithNoPill() = withApp {
         val navigator = koin.get<AppNavigator>()
         navigator.switchTo(TodayRoute)
         untilDestination(TodayRoute)
