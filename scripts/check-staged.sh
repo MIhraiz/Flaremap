@@ -136,7 +136,7 @@ sub content {
     return $staged ? staged_content($path) : disk_content($disk{$path} // $path);
 }
 
-# The allowlists of KT-02 and KT-08 are read from the architecture tests (as staged, for a commit), so the hook and
+# The allowlists of KT-02, KT-05 and KT-08 are read from the architecture tests (as staged, for a commit), so the hook and
 # Konsist share one list.
 my $ALLOWLISTS = "architecture-tests/src/test/kotlin/com/raddware/flaremap/architecturetests/Allowlists.kt";
 my $allowlist_text = $staged ? staged_content($ALLOWLISTS) : disk_content($ALLOWLISTS);
@@ -156,9 +156,13 @@ sub allowlist {
 }
 my $suppress_ok = allowlist("ALLOWED_SUPPRESSIONS");
 my $catch_all_ok = allowlist("ALLOWED_CATCH_ALL");
+my $dispatchers_ok = allowlist("ALLOWED_DISPATCHERS");
 
 my $GENERIC = qr/(?:kotlin\s*\.\s*|java\s*\.\s*lang\s*\.\s*)?(?:Throwable|Exception|RuntimeException|Error|NullPointerException|IndexOutOfBoundsException|ArrayIndexOutOfBoundsException|IllegalMonitorStateException)/;
 my $SELF = "scripts/check-staged.sh";
+
+# The ways to say left and right instead of start and end (UI-05); the same expression as UiRulesTest's LEFT_RIGHT.
+my $LEFT_RIGHT = qr/\b(?:Arrangement|TextAlign|Alignment|Absolute\w+)\s*\.\s*(?:Top|Center|Bottom)?(?:Left|Right)\b|\b(?:Top|Center|Bottom)(?:Left|Right)\b|\b(?:Arrangement|Alignment)\s*\.\s*Absolute\b|\babsolute(?:Padding|Offset|SpacedBy|Aligned)\b|\bAbsolute(?:Alignment|RoundedCornerShape|CutCornerShape)\b|\b(?:padding|PaddingValues|DpRect|Rect|WindowInsets|Insets)\s*\([^()]*\b(?:left|right)\s*=(?!=)/;
 
 sub line_of { my ($text, $at) = @_; return 1 + (substr($text, 0, $at) =~ tr/\n//) }
 
@@ -188,16 +192,20 @@ sub blank_string {
 }
 
 sub blank_token {
-    my ($token) = @_;
+    my ($token, $keep_strings) = @_;
+    return $token if $keep_strings && $token =~ /^["']/;
+    # A quoted name of one run of letters and digits is still that name; a sentence (a test name) is not code.
+    return $token if substr($token, 0, 1) eq "`" && $token =~ /^`[\p{L}\p{N}]*`?$/;
     return blank_string($token) if substr($token, 0, 1) eq "\"";
     return $token =~ s/[^\n]/ /gr;
 }
 
-# Comments blanked, and strings blanked except their templates, so positions and line numbers stay.
+# Comments blanked, and strings and backtick names blanked except string templates, so positions and line numbers
+# stay. With $keep_strings only the comments are blanked (for a plugin id, which is a string).
 sub code_of {
-    my ($text) = @_;
-    $text =~ s#("""(?:.|\n)*?"""|"(?:\\.|\$\{[^}\n]*\}|[^"\\\n])*"|'(?:\\.|[^'\\\n])'|/\*(?:.|\n)*?\*/|//[^\n]*)#
-        blank_token($1)
+    my ($text, $keep_strings) = @_;
+    $text =~ s#("""(?:.|\n)*?"""|"(?:\\.|\$\{[^}\n]*\}|[^"\\\n])*"|'(?:\\.|[^'\\\n])'|`[^`\n]*`|(?<block>\/\*(?:[^\/*]++|\/(?!\*)|\*(?!\/)|(?&block))*+\*\/)|\/\*(?:.|\n)*|\/\/[^\n]*)#
+        blank_token($1, $keep_strings)
     #ge;
     return $text;
 }
@@ -219,6 +227,10 @@ for my $path (@paths) {
         push @bad, "$path: SEC-01: a secret file";
         next;
     }
+    # KT-02: no baseline file: exactly `detekt-baseline*.xml`, `lint-baseline*.xml` or `baseline.xml` (a Material icon such
+    # as `baseline_arrow_back_24.xml` is not one).
+    push @bad, "$path: KT-02: a baseline file"
+        if $name =~ /^(?:(?:detekt|lint)-baseline[^\/]*|baseline)\.xml$/i;
     my $text = content($path);
     unless (defined $text) {
         push @bad, "$path: unreadable: its content could not be read";
@@ -241,6 +253,27 @@ for my $path (@paths) {
         unless $suppress_ok->{$path};
     # KT-04: no empty catch.
     flag($path, $code, qr/\bcatch\s*\([^)]*\)\s*\{\s*\}/, "KT-04: empty catch");
+    # KT-02: a baseline in a build file, in any case and comments included (the M check of CheckBuildFileTask, which reads
+    # the module build files and the root's, all named build.gradle.kts).
+    flag($path, $text, qr/\bbaseline\b/i, "KT-02: baseline") if $name eq "build.gradle.kts";
+    # KT-05: Dispatchers and the system clock only in the DI files of ALLOWED_DISPATCHERS; GlobalScope nowhere.
+    flag($path, $code, qr/\bDispatchers\b|\bClock\s*\.\s*(?:System\b|\*)|\bkotlin\.time\.Clock\s+as\b/, "KT-05: dispatcher or system clock outside a DI file")
+        unless $dispatchers_ok->{$path};
+    flag($path, $code, qr/\bGlobalScope\b/, "KT-05: GlobalScope");
+    # KMP-01: a common source set (`commonMain`, `commonTest`, `commonDebugTools`...) names no java, javax or android package.
+    # The source set is the path segment right after the first `/src/`, as Konsist's `sourceSet` reads it.
+    flag($path, $code, qr/(?<![\w.`])(?:java|javax|android)\s*\.\s*[\w*]+/, "KMP-01: platform package in a common source set")
+        if $path =~ m{/src/(.*)}s && $1 =~ m{^common[^/]*/};
+    # UI-05: left and right, absolute variants, in the app's Kotlin files (not build-logic or architecture-tests).
+    flag($path, $code, $LEFT_RIGHT, "UI-05: left or right layout API")
+        if $path =~ /\.kt$/ && $path !~ m{^(?:build-logic|architecture-tests)/src/};
+    # TEST-01: no mocking library.
+    flag($path, $code, qr/(?<![\w.])(?:io\s*\.\s*mockk|org\s*\.\s*mockito|dev\s*\.\s*mokkery|io\s*\.\s*mockative|org\s*\.\s*easymock|org\s*\.\s*powermock|com\s*\.\s*nhaarman)\b/, "TEST-01: mocking library");
+    # DATA-03: no destructive migration fallback.
+    flag($path, $code, qr/\bfallbackToDestructiveMigration\w*/, "DATA-03: destructive migration fallback");
+    # BUILD-03: no kapt in a build script (the plugin id is a string, so only the comments are blanked here).
+    flag($path, code_of($text, 1), qr/\bkapt\w*\s*\(|\bkotlin-kapt\b|\bkotlin\s*\(\s*"kapt"\s*\)|\borg\.jetbrains\.kotlin\.kapt\b|\bcom\.android\.legacy-kapt\b|\bplugins\.[\w.]*kapt\b/, "BUILD-03: kapt")
+        if $path =~ /\.kts$/;
     # KT-08: a bare generic catch clause and a typealias of one everywhere, boundary files included (they catch
     # through `runCatching`, Flow `catch` or a handler); the other catch-alls outside ALLOWED_CATCH_ALL.
     flag($path, $code, qr/\bcatch\s*\(\s*\w+\s*:\s*$GENERIC\s*\)/, "KT-08: generic catch");
