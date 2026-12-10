@@ -5,10 +5,11 @@ import com.raddware.flaremap.core.common.Outcome
 import kotlin.time.Instant
 
 /**
- * How many consecutive calm days end a flare when the illness has no setting of its own: 5 (owner decision; a single
- * calmer entry does not end a flare). Callers pass the illness's setting, or this, as [DetectionPolicy.calmDaysToEnd].
+ * How many consecutive calm days end a flare when the illness has no setting of its own: 3 (owner, 2026-12-10,
+ * plan section 12, Q14; a single calmer entry does not end a flare). Callers pass the illness's setting, or this, as
+ * [DetectionPolicy.calmDaysToEnd].
  */
-public const val DEFAULT_CALM_DAYS_TO_END: Int = 5
+public const val DEFAULT_CALM_DAYS_TO_END: Int = 3
 
 /** The fewest calm days a per-illness setting may ask for before a flare ends: 1. */
 public const val MIN_CALM_DAYS_TO_END: Int = 1

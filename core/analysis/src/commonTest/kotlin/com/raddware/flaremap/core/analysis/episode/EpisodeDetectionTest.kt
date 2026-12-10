@@ -25,7 +25,7 @@ class EpisodeDetectionTest {
     /** Threshold 6; a single calm day ends an episode, the shortest the setting allows, so cases read as entry runs. */
     private val atSix = DetectionPolicy(threshold = 6.0, calmDaysToEnd = 1)
 
-    /** The same with the owner's default of five calm days. */
+    /** The same with the owner's default of three calm days. */
     private val withDefaultCalmDays = atSix.copy(calmDaysToEnd = DEFAULT_CALM_DAYS_TO_END)
 
     /** An exact entry at noon UTC of day [day] after [firstDay], [hour] hours later than noon. */
@@ -75,21 +75,21 @@ class EpisodeDetectionTest {
             expected = found(episode(start = 0, end = null, peak = exact(0, 8.0), count = 4)),
         ),
         Case(
-            name = "five calm days after the last entry above the threshold end the flare on that entry's day",
+            name = "three calm days after the last entry above the threshold end the flare on that entry's day",
             history = history(
                 exact(0, 8.0),
                 exact(1, 8.0),
                 exact(2, 5.0),
                 exact(3, 8.0),
                 exact(4, 8.0),
-                *(5L..9L).map { exact(it, 2.0) }.toTypedArray(),
+                *(5L..7L).map { exact(it, 2.0) }.toTypedArray(),
             ),
             policy = withDefaultCalmDays,
             expected = found(episode(start = 0, end = 4, peak = exact(0, 8.0), count = 4)),
         ),
         Case(
-            name = "four calm days are not enough with a setting of five, so the flare is ongoing",
-            history = history(exact(0, 8.0), exact(1, 8.0), *(2L..5L).map { exact(it, 2.0) }.toTypedArray()),
+            name = "two calm days are not enough with the default of three, so the flare is ongoing",
+            history = history(exact(0, 8.0), exact(1, 8.0), *(2L..3L).map { exact(it, 2.0) }.toTypedArray()),
             policy = withDefaultCalmDays,
             expected = found(episode(start = 0, end = null, peak = exact(0, 8.0), count = 2)),
         ),
@@ -453,7 +453,7 @@ class EpisodeDetectionTest {
 
     @Test
     fun theCalmDaysDefaultAndBoundsAreTheOwners() {
-        assertEquals(listOf(5, 1, 14), listOf(DEFAULT_CALM_DAYS_TO_END, MIN_CALM_DAYS_TO_END, MAX_CALM_DAYS_TO_END))
+        assertEquals(listOf(3, 1, 14), listOf(DEFAULT_CALM_DAYS_TO_END, MIN_CALM_DAYS_TO_END, MAX_CALM_DAYS_TO_END))
     }
 
     @Test
