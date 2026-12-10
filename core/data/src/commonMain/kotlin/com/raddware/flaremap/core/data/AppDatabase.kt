@@ -8,6 +8,12 @@ import com.raddware.flaremap.core.data.checkin.CheckInEntity
 import com.raddware.flaremap.core.data.checkin.IllnessEntryEntity
 import com.raddware.flaremap.core.data.checkin.MetricValueEntity
 import com.raddware.flaremap.core.data.checkin.RegionValueEntity
+import com.raddware.flaremap.core.data.flare.EpisodeEntity
+import com.raddware.flaremap.core.data.flare.ExclusionEntity
+import com.raddware.flaremap.core.data.flare.FlareDao
+import com.raddware.flaremap.core.data.flare.FlareModeEntity
+import com.raddware.flaremap.core.data.flare.FlareSettingEntity
+import com.raddware.flaremap.core.data.flare.InsightSeenEntity
 import com.raddware.flaremap.core.data.illnesses.IllnessDao
 import com.raddware.flaremap.core.data.illnesses.IllnessEntity
 import com.raddware.flaremap.core.data.illnesses.MetricDao
@@ -67,6 +73,11 @@ import com.raddware.flaremap.core.data.treatments.TreatmentTimeEntity
         TreatmentTimeEntity::class,
         TreatmentIllnessEntity::class,
         DoseEntity::class,
+        FlareSettingEntity::class,
+        FlareModeEntity::class,
+        EpisodeEntity::class,
+        ExclusionEntity::class,
+        InsightSeenEntity::class,
     ],
     version = 1,
     exportSchema = true,
@@ -96,4 +107,6 @@ internal abstract class AppDatabase : RoomDatabase() {
     abstract fun sleepDao(): SleepDao
 
     abstract fun treatmentDao(): TreatmentDao
+
+    abstract fun flareDao(): FlareDao
 }

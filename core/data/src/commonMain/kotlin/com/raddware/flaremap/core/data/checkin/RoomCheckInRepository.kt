@@ -27,6 +27,8 @@ internal class RoomCheckInRepository(
     private val ids: IdGenerator,
     private val clock: Clock,
     private val applicationScope: ApplicationScope,
+    private val afterWrite: EntryWriteListener,
+    private val transactions: TransactionRunner,
 ) : CheckInRepository {
     override fun observeDay(personId: String, epochDay: Long): Flow<Outcome<List<CheckIn>>> =
         observeRange(personId, epochDay, epochDay)
@@ -74,8 +76,12 @@ internal class RoomCheckInRepository(
                 val id = ids.next()
                 val row = valid.toRow(id, personId, createdAt = now, updatedAt = now)
                 val rows = rowsOf(personId, id, valid.details.entries, ids::next)
-                dao.save(row, rows)
-                row.toCheckInOrNull(rows)?.let { Outcome.Success(it) } ?: Outcome.Failure(AppError.Storage)
+                transactions.run {
+                    dao.save(row, rows)
+                    val saved = row.toCheckInOrNull(rows)?.let { Outcome.Success(it) }
+                        ?: Outcome.Failure(AppError.Storage)
+                    saved.afterWrite(personId, valid.details.entries.map { it.illnessId }.toSet(), valid.details.zoneId)
+                }
             }
         }
     }
@@ -101,18 +107,47 @@ internal class RoomCheckInRepository(
                 val row =
                     valid.toRow(current.id, current.personId, current.createdAt, clock.now().toEpochMilliseconds())
                 val rows = rowsOf(current.personId, current.id, valid.details.entries, ids::next)
-                when (dao.replace(row, rows)) {
-                    0 -> Outcome.Failure(AppError.NotFound)
-                    else -> row.toCheckInOrNull(rows)?.let { Outcome.Success(it) } ?: Outcome.Failure(AppError.Storage)
+                transactions.run {
+                    when (dao.replace(row, rows)) {
+                        0 -> Outcome.Failure(AppError.NotFound)
+
+                        else -> {
+                            val saved = row.toCheckInOrNull(rows)?.let { Outcome.Success(it) }
+                                ?: Outcome.Failure(AppError.Storage)
+                            val illnesses =
+                                sheet.entries.map { it.illnessId } + valid.details.entries.map { it.illnessId }
+                            saved.afterWrite(current.personId, illnesses.toSet(), valid.details.zoneId)
+                        }
+                    }
                 }
             }
         }
     }
 
     override suspend fun delete(checkInId: String): Outcome<Unit> = write {
-        when (dao.deleteSheet(checkInId)) {
-            0 -> Outcome.Failure(AppError.NotFound)
-            else -> Outcome.Success(Unit)
+        val current = dao.get(checkInId)
+        val illnesses = dao.entriesOfSheet(checkInId).map { it.illnessId }.toSet()
+        transactions.run {
+            when (dao.deleteSheet(checkInId)) {
+                0 -> Outcome.Failure(AppError.NotFound)
+
+                else -> Outcome.Success(Unit)
+                    .afterWrite(current?.personId.orEmpty(), illnesses, current?.zoneId.orEmpty())
+            }
+        }
+    }
+
+    /** Runs the update of what is computed from entries after [this] write succeeded; its failure is the result. */
+    private suspend fun <T> Outcome<T>.afterWrite(
+        personId: String,
+        illnessIds: Set<String>,
+        zoneId: String,
+    ): Outcome<T> = when (this) {
+        is Outcome.Failure -> this
+
+        is Outcome.Success -> when (val done = afterWrite.entriesChanged(personId, illnessIds, zoneId)) {
+            is Outcome.Failure -> done
+            is Outcome.Success -> this
         }
     }
 

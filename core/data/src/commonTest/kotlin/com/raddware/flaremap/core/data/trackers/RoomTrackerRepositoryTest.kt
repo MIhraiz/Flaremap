@@ -6,7 +6,9 @@ import com.raddware.flaremap.core.data.AppDatabase
 import com.raddware.flaremap.core.data.checkin.CheckInDetails
 import com.raddware.flaremap.core.data.checkin.EntryDetails
 import com.raddware.flaremap.core.data.checkin.EntrySource
+import com.raddware.flaremap.core.data.checkin.NoDetection
 import com.raddware.flaremap.core.data.checkin.RoomCheckInRepository
+import com.raddware.flaremap.core.data.checkin.RoomTransactionRunner
 import com.raddware.flaremap.core.data.illnesses.ECZEMA
 import com.raddware.flaremap.core.data.illnesses.IllnessFixture
 import com.raddware.flaremap.core.data.illnesses.START
@@ -187,7 +189,14 @@ class RoomTrackerRepositoryTest {
             val f = fixture(database)
             val illness = f.illnesses.create(f.sam.id, ECZEMA, emptyList()).value()
             val checkIns =
-                RoomCheckInRepository(database.checkInDao(), SequentialIdGenerator("c"), f.clock, applicationScope())
+                RoomCheckInRepository(
+                    database.checkInDao(),
+                    SequentialIdGenerator("c"),
+                    f.clock,
+                    applicationScope(),
+                    NoDetection,
+                    RoomTransactionRunner(database),
+                )
             val sheet = checkIns.create(
                 f.sam.id,
                 CheckInDetails(

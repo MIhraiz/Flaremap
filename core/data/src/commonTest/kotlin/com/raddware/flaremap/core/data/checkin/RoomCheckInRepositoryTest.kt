@@ -352,8 +352,14 @@ class RoomCheckInRepositoryTest {
         val areas: String,
     )
 
-    private fun TestScope.repository(dao: CheckInDao) =
-        RoomCheckInRepository(dao, SequentialIdGenerator("c"), TestClock(START), applicationScope())
+    private fun TestScope.repository(dao: CheckInDao) = RoomCheckInRepository(
+        dao,
+        SequentialIdGenerator("c"),
+        TestClock(START),
+        applicationScope(),
+        NoDetection,
+        NoTransaction,
+    )
 
     private fun withSetup(block: suspend TestScope.(IllnessFixture, CheckInRepository, Setup) -> Unit) =
         withDatabase { database ->
@@ -375,7 +381,14 @@ class RoomCheckInRepositoryTest {
             val metrics = f.metrics.observeActive(illness.id).first().value().map { it.id }
             block(
                 f,
-                RoomCheckInRepository(database.checkInDao(), SequentialIdGenerator("c"), f.clock, applicationScope()),
+                RoomCheckInRepository(
+                    database.checkInDao(),
+                    SequentialIdGenerator("c"),
+                    f.clock,
+                    applicationScope(),
+                    NoDetection,
+                    RoomTransactionRunner(database),
+                ),
                 Setup(database, illness.id, metrics[0], metrics[1], metrics[2], metrics[3]),
             )
         }
