@@ -34,7 +34,6 @@ private val DialogWidth = 480.dp
  * included (owner, 2026-12-04). Its scrim and its motion are the platform dialog's, which Material's dialog does not
  * let common code set; the owner accepted them (2026-12-04, d30).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun AppDialog(
     title: String,
@@ -44,21 +43,37 @@ public fun AppDialog(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val spacing = AppTheme.spacing
+    ModalDialogContainer(onDismissRequest = onDismissRequest, modifier = modifier.width(DialogWidth)) {
+        Column(Modifier.padding(spacing.x4)) {
+            ModalTitleRow(title, closeLabel, onDismissRequest)
+            Column(Modifier.fillMaxWidth().padding(top = spacing.x2), content = content)
+        }
+    }
+}
+
+/**
+ * The container [AppDialog] and the check-in dialog scene share: Material's `BasicAlertDialog` holding a
+ * `surfaceContainerLow` `Surface` with `extraLargeIncreased` corners and no shadow, at the size [modifier] gives it.
+ * A tap outside and Back call [onDismissRequest]; the scrim and motion are the platform dialog's (d30).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ModalDialogContainer(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     BasicAlertDialog(
         onDismissRequest = onDismissRequest,
-        modifier = modifier.width(DialogWidth),
+        modifier = modifier,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
             shape = AppTheme.shapes.extraLargeIncreased,
             color = AppTheme.colors.surfaceContainerLow,
             contentColor = AppTheme.colors.onSurface,
-        ) {
-            Column(Modifier.padding(spacing.x4)) {
-                ModalTitleRow(title, closeLabel, onDismissRequest)
-                Column(Modifier.fillMaxWidth().padding(top = spacing.x2), content = content)
-            }
-        }
+            content = content,
+        )
     }
 }
 

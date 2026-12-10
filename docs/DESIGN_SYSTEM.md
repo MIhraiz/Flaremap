@@ -528,6 +528,7 @@ icon button; a touch there lands. Proof slice `REVIEW.md` d37.
   | Sheet | Rises from the bottom edge on the default spatial spring; the scrim fades in (about 200 ms); closing reverses (about 150 ms for the scrim) | Sheet and scrim fade (about 200 ms); with Material's sheet (`AppBottomSheet`), the sheet jumps into place and the scrim fades (owner, 2026-12-04; proof slice `REVIEW.md` d26) |
   | Dialog | The platform dialog's own transition and scrim (owner, 2026-12-04, proof slice `REVIEW.md` d30); replaces `HANDOFF.md`'s 200 ms fade | The same |
   | Detail pane, wide windows (owner, 2026-11-30) | Opening, the detail enters from the end edge on the default spatial spring while fading in; closing reverses it; the list stays put. The placeholder shown while no item is open moves exactly as a detail does (owner, 2026-12-03, proof slice review d12), and a sliding detail is clipped at the window edge, not at its pane's, so it runs through the margin (owner, 2026-12-03, d13) | The detail, and the placeholder, cross-fade in place |
+  | Supporting pane, expanded and larger (check-in; DS2, S96, S97) | Opening, the pane enters from the end edge on the default spatial spring while fading in, clipped at the window edge, and the screen beside it narrows at once; closing reverses it, and the screen widens once the pane has gone. A plain screen keeps its place. Beside a list and its detail, the list leaves and the detail moves to the start at once, without motion, and the list comes back at once on close | The pane cross-fades; the screen changes as with full motion |
   | Confirm on save | The primary button's label cross-fades to `ic_check` while the button morphs to a circle, holds about 600 ms, then the sheet closes | The label cross-fades to `ic_check` (about 200 ms) |
   | Push between screens, one pane (owner, 2026-11-30; ADR 0004, built in C23) | Full width on the default spatial spring: the new screen enters from the end edge while the old one leaves past the start edge; back and predictive back reverse it; start and end follow the layout direction | Cross-fade both ways |
 
@@ -746,8 +747,12 @@ Rail sizes (owner, 2026-11-30; design review 03-b1):
 ## 10. Adaptive layout
 
 Layouts are driven by window size class, never by device type, and pane behaviour comes from
-Navigation 3 scenes: the list-detail scene in `core:designsystem`, built on Material's list-detail scaffold
-(ADR 0004), and the supporting-pane strategy in `adaptive-navigation3`.
+Navigation 3 scenes, all the project's own in `core:designsystem` (ADR 0004): the list-detail scene, built on
+Material's list-detail scaffold, a single-pane scene for every other screen, and the form scenes. An entry marked
+`AppModalRole.form()` and drawn with `AppModalForm` opens as a sheet, a dialog or a supporting pane by size class, as
+the Check-in row says; the pane is beside the screen in the screen's own scene, so `NavDisplay` runs no transition
+(DS2; decisions S94 to S99 in `DECISIONS-TO-REVIEW.md`). On a window with a vertical hinge the pane fills the side
+after the fold instead of 400dp, and the screen ends at the hinge (owner, 2026-12-10, "Split at the hinge").
 
 | Screen | Compact | Medium | Expanded and larger |
 |---|---|---|---|

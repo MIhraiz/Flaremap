@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberBottomSheetState
@@ -70,29 +71,13 @@ public fun AppBottomSheet(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val state = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
+    val state = rememberModalSheetState()
     val scope = rememberCoroutineScope()
     val close: () -> Unit = {
         scope.launch { state.hide() }.invokeOnCompletion { if (!state.isVisible) onDismissRequest() }
     }
-    val colors = AppTheme.colors
     val spacing = AppTheme.spacing
-    val scrimAlpha = if (AppTheme.isDarkTheme) DARK_SCRIM_ALPHA else LIGHT_SCRIM_ALPHA
-    ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
-        modifier = Modifier.padding(top = SheetTopStop).then(modifier),
-        sheetState = state,
-        shape = AppTheme.shapes.extraLargeIncreased.copy(bottomStart = ZeroCorner, bottomEnd = ZeroCorner),
-        containerColor = colors.surfaceContainerLow,
-        contentColor = colors.onSurface,
-        scrimColor = colors.scrim.copy(alpha = scrimAlpha),
-        dragHandle = { SheetHandle() },
-        // The top stop keeps the sheet clear of the top edge; the content keeps clear of the bars below and beside.
-        contentWindowInsets = { WindowInsets.safeDrawing.only(BelowAndBeside) },
-    ) {
+    ModalSheetContainer(onDismissRequest = onDismissRequest, sheetState = state, modifier = modifier) {
         ModalTitleRow(title, closeLabel, close, Modifier.padding(start = spacing.x4, end = spacing.x4))
         Column(
             Modifier
@@ -101,6 +86,44 @@ public fun AppBottomSheet(
             content = content,
         )
     }
+}
+
+/** The sheet's state: hidden or fully open, with no half-open stop. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun rememberModalSheetState(): SheetState = rememberBottomSheetState(
+    initialValue = SheetValue.Hidden,
+    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+)
+
+/**
+ * The container [AppBottomSheet] and the check-in sheet scene share: Material's `ModalBottomSheet` with the colours,
+ * corners, handle, scrim, top stop and insets described on [AppBottomSheet]. The scrim, Back and dragging down hide
+ * the sheet, then call [onDismissRequest]. [content] draws everything below the handle.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ModalSheetContainer(
+    onDismissRequest: () -> Unit,
+    sheetState: SheetState,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = AppTheme.colors
+    val scrimAlpha = if (AppTheme.isDarkTheme) DARK_SCRIM_ALPHA else LIGHT_SCRIM_ALPHA
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        modifier = Modifier.padding(top = SheetTopStop).then(modifier),
+        sheetState = sheetState,
+        shape = AppTheme.shapes.extraLargeIncreased.copy(bottomStart = ZeroCorner, bottomEnd = ZeroCorner),
+        containerColor = colors.surfaceContainerLow,
+        contentColor = colors.onSurface,
+        scrimColor = colors.scrim.copy(alpha = scrimAlpha),
+        dragHandle = { SheetHandle() },
+        // The top stop keeps the sheet clear of the top edge; the content keeps clear of the bars below and beside.
+        contentWindowInsets = { WindowInsets.safeDrawing.only(BelowAndBeside) },
+        content = content,
+    )
 }
 
 /**

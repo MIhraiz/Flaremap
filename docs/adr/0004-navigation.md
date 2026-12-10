@@ -79,7 +79,8 @@ arrives. `checkModuleRules` fails a module whose sources name serialization with
   window putting a list beside its detail and a compact one showing the detail alone (`AppNavHostScenesTest`).
   The list-detail strategy is the project's own since the detail pane motion (below); the wrappers' signatures did
   not change.
-- A bottom-sheet scene is written when the check-in screen needs it, not now.
+- A bottom-sheet scene is written when the check-in screen needs it, not now. Built in DS2 as the project's own form
+  scenes: see the DS2 amendment below.
 - `koin-compose-navigation3` is not used: every API in it is experimental, and two plain functions
   per feature do the same job.
 
@@ -230,8 +231,8 @@ Design, all in `core:designsystem` (D9: the only place the experimental adaptive
   in the app through `adaptive-navigation3`. `core:designsystem` now declares `adaptive-layout` itself, as it does
   `window-core`, and no longer declares `adaptive-navigation3`, which nothing imports; with it `adaptive-navigation`
   leaves the app, and nothing else changes on the JVM or Android classpaths. `adaptive-navigation3` stays as a
-  test-only dependency of the module for the canary below. The supporting-pane scene for check-in (section 10) will
-  need it in the app again or a scene like this one.
+  test-only dependency of the module for the canary below. The supporting-pane scene for check-in (section 10) is
+  the project's own since DS2 (the DS2 amendment below), so `adaptive-navigation3` stays test-only.
 
 Revisit when (owner, 2026-11-30): `LibraryListDetailCanaryTest` in `core:designsystem` fails. It hosts the library's
 `ListDetailSceneStrategy` at 1000dp, with a one-second slide and fade asked for through `paneAnimation` on both
@@ -392,7 +393,110 @@ Design check:
 - Clean Architecture: presentation only; no domain type. The toast seam keeps the shell independent of the toast
   module's implementation.
 
+## Amendment, 2026-12-10: the form scenes (P1 plan, lane DS, DS2)
+
+Sources: `DESIGN_SYSTEM.md` sections 6, 7 and 10; check-in `REVIEW.md` b6 and b9; the decisions taken for DS2 and
+logged as S94 to S99 in `docs/DECISIONS-TO-REVIEW.md`. Read in the sources of `navigation3-ui` 1.2.0. S5 wires check-in
+to it.
+
+What the library does, measured in a spike before building (DS2 spike, JVM host, a 1000 ms push):
+
+- `NavDisplay` animates between scenes by scene class and key. A scene of the same class and key with other
+  entries is the same content to it: opening a pane inside a screen's own scene left the screen at its place on
+  every frame.
+- With the project's own single-pane scene only from 840dp, a plain screen crossing 840dp changed scene class and
+  slid its whole width (left edge 1024, 1023, 1022 ... per frame). With the project's scene at every size it stayed
+  at 0 on every frame. A list crossing 840dp already slides the same way, between the library's single pane and the
+  list-detail scene; that is older than DS2 and is left as it is (`UNVERIFIED.md`; a follow-up in the plan).
+- Overlay scenes are kept by key alone, and `NavDisplay` calls `content` and `onRemove` on the instance it kept. So
+  the sheet and the dialog need different keys, or the sheet would stay when the window widens, and the sheet's
+  state can live on the scene for `onRemove` to hide it. While a removed overlay hides, the entry stays in it, so its
+  new container waits empty (S99). Entry content is movable, so the form kept even its plain `remember` state when it
+  moved; the contract asks for saveable state all the same.
+
+Decision (main-session choices, 2026-12-10, for the owner to confirm: S94 to S99 in `docs/DECISIONS-TO-REVIEW.md`;
+the hinge is the owner's, below):
+
+- Content contract: `AppModalForm(title, close, footer) { body }`, public in `core:designsystem`, draws the title
+  row, a body that scrolls and a footer that does not. `close` is `AppModalClose(label, onClick)`: the Close button's
+  name and action in one value, because six parameters would fail detekt's `LongParameterList` (BUILD-04), as
+  `AppTextFieldOptions` does for the text field. The scene draws only the container. The feature
+  draws Close and decides what it does, such as asking before dropping a changed form; the scrim, Escape and Back go
+  to `NavDisplay`'s back. The scene holds no form state. `AppBottomSheet` and `AppDialog` keep their signatures and
+  share their containers with the scenes (`ModalSheetContainer`, `ModalDialogContainer`).
+- The role: `AppModalRole.form()` in `AppPaneRole.kt` (on the KT-03 allowlist), the library's metadata map.
+- `rememberAppSceneStrategies()` keeps its signature and now gives, in order: the library's dialog strategy;
+  `AppModalSceneStrategy`, a sheet at Compact and a dialog at Medium, both overlays over the entries below; the
+  list-detail strategy; and `AppSinglePaneSceneStrategy`, the project's single-pane scene at every size, keyed by the
+  entry's content key as the library's. The strategies are remembered by the pane directive, from
+  `currentWindowAdaptiveInfoV2()`, and the size class, `AppTheme.windowSize`, which the window root read once
+  (UI-09).
+- Sheet: the `AppBottomSheet` container (`DESIGN_SYSTEM.md` sections 6 and 11: `surfaceContainerLow`, 32dp top
+  corners, handle, scrim 35% and 55%, the 40dp top stop), keyed `form-sheet:` plus the entry's key. Its `onRemove` hides it, so Close, Escape and
+  Back all slide it away; the fallback of popping without the slide was not needed.
+- Dialog: the `AppDialog` container up to 560dp wide, centred, as tall as the form up to the window less 48dp, keyed
+  `form-dialog:` plus the entry's key; the platform's scrim and motion (S98).
+- Supporting pane, Expanded and Large: the single-pane and list-detail scenes each have a pane slot, filled when a
+  form is on top of the stack. Geometry, look and motion are S94 to S96; beside a list and its detail the screen
+  keeps its top entry alone (S97), with the scene's start margin and start inset, so its content starts on the
+  screen margin; the list leaves and the entry moves to the start at once, without motion, while the pane slides
+  in. The screen beside an open pane does not take the end system-bar inset. The pane springs in from the end edge
+  by its own width, clipped at the window, and cross-fades with reduced motion. Inside it, `AppModalForm` names the
+  pane for screen readers with its title (`paneTitle`, S105, through `LocalInSupportingPane`, allowlisted in ADR
+  0009); Material names the sheet itself.
+- Hinge (owner, 2026-12-10, "Split at the hinge"): with a vertical separating hinge inside the scene, the screen ends
+  at the hinge and the pane fills the side after it, keeping `screenMargin` at its top, bottom and end; elsewhere it
+  is 400dp. The scene reads its place in the window when placed, so the first frame on a hinged window shows 400dp.
+- UI-17 gap: the pane is the project's own `Row`, not Material's `SupportingPaneScaffold`. The scaffold's
+  `AnimatedPane` clips at the pane, not at the window edge, and the scaffold animates the screen's bounds with the
+  pane, so the screen would not keep its width until the pane has left (S96); the list-detail scene's detail pane
+  left `AnimatedPane` for the same reason (above). The hinge is handled from the same `PaneScaffoldDirective` the
+  list-detail scaffold uses.
+- Escape: inside the sheet's and dialog's content, and around the whole scene while the pane is open, an Escape that
+  no control used becomes a completed back event, as in the list-detail scene. Focus: the sheet and dialog use
+  Material's; the pane takes focus when it opens and gives it back to what had it in the screen when it closes.
+- Size-class change while open: the same entry is re-hosted in the new container (S99). A form alone on the stack
+  shows as a screen, because an overlay needs entries under it (`NavDisplay` requires them).
+
+Tests: `ModalSceneStrategyTest` (which scene at each size, the two overlay keys, one key for a screen at every size and
+with its pane, a form alone, and the order and first scene of the real `rememberAppSceneStrategies()`),
+`HingedPaneTest` (the pane after a hinge, left to right and right to left, and 400dp without one), `AppListDetailSceneStrategyTest` (the top
+entry alone beside the pane, the key kept, back closing the form), `ModalFormTest` (heading, Close, the scrolling body
+and fixed footer, the footer at the bottom of a taller container) and `ModalScenesTest`, which hosts `NavDisplay` with
+`rememberAppSceneStrategies()`: the sheet at 400dp and its slide on Close and on Back, a tall form scrolling in the
+sheet under a fixed footer, Escape in the sheet and the dialog, the pane title only in the pane, the
+560dp dialog and its 24dp margins with a tall form, the pane's bounds at 1000dp and 1300dp, the screen still and
+narrowing at once while the pane slides in, the pane leaving before the screen widens, the reduced-motion fade,
+focus into the pane and back to the opener, Escape and a control that uses it, a list and detail giving way to the
+detail with its start margin and content on the screen margin, the form's state through Compact, Medium, Expanded and back with no slide, a plain screen not sliding across
+840dp, and a form alone. Planted and reverted, each caught: the sheet and the dialog
+sharing a key, no hide in `onRemove`, the single-pane scene only from Expanded, a 360dp pane, no exit for the pane,
+the slide under reduced motion, no focus request in the pane, no focus return, no Escape around the pane, no Escape
+in the sheet, the size class missing from the strategies' `remember` key, the list kept beside the pane, the footer
+not pushed to the bottom, no dialog margin, an overlay for a form alone (it crashed `NavDisplay`), no Escape in the
+dialog, the hinge ignored, no start margin for the lone entry, no pane title, the title named in the sheet too, and
+the modal and list-detail strategies swapped.
+
+Design check:
+
+- Patterns: Strategy, as Navigation 3 defines it, two more behind the existing Facade (`rememberAppSceneStrategies`);
+  Template Method in Kotlin form for the form (fixed frame, feature slots). Decorator rejected again: a scene
+  decorator cannot reach a pane inside a scene.
+- SOLID: single responsibility, the scene owns the container and the feature owns the form and its state; open-closed,
+  features add `AppModalRole.form()` and need no new host code; the shared containers keep `AppBottomSheet` and
+  `AppDialog` unchanged.
+- Clean Architecture: presentation only; no Material or adaptive type leaves `core:designsystem` (UI-02), and the role
+  stays a metadata map at the edge.
+
 ## Options rejected
+
+- Form scenes (DS2), the project's single-pane scene only at Expanded and larger: a plain screen crossing 840dp
+  would slide its whole width (spike above).
+- Form scenes (DS2), one key for the sheet and the dialog: `NavDisplay` keeps overlays by key, so the sheet would stay
+  in a medium window.
+- Form scenes (DS2), Material's `SupportingPaneScaffold` inside the scenes: its pane is sized and animated by the
+  scaffold, clipped at the pane, so the 400dp width, the margins, the window-edge clip and the screen widening only
+  after the pane leaves would each be worked around, as the list-detail scaffold's detail pane was (above).
 
 - Detail pane motion, animate opening only (an entry wrapper that animates itself in): closing would still cut.
 - Detail pane motion through `ListDetailSceneStrategy.paneAnimation` metadata: read by the library but never run at

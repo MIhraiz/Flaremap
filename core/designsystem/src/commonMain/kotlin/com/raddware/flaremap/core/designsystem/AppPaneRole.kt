@@ -2,10 +2,13 @@ package com.raddware.flaremap.core.designsystem
 
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavMetadataKey
+import androidx.navigation3.runtime.get
 import androidx.navigation3.runtime.metadata
 import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.scene.SceneStrategy
@@ -31,6 +34,33 @@ public object AppPaneRole {
     public fun detail(): Map<String, Any> = metadata { put(PaneRoleKey, PaneRole.Detail) }
 }
 
+/**
+ * How an entry opens over the current screen (`DESIGN_SYSTEM.md` section 10; check-in `REVIEW.md` b9): as a modal
+ * bottom sheet in a compact window, a centred dialog up to 560dp wide in a medium one, and a 400dp supporting pane on
+ * the trailing side, beside the screen, in an expanded or larger one. Declare it as the entry's metadata:
+ * `entry<Route>(metadata = AppModalRole.form()) { AppModalForm(...) }`. Its type is the library's metadata map, as for
+ * [AppPaneRole].
+ */
+public object AppModalRole {
+    /**
+     * A form drawn with [AppModalForm]. It must keep its state in saveable state: when the window changes size class
+     * while it is open, the same entry moves to the new container. An entry alone on the stack shows as a screen.
+     */
+    public fun form(): Map<String, Any> = metadata { put(ModalRoleKey, ModalRole.Form) }
+}
+
+/** The modal an entry asks for, read by the scene strategies. */
+internal enum class ModalRole { Form, }
+
+/** Where an entry's [ModalRole] is kept in its metadata. */
+internal object ModalRoleKey : NavMetadataKey<ModalRole> {
+    // The metadata map is keyed by this text, so it is fixed and names this project.
+    override fun toString(): String = "com.raddware.flaremap.core.designsystem.ModalRoleKey"
+}
+
+/** Whether this entry is an [AppModalRole.form]. */
+internal fun NavEntry<*>.isModalForm(): Boolean = metadata[ModalRoleKey] == ModalRole.Form
+
 /** The pane an entry asks for, read by [AppListDetailSceneStrategy]. */
 internal enum class PaneRole { List, Detail }
 
@@ -47,13 +77,30 @@ internal object DetailPlaceholderKey : NavMetadataKey<@Composable () -> Unit> {
 }
 
 /**
- * The scenes `NavDisplay` chooses from, in order: an entry marked as a dialog shows as one, a [AppPaneRole.list] and
- * its [AppPaneRole.detail] share the window when it allows two panes (840dp and wider; ADR 0004), and anything else
- * shows alone.
+ * The scenes `NavDisplay` chooses from, in order: an entry marked as a dialog shows as one; an [AppModalRole.form]
+ * opens as a sheet in a compact window and as a dialog in a medium one; a [AppPaneRole.list] and its
+ * [AppPaneRole.detail] share the window when it allows two panes (840dp and wider; ADR 0004); and anything else
+ * shows alone, in the project's single-pane scene at every size, with an open form in a supporting pane beside it in
+ * an expanded or larger window. The size class is `AppTheme.windowSize`, read once at the window root (UI-09); the
+ * strategies are rebuilt when it changes, and an open form moves to its new container with its saveable state.
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 public fun <T : Any> rememberAppSceneStrategies(): List<SceneStrategy<T>> {
     val directive = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2())
-    return remember(directive) { listOf(DialogSceneStrategy(), AppListDetailSceneStrategy(directive)) }
+    // The size class the window root read once (UI-09), not worked out again here.
+    val windowSize = AppTheme.windowSize
+    return remember(directive, windowSize) { appSceneStrategies(directive, windowSize) }
 }
+
+/** The strategies [rememberAppSceneStrategies] gives, in its order, for a window with [directive] and [windowSize]. */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+internal fun <T : Any> appSceneStrategies(
+    directive: PaneScaffoldDirective,
+    windowSize: AppWindowSize,
+): List<SceneStrategy<T>> = listOf(
+    DialogSceneStrategy(),
+    AppModalSceneStrategy(windowSize),
+    AppListDetailSceneStrategy(directive),
+    AppSinglePaneSceneStrategy(windowSize, directive),
+)

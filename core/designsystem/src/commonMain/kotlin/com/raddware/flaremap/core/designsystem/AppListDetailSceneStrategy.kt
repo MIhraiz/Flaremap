@@ -74,15 +74,19 @@ public fun isListBesideDetail(): Boolean = LocalListBesideDetail.current
  * animates the detail, or the list's placeholder, in and out of the detail pane, clipped at the window edge (ADR 0004,
  * "Detail pane motion" and its 2026-12-04 amendment). Below two panes it gives no scene, so each entry shows alone.
  *
- * The top entry must have a role. The list is the last list in the unbroken run of role entries at the top of the
- * stack, and the detail is the last detail after it, if any. Back closes the top entry.
+ * The top entry must have a role, or be an [AppModalRole.form] over an entry with a role. The list is the last list in
+ * the unbroken run of role entries at the top of the stack, and the detail is the last detail after it, if any. A form
+ * on top opens in the scene's supporting pane; this strategy runs only once the modal strategy has passed it on, in an
+ * expanded or larger window. Back closes the top entry.
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 internal class AppListDetailSceneStrategy<T : Any>(private val directive: PaneScaffoldDirective) : SceneStrategy<T> {
     override fun SceneStrategyScope<T>.calculateScene(entries: List<NavEntry<T>>): Scene<T>? {
+        val pane = entries.lastOrNull()?.takeIf { it.isModalForm() && entries.size > 1 }
+        val screens = if (pane == null) entries else entries.dropLast(1)
         // Below two panes there is no run of role entries to lay out, so no scene.
         val run = if (directive.maxHorizontalPartitions >= TWO_PANES) {
-            entries.takeLastWhile { it.metadata[PaneRoleKey] != null }
+            screens.takeLastWhile { it.metadata[PaneRoleKey] != null }
         } else {
             emptyList()
         }
@@ -92,6 +96,7 @@ internal class AppListDetailSceneStrategy<T : Any>(private val directive: PaneSc
         return ListDetailScene(
             list = run[listIndex],
             detail = detail,
+            pane = pane,
             directive = directive,
             previousEntries = entries.dropLast(1),
         )
@@ -101,19 +106,30 @@ internal class AppListDetailSceneStrategy<T : Any>(private val directive: PaneSc
 /**
  * A list with or without its detail. Its key comes from the list alone, so opening or closing the detail keeps the
  * same scene to `NavDisplay`: the list stays put and only the detail pane animates. Two lists are two scenes.
+ *
+ * With a form open in the supporting [pane], the screen keeps only its top entry, the detail or else the list, alone
+ * in the room left beside the pane (S97); the key does not change, so `NavDisplay` runs no transition. The list leaves
+ * and the entry moves to the start at once, without motion, while the pane slides in; closing the pane brings the
+ * list back at once while the pane slides out.
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 private data class ListDetailScene<T : Any>(
     val list: NavEntry<T>,
     val detail: NavEntry<T>?,
+    val pane: NavEntry<T>?,
     val directive: PaneScaffoldDirective,
     override val previousEntries: List<NavEntry<T>>,
 ) : Scene<T> {
     override val key: String = KEY_PREFIX + list.contentKey.toString()
 
-    override val entries: List<NavEntry<T>> = listOfNotNull(list, detail)
+    override val entries: List<NavEntry<T>> =
+        if (pane == null) listOfNotNull(list, detail) else listOf(detail ?: list, pane)
 
-    override val content: @Composable () -> Unit = { ListDetailPanes(list, detail, directive) }
+    override val content: @Composable () -> Unit = {
+        SupportingPaneLayout(pane, directive) {
+            if (pane == null) ListDetailPanes(list, detail, directive) else LoneEntry(detail ?: list)
+        }
+    }
 }
 
 /**
@@ -176,12 +192,27 @@ private fun <T : Any> ListDetailPanes(list: NavEntry<T>, detail: NavEntry<T>?, d
 }
 
 /**
+ * The scene's top entry alone beside the supporting pane, with the margins the two panes have on the start side: the
+ * start system-bar inset and `screenMargin - paneInset`, so its content, kept [AppSpacing.paneInset] inside, starts on
+ * the screen margin. The pane brings the gap after it, and the end inset is not taken here (S97).
+ */
+@Composable
+private fun <T : Any> LoneEntry(entry: NavEntry<T>) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Start))
+            .padding(start = AppTheme.screenMargin - AppTheme.spacing.paneInset),
+    ) { entry.Content() }
+}
+
+/**
  * A key handler that, while [enabled], turns an unhandled Escape press into a completed back event on the window's
  * navigation event dispatcher, so `NavDisplay` goes back as for the system back. It reports the key as handled only
  * then; with no dispatcher it does nothing.
  */
 @Composable
-private fun rememberBackOnEscape(enabled: Boolean): (KeyEvent) -> Boolean {
+internal fun rememberBackOnEscape(enabled: Boolean): (KeyEvent) -> Boolean {
     val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
     val input = remember(dispatcher) { DirectNavigationEventInput() }
     DisposableEffect(dispatcher, input) {

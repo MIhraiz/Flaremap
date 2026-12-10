@@ -101,6 +101,32 @@ class AppListDetailSceneStrategyTest {
         assertEquals(listOf(later), scene.entries)
     }
 
+    @Test
+    fun aFormOnTopLeavesTheTopRoleEntryBesideThePane() {
+        val list = list("a")
+        val detail = detail("a1")
+        val form = form()
+
+        val scene = assertNotNull(sceneOf(list, detail, form))
+
+        assertEquals(listOf(detail, form), scene.entries, "The detail alone, with the form in the pane (S97)")
+        assertEquals(listOf(list, detail), scene.previousEntries, "Back closes the form")
+        assertEquals(assertNotNull(sceneOf(list, detail)).key, scene.key, "The scene keeps its key")
+    }
+
+    @Test
+    fun aFormOverAListLeavesTheListBesideThePane() {
+        val list = list("a")
+        val form = form()
+
+        assertEquals(listOf(list, form), assertNotNull(sceneOf(list, form)).entries)
+    }
+
+    @Test
+    fun aFormOverAScreenWithoutARoleGivesNoScene() {
+        assertNull(sceneOf(list("a"), other("settings"), form()))
+    }
+
     private fun sceneOf(
         vararg entries: NavEntry<String>,
         directive: PaneScaffoldDirective = twoPanes,
@@ -113,4 +139,6 @@ class AppListDetailSceneStrategyTest {
     private fun detail(id: String) = NavEntry(id, metadata = AppPaneRole.detail()) {}
 
     private fun other(id: String) = NavEntry(id) {}
+
+    private fun form() = NavEntry("form", metadata = AppModalRole.form()) {}
 }

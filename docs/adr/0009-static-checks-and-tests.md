@@ -118,13 +118,17 @@ Result: the trial passes on Kotlin 2.4.21, AGP 9.3.3 and Gradle 9.5.1, and detek
   KT-02 architecture test); `EmptyCatchBlock` has no name allowance; `InjectDispatcher` excludes exactly the
   files of `ALLOWED_DISPATCHERS`. A KT-05 architecture test compares the two lists, so a change to one fails
   until the other follows; it was seen to fail on a planted extra entry.
-  compose-rules' `CompositionLocalAllowlist` (under `Compose:`) allows ten locals of `core:designsystem` by name:
+  compose-rules' `CompositionLocalAllowlist` (under `Compose:`) allows eleven locals of `core:designsystem` by name:
   the eight internal theme locals (C18, the window size from C20, the density from C34 step 35, ADR 0007), because a
   theme cannot provide its tokens without composition locals and the rule flags every new one; and
   `LocalListBesideDetail` (C34 step 8, ADR 0010 decision 1), private to the list-detail scene and read through `isListBesideDetail()`, because a navigation entry's
   content takes no parameters, so the scene can tell its list that it sits beside a detail only through a local.
   `LocalShellBottomInset` (P1 S3, decision S100), the space the shell's floating pill takes at the bottom, read through
   `AppTheme.shellBottomInset`, because the screens under `NavDisplay` take no parameters from the shell, so the inset can reach them only through a local.
+  `LocalInSupportingPane` (P1 DS2, decision S105), internal to the supporting-pane scene and read only by
+  `AppModalForm`, which then names the pane for screen readers with its title (`paneTitle`); the pane cannot name
+  itself, because the title is the form's and an entry's content takes no parameters, so the scene can tell the form
+  it sits in the pane only through a local.
   It switches nothing off: any other name still fails
   (seen on a plant), and since the list matches names only, a local with one of those names elsewhere
   passes (`UNVERIFIED.md`). `UnusedPrivateFunction` ignores functions annotated `@Preview` (C19), because UI-07
