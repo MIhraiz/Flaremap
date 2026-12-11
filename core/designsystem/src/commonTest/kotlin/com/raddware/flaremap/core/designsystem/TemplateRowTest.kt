@@ -113,7 +113,7 @@ class TemplateRowTest {
     @Test
     fun theCheckIsAtTheEndInBothDirections() = runComposeUiTest {
         var direction by mutableStateOf(LayoutDirection.Ltr)
-        setContent { Themed(direction = direction) { Rows(setOf(ECZEMA), onToggle = { _, _ -> }) } }
+        setContent { Themed(language = direction.language) { Rows(setOf(ECZEMA), onToggle = { _, _ -> }) } }
 
         for (way in LayoutDirection.entries) {
             direction = way

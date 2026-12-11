@@ -266,7 +266,7 @@ class ToastTest {
         for (direction in LayoutDirection.entries) {
             runComposeUiTest {
                 setContent {
-                    Themed(direction = direction) {
+                    Themed(language = direction.language) {
                         Toast(ToastSpec(AppToastKind.Error, action = toastActionStub()), Modifier.width(WIDTH_CARD.dp))
                     }
                 }

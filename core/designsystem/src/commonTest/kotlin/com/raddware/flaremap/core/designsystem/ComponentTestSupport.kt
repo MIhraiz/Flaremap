@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
@@ -17,6 +16,7 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import com.raddware.flaremap.core.localization.AppLanguage
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -31,21 +31,27 @@ internal const val FRAME_TAG = "frame"
 
 internal const val LONG_LABEL = "A label long enough to need more than one line at twice the font size"
 
-/** [content] in the app theme, at [fontScale] and in [direction]. */
+/**
+ * [content] in the app theme, at [fontScale] and in [language], which sets the direction: a test asks for Arabic to see
+ * right to left, as the app does (ADR 0012, S135).
+ */
 @Composable
 internal fun Themed(
     fontScale: Float = 1f,
-    direction: LayoutDirection = LayoutDirection.Ltr,
+    language: AppLanguage = AppLanguage.English,
     reducedMotion: Boolean = false,
     appDensity: AppDensity = AppDensity.Default,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
-    CompositionLocalProvider(
-        LocalDensity provides Density(density.density, fontScale),
-        LocalLayoutDirection provides direction,
-    ) {
-        AppTheme(darkTheme = false, reducedMotion = reducedMotion, density = appDensity, content = content)
+    CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+        AppTheme(
+            darkTheme = false,
+            reducedMotion = reducedMotion,
+            density = appDensity,
+            language = language,
+            content = content,
+        )
     }
 }
 
@@ -96,3 +102,10 @@ internal fun ComposeUiTest.ringIsDrawn(controlTag: String): Boolean {
     val y = ((control.top - frame.top + control.height / 2).value * scale).roundToInt()
     return pixels[x, y].isNear(AppThemeSpec.light.colors.onSurface, EDGE_TOLERANCE)
 }
+
+/** The language a test asks for to lay out in this direction: Arabic for right to left, English for left to right. */
+internal val LayoutDirection.language: AppLanguage
+    get() = when (this) {
+        LayoutDirection.Ltr -> AppLanguage.English
+        LayoutDirection.Rtl -> AppLanguage.Arabic
+    }

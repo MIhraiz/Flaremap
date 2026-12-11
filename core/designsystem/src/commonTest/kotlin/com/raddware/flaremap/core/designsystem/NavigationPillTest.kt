@@ -22,10 +22,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.DpRect
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import com.raddware.flaremap.core.localization.AppLanguage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -138,7 +138,7 @@ class NavigationPillTest {
 
     @Test
     fun rightToLeftTheOrderReversesAndTheQuickLogButtonIsOnTheLeft() = runComposeUiTest {
-        setContent { Themed(direction = LayoutDirection.Rtl) { Pill(Modifier.testTag(PILL), withFab = true) } }
+        setContent { Themed(language = AppLanguage.Arabic) { Pill(Modifier.testTag(PILL), withFab = true) } }
         val fab = onNodeWithContentDescription(QUICK_LOG).getBoundsInRoot()
         val today = onNodeWithText(TODAY).getBoundsInRoot()
         val insights = onNodeWithContentDescription(INSIGHTS).getBoundsInRoot()

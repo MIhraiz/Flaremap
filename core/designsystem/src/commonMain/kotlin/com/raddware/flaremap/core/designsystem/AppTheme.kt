@@ -5,15 +5,21 @@ import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.raddware.flaremap.core.localization.AppLanguage
 
-/** The language whose text uses the Arabic families and line heights (`DESIGN_SYSTEM.md` section 4.2). */
-private const val ARABIC = "ar"
+/**
+ * The app's language (ADR 0012), provided by [AppTheme] with the layout direction and fonts that go with it. A module
+ * reads its strings through it; English until a theme provides one.
+ */
+public val LocalAppLanguage: ProvidableCompositionLocal<AppLanguage> = staticCompositionLocalOf { AppLanguage.English }
 
 internal val LocalAppPalette = staticCompositionLocalOf { AppThemeSpec.light }
 internal val LocalAppTypography = staticCompositionLocalOf { AppThemeSpec.typography }
@@ -35,20 +41,44 @@ internal val LocalAppWindowSize = staticCompositionLocalOf { AppWindowSize.Compa
 /**
  * The app's theme (ADR 0007). [darkTheme] is the only light or dark switch; `:composeApp` resolves it from
  * the stored [ThemeMode]. [reducedMotion] is the platform's setting or flare mode. Dynamic colour is never
- * used. The type roles use the bundled fonts, the Arabic families in the Arabic locale (section 4). [density] picks
- * the type scale, the spacing and the smallest touch target (section 6.1).
+ * used. [language] sets the language, the layout direction and the fonts together, so they cannot disagree (ADR 0012,
+ * S135): right to left and the Arabic families and line heights for Arabic (section 4), whatever the device's own
+ * language or direction. Left out, it keeps the language already provided, English at the root (S170). [density]
+ * picks the type scale, the spacing and the smallest touch target (section 6.1). The tokens are [AppThemeSpec];
+ * another spec goes through the internal overload (S173).
  */
 @Composable
 public fun AppTheme(
-    spec: ThemeSpec = AppThemeSpec,
     darkTheme: Boolean = isSystemInDarkTheme(),
     reducedMotion: Boolean = false,
     density: AppDensity = AppDensity.Default,
+    language: AppLanguage = LocalAppLanguage.current,
     content: @Composable () -> Unit,
 ) {
+    AppTheme(AppThemeSpec, ThemeChoice(darkTheme, reducedMotion, density, language), content)
+}
+
+/** What [AppTheme] was asked for, beside the tokens. */
+internal class ThemeChoice(
+    val darkTheme: Boolean,
+    val reducedMotion: Boolean = false,
+    val density: AppDensity = AppDensity.Default,
+    val language: AppLanguage = AppLanguage.English,
+)
+
+/**
+ * [AppTheme] with the tokens of [spec] instead of [AppThemeSpec] (S173): internal, because only a test gives another
+ * spec today; a user-chosen theme or font would make it public again, through an options type.
+ */
+@Composable
+internal fun AppTheme(spec: ThemeSpec, choice: ThemeChoice, content: @Composable () -> Unit) {
+    val darkTheme = choice.darkTheme
+    val reducedMotion = choice.reducedMotion
+    val density = choice.density
+    val language = choice.language
     val palette = if (darkTheme) spec.dark else spec.light
     val colorScheme = remember(palette.colors) { palette.colors.toColorScheme() }
-    val arabic = Locale.current.language == ARABIC
+    val arabic = language == AppLanguage.Arabic
     val families = if (arabic) arabicFontFamilies() else latinFontFamilies()
     val sizes = if (density == AppDensity.Compact) spec.compactTypography else spec.typography
     val appTypography = remember(sizes, families, arabic) { sizes.withFonts(families, arabic) }
@@ -62,6 +92,8 @@ public fun AppTheme(
         LocalIsDarkTheme provides darkTheme,
         LocalReducedMotion provides reducedMotion,
         LocalAppDensity provides density,
+        LocalAppLanguage provides language,
+        LocalLayoutDirection provides if (language.isRightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr,
         // Material's own minimum, so its components and ours pad to the same target.
         LocalMinimumInteractiveComponentSize provides density.minimumTarget,
     ) {

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import com.raddware.flaremap.core.localization.AppLanguage
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -159,7 +160,7 @@ class BannerTest {
     @Test
     fun rightToLeftItMirrorsAndTheLineStaysLeftToRight() = runComposeUiTest {
         setContent {
-            Themed(direction = LayoutDirection.Rtl) {
+            Themed(language = AppLanguage.Arabic) {
                 Column {
                     Banner(Modifier.width(PhoneBannerWidth), line = MIXED_LINE)
                     AppText(ARABIC)
@@ -257,7 +258,7 @@ class BannerTest {
                 runComposeUiTest {
                     var focus: FocusManager? = null
                     setContent {
-                        Themed(direction = direction) {
+                        Themed(language = direction.language) {
                             focus = LocalFocusManager.current
                             AppWindowSizeProvider(size) { Banner(Modifier.width(width)) }
                         }

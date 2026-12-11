@@ -113,7 +113,7 @@ class RadioRowTest {
     @Test
     fun theRadioIsAtTheStartInBothDirections() = runComposeUiTest {
         var direction by mutableStateOf(LayoutDirection.Ltr)
-        setContent { Themed(direction = direction) { Rows(SYSTEM, onChoose = {}) } }
+        setContent { Themed(language = direction.language) { Rows(SYSTEM, onChoose = {}) } }
 
         for (way in LayoutDirection.entries) {
             direction = way

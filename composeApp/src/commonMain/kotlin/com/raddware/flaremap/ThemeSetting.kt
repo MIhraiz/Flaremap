@@ -5,11 +5,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.text.intl.Locale
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.ThemeMode
+import com.raddware.flaremap.core.localization.AppLanguage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.mapNotNull
@@ -64,12 +66,16 @@ internal fun themeModeOf(text: String?): ThemeMode = when (text) {
  *
  * Motion is reduced as [motion]'s mode and the device's preference say (`DESIGN_SYSTEM.md` section 7), the same way:
  * it starts with the values last in use (full motion at cold start) and follows each change of either.
+ *
+ * [language] is the device's ([deviceLanguage]) until the language setting replaces this call (localization plan,
+ * L6b); the theme sets the direction and fonts from it.
  */
 @Composable
 internal fun FlaremapTheme(
     setting: ThemeSetting,
     motion: MotionSetting,
     systemIsDark: Boolean = isSystemInDarkTheme(),
+    language: AppLanguage = deviceLanguage(),
     content: @Composable () -> Unit,
 ) {
     val modes = remember(setting) { setting.modes() }
@@ -81,6 +87,14 @@ internal fun FlaremapTheme(
     AppTheme(
         darkTheme = mode.isDark(systemIsDark),
         reducedMotion = motionMode.isReduced(deviceAsksForReducedMotion),
+        language = language,
         content = content,
     )
 }
+
+/** The device's language; one the app has no text for is English (ADR 0012, section 2). */
+internal fun deviceLanguage(): AppLanguage = appLanguageOf(Locale.current.language)
+
+/** The language of the language [tag], such as "ar"; one the app has no text for is English (ADR 0012). */
+internal fun appLanguageOf(tag: String): AppLanguage =
+    AppLanguage.entries.firstOrNull { it.tag == tag } ?: AppLanguage.English

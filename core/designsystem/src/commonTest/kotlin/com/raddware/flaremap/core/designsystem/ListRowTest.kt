@@ -385,7 +385,7 @@ private val Tagged = Modifier.testTag(ROW).width(RowWidth)
 /** [content] in the light theme on its `surface`, in [direction]. */
 @Composable
 private fun OnSurface(direction: LayoutDirection = LayoutDirection.Ltr, content: @Composable () -> Unit) {
-    Themed(direction = direction) { Box(Modifier.background(AppTheme.colors.surface)) { content() } }
+    Themed(language = direction.language) { Box(Modifier.background(AppTheme.colors.surface)) { content() } }
 }
 
 /** The merged text a screen reader reads, in order. */

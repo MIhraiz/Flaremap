@@ -113,7 +113,7 @@ private val Tagged = Modifier.testTag(ROW).width(RowWidth)
 /** [content] at Compact density in the light theme on its `surface`, in [direction]. */
 @Composable
 private fun Compact(direction: LayoutDirection = LayoutDirection.Ltr, content: @Composable () -> Unit) {
-    Themed(direction = direction, appDensity = AppDensity.Compact) {
+    Themed(language = direction.language, appDensity = AppDensity.Compact) {
         Box(Modifier.background(AppTheme.colors.surface)) { content() }
     }
 }

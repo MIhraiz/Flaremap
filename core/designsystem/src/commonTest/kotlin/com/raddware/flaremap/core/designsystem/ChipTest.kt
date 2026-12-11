@@ -252,7 +252,7 @@ class ChipTest {
     @Test
     fun theCheckIsAtTheStartInBothDirections() = runComposeUiTest {
         var direction by mutableStateOf(LayoutDirection.Ltr)
-        setContent { Themed(direction = direction) { AppChip(LABEL, selected = true, onClick = {}) } }
+        setContent { Themed(language = direction.language) { AppChip(LABEL, selected = true, onClick = {}) } }
 
         for (way in LayoutDirection.entries) {
             direction = way

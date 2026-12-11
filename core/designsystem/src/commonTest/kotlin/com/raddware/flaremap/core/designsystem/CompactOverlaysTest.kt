@@ -24,8 +24,8 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.raddware.flaremap.core.localization.AppLanguage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -154,7 +154,7 @@ class CompactOverlaysTest {
 
     @Test
     fun rightToLeftTheCompactDialogsCloseIsAtTheLeftFlushWithThePadding() = runComposeUiTest {
-        setContent { Themed(appDensity = AppDensity.Compact, direction = LayoutDirection.Rtl) { Dialog() } }
+        setContent { Themed(appDensity = AppDensity.Compact, language = AppLanguage.Arabic) { Dialog() } }
         val dialog = layerBounds()
         val close = rel(dialog, onNodeWithContentDescription(CLOSE).getBoundsInRoot())
 

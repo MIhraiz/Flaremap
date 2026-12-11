@@ -147,7 +147,7 @@ class SegmentedTabsTest {
     @Test
     fun rightToLeftTheFirstSegmentIsOnTheRight() = runComposeUiTest {
         var direction by mutableStateOf(LayoutDirection.Ltr)
-        setContent { Themed(direction = direction) { AppSegmentedTabs(Labels, 0, onSelect = {}) } }
+        setContent { Themed(language = direction.language) { AppSegmentedTabs(Labels, 0, onSelect = {}) } }
 
         for (way in LayoutDirection.entries) {
             direction = way

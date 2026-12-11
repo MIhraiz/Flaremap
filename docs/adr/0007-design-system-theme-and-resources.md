@@ -51,12 +51,17 @@ Dark on a light system would see light illustrations on a dark screen.
   ```kotlin
   @Composable
   public fun AppTheme(
-      spec: ThemeSpec = AppThemeSpec,
       darkTheme: Boolean = isSystemInDarkTheme(),
       reducedMotion: Boolean = false,
+      density: AppDensity = AppDensity.Default,
+      language: AppLanguage = LocalAppLanguage.current,
       content: @Composable () -> Unit,
   )
   ```
+
+  Amended (localization L3, owner, 2026-12-12; S173): the language made a sixth parameter, one more than detekt's
+  `LongParameterList` allows, so `spec` moved to an internal overload, `AppTheme(spec, choice, content)`, which only
+  a test uses. A user-chosen theme or font would make it public again through an options type.
 
   `ThemeSpec` is one immutable value holding every token. As built in C18 it holds project types
   only: `light` and `dark` are each an `AppPalette` (`AppColors` with all 48 Material roles, the

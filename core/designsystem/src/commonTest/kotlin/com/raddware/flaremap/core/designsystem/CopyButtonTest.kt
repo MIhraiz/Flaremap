@@ -42,7 +42,7 @@ class CopyButtonTest {
                 runComposeUiTest {
                     var state by mutableStateOf(AppCopyState.Ready)
                     setContent {
-                        Themed(direction = direction, appDensity = density) {
+                        Themed(language = direction.language, appDensity = density) {
                             AppCopyButton(labels, state, onClick = {}, modifier = Modifier.testTag(COPY))
                         }
                     }

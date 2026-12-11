@@ -127,7 +127,9 @@ class UpdatingPillTest {
         for (direction in LayoutDirection.entries) {
             runComposeUiTest {
                 mainClock.autoAdvance = false
-                setContent { Themed(direction = direction) { AppUpdatingPill(UPDATING, Modifier.testTag(PILL)) } }
+                setContent {
+                    Themed(language = direction.language) { AppUpdatingPill(UPDATING, Modifier.testTag(PILL)) }
+                }
                 mainClock.advanceTimeByFrame()
                 val pill = onNodeWithTag(PILL).getBoundsInRoot()
                 val indicator = onNodeWithTag(LOADING_INDICATOR_TAG, useUnmergedTree = true).getBoundsInRoot()
@@ -144,7 +146,15 @@ class UpdatingPillTest {
                 assertEquals(12.dp, fromEnd(pill, label, direction), "$direction: after the label")
                 val middle = pill.top + pill.height / 2
                 assertEquals(middle, indicator.top + indicator.height / 2, "$direction: the indicator is centred")
-                assertEquals(middle, label.top + label.height / 2, "$direction: the label is centred")
+                val labelMiddle = label.top + label.height / 2
+                if (direction == LayoutDirection.Ltr) {
+                    assertEquals(middle, labelMiddle, "$direction: the label is centred")
+                } else {
+                    // The Arabic line is an odd number of pixels high, so its centre may sit half a pixel off the
+                    // pill's.
+                    val offCentre = abs((labelMiddle - middle).value) * density.density
+                    assertTrue(offCentre <= 0.5f, "$direction: the label is centred, $offCentre px off")
+                }
             }
         }
     }

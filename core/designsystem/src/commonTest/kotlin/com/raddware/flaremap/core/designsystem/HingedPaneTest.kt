@@ -83,7 +83,7 @@ class HingedPaneTest {
             },
         )
         setContent {
-            Themed(direction = direction) {
+            Themed(language = direction.language) {
                 AppWindowSizeProvider(AppWindowSize.Expanded) {
                     Box(Modifier.size(WIDTH_DP.dp, HEIGHT_DP.dp)) { scene.content() }
                 }

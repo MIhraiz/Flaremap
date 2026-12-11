@@ -182,7 +182,7 @@ class CardTest {
 /** A card holding one line of text, in a pane [width] wide that centres its content, on the light `surface`. */
 @Composable
 private fun InPane(width: Dp, direction: LayoutDirection = LayoutDirection.Ltr) {
-    Themed(direction = direction) {
+    Themed(language = direction.language) {
         Box(
             modifier = Modifier.testTag(PANE).width(width).background(AppTheme.colors.surface),
             contentAlignment = Alignment.Center,

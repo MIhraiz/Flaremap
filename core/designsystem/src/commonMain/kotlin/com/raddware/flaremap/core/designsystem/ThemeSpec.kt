@@ -12,8 +12,8 @@ public data class AppPalette(
 )
 
 /**
- * Every token of the design system in one value (ADR 0007). [AppTheme] takes it as a parameter with
- * [AppThemeSpec] as default, which keeps a later user-chosen theme or font possible. [typography] is the Default
+ * Every token of the design system in one value (ADR 0007). [AppTheme] uses [AppThemeSpec]; an internal overload
+ * takes another spec, which keeps a later user-chosen theme or font possible (S173). [typography] is the Default
  * density's type scale and [compactTypography] the Compact one's, and likewise [spacing] and [compactSpacing]
  * (section 6.1).
  */

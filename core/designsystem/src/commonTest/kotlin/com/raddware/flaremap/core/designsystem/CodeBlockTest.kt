@@ -30,9 +30,9 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.unit.DpRect
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.raddware.flaremap.core.localization.AppLanguage
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -144,7 +144,7 @@ class CodeBlockTest {
     @Test
     fun aStartPaddingFromTheCallerFollowsTheScreensDirection() = runComposeUiTest {
         setContent {
-            Themed(direction = LayoutDirection.Rtl) {
+            Themed(language = AppLanguage.Arabic) {
                 Box(Modifier.width(BlockWidth + 40.dp)) {
                     AppCodeBlock(SHORT_TRACE, LABEL, Modifier.padding(start = 40.dp).width(BlockWidth).testTag(BLOCK))
                 }
@@ -156,7 +156,7 @@ class CodeBlockTest {
 
     @Test
     fun rightToLeftItStaysLeftToRight() = runComposeUiTest {
-        setContent { Themed(direction = LayoutDirection.Rtl) { Block(MIXED_TRACE) } }
+        setContent { Themed(language = AppLanguage.Arabic) { Block(MIXED_TRACE) } }
         val block = boundsOf(BLOCK)
 
         assertEquals(block.left + 12.dp, boundsOf(CODE_BLOCK_TEXT_TAG).left, "The text starts at the left")

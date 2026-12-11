@@ -12,6 +12,7 @@ import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.ThemeMode
+import com.raddware.flaremap.core.localization.AppLanguage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
@@ -24,6 +25,15 @@ import kotlin.test.assertTrue
 
 /** The stored theme setting (D6): its texts, a failed read, and the theme following it from start. */
 class ThemeSettingTest {
+    /** Until the language setting (L6b) the theme takes the device's language; one without app text is English. */
+    @Test
+    fun theDeviceLanguageIsArabicOrEnglish() {
+        assertEquals(AppLanguage.Arabic, appLanguageOf("ar"))
+        assertEquals(AppLanguage.English, appLanguageOf("en"))
+        assertEquals(AppLanguage.English, appLanguageOf("fr"))
+        assertEquals(AppLanguage.English, appLanguageOf(""))
+    }
+
     @Test
     fun eachStoredTextIsItsMode() = runTest {
         val cases = mapOf(

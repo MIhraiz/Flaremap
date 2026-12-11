@@ -13,6 +13,7 @@ import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.designsystem.AppShellInsetProvider
 import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
 import com.raddware.flaremap.core.designsystem.currentAppWindowSize
+import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.logging.AppLogger
 import com.raddware.flaremap.core.navigation.Navigator
 import com.raddware.flaremap.core.toast.ToastCenter
@@ -35,9 +36,16 @@ public fun App(modifier: Modifier = Modifier) {
     AppRoot(appEntries, modifier)
 }
 
-/** The root of [App] over the given [entries]; a test gives its own to see what the screens receive from the shell. */
+/**
+ * The root of [App] over the given [entries]; a test gives its own to see what the screens receive from the shell, and
+ * its own [language] to see them in another (until the language setting, localization plan L6b; S171).
+ */
 @Composable
-internal fun AppRoot(entries: EntryProviderScope<NavKey>.() -> Unit, modifier: Modifier = Modifier) {
+internal fun AppRoot(
+    entries: EntryProviderScope<NavKey>.() -> Unit,
+    modifier: Modifier = Modifier,
+    language: AppLanguage = deviceLanguage(),
+) {
     val navigator = remember { KoinPlatform.getKoin().get<Navigator>() }
     val logger = remember { KoinPlatform.getKoin().get<AppLogger>() }
     val loggingSwitch = remember { KoinPlatform.getKoin().get<LoggingSwitch>() }
@@ -52,7 +60,7 @@ internal fun AppRoot(entries: EntryProviderScope<NavKey>.() -> Unit, modifier: M
     LaunchedEffect(undoOffers) { undoOffers.follow() }
     SavedBackStack(navigator, logger)
     ExitOnSecondBack(navigator, systemBack.leavesAppAtRoot, shellMessages)
-    FlaremapTheme(themeSetting, motionSetting) {
+    FlaremapTheme(themeSetting, motionSetting, language = language) {
         val windowSize = currentAppWindowSize()
         val shellState by shell.state.collectAsState()
         val navigation = shellNavigation(shellState, windowSize, isKeyboardVisible())

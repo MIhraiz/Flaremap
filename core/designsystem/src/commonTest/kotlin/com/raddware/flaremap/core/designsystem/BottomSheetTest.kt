@@ -32,8 +32,8 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.raddware.flaremap.core.localization.AppLanguage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -99,7 +99,7 @@ class BottomSheetTest {
 
     @Test
     fun rightToLeftCloseIsAtTheLeft() = runComposeUiTest {
-        setContent { Themed(direction = LayoutDirection.Rtl) { Sheet() } }
+        setContent { Themed(language = AppLanguage.Arabic) { Sheet() } }
         val sheet = sheetBounds()
         val close = rel(sheet, onNodeWithContentDescription(CLOSE).getBoundsInRoot())
         val title = rel(sheet, textBounds(TITLE))

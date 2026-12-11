@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import com.raddware.flaremap.core.localization.AppLanguage
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -62,7 +63,7 @@ class MotionAndDirectionTest {
         for (fontScale in listOf(1f, 2f)) {
             runComposeUiTest {
                 setContent {
-                    Themed(fontScale = fontScale, direction = LayoutDirection.Rtl) {
+                    Themed(fontScale = fontScale, language = AppLanguage.Arabic) {
                         AppButton(LONG_LABEL, onClick = {}, modifier = Modifier.testTag(TAG).width(Width))
                     }
                 }
@@ -77,7 +78,7 @@ class MotionAndDirectionTest {
     @Test
     fun theTextFieldLabelIsAtTheStartRightToLeft() = runComposeUiTest {
         setContent {
-            Themed(direction = LayoutDirection.Rtl) {
+            Themed(language = AppLanguage.Arabic) {
                 AppTextField("", onValueChange = {}, label = "Name", modifier = Modifier.testTag(TAG).width(Width))
             }
         }
@@ -95,7 +96,7 @@ class MotionAndDirectionTest {
 
         runComposeUiTest {
             setContent {
-                Themed(direction = LayoutDirection.Rtl) { AppText(ARABIC, Modifier.testTag(TAG).width(Width)) }
+                Themed(language = AppLanguage.Arabic) { AppText(ARABIC, Modifier.testTag(TAG).width(Width)) }
             }
             val image = onNodeWithTag(TAG).captureToImage()
             val (left, right) = image.toPixels().inkPerHalf(image.width)
@@ -119,7 +120,7 @@ class MotionAndDirectionTest {
         var direction = LayoutDirection.Ltr
         runComposeUiTest {
             setContent {
-                Themed(fontScale = fontScale, direction = LayoutDirection.Rtl) {
+                Themed(fontScale = fontScale, language = AppLanguage.Arabic) {
                     AppScaffold(topBar = { AppText(LONG_LABEL, style = AppTheme.typography.titleMedium) }) { padding ->
                         direction = LocalLayoutDirection.current
                         Box(Modifier.padding(padding).fillMaxSize().testTag(TAG))

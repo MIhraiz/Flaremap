@@ -164,7 +164,7 @@ class CompactTopBarTest {
         for (direction in LayoutDirection.entries) {
             runComposeUiTest {
                 setContent {
-                    Themed(direction = direction, appDensity = AppDensity.Compact) {
+                    Themed(language = direction.language, appDensity = AppDensity.Compact) {
                         AppTopBar(title = TITLE, modifier = Modifier.testTag(BAR), back = AppTopBarBack(BACK) {})
                     }
                 }
@@ -184,7 +184,7 @@ class CompactTopBarTest {
         for (direction in LayoutDirection.entries) {
             runComposeUiTest {
                 setContent {
-                    Themed(direction = direction, appDensity = AppDensity.Compact) {
+                    Themed(language = direction.language, appDensity = AppDensity.Compact) {
                         AppTopBar(title = TITLE, modifier = Modifier.testTag(BAR))
                     }
                 }
@@ -200,7 +200,7 @@ class CompactTopBarTest {
         for (direction in LayoutDirection.entries) {
             runComposeUiTest {
                 setContent {
-                    Themed(direction = direction, appDensity = AppDensity.Compact) {
+                    Themed(language = direction.language, appDensity = AppDensity.Compact) {
                         AppTopBar(title = TITLE, modifier = Modifier.testTag(BAR)) {
                             Box(Modifier.size(64.dp, 36.dp).testTag(ACTION))
                         }

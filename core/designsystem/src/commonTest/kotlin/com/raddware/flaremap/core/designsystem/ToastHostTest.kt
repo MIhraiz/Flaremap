@@ -22,10 +22,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import com.raddware.flaremap.core.localization.AppLanguage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -122,7 +122,7 @@ class ToastHostTest {
     @Test
     fun inRightToLeftTheRailIsOnTheRightSoTheContentAreaStartsAtTheLeft() = runComposeUiTest {
         setContent {
-            Themed(direction = LayoutDirection.Rtl) {
+            Themed(language = AppLanguage.Arabic) {
                 Window(AppWindowSize.Medium, WindowArea(800.dp, 600.dp, startInset = 112.dp)) {
                     Placeholder(UPPER)
                 }

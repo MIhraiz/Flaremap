@@ -155,7 +155,7 @@ class ControlsTest {
             var startsLeft = false
             runComposeUiTest {
                 setContent {
-                    Themed(direction = direction) {
+                    Themed(language = direction.language) {
                         AppSwitch(false, onCheckedChange = {}, label = "Reminders", Modifier.testTag(TAG))
                     }
                 }

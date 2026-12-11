@@ -101,7 +101,9 @@ class IndicatorAndIconTest {
         var centre = Float.NaN
         runComposeUiTest {
             setContent {
-                Themed(direction = direction) { AppIcon(icon, contentDescription = null, Modifier.testTag(ICON_TAG)) }
+                Themed(language = direction.language) {
+                    AppIcon(icon, contentDescription = null, Modifier.testTag(ICON_TAG))
+                }
             }
             centre = onNodeWithTag(ICON_TAG).captureToImage().toPixelMap().inkCentreX()
         }

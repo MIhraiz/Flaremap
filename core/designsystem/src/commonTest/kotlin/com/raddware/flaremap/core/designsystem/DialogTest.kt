@@ -27,10 +27,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpRect
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import com.raddware.flaremap.core.localization.AppLanguage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -112,7 +112,7 @@ class DialogTest {
 
     @Test
     fun rightToLeftCloseIsAtTheLeft() = runComposeUiTest {
-        setContent { Themed(direction = LayoutDirection.Rtl) { Dialog() } }
+        setContent { Themed(language = AppLanguage.Arabic) { Dialog() } }
         val dialog = dialogBounds()
         val close = rel(dialog, onNodeWithContentDescription(CLOSE).getBoundsInRoot())
         val title = rel(dialog, textBounds(TITLE))

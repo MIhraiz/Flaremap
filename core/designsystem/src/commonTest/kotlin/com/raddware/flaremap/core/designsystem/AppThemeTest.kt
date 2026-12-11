@@ -5,7 +5,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.intl.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -62,7 +61,7 @@ class AppThemeTest {
         var shapes: AppShapes? = null
         var materialPrimary: Color? = null
         setContent {
-            AppTheme(spec = spec, darkTheme = false) {
+            AppTheme(spec, ThemeChoice(darkTheme = false)) {
                 colors = AppTheme.colors
                 spacing = AppTheme.spacing
                 typography = AppTheme.typography
@@ -76,9 +75,9 @@ class AppThemeTest {
         assertEquals(spec.spacing, spacing)
         // The theme gives the spec's roles the fonts it loaded: one display and one text family (section 4).
         val given = assertNotNull(typography).roles()
-        val arabic = Locale.current.language == "ar"
+        // English unless a language is given (S170), whatever the device's language.
         val unloaded = AppFontFamilies(FontFamily.Default, FontFamily.Default)
-        val expected = spec.typography.withFonts(unloaded, arabic).roles()
+        val expected = spec.typography.withFonts(unloaded, arabic = false).roles()
         assertEquals(expected.map { it.copy(fontFamily = null) }, given.map { it.copy(fontFamily = null) })
         val display = given.take(DISPLAY_ROLES).map { it.fontFamily }.toSet()
         val text = given.drop(DISPLAY_ROLES).map { it.fontFamily }.toSet()

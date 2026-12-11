@@ -5,10 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
+import com.raddware.flaremap.core.localization.AppLanguage
 
 /**
  * The variants every preview is drawn in (UI-07, ADR 0007). [Compact] is the desktop's Compact density in the light
@@ -42,9 +41,9 @@ public class PreviewConfigProvider : PreviewParameterProvider<PreviewConfig> {
 
 /**
  * Draws [content] in [config]: the app theme, light or dark, on a `surface` background, at twice the font scale
- * for [PreviewConfig.FontScale200], right to left for [PreviewConfig.Rtl] and at Compact density for
- * [PreviewConfig.Compact]. Strings stay in the default
- * language.
+ * for [PreviewConfig.FontScale200], in Arabic for [PreviewConfig.Rtl] (right to left with the Arabic fonts, ADR
+ * 0012) and at Compact density for [PreviewConfig.Compact]. The samples stay resources in the default language until
+ * the design system's texts move (localization plan, L5).
  */
 @Composable
 public fun AppPreview(config: PreviewConfig, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -53,10 +52,10 @@ public fun AppPreview(config: PreviewConfig, modifier: Modifier = Modifier, cont
         PreviewConfig.FontScale200 -> Density(density.density, fontScale = FONT_SCALE_200)
         else -> density
     }
-    val direction = if (config == PreviewConfig.Rtl) LayoutDirection.Rtl else LocalLayoutDirection.current
-    CompositionLocalProvider(LocalDensity provides previewDensity, LocalLayoutDirection provides direction) {
+    val language = if (config == PreviewConfig.Rtl) AppLanguage.Arabic else AppLanguage.English
+    CompositionLocalProvider(LocalDensity provides previewDensity) {
         val appDensity = if (config == PreviewConfig.Compact) AppDensity.Compact else AppDensity.Default
-        AppTheme(darkTheme = config == PreviewConfig.Dark, density = appDensity) {
+        AppTheme(darkTheme = config == PreviewConfig.Dark, density = appDensity, language = language) {
             Surface(
                 modifier = modifier,
                 color = AppTheme.colors.surface,

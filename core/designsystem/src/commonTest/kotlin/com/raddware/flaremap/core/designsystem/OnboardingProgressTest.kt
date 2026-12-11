@@ -52,7 +52,7 @@ class OnboardingProgressTest {
     @Test
     fun theLabelFollowsTheMarks() = runComposeUiTest {
         var direction by mutableStateOf(LayoutDirection.Ltr)
-        setContent { Themed(direction = direction) { AppOnboardingProgress(0, 3, LABEL, SPOKEN) } }
+        setContent { Themed(language = direction.language) { AppOnboardingProgress(0, 3, LABEL, SPOKEN) } }
 
         for (way in LayoutDirection.entries) {
             direction = way

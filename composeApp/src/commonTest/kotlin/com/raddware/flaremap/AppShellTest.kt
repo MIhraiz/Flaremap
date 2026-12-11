@@ -4,7 +4,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.platform.testTag
@@ -27,13 +26,13 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.designsystem.AppTheme
+import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.toast.Toast
 import com.raddware.flaremap.core.toast.Toaster
 import com.raddware.flaremap.feature.checkin.api.CheckInRoute
@@ -71,7 +70,7 @@ class AppShellTest {
 
     private fun withApp(
         widthDp: Int = COMPACT_WIDTH,
-        direction: LayoutDirection = LayoutDirection.Ltr,
+        language: AppLanguage = AppLanguage.English,
         entries: EntryProviderScope<NavKey>.() -> Unit = appEntries,
         block: ComposeUiTest.() -> Unit,
     ) = runComposeUiTest {
@@ -86,9 +85,8 @@ class AppShellTest {
             CompositionLocalProvider(
                 LocalViewModelStoreOwner provides owner,
                 LocalWindowInfo provides window,
-                LocalLayoutDirection provides direction,
             ) {
-                AppRoot(entries)
+                AppRoot(entries, language = language)
             }
         }
         block()
@@ -202,9 +200,9 @@ class AppShellTest {
     /** The rail is on the leading edge: the left in Latin scripts, the right in Arabic (DS 9.3, UI-05). */
     @Test
     fun theRailIsOnTheLeadingEdge() {
-        val sides = LayoutDirection.entries.associateWith { direction ->
+        val sides = AppLanguage.entries.associateWith { language ->
             var onLeft: Boolean? = null
-            withApp(widthDp = MEDIUM_WIDTH, direction = direction) {
+            withApp(widthDp = MEDIUM_WIDTH, language = language) {
                 koin.get<AppNavigator>().switchTo(TodayRoute)
                 untilDestination(TodayRoute)
                 untilRail()
@@ -215,7 +213,7 @@ class AppShellTest {
             onLeft
         }
 
-        assertEquals(mapOf(LayoutDirection.Ltr to true, LayoutDirection.Rtl to false), sides)
+        assertEquals(mapOf(AppLanguage.English to true, AppLanguage.Arabic to false), sides)
     }
 
     /** "Keep it while main shows" (owner, 2026-12-10): the rail stays under the check-in dialog and beside its pane. */

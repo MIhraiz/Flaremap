@@ -5,6 +5,8 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            // `AppTheme` takes the language and features read it through `LocalAppLanguage` (ADR 0012).
+            api(project(":core:localization"))
             // Not `api`: no other module sees a Material type, so none can use one (UI-02, ADR 0007).
             implementation(libs.compose.material3)
             implementation(libs.compose.material3.adaptive)

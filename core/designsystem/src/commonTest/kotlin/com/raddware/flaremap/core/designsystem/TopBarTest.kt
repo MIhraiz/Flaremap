@@ -214,7 +214,7 @@ class TopBarTest {
         for (direction in LayoutDirection.entries) {
             runComposeUiTest {
                 setContent {
-                    Themed(direction = direction) { AppTopBar(title = TITLE, modifier = Modifier.testTag(BAR)) }
+                    Themed(language = direction.language) { AppTopBar(title = TITLE, modifier = Modifier.testTag(BAR)) }
                 }
                 val bar = onNodeWithTag(BAR).getBoundsInRoot()
                 val title = onNodeWithText(TITLE).getBoundsInRoot()
@@ -229,7 +229,7 @@ class TopBarTest {
         for (direction in LayoutDirection.entries) {
             runComposeUiTest {
                 setContent {
-                    Themed(direction = direction) {
+                    Themed(language = direction.language) {
                         AppTopBar(title = TITLE, modifier = Modifier.testTag(BAR), back = AppTopBarBack(BACK) {})
                     }
                 }
@@ -248,7 +248,7 @@ class TopBarTest {
         for (direction in LayoutDirection.entries) {
             runComposeUiTest {
                 setContent {
-                    Themed(direction = direction) {
+                    Themed(language = direction.language) {
                         AppTopBar(title = TITLE, modifier = Modifier.testTag(BAR)) {
                             AppIconButton(AppIcons.More, ACTION, onClick = {})
                         }
@@ -305,7 +305,7 @@ class TopBarTest {
         for (direction in LayoutDirection.entries) {
             runComposeUiTest {
                 setContent {
-                    Themed(direction = direction) {
+                    Themed(language = direction.language) {
                         AppTopBar(title = LONG_LABEL, modifier = Modifier.testTag(BAR).width(NarrowWidth + 100.dp)) {
                             AppIconButton(AppIcons.More, ACTION, onClick = {})
                         }
