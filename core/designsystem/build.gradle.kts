@@ -13,6 +13,8 @@ kotlin {
             api(libs.androidx.navigation3Ui)
             // The window size class read by `currentAppWindowSize()`.
             implementation(libs.androidx.windowCore)
+            // The upright pill of the identity shapes, `RoundedPolygon.pill` (S144).
+            implementation(libs.androidx.graphicsShapes)
         }
         commonTest.dependencies {
             // Test only: the canary that fails once the library's own list-detail scene animates the detail

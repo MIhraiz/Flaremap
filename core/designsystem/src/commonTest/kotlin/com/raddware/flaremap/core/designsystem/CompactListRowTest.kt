@@ -35,7 +35,7 @@ private val RowWidth = 280.dp
 /** Material's hover state layer: 8% of the content colour (`DESIGN_SYSTEM.md` section 6.1). */
 private const val HOVER_ALPHA = 0.08f
 
-/** The list row, its letter circle, the card and the updating pill at Compact density (`HANDOFF-21.md` 3.1, 3.2). */
+/** The list row, its letter mark, the card and the updating pill at Compact density (`HANDOFF-21.md` 3.1, 3.2). */
 class CompactListRowTest {
     @Test
     fun aRowIs52dpWithALineAnd44dpWithout() = runComposeUiTest {
@@ -53,20 +53,20 @@ class CompactListRowTest {
     }
 
     @Test
-    fun theCircleIs32AndTheCircleTextAndForwardIconSitAt12dpSpacingInBothDirections() {
+    fun theMarkIs28AndTheMarkTextAndForwardIconSitAt12dpSpacingInBothDirections() {
         for (direction in LayoutDirection.entries) {
             runComposeUiTest {
                 setContent {
                     Compact(direction) { LetterAppListRow(NAME, onClick = {}, modifier = Tagged, line = LINE) }
                 }
                 val row = onNodeWithTag(ROW).getBoundsInRoot()
-                val circle = onNodeWithTag(LETTER_CIRCLE_TAG, useUnmergedTree = true).getBoundsInRoot()
+                val mark = onNodeWithTag(LETTER_MARK_TAG, useUnmergedTree = true).getBoundsInRoot()
                 val name = onNodeWithText(NAME, useUnmergedTree = true).getBoundsInRoot()
                 val forward = onNodeWithTag(FORWARD_TAG, useUnmergedTree = true).getBoundsInRoot()
 
-                assertEquals(32.dp, circle.width, "$direction: the circle")
-                assertEquals(12.dp, fromStart(row, circle, direction), "$direction: the circle's start")
-                assertEquals(12.dp + 32.dp + 12.dp, fromStart(row, name, direction), "$direction: the name's start")
+                assertEquals(28.dp, mark.width, "$direction: the avatar's Compact size (S142)")
+                assertEquals(12.dp, fromStart(row, mark, direction), "$direction: the mark's start")
+                assertEquals(12.dp + 28.dp + 12.dp, fromStart(row, name, direction), "$direction: the name's start")
                 assertEquals(20.dp, forward.width, "$direction: the forward icon")
                 assertEquals(12.dp, fromEnd(row, forward, direction), "$direction: the forward icon's end")
             }

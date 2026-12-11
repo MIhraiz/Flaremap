@@ -53,7 +53,7 @@ private val RowWidth = 320.dp
 private val NarrowWidth = 200.dp
 
 /**
- * A11Y-01, A11Y-03, A11Y-04, A11Y-05, UI-05 and UI-15 for the list row, its selected pill and its letter circle (proof
+ * A11Y-01, A11Y-03, A11Y-04, A11Y-05, UI-05 and UI-15 for the list row, its selected pill and its letter mark (proof
  * slice design, c3 and c4).
  */
 class ListRowTest {
@@ -125,21 +125,21 @@ class ListRowTest {
     }
 
     @Test
-    fun theLetterCircleIsA40dpCircleWithTheNamesFirstLetterThatIsNotRead() = runComposeUiTest {
+    fun theLetterMarkIs40dpWithTheNamesFirstLetterThatIsNotRead() = runComposeUiTest {
         setContent { OnSurface { LetterAppListRow(NAME, onClick = {}, modifier = Tagged, line = LINE) } }
 
-        val circle = onNodeWithTag(LETTER_CIRCLE_TAG, useUnmergedTree = true).getBoundsInRoot()
-        assertEquals(40.dp, circle.width)
-        assertEquals(40.dp, circle.height)
+        val mark = onNodeWithTag(LETTER_MARK_TAG, useUnmergedTree = true).getBoundsInRoot()
+        assertEquals(40.dp, mark.width)
+        assertEquals(40.dp, mark.height)
         onNodeWithText("A").assertDoesNotExist()
         onNodeWithTag(ROW).assert(readAs(NAME, LINE))
     }
 
     @Test
-    fun thePlainRowHasNoLetterCircle() = runComposeUiTest {
+    fun thePlainRowHasNoLetterMark() = runComposeUiTest {
         setContent { OnSurface { AppListRow(NAME, onClick = {}, modifier = Tagged, line = LINE) } }
 
-        onNodeWithTag(LETTER_CIRCLE_TAG, useUnmergedTree = true).assertDoesNotExist()
+        onNodeWithTag(LETTER_MARK_TAG, useUnmergedTree = true).assertDoesNotExist()
         onNodeWithTag(FORWARD_TAG, useUnmergedTree = true).assertExists()
     }
 
@@ -152,40 +152,40 @@ class ListRowTest {
     }
 
     @Test
-    fun theUnselectedRowIsClearWithAContainerHighCircle() = runComposeUiTest {
+    fun theUnselectedRowIsClearWithAContainerHighMark() = runComposeUiTest {
         setContent { OnSurface { LetterAppListRow(NAME, onClick = {}, modifier = Tagged, line = LINE) } }
         val colors = AppThemeSpec.light.colors
 
         assertTrue(rowFill().isNear(colors.surface, FILL_TOLERANCE), "no pill behind an unselected row")
-        val circle = circleFill()
-        assertTrue(circle.isNear(colors.surfaceContainerHigh, FILL_TOLERANCE), "the circle is surfaceContainerHigh")
+        val mark = markFill()
+        assertTrue(mark.isNear(colors.surfaceContainerHigh, FILL_TOLERANCE), "the mark is surfaceContainerHigh")
     }
 
     @Test
-    fun theSelectedRowIsAPrimaryContainerPillWithATintedCircle() = runComposeUiTest {
+    fun theSelectedRowIsAPrimaryContainerPillWithATintedMark() = runComposeUiTest {
         setContent {
             OnSurface { LetterAppListRow(NAME, onClick = {}, modifier = Tagged, line = LINE, selected = true) }
         }
         val colors = AppThemeSpec.light.colors
 
         assertTrue(rowFill().isNear(colors.primaryContainer, FILL_TOLERANCE), "the pill is primaryContainer")
-        val tint = colors.onPrimaryContainer.copy(alpha = SELECTED_CIRCLE_ALPHA).compositeOver(colors.primaryContainer)
-        assertTrue(circleFill().isNear(tint, FILL_TOLERANCE), "the circle is onPrimaryContainer at 12% on the pill")
+        val tint = colors.onPrimaryContainer.copy(alpha = SELECTED_MARK_ALPHA).compositeOver(colors.primaryContainer)
+        assertTrue(markFill().isNear(tint, FILL_TOLERANCE), "the mark is onPrimaryContainer at 12% on the pill")
     }
 
     @Test
-    fun theCircleTextAndForwardIconSitAt16dpSpacingInBothDirections() {
+    fun theMarkTextAndForwardIconSitAt16dpSpacingInBothDirections() {
         for (direction in LayoutDirection.entries) {
             runComposeUiTest {
                 setContent {
                     OnSurface(direction) { LetterAppListRow(NAME, onClick = {}, modifier = Tagged, line = LINE) }
                 }
                 val row = onNodeWithTag(ROW).getBoundsInRoot()
-                val circle = onNodeWithTag(LETTER_CIRCLE_TAG, useUnmergedTree = true).getBoundsInRoot()
+                val mark = onNodeWithTag(LETTER_MARK_TAG, useUnmergedTree = true).getBoundsInRoot()
                 val name = onNodeWithText(NAME, useUnmergedTree = true).getBoundsInRoot()
                 val forward = onNodeWithTag(FORWARD_TAG, useUnmergedTree = true).getBoundsInRoot()
 
-                assertEquals(16.dp, fromStart(row, circle, direction), "$direction: the circle's start")
+                assertEquals(16.dp, fromStart(row, mark, direction), "$direction: the mark's start")
                 assertEquals(72.dp, fromStart(row, name, direction), "$direction: the name's start")
                 assertEquals(16.dp, fromEnd(row, forward, direction), "$direction: the forward icon's end")
                 assertEquals(24.dp, forward.width)
@@ -210,7 +210,7 @@ class ListRowTest {
     }
 
     @Test
-    fun atTwiceTheFontSizeTheTextHas8dpAboveAndBelowAndTheCircleAndIconStayCentred() = runComposeUiTest {
+    fun atTwiceTheFontSizeTheTextHas8dpAboveAndBelowAndTheMarkAndIconStayCentred() = runComposeUiTest {
         setContent {
             Themed(fontScale = 2f) {
                 LetterAppListRow(LONG_LABEL, onClick = {}, modifier = Modifier.testTag(ROW).width(NarrowWidth))
@@ -218,12 +218,12 @@ class ListRowTest {
         }
         val row = onNodeWithTag(ROW).getBoundsInRoot()
         val name = onNodeWithText(LONG_LABEL, useUnmergedTree = true).getBoundsInRoot()
-        val circle = onNodeWithTag(LETTER_CIRCLE_TAG, useUnmergedTree = true).getBoundsInRoot()
+        val mark = onNodeWithTag(LETTER_MARK_TAG, useUnmergedTree = true).getBoundsInRoot()
         val forward = onNodeWithTag(FORWARD_TAG, useUnmergedTree = true).getBoundsInRoot()
 
         assertEquals(8.dp, name.top - row.top, "above the text")
         assertEquals(8.dp, row.bottom - name.bottom, "below the text")
-        assertEquals(row.top + row.height / 2, circle.top + circle.height / 2, "the circle is centred")
+        assertEquals(row.top + row.height / 2, mark.top + mark.height / 2, "the mark is centred")
         assertEquals(row.top + row.height / 2, forward.top + forward.height / 2, "the forward icon is centred")
     }
 
@@ -299,26 +299,26 @@ class ListRowTest {
     }
 
     @Test
-    fun aTapOnTheLetterCircleOpensTheRow() = runComposeUiTest {
+    fun aTapOnTheLetterMarkOpensTheRow() = runComposeUiTest {
         var clicks = 0
         setContent { OnSurface { LetterAppListRow(NAME, onClick = { clicks++ }, modifier = Tagged, line = LINE) } }
 
-        onNodeWithTag(LETTER_CIRCLE_TAG, useUnmergedTree = true).performTouchInput { click(center) }
+        onNodeWithTag(LETTER_MARK_TAG, useUnmergedTree = true).performTouchInput { click(center) }
         assertEquals(1, clicks)
     }
 
     @Test
-    fun theLetterIsCentredInItsCircleInItsColour() {
+    fun theLetterIsCentredInItsRoundedSquareInItsColour() {
         for (selected in listOf(false, true)) {
             runComposeUiTest {
                 setContent {
                     OnSurface { LetterAppListRow(NAME, onClick = {}, modifier = Tagged, selected = selected) }
                 }
                 val colors = AppThemeSpec.light.colors
-                val pixels = onNodeWithTag(LETTER_CIRCLE_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
+                val pixels = onNodeWithTag(LETTER_MARK_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
                 val ink = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
                 val fill = if (selected) {
-                    colors.onPrimaryContainer.copy(alpha = SELECTED_CIRCLE_ALPHA).compositeOver(colors.primaryContainer)
+                    colors.onPrimaryContainer.copy(alpha = SELECTED_MARK_ALPHA).compositeOver(colors.primaryContainer)
                 } else {
                     colors.surfaceContainerHigh
                 }
@@ -332,27 +332,30 @@ class ListRowTest {
                 val middleY = letter.map { it.second }.average() / pixels.height
                 assertTrue(abs(middleX - 0.5) < 0.06 && abs(middleY - 0.5) < 0.06, "centred: $middleX, $middleY")
                 assertTrue(pixels[pixels.width / 2, 2].isNear(fill, FILL_TOLERANCE), "selected $selected: the fill")
-                val inset = pixels.width / 10
-                assertFalse(pixels[inset, inset].isNear(fill, FILL_TOLERANCE), "selected $selected: round, 4dp in")
+                // The avatar's rounded square (S142): filled 5dp in on the diagonal, where a circle is not, and
+                // clear at the very corner.
+                val inset = pixels.width / 8
+                assertTrue(pixels[inset, inset].isNear(fill, FILL_TOLERANCE), "selected $selected: not a circle")
+                assertFalse(pixels[1, 1].isNear(fill, FILL_TOLERANCE), "selected $selected: rounded corners")
             }
         }
     }
 
     @Test
-    fun theCircleShowsTheFirstLetterOfTheName() {
-        fun circleOf(name: String): IntArray {
+    fun theMarkShowsTheFirstLetterOfTheName() {
+        fun markOf(name: String): IntArray {
             var pixels = IntArray(0)
             runComposeUiTest {
                 setContent { OnSurface { LetterAppListRow(name, onClick = {}, modifier = Tagged) } }
-                val image = onNodeWithTag(LETTER_CIRCLE_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
+                val image = onNodeWithTag(LETTER_MARK_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
                 pixels = IntArray(image.width * image.height) { image[it % image.width, it / image.width].toArgb() }
             }
             return pixels
         }
 
-        val amber = circleOf(NAME)
-        assertContentEquals(amber, circleOf("Apple"), "the same first letter draws the same circle")
-        assertFalse(amber.contentEquals(circleOf("bravo")), "another first letter draws another")
+        val amber = markOf(NAME)
+        assertContentEquals(amber, markOf("Apple"), "the same first letter draws the same mark")
+        assertFalse(amber.contentEquals(markOf("bravo")), "another first letter draws another")
     }
 
     /** How far in from the start, 1.5dp below the top, the row's [fill] begins. */
@@ -370,9 +373,9 @@ class ListRowTest {
         return pixels[pixels.width - (pixels.width / RowWidth.value * 4).roundToInt(), pixels.height / 2]
     }
 
-    /** The circle's fill just inside its top edge, above the letter. */
-    private fun ComposeUiTest.circleFill(): Color {
-        val pixels: PixelMap = onNodeWithTag(LETTER_CIRCLE_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
+    /** The mark's fill just inside its top edge, above the letter. */
+    private fun ComposeUiTest.markFill(): Color {
+        val pixels: PixelMap = onNodeWithTag(LETTER_MARK_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
         return pixels[pixels.width / 2, pixels.height / 10]
     }
 }

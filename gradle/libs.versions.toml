@@ -29,6 +29,7 @@ material3Adaptive = "1.3.0"
 navigation3Runtime = "1.2.2"
 navigation3Ui = "1.2.0"
 windowCore = "1.5.0"
+graphicsShapes = "1.1.0"
 
 [libraries]
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
@@ -52,6 +53,7 @@ androidx-navigation3Runtime = { module = "androidx.navigation3:navigation3-runti
 androidx-navigation3Ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3Ui" }
 androidx-savedstateCompose = { module = "org.jetbrains.androidx.savedstate:savedstate-compose", version.ref = "androidx-savedstate" }
 androidx-windowCore = { module = "org.jetbrains.androidx.window:window-core", version.ref = "windowCore" }
+androidx-graphicsShapes = { module = "androidx.graphics:graphics-shapes", version.ref = "graphicsShapes" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "material3" }

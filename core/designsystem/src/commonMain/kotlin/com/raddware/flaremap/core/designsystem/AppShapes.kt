@@ -21,7 +21,7 @@ public data class AppShapes(
     val extraLarge: CornerBasedShape,
     /** Bottom sheet top corners, dialogs. */
     val extraLargeIncreased: CornerBasedShape,
-    /** Buttons, chips, navigation pill, avatars. */
+    /** Buttons, chips, navigation pill. Avatars take their identity shape ([AppIdentityShape]). */
     val full: CornerBasedShape,
 )
 

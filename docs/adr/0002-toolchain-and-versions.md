@@ -113,6 +113,12 @@ bring into the app, among them `adaptive-layout` and `adaptive-navigation` 1.3.0
 `window-core` 1.5.0 is declared in the catalog because `core:designsystem` uses it directly; declaring it moved
 nothing.
 
+Approved by the owner on 2026-12-11 for direct use: `androidx.graphics:graphics-shapes` 1.1.0, the shapes library
+Material's own shapes are made with. `core:designsystem` uses it directly for the upright pill of the identity shapes
+(`RoundedPolygon.pill`; DS3f, S144). It ships, and it was already present through `material3` at 1.1.0; declaring it
+in the catalog moved nothing (the dependency trees of `:composeApp`, `:androidApp`, `:desktopApp` and
+`core:designsystem` are unchanged).
+
 ### Bundled fonts (owner, 2026-11-30)
 
 The owner asked for the fonts to be bundled, taken only from github.com/google/fonts or the

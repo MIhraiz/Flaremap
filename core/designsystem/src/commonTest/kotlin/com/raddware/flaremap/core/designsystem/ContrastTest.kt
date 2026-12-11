@@ -61,7 +61,7 @@ class ContrastTest {
         TokenPair(
             "onPrimaryContainer letter on the selected row's circle",
             c.onPrimaryContainer,
-            c.onPrimaryContainer.copy(alpha = SELECTED_CIRCLE_ALPHA).compositeOver(c.primaryContainer),
+            c.onPrimaryContainer.copy(alpha = SELECTED_MARK_ALPHA).compositeOver(c.primaryContainer),
             TEXT,
         ),
         TokenPair("onSecondary on secondary", c.onSecondary, c.secondary, TEXT),

@@ -9,11 +9,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -22,11 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
@@ -44,19 +40,16 @@ private val ListRowMinHeight = 64.dp
 private val CompactOneLineMinHeight = 44.dp
 private val CompactTwoLineMinHeight = 52.dp
 
-/** The leading letter circle at Default density (proof slice design, a4). Like an avatar, it does not scale (UI-15). */
-private val LetterCircleSize = 40.dp
-
-/** The letter circle at Compact density (`HANDOFF-21.md` section 3.1). */
-private val CompactLetterCircleSize = 32.dp
+/** The letter mark's identity shape: the list row has none of its own (S142). */
+internal val LetterMarkShape = AppIdentityShape.Square
 
 /**
- * The letter circle's fill inside a selected row: `onPrimaryContainer` at this opacity over the `primaryContainer`
+ * The letter mark's fill inside a selected row: `onPrimaryContainer` at this opacity over the `primaryContainer`
  * pill, as the frames draw it in both themes (owner, 2026-12-03; review d11; `DESIGN_SYSTEM.md` section 11).
  */
-internal const val SELECTED_CIRCLE_ALPHA = 0.12f
+internal const val SELECTED_MARK_ALPHA = 0.12f
 
-internal const val LETTER_CIRCLE_TAG = "AppListRow.letter"
+internal const val LETTER_MARK_TAG = "AppListRow.letterMark"
 internal const val FORWARD_TAG = "AppListRow.forward"
 
 /**
@@ -86,10 +79,11 @@ public fun AppListRow(
 }
 
 /**
- * [AppListRow] led by a letter circle (proof slice design, c4): the title's first letter in `titleMedium`
- * `onSurfaceVariant` on a 40dp `surfaceContainerHigh` circle, or in `onPrimaryContainer` on a light tint of it when
- * [selected]. The letter only decorates, because the title says it, so screen readers skip it. A separate function,
- * not a parameter, because a sixth parameter would fail detekt's `LongParameterList` (BUILD-04).
+ * [AppListRow] led by a letter mark (proof slice design, c4), the avatar with neutral colours (S142): the title's
+ * first letter in `titleMedium` `onSurfaceVariant` on a 40dp (28dp at Compact density) `surfaceContainerHigh` rounded
+ * square, or in `onPrimaryContainer` on a light tint of it when [selected]. The letter only decorates, because the
+ * title says it, so screen readers skip it. A separate function, not a parameter, because a sixth parameter would fail
+ * detekt's `LongParameterList` (BUILD-04).
  */
 @Composable
 public fun LetterAppListRow(
@@ -100,7 +94,7 @@ public fun LetterAppListRow(
     selected: Boolean = false,
 ) {
     ListRow(ListRowText(title, line), selected, onClick, modifier) {
-        LetterCircle(letter = title.firstLetter(), selected = selected)
+        LetterMark(letter = title.firstLetter(), selected = selected)
     }
 }
 
@@ -134,8 +128,8 @@ private fun ListRow(
                 role = Role.Button
                 if (selected) this.selected = true
             },
-        leadingContent = leading?.let { circle ->
-            { Box(Modifier.padding(end = sizes.besideGap)) { circle() } }
+        leadingContent = leading?.let { mark ->
+            { Box(Modifier.padding(end = sizes.besideGap)) { mark() } }
         },
         trailingContent = {
             Box(Modifier.padding(start = sizes.besideGap)) {
@@ -175,7 +169,7 @@ private class RowSizes(val minHeight: Dp, val besideGap: Dp, val padding: Paddin
 private fun rowSizes(hasLine: Boolean): RowSizes {
     val spacing = AppTheme.spacing
     if (AppTheme.density != AppDensity.Compact) {
-        // Material puts 12dp beside the circle and the forward icon; 4 more makes the 16 drawn.
+        // Material puts 12dp beside the mark and the forward icon; 4 more makes the 16 drawn.
         return RowSizes(ListRowMinHeight, spacing.x1, PaddingValues(horizontal = spacing.x4, vertical = spacing.x2))
     }
     // Material's 12dp is the Compact gap. The 6dp above and below only shows once text outgrows the minimum.
@@ -186,28 +180,24 @@ private fun rowSizes(hasLine: Boolean): RowSizes {
     )
 }
 
-/** The leading letter circle (c4), on Material's `Surface` (UI-17). Decoration only: the title already says it. */
+/**
+ * The leading letter mark (c4), merged into the avatar (owner, 2026-12-10; S142): [AvatarMark] in the default
+ * identity shape, the rounded square, with neutral colours, as the row has no accent. Decoration only: the title
+ * already says it.
+ */
 @Composable
-private fun LetterCircle(letter: String, selected: Boolean) {
+private fun LetterMark(letter: String, selected: Boolean) {
     val colors = AppTheme.colors
-    val fill = if (selected) {
-        colors.onPrimaryContainer.copy(alpha = SELECTED_CIRCLE_ALPHA)
+    val neutral = if (selected) {
+        AccentColors(
+            color = colors.onPrimaryContainer,
+            container = colors.onPrimaryContainer.copy(alpha = SELECTED_MARK_ALPHA),
+            onContainer = colors.onPrimaryContainer,
+        )
     } else {
-        colors.surfaceContainerHigh
+        AccentColors(colors.onSurfaceVariant, colors.surfaceContainerHigh, colors.onSurfaceVariant)
     }
-    Surface(
-        modifier = Modifier
-            .testTag(LETTER_CIRCLE_TAG)
-            .size(if (AppTheme.density == AppDensity.Compact) CompactLetterCircleSize else LetterCircleSize)
-            .clearAndSetSemantics {},
-        shape = AppTheme.shapes.full,
-        color = fill,
-        contentColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            AppText(text = letter, style = AppTheme.typography.titleMedium.copy(textAlign = TextAlign.Center))
-        }
-    }
+    AvatarMark(letter, LetterMarkShape, neutral, tag = LETTER_MARK_TAG)
 }
 
 /** The first character of the title as a capital, whole even outside the Basic Multilingual Plane; empty if none. */
