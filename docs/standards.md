@@ -246,6 +246,7 @@ Only pages that were opened during research are listed.
 | AL | https://newsletter.androidlead.com/p/sealed-vs-data-class-for-state-design |
 | KC1 | https://github.com/JetBrains/kotlinconf-app/blob/146e891c150c/app/shared/src/commonMain/kotlin/org/jetbrains/kotlinconf/utils/ErrorLoadingContent.kt |
 | CR | https://mrmans0n.github.io/compose-rules/rules/ |
+| CLDR | https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html (Arabic and English cardinal rules, opened 2026-12-11 for plan step L1 of `docs/plans/2026-12-10-localization.md`) |
 | DM | https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-dispatchers/-main.html |
 | GB | https://docs.gradle.org/current/userguide/best_practices_general.html |
 | GC | https://docs.gradle.org/current/userguide/configuration_cache.html |
