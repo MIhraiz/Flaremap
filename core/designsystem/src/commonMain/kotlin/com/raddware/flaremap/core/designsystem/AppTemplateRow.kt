@@ -19,10 +19,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_row_title
-import flaremap.core.designsystem.generated.resources.preview_row_title_second
-import org.jetbrains.compose.resources.stringResource
 
 /** Test tag on a template row's check. */
 internal const val TEMPLATE_CHECK_TAG = "AppTemplateRow.check"
@@ -103,10 +99,11 @@ private fun templateCheck(): @Composable () -> Unit = {
 @Composable
 private fun AppTemplateRowPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
     AppPreview(config) {
+        val strings = currentDesignSystemStrings()
         Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)) {
-            AppTemplateRow(stringResource(Res.string.preview_row_title), checked = true, onCheckedChange = {})
-            AppTemplateRow(stringResource(Res.string.preview_row_title_second), checked = false, onCheckedChange = {})
-            AppTemplateRow(stringResource(Res.string.preview_row_title), checked = false, onCheckedChange = {})
+            AppTemplateRow(strings.sampleRowTitle, checked = true, onCheckedChange = {})
+            AppTemplateRow(strings.sampleRowTitleSecond, checked = false, onCheckedChange = {})
+            AppTemplateRow(strings.sampleRowTitle, checked = false, onCheckedChange = {})
         }
     }
 }

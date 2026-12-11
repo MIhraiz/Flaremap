@@ -24,12 +24,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_nav_illnesses
-import flaremap.core.designsystem.generated.resources.preview_nav_insights
-import flaremap.core.designsystem.generated.resources.preview_nav_today
-import flaremap.core.designsystem.generated.resources.preview_quick_log
-import org.jetbrains.compose.resources.stringResource
 
 /** From this font scale the pill shows icons only (`DESIGN_SYSTEM.md` section 9.1: at 200%). */
 private const val PILL_ICONS_ONLY_FROM_FONT_SCALE = 2f
@@ -154,17 +148,18 @@ private fun PillItem(item: AppNavItem, selected: Boolean, showLabel: Boolean, on
 @Composable
 private fun AppNavigationPillPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
     AppPreview(config) {
+        val strings = currentDesignSystemStrings()
         val items = listOf(
-            AppNavItem(stringResource(Res.string.preview_nav_today), AppIcons.Today, AppIcons.TodayFilled),
-            AppNavItem(stringResource(Res.string.preview_nav_illnesses), AppIcons.Illnesses, AppIcons.IllnessesFilled),
-            AppNavItem(stringResource(Res.string.preview_nav_insights), AppIcons.Insights, AppIcons.InsightsFilled),
+            AppNavItem(strings.sampleNavToday, AppIcons.Today, AppIcons.TodayFilled),
+            AppNavItem(strings.sampleNavIllnesses, AppIcons.Illnesses, AppIcons.IllnessesFilled),
+            AppNavItem(strings.sampleNavInsights, AppIcons.Insights, AppIcons.InsightsFilled),
         )
         AppNavigationPill(
             items = items,
             selectedIndex = 0,
             onSelect = {},
             modifier = Modifier.padding(AppTheme.spacing.x4),
-            quickLog = { AppFab(label = stringResource(Res.string.preview_quick_log), onClick = {}) },
+            quickLog = { AppFab(label = strings.sampleQuickLog, onClick = {}) },
         )
     }
 }

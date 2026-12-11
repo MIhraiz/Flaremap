@@ -25,12 +25,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_banner_dismiss
-import flaremap.core.designsystem.generated.resources.preview_banner_line
-import flaremap.core.designsystem.generated.resources.preview_banner_title
-import flaremap.core.designsystem.generated.resources.preview_details
-import org.jetbrains.compose.resources.stringResource
+import com.raddware.flaremap.core.localization.AppLanguage
 
 internal const val BANNER_ICON_TAG = "AppBanner.icon"
 internal const val BANNER_TEXT_TAG = "AppBanner.text"
@@ -214,7 +209,8 @@ private fun BannerText(parts: BannerParts, modifier: Modifier = Modifier) {
 
 /** The debug banner's words with its "Details" action, on a compact window and on a wider one. */
 internal class BannerPreviewProvider : ThemedPreviewParameterProvider<AppWindowSize>() {
-    override val parameters: Set<AppWindowSize> = setOf(AppWindowSize.Compact, AppWindowSize.Expanded)
+    override fun parameters(language: AppLanguage): Set<AppWindowSize> =
+        setOf(AppWindowSize.Compact, AppWindowSize.Expanded)
 }
 
 @Preview
@@ -223,13 +219,14 @@ private fun AppBannerPreview(
     @PreviewParameter(BannerPreviewProvider::class) parameter: ThemedPreviewParameter<AppWindowSize>,
 ) {
     AppPreview(parameter.config) {
+        val strings = currentDesignSystemStrings()
         AppWindowSizeProvider(parameter.value) {
             AppBanner(
-                title = stringResource(Res.string.preview_banner_title),
-                dismiss = AppBannerDismiss(stringResource(Res.string.preview_banner_dismiss), onClick = {}),
+                title = strings.sampleBannerTitle,
+                dismiss = AppBannerDismiss(strings.sampleBannerDismiss, onClick = {}),
                 modifier = Modifier.padding(AppTheme.spacing.x4),
-                line = stringResource(Res.string.preview_banner_line),
-                action = { OnCardAppButton(stringResource(Res.string.preview_details), onClick = {}) },
+                line = strings.sampleBannerLine,
+                action = { OnCardAppButton(strings.sampleDetails, onClick = {}) },
             )
         }
     }

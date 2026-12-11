@@ -14,9 +14,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_updating
-import org.jetbrains.compose.resources.stringResource
 
 /** The pill's minimum height at both densities (proof slice review a6); it grows with its label at 200% (UI-15). */
 private val UpdatingPillMinHeight = 32.dp
@@ -58,6 +55,7 @@ public fun AppUpdatingPill(label: String, modifier: Modifier = Modifier) {
 @Composable
 private fun AppUpdatingPillPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
     AppPreview(config) {
-        AppUpdatingPill(stringResource(Res.string.preview_updating), Modifier.padding(AppTheme.spacing.x4))
+        val strings = currentDesignSystemStrings()
+        AppUpdatingPill(strings.sampleUpdating, Modifier.padding(AppTheme.spacing.x4))
     }
 }

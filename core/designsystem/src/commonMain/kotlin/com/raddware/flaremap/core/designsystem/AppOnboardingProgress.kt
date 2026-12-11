@@ -16,10 +16,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_progress
-import flaremap.core.designsystem.generated.resources.preview_progress_spoken
-import org.jetbrains.compose.resources.stringResource
 
 /** Test tag on each progress mark, the current one and the others. */
 internal const val PROGRESS_MARK_TAG = "AppOnboardingProgress.mark"
@@ -87,11 +83,12 @@ public fun AppOnboardingProgress(
 @Composable
 private fun AppOnboardingProgressPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
     AppPreview(config) {
+        val strings = currentDesignSystemStrings()
         AppOnboardingProgress(
             currentIndex = 0,
             stepCount = 3,
-            label = stringResource(Res.string.preview_progress),
-            spokenLabel = stringResource(Res.string.preview_progress_spoken),
+            label = strings.sampleProgress,
+            spokenLabel = strings.sampleProgressSpoken,
         )
     }
 }

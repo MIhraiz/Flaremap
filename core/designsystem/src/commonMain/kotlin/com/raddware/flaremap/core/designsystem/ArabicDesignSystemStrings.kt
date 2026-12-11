@@ -1,0 +1,37 @@
+package com.raddware.flaremap.core.designsystem
+
+/** [DesignSystemStrings] in Arabic. */
+internal object ArabicDesignSystemStrings : DesignSystemStrings {
+    override val sampleAction: String = "حفظ"
+    override val sampleField: String = "الاسم"
+    override val sampleValue: String = "آدا"
+    override val sampleSwitch: String = "التذكيرات"
+    override val sampleLoading: String = "جارٍ التحميل"
+    override val sampleTitle: String = "عناصر تجريبية"
+    override val sampleBack: String = "رجوع"
+    override val sampleRowTitle: String = "عيّنة العنبر"
+    override val sampleRowTitleSecond: String = "عيّنة البتولا"
+    override val sampleRowLine: String = "سطر قصير من نص تجريبي"
+    override val sampleCardText: String =
+        "هذا نص تجريبي للعنصر الأول. يمتد إلى سطرين أو ثلاثة لتُظهر البطاقة كيف يلتف النص. لا شيء منه بيانات حقيقية."
+    override val sampleUpdating: String = "جارٍ التحديث"
+    override val sampleBannerTitle: String = "حدث عطل"
+    override val sampleBannerLine: String = "IllegalStateException: sample failure"
+    override val sampleBannerDismiss: String = "إخفاء"
+    override val sampleDetails: String = "التفاصيل"
+    override val sampleSheetTitle: String = "سجل العطل"
+    override val sampleClose: String = "إغلاق"
+    override val dragHandle: String = "مقبض السحب"
+    override val sampleTrace: String = "تتبّع المكدّس"
+    override val sampleCopy: String = "نسخ"
+    override val sampleCopied: String = "تم النسخ"
+    override val sampleCopyFailed: String = "تعذّر النسخ"
+    override val sampleNavToday: String = "اليوم"
+    override val sampleNavIllnesses: String = "الأمراض"
+    override val sampleNavInsights: String = "الرؤى"
+    override val sampleQuickLog: String = "تسجيل سريع"
+    override val sampleLog: String = "تسجيل"
+    override val sampleProgress: String = "1 من 3"
+    override val sampleProgressSpoken: String = "الخطوة 1 من 3"
+    override val samplePeople: String = "الأشخاص"
+}

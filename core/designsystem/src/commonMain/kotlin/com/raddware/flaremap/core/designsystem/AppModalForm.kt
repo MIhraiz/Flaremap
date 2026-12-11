@@ -16,12 +16,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Density
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_action
-import flaremap.core.designsystem.generated.resources.preview_card_text
-import flaremap.core.designsystem.generated.resources.preview_close
-import flaremap.core.designsystem.generated.resources.preview_sheet_title
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * The content of an entry marked [AppModalRole.form]: a title row, a body that scrolls and a footer that does not
@@ -93,12 +87,13 @@ private object FooterAtBottom : Arrangement.Vertical {
 @Composable
 private fun AppModalFormPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
     AppPreview(config) {
+        val strings = currentDesignSystemStrings()
         AppModalForm(
-            title = stringResource(Res.string.preview_sheet_title),
-            close = AppModalClose(stringResource(Res.string.preview_close), onClick = {}),
-            footer = { AppButton(stringResource(Res.string.preview_action), onClick = {}) },
+            title = strings.sampleSheetTitle,
+            close = AppModalClose(strings.sampleClose, onClick = {}),
+            footer = { AppButton(strings.sampleAction, onClick = {}) },
         ) {
-            AppText(stringResource(Res.string.preview_card_text))
+            AppText(strings.sampleCardText)
         }
     }
 }

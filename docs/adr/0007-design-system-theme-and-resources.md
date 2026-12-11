@@ -134,7 +134,7 @@ Dark on a light system would see light illustrations on a dark screen.
 
   public abstract class ThemedPreviewParameterProvider<T> :
       PreviewParameterProvider<ThemedPreviewParameter<T>> {
-      public abstract val parameters: Set<T>
+      public abstract fun parameters(language: AppLanguage): Set<T>   // S190
       final override val values: Sequence<ThemedPreviewParameter<T>>
   }
 
@@ -144,7 +144,9 @@ Dark on a light system would see light illustrations on a dark screen.
   public fun AppPreview(config: PreviewConfig, content: @Composable () -> Unit)
   ```
 
-  - A subclass declares only `parameters`; `values` is final, so no preview can leave a variant out.
+  - A subclass declares only `parameters(language)`; `values` is final, so no preview can leave a variant out.
+    The primary state is built in Arabic for `Rtl` and in English for the other configs, every other state in
+    English (S190, ADR 0012).
   - To avoid a full product: the first element of `parameters` (the primary state) is paired with
     all five configs, every other element with `Light` and `Dark`. A screen with n states gets
     5 + 2 (n - 1) previews (`Compact` added in C34 step 40).

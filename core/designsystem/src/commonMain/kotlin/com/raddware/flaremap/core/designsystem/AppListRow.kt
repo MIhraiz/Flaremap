@@ -27,11 +27,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_row_line
-import flaremap.core.designsystem.generated.resources.preview_row_title
-import flaremap.core.designsystem.generated.resources.preview_row_title_second
-import org.jetbrains.compose.resources.stringResource
+import com.raddware.flaremap.core.localization.AppLanguage
 
 /** A list row's minimum height at Default density, one line or two (`DESIGN_SYSTEM.md` sections 6 and 6.1). */
 private val ListRowMinHeight = 64.dp
@@ -213,7 +209,7 @@ internal enum class ListRowPreviewState { LetterRows, PlainRows }
 
 /** The proof list's rows first (selected, unselected, one line), then the rows without a letter. */
 internal class ListRowPreviewProvider : ThemedPreviewParameterProvider<ListRowPreviewState>() {
-    override val parameters: Set<ListRowPreviewState> = ListRowPreviewState.entries.toSet()
+    override fun parameters(language: AppLanguage): Set<ListRowPreviewState> = ListRowPreviewState.entries.toSet()
 }
 
 @Preview
@@ -222,9 +218,10 @@ private fun AppListRowPreview(
     @PreviewParameter(ListRowPreviewProvider::class) parameter: ThemedPreviewParameter<ListRowPreviewState>,
 ) {
     AppPreview(parameter.config) {
-        val title = stringResource(Res.string.preview_row_title)
-        val second = stringResource(Res.string.preview_row_title_second)
-        val line = stringResource(Res.string.preview_row_line)
+        val strings = currentDesignSystemStrings()
+        val title = strings.sampleRowTitle
+        val second = strings.sampleRowTitleSecond
+        val line = strings.sampleRowLine
         Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1)) {
             when (parameter.value) {
                 ListRowPreviewState.LetterRows -> {

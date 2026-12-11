@@ -14,11 +14,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_banner_line
-import flaremap.core.designsystem.generated.resources.preview_close
-import flaremap.core.designsystem.generated.resources.preview_sheet_title
-import org.jetbrains.compose.resources.stringResource
 
 /** The dialog's width at every density (proof slice `REVIEW.md` b7; `DESIGN_SYSTEM.md` section 6.1). */
 private val DialogWidth = 480.dp
@@ -82,12 +77,13 @@ internal fun ModalDialogContainer(
 @Composable
 private fun AppDialogPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
     AppPreview(config) {
+        val strings = currentDesignSystemStrings()
         AppDialog(
-            title = stringResource(Res.string.preview_sheet_title),
-            closeLabel = stringResource(Res.string.preview_close),
+            title = strings.sampleSheetTitle,
+            closeLabel = strings.sampleClose,
             onDismissRequest = {},
         ) {
-            AppText(stringResource(Res.string.preview_banner_line))
+            AppText(strings.sampleBannerLine)
         }
     }
 }

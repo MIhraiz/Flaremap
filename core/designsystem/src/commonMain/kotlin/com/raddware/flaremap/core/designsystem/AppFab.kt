@@ -17,10 +17,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_log
-import flaremap.core.designsystem.generated.resources.preview_quick_log
-import org.jetbrains.compose.resources.stringResource
 
 /** Material's level 3 elevation (`DESIGN_SYSTEM.md` section 6): the shadow of a FAB beside the pill. */
 private val FabShadow = 6.dp
@@ -111,14 +107,15 @@ private fun fabElevation(shadow: Boolean) = if (shadow) {
 @Composable
 private fun AppFabPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
     AppPreview(config) {
+        val strings = currentDesignSystemStrings()
         Row(
             modifier = Modifier.padding(AppTheme.spacing.x4),
             horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x4),
         ) {
-            AppFab(label = stringResource(Res.string.preview_quick_log), onClick = {})
+            AppFab(label = strings.sampleQuickLog, onClick = {})
             AppExtendedFab(
-                text = stringResource(Res.string.preview_log),
-                label = stringResource(Res.string.preview_quick_log),
+                text = strings.sampleLog,
+                label = strings.sampleQuickLog,
                 onClick = {},
             )
         }

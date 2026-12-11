@@ -8,7 +8,12 @@ import com.raddware.flaremap.core.localization.AppLanguage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-private class StatesProvider(override val parameters: Set<String>) : ThemedPreviewParameterProvider<String>()
+private class StatesProvider(private val states: (AppLanguage) -> Set<String>) :
+    ThemedPreviewParameterProvider<String>() {
+    constructor(states: Set<String>) : this({ states })
+
+    override fun parameters(language: AppLanguage): Set<String> = states(language)
+}
 
 /** UI-07: the preview pattern of ADR 0007. */
 class AppPreviewTest {
@@ -27,6 +32,24 @@ class AppPreviewTest {
                 values.filter { it.value == state }.map { it.config },
             )
         }
+    }
+
+    @Test
+    fun thePrimaryStateIsBuiltInArabicForRtlAndEveryOtherStateInEnglish() {
+        val values = StatesProvider { language ->
+            linkedSetOf("content-${language.name}", "empty-${language.name}", "error-${language.name}")
+        }.values.toList()
+
+        val primary = values.filter { it.value.startsWith("content") }
+        assertEquals(PreviewConfig.entries, primary.map { it.config })
+        for (preview in primary) {
+            val language = if (preview.config == PreviewConfig.Rtl) AppLanguage.Arabic else AppLanguage.English
+            assertEquals("content-${language.name}", preview.value, "The ${preview.config} preview's primary state")
+        }
+        assertEquals(
+            listOf("empty-English", "empty-English", "error-English", "error-English"),
+            values.filterNot { it.value.startsWith("content") }.map { it.value },
+        )
     }
 
     @Test

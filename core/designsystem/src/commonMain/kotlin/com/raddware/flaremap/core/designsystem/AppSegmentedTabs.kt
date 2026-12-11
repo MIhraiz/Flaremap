@@ -23,11 +23,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_nav_illnesses
-import flaremap.core.designsystem.generated.resources.preview_nav_insights
-import flaremap.core.designsystem.generated.resources.preview_nav_today
-import org.jetbrains.compose.resources.stringResource
 
 /** Test tag on a selected segment's check. */
 internal const val SEGMENT_CHECK_TAG = "segment-check"
@@ -136,10 +131,11 @@ private fun SingleChoiceSegmentedButtonRowScope.Segment(
 @Composable
 private fun AppSegmentedTabsPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
     AppPreview(config) {
+        val strings = currentDesignSystemStrings()
         val labels = listOf(
-            stringResource(Res.string.preview_nav_today),
-            stringResource(Res.string.preview_nav_illnesses),
-            stringResource(Res.string.preview_nav_insights),
+            strings.sampleNavToday,
+            strings.sampleNavIllnesses,
+            strings.sampleNavInsights,
         )
         Column {
             AppSegmentedTabs(labels, selectedIndex = 0, onSelect = {})

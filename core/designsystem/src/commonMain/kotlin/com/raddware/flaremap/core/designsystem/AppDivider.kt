@@ -8,10 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_row_title
-import flaremap.core.designsystem.generated.resources.preview_row_title_second
-import org.jetbrains.compose.resources.stringResource
 
 /** A divider's thickness, as the crash-record frame draws it. */
 private val DividerThickness = 1.dp
@@ -31,10 +27,11 @@ public fun AppDivider(modifier: Modifier = Modifier) {
 @Composable
 private fun AppDividerPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
     AppPreview(config) {
+        val strings = currentDesignSystemStrings()
         Column(Modifier.padding(AppTheme.spacing.x4)) {
-            AppText(stringResource(Res.string.preview_row_title))
+            AppText(strings.sampleRowTitle)
             AppDivider(Modifier.padding(vertical = AppTheme.spacing.x3))
-            AppText(stringResource(Res.string.preview_row_title_second))
+            AppText(strings.sampleRowTitleSecond)
         }
     }
 }

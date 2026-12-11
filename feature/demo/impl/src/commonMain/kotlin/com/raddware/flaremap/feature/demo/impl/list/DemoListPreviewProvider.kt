@@ -1,6 +1,7 @@
 package com.raddware.flaremap.feature.demo.impl.list
 
 import com.raddware.flaremap.core.designsystem.ThemedPreviewParameterProvider
+import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
 
@@ -9,7 +10,7 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
  * refreshing. The selected row cannot show here, because a preview is not beside a detail (ADR 0010, decision 1).
  */
 internal class DemoListPreviewProvider : ThemedPreviewParameterProvider<DemoListState>() {
-    override val parameters: Set<DemoListState> = setOf(
+    override fun parameters(language: AppLanguage): Set<DemoListState> = setOf(
         DemoListState(phase = ScreenPhase.Content(), items = PREVIEW_ITEMS),
         DemoListState(phase = ScreenPhase.Loading),
         DemoListState(phase = ScreenPhase.Empty),

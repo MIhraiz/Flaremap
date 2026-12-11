@@ -14,10 +14,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_back
-import flaremap.core.designsystem.generated.resources.preview_title
-import org.jetbrains.compose.resources.stringResource
+import com.raddware.flaremap.core.localization.AppLanguage
 
 /** The top bar's minimum height at Default density (`DESIGN_SYSTEM.md` section 6.1); it grows with its title. */
 private val TopBarMinHeight = 64.dp
@@ -103,7 +100,7 @@ internal enum class TopBarPreviewState { Title, BackAndTitle, BackOnly }
 
 /** The list's bar first, then the detail's with and without its title. */
 internal class TopBarPreviewProvider : ThemedPreviewParameterProvider<TopBarPreviewState>() {
-    override val parameters: Set<TopBarPreviewState> = TopBarPreviewState.entries.toSet()
+    override fun parameters(language: AppLanguage): Set<TopBarPreviewState> = TopBarPreviewState.entries.toSet()
 }
 
 @Preview
@@ -112,8 +109,9 @@ private fun AppTopBarPreview(
     @PreviewParameter(TopBarPreviewProvider::class) parameter: ThemedPreviewParameter<TopBarPreviewState>,
 ) {
     AppPreview(parameter.config) {
-        val back = AppTopBarBack(stringResource(Res.string.preview_back), onClick = {})
-        val title = stringResource(Res.string.preview_title)
+        val strings = currentDesignSystemStrings()
+        val back = AppTopBarBack(strings.sampleBack, onClick = {})
+        val title = strings.sampleTitle
         when (parameter.value) {
             TopBarPreviewState.Title -> AppTopBar(title = title)
             TopBarPreviewState.BackAndTitle -> AppTopBar(title = title, back = back)

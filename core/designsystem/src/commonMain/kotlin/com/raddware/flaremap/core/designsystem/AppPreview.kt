@@ -22,15 +22,25 @@ public data class ThemedPreviewParameter<T>(val value: T, val config: PreviewCon
  * The base of every screen's preview provider. A subclass declares only [parameters], its states with the
  * primary state first. [values] pairs the primary state with every [PreviewConfig] and each other state with
  * [PreviewConfig.Light] and [PreviewConfig.Dark], so n states give 5 + 2 (n - 1) previews and none can be left
- * out. Equal states collapse into one, because [parameters] is a set.
+ * out. Equal states collapse into one, because [parameters] returns a set.
+ *
+ * The states are built per language (ADR 0012): the primary state in Arabic for [PreviewConfig.Rtl] and in English
+ * for the rest, every other state in English. A subclass whose states hold no text ignores the language.
  */
 public abstract class ThemedPreviewParameterProvider<T> : PreviewParameterProvider<ThemedPreviewParameter<T>> {
-    public abstract val parameters: Set<T>
+    /** The states in [language], the primary state first. */
+    public abstract fun parameters(language: AppLanguage): Set<T>
 
     final override val values: Sequence<ThemedPreviewParameter<T>>
-        get() = parameters.asSequence().flatMapIndexed { index, value ->
-            val configs = if (index == 0) PreviewConfig.entries else listOf(PreviewConfig.Light, PreviewConfig.Dark)
-            configs.map { ThemedPreviewParameter(value, it) }
+        get() = parameters(AppLanguage.English).asSequence().flatMapIndexed { index, value ->
+            if (index == 0) {
+                val inArabic = parameters(AppLanguage.Arabic).first()
+                PreviewConfig.entries.map { config ->
+                    ThemedPreviewParameter(if (config == PreviewConfig.Rtl) inArabic else value, config)
+                }
+            } else {
+                listOf(PreviewConfig.Light, PreviewConfig.Dark).map { ThemedPreviewParameter(value, it) }
+            }
         }
 }
 
@@ -42,8 +52,7 @@ public class PreviewConfigProvider : PreviewParameterProvider<PreviewConfig> {
 /**
  * Draws [content] in [config]: the app theme, light or dark, on a `surface` background, at twice the font scale
  * for [PreviewConfig.FontScale200], in Arabic for [PreviewConfig.Rtl] (right to left with the Arabic fonts, ADR
- * 0012) and at Compact density for [PreviewConfig.Compact]. The samples stay resources in the default language until
- * the design system's texts move (localization plan, L5).
+ * 0012) and at Compact density for [PreviewConfig.Compact]. Samples read the theme's language, so they follow it.
  */
 @Composable
 public fun AppPreview(config: PreviewConfig, modifier: Modifier = Modifier, content: @Composable () -> Unit) {

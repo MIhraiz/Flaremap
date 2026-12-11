@@ -26,10 +26,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_banner_line
-import flaremap.core.designsystem.generated.resources.preview_trace
-import org.jetbrains.compose.resources.stringResource
 
 internal const val CODE_BLOCK_TEXT_TAG = "AppCodeBlock.text"
 
@@ -103,6 +99,7 @@ public fun AppCodeBlock(text: String, label: String, modifier: Modifier = Modifi
 @Composable
 private fun AppCodeBlockPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
     AppPreview(config) {
-        AppCodeBlock(stringResource(Res.string.preview_banner_line), stringResource(Res.string.preview_trace))
+        val strings = currentDesignSystemStrings()
+        AppCodeBlock(strings.sampleBannerLine, strings.sampleTrace)
     }
 }

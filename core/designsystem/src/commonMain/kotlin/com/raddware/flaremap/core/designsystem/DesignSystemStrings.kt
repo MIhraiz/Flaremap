@@ -1,0 +1,114 @@
+package com.raddware.flaremap.core.designsystem
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.core.localization.pick
+
+/**
+ * The texts of `core:designsystem`: the bottom sheet's spoken name and the sample text of its previews (ADR 0012,
+ * L10N-02). A component takes its text from its caller; these are the design system's own.
+ */
+public interface DesignSystemStrings {
+    /** A button's label. */
+    public val sampleAction: String
+
+    /** A field's label. */
+    public val sampleField: String
+
+    /** A field's value; also a name for an avatar. */
+    public val sampleValue: String
+
+    /** A switch's label. */
+    public val sampleSwitch: String
+
+    /** A progress indicator's spoken name. */
+    public val sampleLoading: String
+
+    /** A top bar's title. */
+    public val sampleTitle: String
+
+    /** The back button's spoken name. */
+    public val sampleBack: String
+
+    /** A row's or card's title. */
+    public val sampleRowTitle: String
+
+    /** A second row's title. */
+    public val sampleRowTitleSecond: String
+
+    /** A row's second line. */
+    public val sampleRowLine: String
+
+    /** A card's body text, long enough to wrap. */
+    public val sampleCardText: String
+
+    /** The updating pill's label. */
+    public val sampleUpdating: String
+
+    /** A banner's or toast's message. */
+    public val sampleBannerTitle: String
+
+    /** A banner's or code block's line of text; a technical text, the same in both languages. */
+    public val sampleBannerLine: String
+
+    /** The dismiss button's spoken name. */
+    public val sampleBannerDismiss: String
+
+    /** An action's label. */
+    public val sampleDetails: String
+
+    /** A sheet's, dialog's or form's title. */
+    public val sampleSheetTitle: String
+
+    /** The close button's spoken name. */
+    public val sampleClose: String
+
+    /** Spoken name of the bottom sheet's drag handle. */
+    public val dragHandle: String
+
+    /** A code block's spoken name. */
+    public val sampleTrace: String
+
+    /** The copy button's label. */
+    public val sampleCopy: String
+
+    /** The copy button's label after a copy. */
+    public val sampleCopied: String
+
+    /** The copy button's label after a failed copy. */
+    public val sampleCopyFailed: String
+
+    /** A navigation item's or tab's label. */
+    public val sampleNavToday: String
+
+    /** A second navigation item's or tab's label. */
+    public val sampleNavIllnesses: String
+
+    /** A third navigation item's or tab's label. */
+    public val sampleNavInsights: String
+
+    /** The quick-log button's spoken name. */
+    public val sampleQuickLog: String
+
+    /** The quick-log button's short label. */
+    public val sampleLog: String
+
+    /** The onboarding progress' label. */
+    public val sampleProgress: String
+
+    /** The onboarding progress' spoken name. */
+    public val sampleProgressSpoken: String
+
+    /** The avatar button's spoken name. */
+    public val samplePeople: String
+}
+
+/** This module's texts in [language]. */
+public fun designSystemStrings(language: AppLanguage): DesignSystemStrings =
+    language.pick(english = EnglishDesignSystemStrings, arabic = ArabicDesignSystemStrings)
+
+/** This module's texts in the language the theme provides. */
+@Composable
+@ReadOnlyComposable
+internal fun currentDesignSystemStrings(): DesignSystemStrings = designSystemStrings(LocalAppLanguage.current)

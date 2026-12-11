@@ -16,10 +16,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_card_text
-import flaremap.core.designsystem.generated.resources.preview_row_title
-import org.jetbrains.compose.resources.stringResource
 
 /** The widest a text card gets, so its lines stay readable (`DESIGN_SYSTEM.md` section 10; owner, 2026-12-03, n3). */
 private val CardMaxWidth = 720.dp
@@ -58,10 +54,11 @@ public fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnSco
 @Composable
 private fun AppCardPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
     AppPreview(config) {
+        val strings = currentDesignSystemStrings()
         AppCard(Modifier.padding(AppTheme.spacing.x4)) {
             Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)) {
-                AppText(stringResource(Res.string.preview_row_title), style = AppTheme.typography.headlineSmall)
-                AppText(stringResource(Res.string.preview_card_text), style = AppTheme.typography.bodyLarge)
+                AppText(strings.sampleRowTitle, style = AppTheme.typography.headlineSmall)
+                AppText(strings.sampleCardText, style = AppTheme.typography.bodyLarge)
             }
         }
     }

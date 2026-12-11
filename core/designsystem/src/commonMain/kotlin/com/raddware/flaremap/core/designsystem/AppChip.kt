@@ -27,10 +27,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_row_title
-import flaremap.core.designsystem.generated.resources.preview_row_title_second
-import org.jetbrains.compose.resources.stringResource
 
 /** Where a chip sits, which gives its unselected container (`DESIGN_SYSTEM.md` section 3.2). */
 public enum class AppChipPlacement {
@@ -234,8 +230,9 @@ private fun AppChipPlacement.container(): Color = when (this) {
 @Composable
 private fun AppChipPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
     AppPreview(config) {
-        val first = stringResource(Res.string.preview_row_title)
-        val second = stringResource(Res.string.preview_row_title_second)
+        val strings = currentDesignSystemStrings()
+        val first = strings.sampleRowTitle
+        val second = strings.sampleRowTitleSecond
         val accents = AppTheme.accents
         Column {
             FlowRow {

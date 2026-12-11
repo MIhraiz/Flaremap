@@ -44,11 +44,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_banner_dismiss
-import flaremap.core.designsystem.generated.resources.preview_banner_title
-import flaremap.core.designsystem.generated.resources.preview_details
-import org.jetbrains.compose.resources.stringResource
+import com.raddware.flaremap.core.localization.AppLanguage
 
 internal const val TOAST_CARD_TAG = "AppToast.card"
 internal const val TOAST_ICON_TAG = "AppToast.icon"
@@ -306,7 +302,7 @@ private fun Modifier.reportPress(onPress: (Boolean) -> Unit): Modifier = pointer
 
 /** Every kind, plain and with an action. */
 internal class ToastPreviewProvider : ThemedPreviewParameterProvider<AppToastKind>() {
-    override val parameters: Set<AppToastKind> = AppToastKind.entries.toSet()
+    override fun parameters(language: AppLanguage): Set<AppToastKind> = AppToastKind.entries.toSet()
 }
 
 @Preview
@@ -315,13 +311,14 @@ private fun AppToastPreview(
     @PreviewParameter(ToastPreviewProvider::class) parameter: ThemedPreviewParameter<AppToastKind>,
 ) {
     AppPreview(parameter.config) {
+        val strings = currentDesignSystemStrings()
         AppToast(
             content = AppToastContent(
                 kind = parameter.value,
-                message = stringResource(Res.string.preview_banner_title),
-                action = AppToastAction(stringResource(Res.string.preview_details), onClick = {}),
+                message = strings.sampleBannerTitle,
+                action = AppToastAction(strings.sampleDetails, onClick = {}),
             ),
-            close = AppToastClose(stringResource(Res.string.preview_banner_dismiss), onClick = {}),
+            close = AppToastClose(strings.sampleBannerDismiss, onClick = {}),
             modifier = Modifier.padding(AppTheme.spacing.x4),
         )
     }

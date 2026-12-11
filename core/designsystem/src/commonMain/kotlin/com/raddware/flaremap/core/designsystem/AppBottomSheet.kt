@@ -25,13 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_banner_line
-import flaremap.core.designsystem.generated.resources.preview_close
-import flaremap.core.designsystem.generated.resources.preview_sheet_title
-import flaremap.core.designsystem.generated.resources.sheet_drag_handle
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
 
 /** The sheet stops this far below the window's top edge (`DESIGN_SYSTEM.md` section 6, design review 06-b6). */
 private val SheetTopStop = 40.dp
@@ -135,7 +129,7 @@ internal fun ModalSheetContainer(
 @Composable
 private fun SheetHandle() {
     val spacing = AppTheme.spacing
-    val name = stringResource(Res.string.sheet_drag_handle)
+    val name = currentDesignSystemStrings().dragHandle
     Surface(
         modifier = Modifier
             .padding(top = spacing.x3, bottom = spacing.x4)
@@ -152,12 +146,13 @@ private fun SheetHandle() {
 @Composable
 private fun AppBottomSheetPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
     AppPreview(config) {
+        val strings = currentDesignSystemStrings()
         AppBottomSheet(
-            title = stringResource(Res.string.preview_sheet_title),
-            closeLabel = stringResource(Res.string.preview_close),
+            title = strings.sampleSheetTitle,
+            closeLabel = strings.sampleClose,
             onDismissRequest = {},
         ) {
-            AppText(stringResource(Res.string.preview_banner_line))
+            AppText(strings.sampleBannerLine)
         }
     }
 }

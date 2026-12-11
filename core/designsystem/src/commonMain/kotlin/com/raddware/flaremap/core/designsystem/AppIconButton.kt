@@ -17,9 +17,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_back
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * A button that shows only [icon] (`DESIGN_SYSTEM.md` sections 6 and 11): a 48dp circle with a 24dp icon in the
@@ -71,9 +68,10 @@ public fun AppIconButton(
 @Composable
 private fun AppIconButtonPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
     AppPreview(config) {
+        val strings = currentDesignSystemStrings()
         Row {
-            AppIconButton(AppIcons.Back, stringResource(Res.string.preview_back), onClick = {})
-            AppIconButton(AppIcons.Back, stringResource(Res.string.preview_back), onClick = {}, enabled = false)
+            AppIconButton(AppIcons.Back, strings.sampleBack, onClick = {})
+            AppIconButton(AppIcons.Back, strings.sampleBack, onClick = {}, enabled = false)
         }
     }
 }

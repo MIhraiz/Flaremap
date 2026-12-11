@@ -42,7 +42,6 @@ import kotlin.test.assertTrue
 private const val BODY = "body"
 private const val TITLE = "Crash record"
 private const val CLOSE = "Close"
-private const val HANDLE = "Drag handle"
 
 /** The scrim's opacity over the window (`DESIGN_SYSTEM.md` section 3.2). */
 private const val LIGHT_SCRIM = 0.35f
@@ -161,7 +160,7 @@ class BottomSheetTest {
         var dismissed = 0
         setContent { Themed { Sheet(onDismiss = { dismissed++ }) } }
 
-        onNodeWithContentDescription(HANDLE)
+        onNodeWithContentDescription(EnglishDesignSystemStrings.dragHandle)
             .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
             .performSemanticsAction(SemanticsActions.Dismiss)
         waitForIdle()

@@ -190,7 +190,6 @@ internal val ALLOWED_CATCH_ALL = listOf(
  */
 internal val NOT_YET_LOCALIZED = listOf(
     "composeApp",
-    "core/designsystem",
     "core/toast",
     "feature/demo/impl",
     "feature/demodetail/impl",

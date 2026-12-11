@@ -26,11 +26,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_copied
-import flaremap.core.designsystem.generated.resources.preview_copy
-import flaremap.core.designsystem.generated.resources.preview_copy_failed
-import org.jetbrains.compose.resources.stringResource
 
 /** "Copy" at Default density: the sheet action height and a minimum width (`HANDOFF-21.md` section 3.5). */
 private val CopyHeight = 56.dp
@@ -114,10 +109,11 @@ private fun copyPadding(compact: Boolean): PaddingValues {
 @Composable
 private fun AppCopyButtonPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
     AppPreview(config) {
+        val strings = currentDesignSystemStrings()
         val labels = AppCopyButtonLabels(
-            copy = stringResource(Res.string.preview_copy),
-            copied = stringResource(Res.string.preview_copied),
-            failed = stringResource(Res.string.preview_copy_failed),
+            copy = strings.sampleCopy,
+            copied = strings.sampleCopied,
+            failed = strings.sampleCopyFailed,
         )
         Column {
             for (state in AppCopyState.entries) {

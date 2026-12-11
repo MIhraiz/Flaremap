@@ -31,12 +31,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.pill
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_people
-import flaremap.core.designsystem.generated.resources.preview_row_title
-import flaremap.core.designsystem.generated.resources.preview_row_title_second
-import flaremap.core.designsystem.generated.resources.preview_value
-import org.jetbrains.compose.resources.stringResource
 
 /** Test tag on an avatar's shape. */
 internal const val AVATAR_TAG = "AppAvatar"
@@ -158,11 +152,12 @@ internal fun AvatarMark(
 @Composable
 private fun AppAvatarPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
     AppPreview(config) {
+        val strings = currentDesignSystemStrings()
         val accents = AppTheme.accents
         val names = listOf(
-            stringResource(Res.string.preview_value),
-            stringResource(Res.string.preview_row_title),
-            stringResource(Res.string.preview_row_title_second),
+            strings.sampleValue,
+            strings.sampleRowTitle,
+            strings.sampleRowTitleSecond,
         )
         val identities = listOf(
             AppIdentity(names[0], accents.terracotta, AppIdentityShape.Square),
@@ -173,7 +168,7 @@ private fun AppAvatarPreview(@PreviewParameter(PreviewConfigProvider::class) con
             Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x4)) {
                 identities.forEach { AppAvatar(it) }
             }
-            AppAvatarButton(identities[0], stringResource(Res.string.preview_people), onClick = {})
+            AppAvatarButton(identities[0], strings.samplePeople, onClick = {})
         }
     }
 }

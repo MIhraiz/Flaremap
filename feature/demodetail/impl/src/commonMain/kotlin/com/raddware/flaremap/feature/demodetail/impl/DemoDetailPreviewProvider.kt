@@ -1,6 +1,7 @@
 package com.raddware.flaremap.feature.demodetail.impl
 
 import com.raddware.flaremap.core.designsystem.ThemedPreviewParameterProvider
+import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
 
@@ -9,7 +10,7 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
  * the unknown failure (E6) and refreshing.
  */
 internal class DemoDetailPreviewProvider : ThemedPreviewParameterProvider<DemoDetailState>() {
-    override val parameters: Set<DemoDetailState> = setOf(
+    override fun parameters(language: AppLanguage): Set<DemoDetailState> = setOf(
         DemoDetailState(itemId = "1", phase = ScreenPhase.Content(), detail = PREVIEW_DETAIL),
         DemoDetailState(itemId = "1", phase = ScreenPhase.Loading),
         DemoDetailState(itemId = "4", phase = ScreenPhase.Empty, detail = PREVIEW_EMPTY),

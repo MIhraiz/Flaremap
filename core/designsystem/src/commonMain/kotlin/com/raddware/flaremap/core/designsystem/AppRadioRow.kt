@@ -25,11 +25,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import flaremap.core.designsystem.generated.resources.Res
-import flaremap.core.designsystem.generated.resources.preview_row_line
-import flaremap.core.designsystem.generated.resources.preview_row_title
-import flaremap.core.designsystem.generated.resources.preview_row_title_second
-import org.jetbrains.compose.resources.stringResource
 
 /** Test tag on a radio row's radio. */
 internal const val RADIO_TAG = "AppRadioRow.radio"
@@ -153,15 +148,16 @@ private fun radioRowSizes(hasHelper: Boolean): RadioRowSizes {
 @Composable
 private fun AppRadioRowPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
     AppPreview(config) {
+        val strings = currentDesignSystemStrings()
         AppRadioGroup {
             AppRadioRow(
-                label = stringResource(Res.string.preview_row_title),
+                label = strings.sampleRowTitle,
                 selected = true,
                 onClick = {},
-                helper = stringResource(Res.string.preview_row_line),
+                helper = strings.sampleRowLine,
             )
-            AppRadioRow(stringResource(Res.string.preview_row_title_second), selected = false, onClick = {})
-            AppRadioRow(stringResource(Res.string.preview_row_title), selected = false, onClick = {})
+            AppRadioRow(strings.sampleRowTitleSecond, selected = false, onClick = {})
+            AppRadioRow(strings.sampleRowTitle, selected = false, onClick = {})
         }
     }
 }
