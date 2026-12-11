@@ -388,6 +388,13 @@ while the entry is stopped waits in the Store's channel and is delivered once on
   proof list screen, which becomes the start route (plan, section 14).
 - The exhaustive `when` in the policy function makes MVI-12 a compiler check for sealed intents.
 
+## Amendment: the default texts are strings objects (ADR 0012, owner, 2026-12-10)
+
+`ScreenError` still carries no text. `core:ui` maps it, inside composition, to its own `UiStrings` (an English and an
+Arabic object) instead of string resources, and the layout tests read the expected texts from `EnglishUiStrings`, so
+they depend on neither resources nor the machine's language. This replaces the two sentences above that name
+resources (UI-03 as reworded, L10N-01).
+
 ## Design check
 
 - Patterns: Strategy as function types (`Reducer`, `policy`; `failureOutput` is an overridable `Processor`

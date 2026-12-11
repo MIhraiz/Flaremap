@@ -84,6 +84,19 @@ the root build file, because the root compiles nothing.
   as `:composeApp`.
 - The Xcode build phase edit cannot be run here; it is listed in `docs/UNVERIFIED.md`.
 
+## Amendment: `core:localization` (ADR 0012, owner, 2026-12-10)
+
+One module joins the table of the decision:
+
+| Module | Holds | May depend on |
+|---|---|---|
+| `:core:localization` | `AppLanguage`, `pick`, `LocalizedText`, `LanguageSource`, the plural and isolate helpers; plain Kotlin, no Compose | nothing in the project (`kotlinx-coroutines-core` for `StateFlow`) |
+
+`core:designsystem` (until now "nothing"), `core:data`, `core:ui`, `core:toast`, every feature `impl` and `:composeApp`
+may depend on it; a feature `api` does not. Each module with text also holds exactly one `<Module>Strings` interface, its
+English and Arabic objects and a selector (in a feature, in `impl`), and `:composeApp` holds `AppStrings`, which has
+exactly one property per module.
+
 ## Design check
 
 - Patterns: none needed for the graph itself. Facade is the Kotlin `internal` modifier plus explicit

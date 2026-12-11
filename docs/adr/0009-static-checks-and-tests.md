@@ -401,6 +401,16 @@ DAO. The owner decided: "Exempt that one class". `build-logic/detekt.yml` exclud
 requires, so it grows with the features; every other class and interface keeps the limit. A planted twelfth function
 on another class still fails (D7).
 
+## Amendment: the localization rules (ADR 0012, owner, 2026-12-10)
+
+L10N-01 to L10N-06 join the rules. Their assertions, the planted violation each must be seen to fail on and what each
+cannot see are in ADR 0012's enforcement table; the steps that write them are in
+`docs/plans/2026-12-10-localization.md` (L2, L6a and L10), and the planted violations seen are recorded here when
+those steps land. The UI-03 assertion in the table above is widened by L10N-03 to the text parameters of the `App*`
+components. A general check for hardcoded English is not possible from source text, so the reviewer stays the gate
+for L10N-03. The hook checks that fit `scripts/check-staged.sh` are listed in the plan's section 5 and are written
+in L2.
+
 ## Design check
 
 - Patterns: none needed. Each check is a task with declared inputs; a shared "rule engine" was

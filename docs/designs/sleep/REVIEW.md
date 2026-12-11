@@ -96,7 +96,7 @@ Google Fonts only. Nothing was opened in a browser.
 | a1 | The disabled "Save" container is at about 10%. Build 12% and 38% (DS 11, foundation b6). |
 | a2 | The dial's 248dp box holds the four clock labels and the centre text ("7h 20m", "asleep"). The box is a graphic and may keep its size, but the text in it must reflow at 200% font (UI-15, A11Y-05). The 200% editor frame is missing, so this is not shown. |
 | a3 | Chips are drawn 32 high; the code gives each a 48dp touch area (DS 6, A11Y-01). |
-| a4 | The dial labels "12 AM", "6 AM", "12 PM", "6 PM" and "asleep", the durations and all times come from the locale formatter and string resources (UI-03). The Arabic frames show Arabic times on the card only. |
+| a4 | The dial labels "12 AM", "6 AM", "12 PM", "6 PM" and "asleep", the durations and all times come from the locale formatter and the app's strings objects (UI-03 as reworded by ADR 0012; it was "string resources"). The Arabic frames show Arabic times on the card only. |
 | a5 | The dial and the moons do not mirror in right-to-left (DS 12). The "Wakings" steppers and chips do. |
 | a6 | The dial has an adjustable role and state text for each handle ("Bed time, 11:10 PM", 5-minute steps), and the two time fields stay as the plain alternative (A11Y-03). Already in the hand-off; follow it. |
 | a7 | Colours and strokes follow DS 3.5: unlit part `surface` with a 1.5dp `primary` outline. |

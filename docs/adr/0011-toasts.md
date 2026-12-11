@@ -5,6 +5,7 @@
 - Rules: UI-02, UI-03, UI-09, UI-11, UI-17, MVI-03, MOD-01, MOD-03, KT-05, A11Y-02, A11Y-03, A11Y-06, PROC-02,
   PROC-03.
 - Amends: ADR 0001 (new module `core:toast`).
+- Amended by: ADR 0012 (the text types of `Toast` and `ToastAction`), below.
 
 ## Context
 
@@ -58,6 +59,18 @@ feature.
 - `:composeApp` includes `ToastModule`, creates the one host per window, and calls `endUndoOffer()` on a person
   switch; the shell passes the space the floating pill takes at the bottom (lane S, step S3, passes `clearance`).
 - The toast row of `UNVERIFIED.md` lists what common tests cannot show (iOS runs, screen readers, real pointers).
+
+## Amendment: toast text is resolved at draw time (ADR 0012, owner, 2026-12-10)
+
+- `Toast.message` and `ToastAction.label` are `LocalizedText` (`core:localization`) instead of `StringResource`.
+  Owner, Q10: the sender passes a `LocalizedText` and the host resolves it when it draws, with the language the app
+  shows, so a toast on screen follows a language change.
+- A sender declares its messages as an object, an enum or data classes that resolve through its own module's
+  strings (L10N-05). The repeat rule (same kind, message and place) therefore keeps working by value equality; a
+  lambda would break it.
+- The module's own five texts (Undo, Dismiss and the three spoken kinds) are `ToastStrings`, an English and an
+  Arabic object.
+- `Toaster`, `ToastHandle`, the queue and the timing do not change. `core:toast` may depend on `core:localization`.
 
 ## Design check
 

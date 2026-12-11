@@ -482,7 +482,9 @@ See ADR 0007.
   value under System; the desktop reads it through the JDK's foreign function API, so the desktop target and app
   run on JDK 25 (ADR 0002, ADR 0007).
 - Right-to-left: start and end only (UI-05); layout direction comes from the locale; directional
-  icons mirror in code; strings have `values-ar` from the first string.
+  icons mirror in code; strings have `values-ar` from the first string
+  (superseded by ADR 0012, 2026-12-10: texts are Kotlin strings objects per language, and the layout direction
+  comes from the app language).
 - Previews: parameter providers give light, dark, 200% font and right-to-left for a screen's primary
   state and light and dark for its other states (ADR 0007, D15).
 - Fonts: the default font family through the one typography definition in the spec (D11). No font

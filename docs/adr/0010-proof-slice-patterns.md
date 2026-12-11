@@ -500,3 +500,14 @@ The same rows are in `UNVERIFIED.md`, each with the build step that proves it, u
 - `core:mvi` and `core:ui` change before any screen is written (plan, "C34, remaining work").
 - A release is built with the debug-tools flag off; the release steps of every platform say so
   once the flag exists.
+
+## Amendment: the crash screen's words are strings objects (ADR 0012, owner, 2026-12-10)
+
+- The debug crash overlay's words (10 texts and 2 counted texts) are the crash part (`ShellStrings.Crash`) of `ShellStrings`, the one
+  strings interface of `:composeApp`, with its English and Arabic objects in `commonMain`, not resources; the counted texts go through the plural
+  helpers of `core:localization`. They still ship in every build (S12), and the overlay's code is still left out of
+  a release.
+- The copied report stays English and unlocalized, as decided here.
+- "Text or a string resource in State" stays rejected. Where this ADR allows a timed plain message as an Effect, the
+  message is a `LocalizedText`, never a `String` (L10N-05).
+- The proof slice's sample items are text and get both languages (owner, ADR 0012, Q3).

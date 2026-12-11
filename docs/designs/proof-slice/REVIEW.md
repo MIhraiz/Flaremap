@@ -121,7 +121,7 @@ in Atkinson Hyperlegible Mono, which the design system does not use (d1).
 | "Copy" as a text button | No | DS 11 has no text button except the toast action (d4) |
 | Record dialog `ic_close` | Yes | Q17, accepted |
 | Spoken labels, live region, no focus steal | Yes | A11Y-03 |
-| Right to left | Yes | Mirrored layout and Back; trace and exception line stay left to right. Sample names are data, not translated (d7) |
+| Right to left | Yes | Mirrored layout and Back; trace and exception line stay left to right. Sample names are data, not translated (d7; superseded by ADR 0012, Q3: they get English and Arabic) |
 | 200% | Yes | Rows and banner grow; the exception name breaks inside the word, readable, nothing clipped (A11Y-05) |
 | No toast, no developer settings, no "still running" dialog | Yes | Brief part 8 |
 
@@ -135,7 +135,7 @@ in Atkinson Hyperlegible Mono, which the design system does not use (d1).
 | d4 | "Copy" as a `primary` text button | A tonal button (`surfaceContainerHigh`, as a control inside a sheet), at the sheet action height (56 / 40). The owner may overrule this; it would add a text button component | DS 11, DS 3.2 |
 | d5 | Updating pill and banner motion are new | Built as drawn; they add to DS, they do not conflict | DS 7, 11 |
 | d6 | Loading "kept long enough not to flicker" | Delay only, as `ScreenStateLayout` does now. A minimum display time is a later `core:ui` change if a real screen flickers | UI-06, DS 7 |
-| d7 | Arabic sample names in the right-to-left frames | Sample names stay as data in the sample sources, not string resources. The screen's own words ("Sample items", "No items", "Reload", "Pick an item", "No text yet", the banner's words) are strings | UI-03 |
+| d7 | Arabic sample names in the right-to-left frames | Superseded (owner, 2026-12-07; ADR 0012, Q3): the sample names get English and Arabic, as strings objects. It was: Sample names stay as data in the sample sources, not string resources. The screen's own words ("Sample items", "No items", "Reload", "Pick an item", "No text yet", the banner's words) are strings | UI-03 |
 | d8 | Error message "Could not load" | Superseded by the owner (2026-12-03, UI-16): each failure has its own message and action (section 6, E1 to E6); "Something went wrong" only for a truly unknown failure. Final wording comes from step 21 | UI-16 |
 | d9 | One-pane push with an added fade while sliding | The push as ADR 0004 decided and C23 built: new screen from the end edge, old one past the start edge, predictive back reverses it, cross-fade with reduced motion; no added fade | ADR 0004, DS 7 |
 

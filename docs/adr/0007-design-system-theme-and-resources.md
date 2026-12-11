@@ -262,6 +262,21 @@ Dark on a light system would see light illustrations on a dark screen.
   `@PreviewParameter`; a provider whose type does not match the parameter, which fails only when the
   preview renders; two equal states in `parameters`, which collapse into one because it is a `Set`.
 
+## Amendment: the language comes from the app (ADR 0012, owner, 2026-12-10)
+
+- `core:designsystem` depends on `core:localization`, its first project dependency; the design check's "depends on
+  nothing in the project" now reads "on `core:localization` only".
+- It owns `LocalAppLanguage` (default English, never an error). `AppTheme` takes the language as a parameter and
+  provides the language, the layout direction and the font families together (S135); it no longer reads
+  `Locale.current`. A test or preview that wants right-to-left asks for Arabic and sets no direction beside the theme.
+- `AppPreview`'s `Rtl` config provides Arabic, so that preview shows Arabic text, Arabic fonts and right-to-left at
+  once. This closes "Real Arabic strings ... unproven" and the consequence that the `Rtl` preview shows
+  default-language strings. `PreviewConfig` keeps its five values.
+- The preview samples and the spoken names are a strings pair in this module, not resources, and the base preview
+  provider builds its states per language so the Arabic preview gets Arabic samples (plan
+  `docs/plans/2026-12-10-localization.md`, section 2). `composeResources` keeps drawables, fonts and files, and the
+  generated `Res` class stays internal.
+
 ## Design check
 
 - Patterns: Facade (`App*` components over Material); Strategy by composition local for tokens.

@@ -304,7 +304,8 @@ Rules for Arabic text:
 - Minimum size 12sp; `labelSmall` is not used in Arabic.
 - Never use all caps, italics or letter-spaced labels as the only emphasis; use weight.
 - Numbers, dates and durations come from the locale-aware formatter, never from string
-  concatenation.
+  concatenation. Month and weekday names follow the app language, the first day of the week and the
+  12 or 24 hour clock the device (`SPEC.md` J4; ADR 0012).
 - Digits are always Western, 0 to 9, in Arabic too; never Eastern Arabic (Arabic-Indic) digits
   (owner, 2026-11-30). A number a platform formatter wrote passes through `withWesternDigits()` in
   `core:ui` before it is shown.
@@ -1008,7 +1009,9 @@ val LocalSleepColors = staticCompositionLocalOf { LightSleep }
 - Provide the severity, sleep and accent colours through composition locals next to
   `MaterialExpressiveTheme`; components read tokens only, never raw colours.
 - Unit-test `severityBand` for all eleven values.
-- Fonts and drawables live in `composeResources`; strings too, with an Arabic `values-ar` set.
+- Fonts and drawables live in `composeResources`. Strings do not (owner, 2026-12-07; ADR 0012): every text is a
+  Kotlin strings object per module and language, and the theme takes the app language, which sets the fonts, the
+  layout direction and the text together.
 
 ## 14. Deviations from the prototype
 

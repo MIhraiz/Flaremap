@@ -177,7 +177,7 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 
 ### C4 · Date range and history `P1`
 
-- **Spec:** Every range selector offers 7, 30, 90, All and Custom. Custom opens a date range picker that covers the first entry to today, and the chosen range is shown on the selector. A go-to-date action on Today and on the Timeline opens any past day and shows that day's entries, which stay editable. Long ranges aggregate so charts stay readable: by week beyond 90 days and by month beyond a year. Dates, month names, the first day of the week and digits follow the locale.
+- **Spec:** Every range selector offers 7, 30, 90, All and Custom. Custom opens a date range picker that covers the first entry to today, and the chosen range is shown on the selector. A go-to-date action on Today and on the Timeline opens any past day and shows that day's entries, which stay editable. Long ranges aggregate so charts stay readable: by week beyond 90 days and by month beyond a year. Month and weekday names follow the app language, the first day of the week and the 12 or 24 hour clock follow the device, and digits are Western (J4).
 - **Done when:** any range from the first entry to today renders with gaps shown as gaps, and any past day can be opened from Today.
 - **v1.2 note:** New in v1.2. It applies wherever a range is chosen: C2, D1, D9, D11, E1, F1. The aggregation thresholds are proposed. New entries can still only be backfilled 30 days (B1); whether older days can receive new entries is an open item.
 - **Owner note, 2026-11-30 (design reviews):** Both points above are decided. The aggregation thresholds stand: by week beyond 90 days and by month beyond a year (owner, 2026-11-30; design review 13-b10). Days older than 30 days are read and edit only: "Add entry" shows on a past day within 30 days and is hidden beyond (owner, 2026-11-30; design review 03-b10, 13-b9).
@@ -425,9 +425,10 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 
 ### J4 · Localization and RTL `P1`
 
-- **Spec:** String resources, RTL layout with mirrored directional icons, and locale-aware dates and numbers. Minimal text eases translation. First extra language to be decided.
+- **Spec:** Every text comes from the app's own Kotlin strings classes, one object per language and module, never from a string resource or a literal (owner, 2026-12-07; ADR 0012), with RTL layout, mirrored directional icons, and locale-aware dates and numbers. Minimal text eases translation. First extra language to be decided.
 - **Done when:** every P1 screen renders correctly in RTL with no hardcoded strings.
 - **v1.2 note:** The first additional language is Arabic. Typography, digits, mirroring and icon rules for right-to-left are in `DESIGN_SYSTEM.md` sections 4.2, 8 and 12.
+- **Owner note, 2026-12-07 and 2026-12-10 (ADR 0012):** The language is chosen in the app: System (default), English or Arabic, and a change applies at once with no restart. Month and weekday names come from the app's strings, the first day of the week and the 12 or 24 hour clock from the device, and digits are Western. Names taken from an illness template are copied in the language of that moment and stay as created; a starter food tag shows in the app language until someone renames it, and the typed name then stays. The choice is a row in Settings, in Appearance, under the theme, that opens a sheet listing "System default", "English" and "العربية", each language in its own script. "Flaremap" stays in Latin script in both languages. Preview samples, the debug crash screen and the demo data are in both languages too. Known gap, to solve later ("we should find a way later for the pickers"): when the app language differs from the device's, Material's own pickers may show the device language.
 
 ### J5 · Health Connect and HealthKit import `P2`
 
