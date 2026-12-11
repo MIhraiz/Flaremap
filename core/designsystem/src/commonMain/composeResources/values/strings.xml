@@ -29,4 +29,6 @@
     <string name="preview_nav_insights">Insights</string>
     <string name="preview_quick_log">Quick log</string>
     <string name="preview_log">Log</string>
+    <string name="preview_progress">1 of 3</string>
+    <string name="preview_progress_spoken">Step 1 of 3</string>
 </resources>

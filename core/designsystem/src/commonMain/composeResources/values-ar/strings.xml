@@ -27,4 +27,6 @@
     <string name="preview_nav_insights">الرؤى</string>
     <string name="preview_quick_log">تسجيل سريع</string>
     <string name="preview_log">تسجيل</string>
+    <string name="preview_progress">1 من 3</string>
+    <string name="preview_progress_spoken">الخطوة 1 من 3</string>
 </resources>
