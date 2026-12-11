@@ -24,15 +24,7 @@ import com.raddware.flaremap.core.designsystem.AppText
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
-import flaremap.core.ui.generated.resources.Res
-import flaremap.core.ui.generated.resources.screen_empty
-import flaremap.core.ui.generated.resources.screen_error_offline
-import flaremap.core.ui.generated.resources.screen_error_unexpected
-import flaremap.core.ui.generated.resources.screen_loading
-import flaremap.core.ui.generated.resources.screen_retry
 import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -106,7 +98,7 @@ private fun AfterLoadingDelay(content: @Composable () -> Unit) {
 /** The progress indicator, described for screen readers. */
 @Composable
 internal fun DefaultLoading(modifier: Modifier = Modifier) {
-    AppProgressIndicator(contentDescription = stringResource(Res.string.screen_loading), modifier = modifier)
+    AppProgressIndicator(contentDescription = currentUiStrings().loading, modifier = modifier)
 }
 
 /**
@@ -115,15 +107,16 @@ internal fun DefaultLoading(modifier: Modifier = Modifier) {
  */
 @Composable
 internal fun DefaultEmpty(modifier: Modifier = Modifier) {
-    EmptyState(message = stringResource(Res.string.screen_empty), modifier = modifier)
+    EmptyState(message = currentUiStrings().empty, modifier = modifier)
 }
 
 /** The shared failures as an [ErrorState] with a way to try again (foundation design). */
 @Composable
 internal fun DefaultError(error: ScreenError, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    val strings = currentUiStrings()
     ErrorState(
-        message = stringResource(error.message()),
-        action = ErrorStateAction(stringResource(Res.string.screen_retry), onClick = onRetry, icon = AppIcons.Retry),
+        message = error.message(strings),
+        action = ErrorStateAction(strings.retry, onClick = onRetry, icon = AppIcons.Retry),
         modifier = modifier,
         icon = error.icon(),
     )
@@ -139,9 +132,9 @@ internal fun ScreenError.icon(): AppIconSource = when (this) {
  * A feature's own failure is worded by the feature's error slot; one that reaches this default slot has no wording of
  * its own, so it is the unknown failure (UI-16).
  */
-private fun ScreenError.message(): StringResource = when (this) {
-    ScreenError.Offline -> Res.string.screen_error_offline
-    ScreenError.Unexpected, is ScreenError.Specific -> Res.string.screen_error_unexpected
+private fun ScreenError.message(strings: UiStrings): String = when (this) {
+    ScreenError.Offline -> strings.offlineError
+    ScreenError.Unexpected, is ScreenError.Specific -> strings.unexpectedError
 }
 
 /** A state's picture or icon, message and action, centred, 24dp from the edges and 16dp apart. */

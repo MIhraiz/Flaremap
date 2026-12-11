@@ -192,7 +192,6 @@ internal val NOT_YET_LOCALIZED = listOf(
     "composeApp",
     "core/designsystem",
     "core/toast",
-    "core/ui",
     "feature/demo/impl",
     "feature/demodetail/impl",
 )

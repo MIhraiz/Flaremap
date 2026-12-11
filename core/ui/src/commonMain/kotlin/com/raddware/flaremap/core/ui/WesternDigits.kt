@@ -1,10 +1,10 @@
 package com.raddware.flaremap.core.ui
 
 /** The first of the Eastern Arabic (Arabic-Indic) digits, U+0660 to U+0669. */
-private const val ARABIC_INDIC_ZERO = '٠'
+private const val ARABIC_INDIC_ZERO = '\u0660'
 
 /** The first of the extended Arabic-Indic (Persian and Urdu) digits, U+06F0 to U+06F9. */
-private const val EXTENDED_ARABIC_INDIC_ZERO = '۰'
+private const val EXTENDED_ARABIC_INDIC_ZERO = '\u06F0'
 
 private const val DIGIT_COUNT = 10
 

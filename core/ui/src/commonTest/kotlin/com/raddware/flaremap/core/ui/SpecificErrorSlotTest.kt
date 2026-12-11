@@ -7,11 +7,6 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import com.raddware.flaremap.core.designsystem.AppIcons
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
-import flaremap.core.ui.generated.resources.Res
-import flaremap.core.ui.generated.resources.screen_error_offline
-import flaremap.core.ui.generated.resources.screen_error_unexpected
-import flaremap.core.ui.generated.resources.screen_retry
-import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -47,7 +42,7 @@ class SpecificErrorSlotTest {
 
     @Test
     fun theFeaturesOwnFailureGoesToItsComposableWithItsOwnWords() = runComposeUiTest {
-        val unexpected = getString(Res.string.screen_error_unexpected)
+        val unexpected = EnglishUiStrings.unexpectedError
         show(ListFailure.Removed)
 
         onNodeWithText("This item was removed").assertExists()
@@ -61,8 +56,8 @@ class SpecificErrorSlotTest {
 
     @Test
     fun beingOfflineGoesToTheDefaultSlotWithItsRetry() = runComposeUiTest {
-        val offline = getString(Res.string.screen_error_offline)
-        val retry = getString(Res.string.screen_retry)
+        val offline = EnglishUiStrings.offlineError
+        val retry = EnglishUiStrings.retry
         show(ScreenError.Offline)
 
         onNodeWithText(offline).assertExists()
@@ -74,8 +69,8 @@ class SpecificErrorSlotTest {
 
     @Test
     fun anUnexpectedFailureGoesToTheDefaultSlotWithTheGenericMessage() = runComposeUiTest {
-        val unexpected = getString(Res.string.screen_error_unexpected)
-        val retry = getString(Res.string.screen_retry)
+        val unexpected = EnglishUiStrings.unexpectedError
+        val retry = EnglishUiStrings.retry
         show(ScreenError.Unexpected)
 
         onNodeWithText(unexpected).assertExists()
@@ -87,7 +82,7 @@ class SpecificErrorSlotTest {
 
     @Test
     fun anotherFeaturesFailureFallsBackToTheGenericMessage() = runComposeUiTest {
-        val unexpected = getString(Res.string.screen_error_unexpected)
+        val unexpected = EnglishUiStrings.unexpectedError
         show(OtherFeatureFailure)
 
         onNodeWithText(unexpected).assertExists()

@@ -31,13 +31,6 @@ import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.AppThemeSpec
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
-import flaremap.core.ui.generated.resources.Res
-import flaremap.core.ui.generated.resources.screen_empty
-import flaremap.core.ui.generated.resources.screen_error_offline
-import flaremap.core.ui.generated.resources.screen_error_unexpected
-import flaremap.core.ui.generated.resources.screen_loading
-import flaremap.core.ui.generated.resources.screen_retry
-import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -48,25 +41,6 @@ import kotlin.time.Duration.Companion.milliseconds
 /** A feature's failure whose screen built no error slot of its own; the default slot words it as unknown (UI-16). */
 private data object UnmappedFailure : ScreenError.Specific
 
-/**
- * The default slots' texts as this module's resources give them in the test machine's locale, so the tests do not
- * depend on it.
- */
-private class Texts(
-    val loading: String,
-    val empty: String,
-    val unexpected: String,
-    val offline: String,
-    val retry: String,
-)
-
-private suspend fun texts(): Texts = Texts(
-    loading = getString(Res.string.screen_loading),
-    empty = getString(Res.string.screen_empty),
-    unexpected = getString(Res.string.screen_error_unexpected),
-    offline = getString(Res.string.screen_error_offline),
-    retry = getString(Res.string.screen_retry),
-)
 private const val SLOT = "slot"
 private const val CONTENT = "content"
 private val Margin = 40.milliseconds
@@ -75,7 +49,7 @@ private val Margin = 40.milliseconds
 class ScreenStateLayoutTest {
     @Test
     fun loadingShowsTheIndicatorOnlyAfterTheDelay() = runComposeUiTest {
-        val t = texts()
+        val t = EnglishUiStrings
         mainClock.autoAdvance = false
         setContent { Themed { ScreenStateLayout(ScreenPhase.Loading, onRetry = {}) {} } }
 
@@ -88,7 +62,7 @@ class ScreenStateLayoutTest {
 
     @Test
     fun anOverriddenLoadingSlotWaitsForTheDelayToo() = runComposeUiTest {
-        val t = texts()
+        val t = EnglishUiStrings
         mainClock.autoAdvance = false
         setContent {
             Themed {
@@ -107,7 +81,7 @@ class ScreenStateLayoutTest {
 
     @Test
     fun aLoadFasterThanTheDelayNeverShowsTheIndicator() = runComposeUiTest {
-        val t = texts()
+        val t = EnglishUiStrings
         mainClock.autoAdvance = false
         var phase: ScreenPhase by mutableStateOf(ScreenPhase.Loading)
         setContent { Themed { ScreenStateLayout(phase, onRetry = {}) { Tagged(CONTENT) } } }
@@ -122,7 +96,7 @@ class ScreenStateLayoutTest {
 
     @Test
     fun loadingAgainWaitsForTheDelayAgain() = runComposeUiTest {
-        val t = texts()
+        val t = EnglishUiStrings
         mainClock.autoAdvance = false
         var phase: ScreenPhase by mutableStateOf(ScreenPhase.Loading)
         setContent { Themed { ScreenStateLayout(phase, onRetry = {}) { Tagged(CONTENT) } } }
@@ -141,7 +115,7 @@ class ScreenStateLayoutTest {
 
     @Test
     fun emptyShowsTheDefaultLineOrTheScreensOwnSlot() = runComposeUiTest {
-        val t = texts()
+        val t = EnglishUiStrings
         var slots by mutableStateOf(ScreenStateSlots.Default)
         setContent { Themed { ScreenStateLayout(ScreenPhase.Empty, onRetry = {}, slots = slots) { Tagged(CONTENT) } } }
 
@@ -156,7 +130,7 @@ class ScreenStateLayoutTest {
 
     @Test
     fun theDefaultEmptyStateHasNoActionOfItsOwn() = runComposeUiTest {
-        val t = texts()
+        val t = EnglishUiStrings
         setContent { Themed { ScreenStateLayout(ScreenPhase.Empty, onRetry = {}) {} } }
 
         onNodeWithText(t.empty).assertExists()
@@ -192,15 +166,15 @@ class ScreenStateLayoutTest {
 
     @Test
     fun anUnexpectedErrorSaysSoAndRetriesOnce() = runComposeUiTest {
-        val t = texts()
+        val t = EnglishUiStrings
         var retries = 0
         setContent {
             Themed { ScreenStateLayout(ScreenPhase.Error(ScreenError.Unexpected), onRetry = { retries++ }) {} }
         }
 
-        onNodeWithText(t.unexpected).assertExists()
-        onNodeWithText(t.offline).assertDoesNotExist()
-        assertIconAboveMessage(t.unexpected)
+        onNodeWithText(t.unexpectedError).assertExists()
+        onNodeWithText(t.offlineError).assertDoesNotExist()
+        assertIconAboveMessage(t.unexpectedError)
         onNodeWithText(t.retry).performClick()
 
         assertEquals(1, retries)
@@ -208,15 +182,15 @@ class ScreenStateLayoutTest {
 
     @Test
     fun beingOfflineSaysSoAndRetriesOnce() = runComposeUiTest {
-        val t = texts()
+        val t = EnglishUiStrings
         var retries = 0
         setContent {
             Themed { ScreenStateLayout(ScreenPhase.Error(ScreenError.Offline), onRetry = { retries++ }) {} }
         }
 
-        onNodeWithText(t.offline).assertExists()
-        onNodeWithText(t.unexpected).assertDoesNotExist()
-        assertIconAboveMessage(t.offline)
+        onNodeWithText(t.offlineError).assertExists()
+        onNodeWithText(t.unexpectedError).assertDoesNotExist()
+        assertIconAboveMessage(t.offlineError)
         onNodeWithText(t.retry).performClick()
 
         assertEquals(1, retries)
@@ -224,15 +198,15 @@ class ScreenStateLayoutTest {
 
     @Test
     fun aFeatureFailureThatReachesTheDefaultSlotFallsBackToTheUnexpectedMessage() = runComposeUiTest {
-        val t = texts()
+        val t = EnglishUiStrings
         var retries = 0
         setContent {
             Themed { ScreenStateLayout(ScreenPhase.Error(UnmappedFailure), onRetry = { retries++ }) {} }
         }
 
-        onNodeWithText(t.unexpected).assertExists()
-        onNodeWithText(t.offline).assertDoesNotExist()
-        assertIconAboveMessage(t.unexpected)
+        onNodeWithText(t.unexpectedError).assertExists()
+        onNodeWithText(t.offlineError).assertDoesNotExist()
+        assertIconAboveMessage(t.unexpectedError)
         onNodeWithText(t.retry).performClick()
 
         assertEquals(1, retries)
@@ -247,7 +221,7 @@ class ScreenStateLayoutTest {
 
     @Test
     fun anOverriddenErrorSlotGetsTheErrorAndTheRetry() = runComposeUiTest {
-        val t = texts()
+        val t = EnglishUiStrings
         var retries = 0
         var shown: ScreenError? = null
         val slots = ScreenStateSlots(
@@ -262,7 +236,7 @@ class ScreenStateLayoutTest {
             }
         }
 
-        onNodeWithText(t.offline).assertDoesNotExist()
+        onNodeWithText(t.offlineError).assertDoesNotExist()
         assertEquals(ScreenError.Offline, shown)
         onNodeWithTag(SLOT).performClick()
         assertEquals(1, retries)
@@ -290,7 +264,7 @@ class ScreenStateLayoutTest {
 
     @Test
     fun theErrorStateGrowsWithTheFontAndKeepsTheRetryBelowTheMessage() = runComposeUiTest {
-        val t = texts()
+        val t = EnglishUiStrings
         var fontScale by mutableFloatStateOf(1f)
         setContent {
             val density = LocalDensity.current
@@ -304,11 +278,11 @@ class ScreenStateLayoutTest {
                 }
             }
         }
-        val normal = onNodeWithText(t.unexpected).getBoundsInRoot().height
+        val normal = onNodeWithText(t.unexpectedError).getBoundsInRoot().height
 
         fontScale = 2f
         waitForIdle()
-        val message = onNodeWithText(t.unexpected).getBoundsInRoot()
+        val message = onNodeWithText(t.unexpectedError).getBoundsInRoot()
         val retry = onNodeWithText(t.retry).getBoundsInRoot()
 
         assertTrue(message.height > normal * 1.5f, "${message.height} at 200%, $normal at 100%")
@@ -317,7 +291,7 @@ class ScreenStateLayoutTest {
 
     @Test
     fun shortContentStartsAtTheTopStartWhileTheOtherSlotsAreCentred() = runComposeUiTest {
-        val t = texts()
+        val t = EnglishUiStrings
         var phase: ScreenPhase by mutableStateOf(ScreenPhase.Content())
         setContent {
             Themed {
