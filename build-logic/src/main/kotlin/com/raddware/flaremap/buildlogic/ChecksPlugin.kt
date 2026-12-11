@@ -53,10 +53,16 @@ class ChecksPlugin : Plugin<Project> {
             task.sourceRoot.set(target.layout.projectDirectory.dir("src"))
             task.drawables.from(target.fileTree("src").include("*/composeResources/drawable*/**"))
         }
+        val stringResources = tasks.register("checkStringResources", CheckStringResourcesTask::class.java) { task ->
+            task.moduleDirectory.set(target.path.removePrefix(":").replace(':', '/'))
+            task.allowlists.set(target.isolated.rootProject.projectDirectory.file(ALLOWLISTS))
+            task.sourceRoot.set(target.layout.projectDirectory.dir("src"))
+            task.stringResources.from(target.fileTree("src").include("*/composeResources/values*/**"))
+        }
         val ktlintCheck = target.registerKtlint()
         val detekt = target.registerDetekt()
         // The root has nothing to compile, so the modules run the check of its build file.
-        val checks = listOf(moduleRules, buildFile, catalog, drawables, ":checkBuildFile")
+        val checks = listOf(moduleRules, buildFile, catalog, drawables, stringResources, ":checkBuildFile")
         // Without compilation in its graph, detekt would otherwise run before the checks that guard it.
         detekt.configure { it.dependsOn(checks) }
 

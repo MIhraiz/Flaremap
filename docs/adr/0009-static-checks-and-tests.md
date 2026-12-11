@@ -406,10 +406,37 @@ on another class still fails (D7).
 L10N-01 to L10N-06 join the rules. Their assertions, the planted violation each must be seen to fail on and what each
 cannot see are in ADR 0012's enforcement table; the steps that write them are in
 `docs/plans/2026-12-10-localization.md` (L2, L6a and L10), and the planted violations seen are recorded here when
-those steps land. The UI-03 assertion in the table above is widened by L10N-03 to the text parameters of the `App*`
-components. A general check for hardcoded English is not possible from source text, so the reviewer stays the gate
+those steps land. The UI-03 assertion in the table above is widened by L10N-03 to every function and class of `core:designsystem` and `core:ui`
+with a listed `String` parameter (S162). A general check for hardcoded English is not possible from source text, so the reviewer stays the gate
 for L10N-03. The hook checks that fit `scripts/check-staged.sh` are listed in the plan's section 5 and are written
 in L2.
+
+Written in L2 (2026-12-11), in `LocalizationRulesTest` (helpers in `Localization.kt`, with `LocalizationTest`), the
+`checkStringResources` task of `flaremap.checks` and `scripts/check-staged.sh`. The list of modules not yet moved is
+`NOT_YET_LOCALIZED` in `Allowlists.kt` (`composeApp`, `core:designsystem`, `core:toast`, `core:ui` and the two demo
+`impl` modules); the task and the hook read it from that file. It excuses L10N-01 (K, M, H) and the Arabic-script
+check of L10N-03 (K, H) only; L10N-02, L10N-05 and the widened literal check bind everywhere, because the code passes
+them today. A further assertion fails when a listed module is not a module or holds no string resource, so the list
+cannot outlive a move. Each was planted, seen to fail with a message naming the plant, and reverted:
+
+| Rule | What is read | Planted and seen to fail | Planted and seen to pass |
+|---|---|---|---|
+| L10N-01 (M) | Files under `src/*/composeResources/values*/` of a module not on the list | `values/spoken.xml` and `values-ar/strings.xml` in `core:common` (`:core:common:checkStringResources`) | `:core:ui:checkStringResources` (listed) |
+| L10N-01 (K, H) | `org.jetbrains.compose.resources.` followed by a listed name or `*`, anywhere in the code view (imports, aliased or not, and qualified calls), and `Res.string` or `Res.plurals`, tests included | in `core:common`: the imports of `StringResource`, `stringResource` and `getString as plantGet`, `stringResource(Res.string.x)`; in its `commonTest`: a wildcard import and `Res.plurals` | `segment.getString(0)` on a `MemorySegment`; the existing uses in the listed modules |
+| L10N-01 (K, list) | Each `NOT_YET_LOCALIZED` entry is a module with a `values*` file | `core/logging` and `core/nothing` added to the list | |
+| L10N-02 (K) | Top-level `*Strings` interfaces of production code: no `=` or `{` in a member of the interface or of a nested part; exactly one object `English<Name>` and one `Arabic<Name>` implementing it in its module, and no other implementer; at most one per module, none in a `feature/*/api`, no nested interface named `*Strings` | in `core:common`: `val title: String get() = "x"`, a part's `fun count(n: Int = 1)`, no `ArabicCommonStrings`; in `core:ui`: a second top-level interface, a part `ErrorStrings`, a `class FakeUiStrings`; an interface in `feature:checkin:api` | |
+| L10N-02 (K) | A `when` with an `else` whose subject or a condition names `AppLanguage` (or an alias), in every app file | `when (language) { AppLanguage.English -> ...; else -> ... }` | |
+| L10N-03 (K) | A named argument from a fixed list (`text`, `title`, `label`, `message`, `line`, `helper`, `tooltip`, `closeLabel`, `contentDescription`, `errorMessage`, `spokenKind`, `name`, `copy`, `copied`, `failed`) whose value is a literal with a letter of its own, in a call of a `core:designsystem` or `core:ui` function or class that has a `String` parameter of that name | `AppTopBar(title = "Settings")`, `EmptyState(message = "Nothing")` in `feature:demo:impl` | `AnimatedContent(label = "detail pane")`, `AppTopBar(title = "")`, `AppTopBar(title = "$count")` |
+| L10N-03 (K, H) | The raw text, one finding per line, for the Arabic Unicode blocks, outside `Arabic*Strings.kt`, `core/localization/src/**/AppLanguage.kt`, test source sets and listed modules | an Arabic word in `PlantScreen.kt` of `feature:checkin:impl`; an `AppLanguage.kt` in `core:common` | the same word in `ArabicCheckInStrings.kt`, in a `commonTest` file, in a listed module's file and (hook only) in `core/localization/.../AppLanguage.kt` |
+| L10N-05 (K) | Classes that extend `LocalizedText` directly or through an interface or class that does: data, enum, abstract or sealed only; an anonymous `object :` of one | `class Direct : LocalizedText`; `class PlainMessage : PlantMessage` where `PlantMessage : LocalizedText`; `object : LocalizedText { ... }` | a data class, an enum class, a `companion object : LocalizedText` |
+| L10N-05 (K) | In production code, the text of every class, interface or object named `*State`, `*Intent`, `*Partial`, `*Effect` or `*Reducer`, nested ones and direct subtypes included, wherever declared: a type named `*Strings` or a call of a `*Strings(` selector | `val strings: DemoStrings` in `DemoListState` and `demoStrings(AppLanguage.English).title` in `DemoListIntent.Open`, both in `DemoListContract.kt`; `demoStrings(language).title` in an `object PlantListReducer` | `core:ui`'s `EmptyState.kt`, a composable function |
+
+The hook was run on the same planted files by path, and in staged mode on a staged `values/spoken.xml` and the
+Arabic screen file. The fourth hook check of the plan's section 5, a literal as a text argument, was not written: ADR
+0012's enforcement table gives L10N-03 an **H** check for Arabic-script characters only, and the question is with
+the owner. Still unseen: the L10N-02 index assertion (L6a), a literal passed positionally or through a variable,
+and Arabic written as `\u0600` escapes, which is allowed. The Arabic digits in `core:ui`'s `WesternDigits.kt` pass
+only because `core:ui` is listed.
 
 ## Design check
 

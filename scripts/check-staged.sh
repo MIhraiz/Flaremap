@@ -23,6 +23,7 @@ exec perl -x "$0" "$@"
 use strict;
 use warnings;
 use Cwd qw(realpath);
+use Encode qw(decode);
 use File::Spec;
 use IPC::Open2 qw(open2);
 
@@ -154,9 +155,21 @@ sub allowlist {
     }
     return \%files;
 }
+# A list of module directories, such as NOT_YET_LOCALIZED; undef when the list is not in the file.
+sub module_list {
+    my ($name) = @_;
+    my ($block) = ($allowlist_text // "") =~ /internal\s+val\s+$name\s*=\s*listOf\((.*?)^\)/ms;
+    return undef unless defined $block;
+    return { map { $_ => 1 } code_of($block, 1) =~ /"([^"]+)"/g };
+}
 my $suppress_ok = allowlist("ALLOWED_SUPPRESSIONS");
 my $catch_all_ok = allowlist("ALLOWED_CATCH_ALL");
 my $dispatchers_ok = allowlist("ALLOWED_DISPATCHERS");
+# L10N-01 and L10N-03 (ADR 0012): the modules whose texts are not yet moved to strings objects. The list only shrinks
+# and is deleted with these lines in the migration's last step.
+my $not_localized = defined $allowlist_text ? module_list("NOT_YET_LOCALIZED") : {};
+push @bad, "$ALLOWLISTS: unreadable: the NOT_YET_LOCALIZED list could not be read" unless defined $not_localized;
+$not_localized //= {};
 
 my $GENERIC = qr/(?:kotlin\s*\.\s*|java\s*\.\s*lang\s*\.\s*)?(?:Throwable|Exception|RuntimeException|Error|NullPointerException|IndexOutOfBoundsException|ArrayIndexOutOfBoundsException|IllegalMonitorStateException)/;
 my $SELF = "scripts/check-staged.sh";
@@ -165,6 +178,13 @@ my $SELF = "scripts/check-staged.sh";
 my $LEFT_RIGHT = qr/\b(?:Arrangement|TextAlign|Alignment|Absolute\w+)\s*\.\s*(?:Top|Center|Bottom)?(?:Left|Right)\b|\b(?:Top|Center|Bottom)(?:Left|Right)\b|\b(?:Arrangement|Alignment)\s*\.\s*Absolute\b|\babsolute(?:Padding|Offset|SpacedBy|Aligned)\b|\bAbsolute(?:Alignment|RoundedCornerShape|CutCornerShape)\b|\b(?:padding|PaddingValues|DpRect|Rect|WindowInsets|Insets)\s*\([^()]*\b(?:left|right)\s*=(?!=)/;
 
 sub line_of { my ($text, $at) = @_; return 1 + (substr($text, 0, $at) =~ tr/\n//) }
+
+# The string-resource API of Compose resources by its qualified name (an import, aliased or not, a wildcard import or a
+# qualified call), and the generated string and plural accessors; the same expression as LocalizationRulesTest's.
+my $STRING_RESOURCE = qr/\borg\s*\.\s*jetbrains\s*\.\s*compose\s*\.\s*resources\s*\.\s*(?:stringResource|pluralStringResource|getString|getPluralString|StringResource|PluralStringResource|\*)(?!\w)|\bRes\s*\.\s*(?:string|plurals)\b/;
+
+# The Unicode blocks of the Arabic script, the same ranges as the architecture tests' ARABIC_SCRIPT (L10N-03).
+my $ARABIC = qr/[\x{0600}-\x{06FF}\x{0750}-\x{077F}\x{0870}-\x{089F}\x{08A0}-\x{08FF}\x{FB50}-\x{FDFF}\x{FE70}-\x{FEFF}\x{10E60}-\x{10E7F}\x{10EC0}-\x{10EFF}\x{1EC70}-\x{1ECBF}\x{1ED00}-\x{1ED4F}\x{1EE00}-\x{1EEFF}]/;
 
 # A string literal blanked to spaces except its `${...}` templates, which are code; newlines stay.
 sub blank_string {
@@ -231,6 +251,10 @@ for my $path (@paths) {
     # as `baseline_arrow_back_24.xml` is not one).
     push @bad, "$path: KT-02: a baseline file"
         if $name =~ /^(?:(?:detekt|lint)-baseline[^\/]*|baseline)\.xml$/i;
+    # L10N-01: no string or plural resource file outside the modules not yet moved (the M check of flaremap.checks).
+    my $module = $path =~ m{^(.*?)/src/} ? $1 : "";
+    push @bad, "$path: L10N-01: a string resource file; texts live in the module's Kotlin strings objects"
+        if $path =~ m{(?:^|/)src/[^/]+/composeResources/values[^/]*/} && !$not_localized->{$module};
     my $text = content($path);
     unless (defined $text) {
         push @bad, "$path: unreadable: its content could not be read";
@@ -246,6 +270,21 @@ for my $path (@paths) {
 
     next unless $path =~ /\.kts?$/;
     my $code = code_of($text);
+    unless ($not_localized->{$module}) {
+        # L10N-01: no string resource read, tests included.
+        flag($path, $code, $STRING_RESOURCE, "L10N-01: string resource");
+        # L10N-03: no Arabic-script character outside a module's Arabic strings files, core:localization's
+        # AppLanguage.kt (each language's own name) and tests; read from the raw text, which the code view blanks.
+        my $test_set = $path =~ m{/src/([^/]+)/} && $1 =~ /test/i;
+        unless ($test_set || $name =~ /^Arabic\w*Strings\.kt$/ || $path =~ m{^core/localization/src/.*/AppLanguage\.kt$}) {
+            my $number = 0;
+            for my $line (split /\n/, decode("UTF-8", $text)) {
+                $number++;
+                push @bad, sprintf("%s:%d: L10N-03: an Arabic-script character (U+%04X) outside the Arabic strings files",
+                    $path, $number, ord($1)) if $line =~ /($ARABIC)/;
+            }
+        }
+    }
     # KT-01.
     flag($path, $code, qr/!!/, "KT-01: not-null assertion");
     # KT-02: the only allowed suppression is in the files of ALLOWED_SUPPRESSIONS; Konsist checks its exact id.
