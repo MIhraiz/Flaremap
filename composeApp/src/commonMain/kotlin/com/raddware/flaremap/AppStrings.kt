@@ -14,6 +14,8 @@ import com.raddware.flaremap.feature.demo.impl.DemoStrings
 import com.raddware.flaremap.feature.demo.impl.demoStrings
 import com.raddware.flaremap.feature.demodetail.impl.DemoDetailStrings
 import com.raddware.flaremap.feature.demodetail.impl.demoDetailStrings
+import com.raddware.flaremap.feature.people.impl.PeopleStrings
+import com.raddware.flaremap.feature.people.impl.peopleStrings
 
 /**
  * Every module's texts, one property per module's strings (ADR 0012, L10N-02): the complete index, and the entry for
@@ -27,6 +29,7 @@ internal data class AppStrings(
     val demo: DemoStrings,
     val demoDetail: DemoDetailStrings,
     val designSystem: DesignSystemStrings,
+    val people: PeopleStrings,
     val shell: ShellStrings,
     val toast: ToastStrings,
     val ui: UiStrings,
@@ -47,6 +50,7 @@ private fun appStringsOf(language: AppLanguage): AppStrings = AppStrings(
     demo = demoStrings(language),
     demoDetail = demoDetailStrings(language),
     designSystem = designSystemStrings(language),
+    people = peopleStrings(language),
     shell = shellStrings(language),
     toast = toastStrings(language),
     ui = uiStrings(language),

@@ -18,7 +18,7 @@ class PeopleListReducerTest {
     private val nothingShown = listOf(loading, empty, error)
     private val all = nothingShown + content
     private val notices = listOf(null, PeopleListNotice.RefreshFailed)
-    private val kinds = listOf(ScreenError.Unexpected, ScreenError.Offline)
+    private val kinds = listOf(PeopleListFailure.DidNotLoad, ScreenError.Unexpected, ScreenError.Offline)
 
     @Test
     fun loadingWithNothingShownIsLoading() {

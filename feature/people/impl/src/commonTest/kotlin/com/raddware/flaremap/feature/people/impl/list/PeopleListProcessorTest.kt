@@ -106,7 +106,7 @@ class PeopleListProcessorTest {
         repository.failure = AppError.Storage
         val harness = harness()
         advanceUntilIdle()
-        assertEquals(PeopleListState(ScreenPhase.Error(ScreenError.Unexpected)), harness.state)
+        assertEquals(PeopleListState(ScreenPhase.Error(PeopleListFailure.DidNotLoad)), harness.state)
 
         repository.failure = null
         harness.dispatch(PeopleListIntent.Retry)
@@ -115,9 +115,9 @@ class PeopleListProcessorTest {
         assertEquals(PeopleListState(ScreenPhase.Content(), listOf(first.row())), harness.state)
     }
 
-    /** Every repository error is shown, never dropped; the list's own wording comes with its error slot (S403). */
+    /** Every repository error is the list's own "did not load", never the generic message (UI-16). */
     @Test
-    fun everyRepositoryErrorIsAnError() = runTest {
+    fun everyRepositoryErrorIsTheListsOwnDidNotLoad() = runTest {
         val errors = listOf(
             AppError.NotFound,
             AppError.Invalid,
@@ -130,7 +130,7 @@ class PeopleListProcessorTest {
             val harness = harness()
             advanceUntilIdle()
 
-            assertEquals(PeopleListState(ScreenPhase.Error(ScreenError.Unexpected)), harness.state, "$error")
+            assertEquals(PeopleListState(ScreenPhase.Error(PeopleListFailure.DidNotLoad)), harness.state, "$error")
         }
     }
 

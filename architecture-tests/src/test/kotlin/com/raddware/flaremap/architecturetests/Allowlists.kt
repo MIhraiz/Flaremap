@@ -77,6 +77,8 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
         "$DEMO_DETAIL_MAIN/DemoDetailEntries.kt",
         adr = "0005",
     ),
+    // The people feature's entry wrappers.
+    Allowed(featureMain("people", "PeopleEntries"), adr = "0005"),
 )
 
 /** KMP-02. */
@@ -121,6 +123,7 @@ internal val ALLOWED_PUBLIC_IN_IMPL = listOf(
         "$DEMO_DETAIL_MAIN/DemoDetailStrings.kt",
         adr = "0012",
     ),
+    Allowed(featureMain("people", "PeopleStrings"), adr = "0012"),
     // The P1 features' Koin modules and entry functions (P1 plan, K2).
     Allowed(featureMain("today", "TodayModule"), adr = "0005"),
     Allowed(featureMain("today", "TodayEntries"), adr = "0004"),

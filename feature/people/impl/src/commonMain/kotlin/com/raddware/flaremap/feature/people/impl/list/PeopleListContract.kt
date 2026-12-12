@@ -28,6 +28,15 @@ internal sealed interface PeopleListNotice {
     data object RefreshFailed : PeopleListNotice
 }
 
+/**
+ * The list's own failures (UI-16), each worded by the list's error slot. A failure the code has no kind for stays
+ * `ScreenError.Unexpected`.
+ */
+internal sealed interface PeopleListFailure : ScreenError.Specific {
+    /** The people did not load and nothing is shown ("Couldn't load people", "Try again"). */
+    data object DidNotLoad : PeopleListFailure
+}
+
 internal sealed interface PeopleListIntent {
     /** A start intent: observes the people. */
     data object Load : PeopleListIntent
@@ -53,10 +62,7 @@ internal sealed interface PeopleListPartial {
 
     data class Loaded(val people: List<PersonRow>) : PeopleListPartial
 
-    /**
-     * The people did not load; with people shown the Reducer makes it the refresh notice instead (MVI-02). The list's
-     * own failure kind arrives with its error slot in the screen step (UI-16; S403).
-     */
+    /** The people did not load; with people shown the Reducer makes it the refresh notice instead (MVI-02). */
     data class Failed(val error: ScreenError) : PeopleListPartial
 
     data object NoticeCleared : PeopleListPartial

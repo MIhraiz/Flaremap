@@ -68,13 +68,10 @@ internal class PeopleListProcessor(private val people: PersonRepository, private
 /** The person as the list shows them. */
 private fun Person.toRow(): PersonRow = PersonRow(id = id, name = name, accent = accent, shape = shape)
 
-/**
- * Which failure the list shows for each repository error; a new error kind must be placed here (UI-16). Until the
- * screen step brings the list's own failure kind with its error slot, every error is the unknown failure (S403).
- */
-private fun AppError.toListFailure(): ScreenError = when (this) {
+/** Every repository error means the people did not load; a new error kind must be placed here (UI-16). */
+private fun AppError.toListFailure(): PeopleListFailure = when (this) {
     AppError.NotFound, AppError.Invalid, AppError.Storage, AppError.NotAvailable, AppError.Unexpected ->
-        ScreenError.Unexpected
+        PeopleListFailure.DidNotLoad
 }
 
 /**
