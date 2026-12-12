@@ -265,6 +265,24 @@ class PeopleListProcessorTest {
         assertEquals(listOf(FakePeopleNavigation.Call.OpenPerson(first.id)), navigation.calls)
     }
 
+    /** The shared key only joins taps of one event: a later tap navigates again (S405). */
+    @Test
+    fun aLaterTapNavigatesAgain() = runTest {
+        val first = add(sam)
+        val harness = harness()
+        advanceUntilIdle()
+
+        harness.dispatch(PeopleListIntent.OpenPerson(first.id))
+        advanceUntilIdle()
+        harness.dispatch(PeopleListIntent.AddPerson)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(FakePeopleNavigation.Call.OpenPerson(first.id), FakePeopleNavigation.Call.AddPerson),
+            navigation.calls,
+        )
+    }
+
     /** Counts the subscriptions to [people]'s stream and how many are still collecting. */
     private class CountingPeople(private val people: PersonRepository) : PersonRepository by people {
         var subscriptions = 0
