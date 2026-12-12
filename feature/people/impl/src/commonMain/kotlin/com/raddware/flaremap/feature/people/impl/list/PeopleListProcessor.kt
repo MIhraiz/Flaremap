@@ -66,8 +66,7 @@ internal class PeopleListProcessor(private val people: PersonRepository, private
 }
 
 /** The person as the list shows them. */
-private fun Person.toRow(): PersonRow =
-    PersonRow(id = id, name = name, accent = accent, shape = shape, relation = relation)
+private fun Person.toRow(): PersonRow = PersonRow(id = id, name = name, accent = accent, shape = shape)
 
 /**
  * Which failure the list shows for each repository error; a new error kind must be placed here (UI-16). Until the

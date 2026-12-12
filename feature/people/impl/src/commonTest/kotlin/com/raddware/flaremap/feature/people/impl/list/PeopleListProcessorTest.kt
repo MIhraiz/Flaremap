@@ -44,7 +44,7 @@ class PeopleListProcessorTest {
         return created.value
     }
 
-    private fun Person.row() = PersonRow(id, name, accent, shape, relation)
+    private fun Person.row() = PersonRow(id, name, accent, shape)
 
     @Test
     fun onePersonIsContentWithTheirRow() = runTest {

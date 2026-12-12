@@ -1,6 +1,5 @@
 package com.raddware.flaremap.feature.people.impl.list
 
-import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.mvi.ScreenError
@@ -18,16 +17,10 @@ internal data class PeopleListState(
 )
 
 /**
- * One person as the list shows them: the avatar from [name], [accent] and [shape], and the flag line from [relation].
- * No text from a strings object: the screen words the flag (L10N-05).
+ * One person as the list shows them: the avatar from [name], [accent] and [shape], then the name. No flag line ("Me",
+ * "Someone I care for"): owner, 2026-12-13, "No flag line", a deviation from the frame.
  */
-internal data class PersonRow(
-    val id: String,
-    val name: String,
-    val accent: Accent,
-    val shape: IdentityShape,
-    val relation: Relation,
-)
+internal data class PersonRow(val id: String, val name: String, val accent: Accent, val shape: IdentityShape)
 
 /** What the list tells the user while it stays. It is State, not an Effect (MVI-10). */
 internal sealed interface PeopleListNotice {

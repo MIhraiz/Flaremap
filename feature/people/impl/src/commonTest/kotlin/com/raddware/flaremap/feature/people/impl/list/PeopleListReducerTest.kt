@@ -1,6 +1,5 @@
 package com.raddware.flaremap.feature.people.impl.list
 
-import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.mvi.ScreenError
@@ -10,8 +9,8 @@ import kotlin.test.assertEquals
 
 /** Every partial in each phase the list uses (MVI-06), with and without a notice. */
 class PeopleListReducerTest {
-    private val one = listOf(PersonRow("p1", "Sam", Accent.Blue, IdentityShape.Square, Relation.Me))
-    private val several = one + PersonRow("p2", "Noor", Accent.Olive, IdentityShape.Arch, Relation.CaredFor)
+    private val one = listOf(PersonRow("p1", "Sam", Accent.Blue, IdentityShape.Square))
+    private val several = one + PersonRow("p2", "Noor", Accent.Olive, IdentityShape.Arch)
     private val loading = PeopleListState()
     private val empty = PeopleListState(phase = ScreenPhase.Empty)
     private val error = PeopleListState(phase = ScreenPhase.Error(ScreenError.Unexpected))
