@@ -1,8 +1,35 @@
 package com.raddware.flaremap
 
+import com.raddware.flaremap.feature.illnessdetail.api.IllnessDetailRoute
+import com.raddware.flaremap.feature.illnesses.api.AddIllnessRoute
+import com.raddware.flaremap.feature.illnesses.api.IllnessEditorRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesNavigation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.koin.core.annotation.Single
 
-/** Where this feature's wishes lead; Koin binds it to [IllnessesNavigation] (NAV-02, ADR 0005). */
+/**
+ * Where the Illnesses list's wishes lead; Koin binds it to [IllnessesNavigation] (NAV-02, ADR 0005). It reads the
+ * shown stack through [AppNavigator], whose mirror is a `Flow` with no composition (ADR 0010, decision 1).
+ */
 @Single
-internal class AppIllnessesNavigation : IllnessesNavigation
+internal class AppIllnessesNavigation(private val navigator: AppNavigator) : IllnessesNavigation {
+    /** The shown stack's top illness when it is a detail, otherwise `null`; this holds for `[list, d1, d2]` too. */
+    override val openIllnessId: Flow<String?> = navigator.shownStackFlow
+        .map { stack -> (stack.lastOrNull() as? IllnessDetailRoute)?.illnessId }
+        .distinctUntilChanged()
+
+    /** Replaces an open detail instead of pushing a second one, so Back returns to the list (proof slice L5). */
+    override fun openIllness(illnessId: String) {
+        navigator.navigateReplacing(IllnessDetailRoute(illnessId)) { it is IllnessDetailRoute }
+    }
+
+    override fun openArchived(illnessId: String) {
+        navigator.navigate(IllnessEditorRoute(illnessId = illnessId))
+    }
+
+    override fun addIllness() {
+        navigator.navigate(AddIllnessRoute)
+    }
+}

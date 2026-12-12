@@ -14,6 +14,8 @@ import com.raddware.flaremap.feature.demo.impl.DemoStrings
 import com.raddware.flaremap.feature.demo.impl.demoStrings
 import com.raddware.flaremap.feature.demodetail.impl.DemoDetailStrings
 import com.raddware.flaremap.feature.demodetail.impl.demoDetailStrings
+import com.raddware.flaremap.feature.illnesses.impl.IllnessesStrings
+import com.raddware.flaremap.feature.illnesses.impl.illnessesStrings
 import com.raddware.flaremap.feature.people.impl.PeopleStrings
 import com.raddware.flaremap.feature.people.impl.peopleStrings
 
@@ -29,6 +31,7 @@ internal data class AppStrings(
     val demo: DemoStrings,
     val demoDetail: DemoDetailStrings,
     val designSystem: DesignSystemStrings,
+    val illnesses: IllnessesStrings,
     val people: PeopleStrings,
     val shell: ShellStrings,
     val toast: ToastStrings,
@@ -50,6 +53,7 @@ private fun appStringsOf(language: AppLanguage): AppStrings = AppStrings(
     demo = demoStrings(language),
     demoDetail = demoDetailStrings(language),
     designSystem = designSystemStrings(language),
+    illnesses = illnessesStrings(language),
     people = peopleStrings(language),
     shell = shellStrings(language),
     toast = toastStrings(language),
