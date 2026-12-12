@@ -63,7 +63,7 @@ internal fun AppRoot(entries: EntryProviderScope<NavKey>.() -> Unit, modifier: M
     SideEffect { startup.onRootShown() }
     SavedBackStack(navigator, logger)
     ExitOnSecondBack(navigator, systemBack.leavesAppAtRoot, shellMessages)
-    StartupGate(ready, shownLanguage, modifier) {
+    StartupGate(ready, shownLanguage, startup::onContentComposed, modifier) {
         LocalAppProvider(languageSetting, themeSetting, motionSetting) {
             val windowSize = currentAppWindowSize()
             val shellState by shell.state.collectAsState()

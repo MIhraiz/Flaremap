@@ -321,8 +321,11 @@ L6c-1 is the common part and desktop, L6c-2 Android and L6c-3 iOS.
   collects them as before, starting from the values read at start-up.
 - Android holds its own launch screen with a pre-draw listener and no new dependency (L6c-2, owner):
   `holdFirstFrameUntilSettingsRead` in `:composeApp`'s Android source set cancels each frame of the activity's
-  content until `isReady`, then removes itself, so the system keeps its launch screen up meanwhile and the in-app
-  logo screen is not seen on Android. The activity's theme in the manifest, `Theme.Flaremap.Starting`, draws the
+  content until `StartupSettings.isContentComposed`, then removes itself. That signal turns true from a
+  `SideEffect` in `StartupGate`'s ready branch, after the root has composed the app's screens, not at `isReady`,
+  which comes before the root recomposes; so the frame the hold lets through is the app's, and the system keeps its
+  launch screen up until then. The in-app logo screen is composed behind the held frames but is meant never to be
+  drawn on Android; the JVM tests prove the signal's order, not the drawing. The activity's theme in the manifest, `Theme.Flaremap.Starting`, draws the
   launch screen: from API 31 the system splash with `windowSplashScreenBackground` (the theme's `surface`, `#F8F5EE`
   or `#14130F`) and `windowSplashScreenAnimatedIcon` (the mark, `launch_mark`, the launcher icon's foreground in the
   light or the dark logo's colours); on API 30 a `windowBackground` layer-list of the same colour with the mark

@@ -21,6 +21,8 @@ import org.koin.plugin.module.dsl.startKoin
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** The app's first frame is in the stored language and theme, not in System first (owner, 2026-12-12). */
 @OptIn(ExperimentalTestApi::class)
@@ -84,10 +86,14 @@ class AppStartupTest {
 
         onNodeWithContentDescription(EnglishAppStrings.designSystem.appLogo).assertIsDisplayed()
         assertEquals(0, screens, "No screen before the read")
+        val startup = koin.get<StartupSettings>()
+        assertFalse(startup.isContentComposed.value, "The Android hold keeps its launch screen while the logo shows")
 
         startFollowingSettings(koin)
         waitUntil(timeoutMillis = WAIT_MILLIS) { screens > 0 }
         onNodeWithContentDescription(EnglishAppStrings.designSystem.appLogo).assertDoesNotExist()
+        waitForIdle()
+        assertTrue(startup.isContentComposed.value, "and releases it once the screens have composed")
     }
 
     private companion object {

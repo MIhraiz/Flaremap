@@ -13,8 +13,9 @@ public fun startFlaremap(context: Context) {
 
 /**
  * Holds [content]'s first frame, and with it the system's launch screen, until the stored language, theme and motion
- * have been read (owner, 2026-12-12; ADR 0007). Each frame before that is cancelled and asked for again; then the
- * listener removes itself. A failed read counts as read, so a failing store does not hold it (`StartupSettings`).
+ * have been read and the root has composed the app's screens in them (owner, 2026-12-12; ADR 0007), so the frame
+ * drawn after the launch screen is never the in-app logo. Each frame before that is cancelled and asked for again;
+ * then the listener removes itself. A failed read counts as read, so a failing store does not hold it.
  */
 public fun holdFirstFrameUntilSettingsRead(content: View) {
     val startup = KoinPlatform.getKoin().get<StartupSettings>()
@@ -22,7 +23,7 @@ public fun holdFirstFrameUntilSettingsRead(content: View) {
     observer.addOnPreDrawListener(
         object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
-                val ready = startup.isReady.value
+                val ready = startup.isContentComposed.value
                 if (ready) content.viewTreeObserver.removeOnPreDrawListener(this)
                 return ready
             }

@@ -34,12 +34,24 @@ internal class StartupSettings(
     private val scope: CoroutineScope,
 ) {
     private val ready = MutableStateFlow(false)
+    private val contentComposed = MutableStateFlow(false)
 
     // Each time the root is shown; conflated, so a showing during a follow is kept until that follow ends.
     private val rootShowings = Channel<Unit>(Channel.CONFLATED)
 
     /** Whether the three settings have been read; it turns true once and stays true for the process. */
     val isReady: StateFlow<Boolean> = ready.asStateFlow()
+
+    /**
+     * Whether the root has composed the app's screens, not the logo, after [isReady]: the frame to draw is then the
+     * app's. Android holds its launch screen until this, not until [isReady], because the root recomposes after it.
+     */
+    val isContentComposed: StateFlow<Boolean> = contentComposed.asStateFlow()
+
+    /** Called by the root after each composition that holds the app's screens. */
+    fun onContentComposed() {
+        contentComposed.value = true
+    }
 
     /** Starts following the language and waits for the first reads on the application's scope; called once. */
     fun start() {
