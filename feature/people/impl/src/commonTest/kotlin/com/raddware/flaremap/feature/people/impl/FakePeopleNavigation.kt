@@ -1,0 +1,30 @@
+package com.raddware.flaremap.feature.people.impl
+
+import com.raddware.flaremap.feature.people.api.PeopleNavigation
+
+/** Records every call, in order (NAV-02). */
+internal class FakePeopleNavigation : PeopleNavigation {
+    sealed interface Call {
+        data class OpenPerson(val personId: String) : Call
+
+        data object AddPerson : Call
+
+        data object Back : Call
+    }
+
+    private val recorded = mutableListOf<Call>()
+
+    val calls: List<Call> get() = recorded.toList()
+
+    override fun openPerson(personId: String) {
+        recorded += Call.OpenPerson(personId)
+    }
+
+    override fun addPerson() {
+        recorded += Call.AddPerson
+    }
+
+    override fun back() {
+        recorded += Call.Back
+    }
+}
