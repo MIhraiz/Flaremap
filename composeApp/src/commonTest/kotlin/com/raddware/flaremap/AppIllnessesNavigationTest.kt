@@ -1,0 +1,96 @@
+package com.raddware.flaremap
+
+import androidx.navigation3.runtime.NavKey
+import com.raddware.flaremap.core.testing.TestAppDispatchers
+import com.raddware.flaremap.feature.illnessdetail.api.IllnessDetailRoute
+import com.raddware.flaremap.feature.illnesses.api.AddIllnessRoute
+import com.raddware.flaremap.feature.illnesses.api.IllnessEditorRoute
+import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The Illnesses list's navigation on the real navigator, with no Compose host (NAV-02, NAV-04; ADR 0010). */
+class AppIllnessesNavigationTest {
+    /** The navigator showing the Illnesses destination, as its tab would. */
+    private fun TestScope.navigator() = AppNavigator(TestAppDispatchers(testScheduler)).also {
+        it.switchTo(IllnessesRoute)
+        testScheduler.runCurrent()
+    }
+
+    @Test
+    fun openingAnIllnessOpensItsDetailOverTheList() = runTest {
+        val navigator = navigator()
+
+        AppIllnessesNavigation(navigator).openIllness("i1")
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(IllnessesRoute, IllnessDetailRoute(illnessId = "i1")), navigator.shownStackFlow.value)
+    }
+
+    /** Opening another illness while a detail is open replaces it, so Back returns to the list (L5). */
+    @Test
+    fun openingAnIllnessWhileADetailIsOpenReplacesIt() = runTest {
+        val navigator = navigator()
+        val navigation = AppIllnessesNavigation(navigator)
+        navigation.openIllness("i1")
+        testScheduler.runCurrent()
+
+        navigation.openIllness("i2")
+        testScheduler.runCurrent()
+        assertEquals(listOf(IllnessesRoute, IllnessDetailRoute(illnessId = "i2")), navigator.shownStackFlow.value)
+
+        navigator.goBack()
+        testScheduler.runCurrent()
+        assertEquals(listOf<NavKey>(IllnessesRoute), navigator.shownStackFlow.value)
+    }
+
+    @Test
+    fun openingAnArchivedIllnessOpensItsEditor() = runTest {
+        val navigator = navigator()
+
+        AppIllnessesNavigation(navigator).openArchived("i3")
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(IllnessesRoute, IllnessEditorRoute(illnessId = "i3")), navigator.shownStackFlow.value)
+    }
+
+    @Test
+    fun addIllnessOpensTheTemplates() = runTest {
+        val navigator = navigator()
+
+        AppIllnessesNavigation(navigator).addIllness()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(IllnessesRoute, AddIllnessRoute), navigator.shownStackFlow.value)
+    }
+
+    /** Navigate, run the main dispatcher, expect an emission: no composition is needed (ADR 0010, "Not verified"). */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun theOpenIllnessIsTheTopDetailsIdAndFollowsTheStack() = runTest {
+        val navigator = navigator()
+        val navigation = AppIllnessesNavigation(navigator)
+        val seen = mutableListOf<String?>()
+        val unconfined = UnconfinedTestDispatcher(testScheduler)
+        backgroundScope.launch(unconfined) { navigation.openIllnessId.collect { seen += it } }
+
+        navigation.openIllness("i1")
+        testScheduler.runCurrent()
+        navigation.openIllness("i2")
+        testScheduler.runCurrent()
+        navigation.addIllness()
+        testScheduler.runCurrent()
+        navigator.goBack()
+        testScheduler.runCurrent()
+        navigator.goBack()
+        testScheduler.runCurrent()
+
+        // `[list]`, `[list, i1]`, `[list, i2]`, `[list, i2, add]`, `[list, i2]`, `[list]`.
+        assertEquals(listOf(null, "i1", "i2", null, "i2", null), seen)
+    }
+}
