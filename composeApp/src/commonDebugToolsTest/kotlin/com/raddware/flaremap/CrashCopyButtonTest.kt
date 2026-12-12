@@ -11,13 +11,9 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.AnnotatedString
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.AppWindowSize
+import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.logging.LogTag
 import com.raddware.flaremap.core.testing.RecordingLogger
-import flaremap.composeapp.generated.resources.Res
-import flaremap.composeapp.generated.resources.crash_record_copied
-import flaremap.composeapp.generated.resources.crash_record_copy
-import flaremap.composeapp.generated.resources.crash_record_copy_failed
-import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -50,12 +46,12 @@ class CrashCopyButtonTest {
     fun copyPutsTheCopiedTextOnTheClipboardAndReadsCopied() = runComposeUiTest {
         show()
 
-        onNodeWithText(getString(Res.string.crash_record_copy)).performClick()
+        onNodeWithText(EnglishShellStrings.crash.copy).performClick()
         waitForIdle()
 
         assertEquals(crashCopyText(records), clipboard.text)
         assertEquals(emptyList(), logger.entries)
-        onNodeWithText(getString(Res.string.crash_record_copied)).assertExists()
+        onNodeWithText(EnglishShellStrings.crash.copied).assertExists()
     }
 
     @Test
@@ -63,14 +59,14 @@ class CrashCopyButtonTest {
         show()
         mainClock.autoAdvance = false
 
-        onNodeWithText(getString(Res.string.crash_record_copy)).performClick()
+        onNodeWithText(EnglishShellStrings.crash.copy).performClick()
         mainClock.advanceTimeBy(COPY_RESULT_SHOWN.inWholeMilliseconds - MARGIN_MS)
-        assertEquals(1, onAllNodesWithTextCount(getString(Res.string.crash_record_copied)))
+        assertEquals(1, onAllNodesWithTextCount(EnglishShellStrings.crash.copied))
         mainClock.advanceTimeBy(2 * MARGIN_MS)
         mainClock.autoAdvance = true
         waitForIdle()
 
-        onNodeWithText(getString(Res.string.crash_record_copy)).assertExists()
+        onNodeWithText(EnglishShellStrings.crash.copy).assertExists()
     }
 
     @Test
@@ -78,11 +74,11 @@ class CrashCopyButtonTest {
         clipboard.failure = IllegalStateException("busy")
         show()
 
-        onNodeWithText(getString(Res.string.crash_record_copy)).performClick()
+        onNodeWithText(EnglishShellStrings.crash.copy).performClick()
         waitForIdle()
 
         assertEquals(null, clipboard.text)
-        assertEquals(1, onAllNodesWithTextCount(getString(Res.string.crash_record_copy_failed)))
+        assertEquals(1, onAllNodesWithTextCount(EnglishShellStrings.crash.copyFailed))
         assertEquals(
             listOf(RecordingLogger.Entry(RecordingLogger.Level.Warn, LogTag.App, CrashCopyEvent.ClipboardRefused)),
             logger.entries.map { it.copy(cause = null) },
@@ -94,10 +90,10 @@ class CrashCopyButtonTest {
         clipboard.failure = UnsupportedOperationException("none")
         show()
 
-        onNodeWithText(getString(Res.string.crash_record_copy)).performClick()
+        onNodeWithText(EnglishShellStrings.crash.copy).performClick()
         waitForIdle()
 
-        assertEquals(1, onAllNodesWithTextCount(getString(Res.string.crash_record_copy_failed)))
+        assertEquals(1, onAllNodesWithTextCount(EnglishShellStrings.crash.copyFailed))
         assertEquals(listOf(CrashCopyEvent.ClipboardUnsupported), logger.entries.map { it.event })
     }
 
@@ -115,14 +111,14 @@ class CrashCopyButtonTest {
         show()
         mainClock.autoAdvance = false
 
-        onNodeWithText(getString(Res.string.crash_record_copy)).performClick()
+        onNodeWithText(EnglishShellStrings.crash.copy).performClick()
         mainClock.advanceTimeBy(COPY_RESULT_SHOWN.inWholeMilliseconds + 2 * MARGIN_MS)
         mainClock.autoAdvance = true
         waitForIdle()
 
-        assertEquals(0, onAllNodesWithTextCount(getString(Res.string.crash_record_copy_failed)))
+        assertEquals(0, onAllNodesWithTextCount(EnglishShellStrings.crash.copyFailed))
         clipboard.failure = null
-        onNodeWithText(getString(Res.string.crash_record_copy)).performClick()
+        onNodeWithText(EnglishShellStrings.crash.copy).performClick()
         waitForIdle()
         assertEquals(crashCopyText(records), clipboard.text)
     }
@@ -134,13 +130,30 @@ class CrashCopyButtonTest {
             AppWindowSize.Expanded,
             logger = logger,
         )
-        onNodeWithText(getString(Res.string.crash_record_copy)).assertExists()
+        onNodeWithText(EnglishShellStrings.crash.copy).assertExists()
     }
 
-    private fun ComposeUiTest.show() {
+    /** Each of Copy's three labels in Arabic: Copy, then Copied, then Couldn't copy (ADR 0012). */
+    @Test
+    fun theLabelsAreArabicWhenTheThemeIsArabic() = runComposeUiTest {
+        val arabic = ArabicShellStrings.crash
+        show(AppLanguage.Arabic)
+
+        onNodeWithText(arabic.copy).performClick()
+        waitForIdle()
+        onNodeWithText(arabic.copied).assertExists()
+
+        clipboard.failure = IllegalStateException("busy")
+        onNodeWithText(arabic.copied).performClick()
+        waitForIdle()
+        onNodeWithText(arabic.copyFailed).assertExists()
+        onNodeWithText(EnglishShellStrings.crash.copyFailed).assertDoesNotExist()
+    }
+
+    private fun ComposeUiTest.show(language: AppLanguage = AppLanguage.English) {
         setContent {
             CompositionLocalProvider(LocalClipboardManager provides clipboard) {
-                AppTheme(darkTheme = false) {
+                AppTheme(darkTheme = false, language = language) {
                     CrashCopyButton(records, logger)
                 }
             }

@@ -26,7 +26,7 @@ fun main() {
         Window(
             onCloseRequest = ::exitApplication,
             state = windowState,
-            title = "Flaremap",
+            title = appWindowTitle(),
             icon = windowIcon,
             onPreviewKeyEvent = ::handleShellShortcut,
         ) {

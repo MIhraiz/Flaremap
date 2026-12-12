@@ -1,0 +1,31 @@
+package com.raddware.flaremap
+
+import com.raddware.flaremap.core.designsystem.DesignSystemStrings
+import com.raddware.flaremap.core.designsystem.designSystemStrings
+import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.core.localization.pick
+import com.raddware.flaremap.core.ui.UiStrings
+import com.raddware.flaremap.core.ui.uiStrings
+
+/**
+ * Every module's texts, one property per module's strings (ADR 0012, L10N-02): the complete index, and the entry for
+ * text the app's own code builds. The constructor has no defaults, so a module left out does not compile, and an
+ * architecture test fails when a strings interface is not one of its properties.
+ */
+internal class AppStrings(val designSystem: DesignSystemStrings, val shell: ShellStrings, val ui: UiStrings)
+
+/** The app's texts in English. */
+internal val EnglishAppStrings: AppStrings = appStringsOf(AppLanguage.English)
+
+/** The app's texts in Arabic. */
+internal val ArabicAppStrings: AppStrings = appStringsOf(AppLanguage.Arabic)
+
+/** The app's texts in [language]. */
+internal fun appStrings(language: AppLanguage): AppStrings =
+    language.pick(english = EnglishAppStrings, arabic = ArabicAppStrings)
+
+private fun appStringsOf(language: AppLanguage): AppStrings = AppStrings(
+    designSystem = designSystemStrings(language),
+    shell = shellStrings(language),
+    ui = uiStrings(language),
+)

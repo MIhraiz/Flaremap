@@ -35,12 +35,7 @@ import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.AppWindowSize
 import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
 import com.raddware.flaremap.core.testing.RecordingLogger
-import flaremap.composeapp.generated.resources.Res
-import flaremap.composeapp.generated.resources.crash_banner_details
-import flaremap.composeapp.generated.resources.crash_banner_title
-import flaremap.composeapp.generated.resources.crash_record_close
 import kotlinx.datetime.TimeZone
-import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -67,12 +62,12 @@ class CrashOverlayEscapeTest {
     fun escapeOnTheFocusedBannerDismissesIt() = runComposeUiTest {
         show(CrashBannerState(records = listOf(sampleRecord()), isShown = true))
 
-        onNodeWithText(getString(Res.string.crash_banner_details)).requestFocus()
+        onNodeWithText(EnglishShellStrings.crash.details).requestFocus()
             .performKeyInput { pressKey(Key.Escape) }
         waitForIdle()
 
         assertEquals(listOf<CrashBannerIntent>(CrashBannerIntent.Dismiss), intents)
-        onNodeWithText(getString(Res.string.crash_banner_title), substring = true).assertDoesNotExist()
+        onNodeWithText(EnglishShellStrings.crash.bannerTitle, substring = true).assertDoesNotExist()
         assertEquals(emptyList(), reachedOutside.filter(::isEscapeDown), "The used Escape reached the outside")
     }
 
@@ -84,7 +79,7 @@ class CrashOverlayEscapeTest {
         waitForIdle()
 
         assertEquals(emptyList(), intents)
-        onNodeWithText(getString(Res.string.crash_banner_title), substring = true).assertExists()
+        onNodeWithText(EnglishShellStrings.crash.bannerTitle, substring = true).assertExists()
         assertEquals(1, reachedOutside.count(::isEscapeDown), "The unused Escape is passed on, once")
     }
 
@@ -96,7 +91,7 @@ class CrashOverlayEscapeTest {
         waitForIdle()
 
         assertEquals(listOf<CrashBannerIntent>(CrashBannerIntent.CloseRecord), intents)
-        onNodeWithText(getString(Res.string.crash_banner_title), substring = true).assertExists()
+        onNodeWithText(EnglishShellStrings.crash.bannerTitle, substring = true).assertExists()
     }
 
     @Test
@@ -107,7 +102,7 @@ class CrashOverlayEscapeTest {
         waitForIdle()
 
         assertEquals(listOf<CrashBannerIntent>(CrashBannerIntent.CloseRecord), intents)
-        onNodeWithText(getString(Res.string.crash_banner_title), substring = true).assertExists()
+        onNodeWithText(EnglishShellStrings.crash.bannerTitle, substring = true).assertExists()
     }
 
     /** The whole order: Back closes the record, focus is back on "Details", and the next Escape dismisses. */
@@ -117,7 +112,7 @@ class CrashOverlayEscapeTest {
 
         runOnIdle { back.backCompleted() }
         waitForIdle()
-        val details = onNodeWithText(getString(Res.string.crash_banner_details)).assertIsFocused()
+        val details = onNodeWithText(EnglishShellStrings.crash.details).assertIsFocused()
         details.performKeyInput { pressKey(Key.Escape) }
         waitForIdle()
 
@@ -128,10 +123,10 @@ class CrashOverlayEscapeTest {
     fun closingTheSheetGivesFocusBackToDetails() = runComposeUiTest {
         show(CrashBannerState(records = listOf(sampleRecord()), isShown = true, isRecordOpen = true))
 
-        onNodeWithContentDescription(getString(Res.string.crash_record_close)).performClick()
+        onNodeWithContentDescription(EnglishShellStrings.crash.close).performClick()
         waitForIdle()
 
-        onNodeWithText(getString(Res.string.crash_banner_details)).assertIsFocused()
+        onNodeWithText(EnglishShellStrings.crash.details).assertIsFocused()
     }
 
     @Test
@@ -139,18 +134,18 @@ class CrashOverlayEscapeTest {
         show(CrashBannerState(records = listOf(sampleRecord()), isShown = true))
         waitForIdle()
 
-        onNodeWithText(getString(Res.string.crash_banner_details)).assertIsNotFocused()
+        onNodeWithText(EnglishShellStrings.crash.details).assertIsNotFocused()
     }
 
     @Test
     fun closingTheRecordOfADismissedBannerMovesNoFocus() = runComposeUiTest {
         show(CrashBannerState(records = listOf(sampleRecord()), isRecordOpen = true), AppWindowSize.Expanded)
 
-        onNodeWithContentDescription(getString(Res.string.crash_record_close)).performClick()
+        onNodeWithContentDescription(EnglishShellStrings.crash.close).performClick()
         waitForIdle()
 
         assertEquals(listOf<CrashBannerIntent>(CrashBannerIntent.CloseRecord), intents)
-        onNodeWithText(getString(Res.string.crash_banner_details)).assertDoesNotExist()
+        onNodeWithText(EnglishShellStrings.crash.details).assertDoesNotExist()
         onAllNodes(isFocused()).assertCountEquals(0)
     }
 

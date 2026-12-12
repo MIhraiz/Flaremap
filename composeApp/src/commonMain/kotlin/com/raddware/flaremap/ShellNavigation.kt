@@ -28,13 +28,6 @@ import com.raddware.flaremap.core.designsystem.AppNavigationPillDefaults
 import com.raddware.flaremap.core.designsystem.AppNavigationRailDefaults
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.AppWindowSize
-import flaremap.composeapp.generated.resources.Res
-import flaremap.composeapp.generated.resources.shell_nav_illnesses
-import flaremap.composeapp.generated.resources.shell_nav_insights
-import flaremap.composeapp.generated.resources.shell_nav_today
-import flaremap.composeapp.generated.resources.shell_quick_log
-import flaremap.composeapp.generated.resources.shell_quick_log_short
-import org.jetbrains.compose.resources.stringResource
 
 /** What the shell draws for navigation, by window size class (`DESIGN_SYSTEM.md` section 9.3). */
 internal enum class ShellNavigationKind {
@@ -116,14 +109,15 @@ internal fun ShellNavigation(
     onQuickLog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val strings = currentShellStrings()
     val items = listOf(
-        AppNavItem(stringResource(Res.string.shell_nav_today), AppIcons.Today, AppIcons.TodayFilled),
-        AppNavItem(stringResource(Res.string.shell_nav_illnesses), AppIcons.Illnesses, AppIcons.IllnessesFilled),
-        AppNavItem(stringResource(Res.string.shell_nav_insights), AppIcons.Insights, AppIcons.InsightsFilled),
+        AppNavItem(strings.navToday, AppIcons.Today, AppIcons.TodayFilled),
+        AppNavItem(strings.navIllnesses, AppIcons.Illnesses, AppIcons.IllnessesFilled),
+        AppNavItem(strings.navInsights, AppIcons.Insights, AppIcons.InsightsFilled),
     )
     val selectedIndex = ShellDestination.entries.indexOf(navigation.destination)
     val select = { index: Int -> onSelect(ShellDestination.entries[index]) }
-    val quickLogLabel = stringResource(Res.string.shell_quick_log)
+    val quickLogLabel = strings.quickLog
     Box(modifier.fillMaxSize()) {
         when (navigation.kind) {
             ShellNavigationKind.Pill -> AppNavigationPill(
@@ -163,7 +157,7 @@ internal fun ShellNavigation(
                     ),
                 quickLog = {
                     AppExtendedFab(
-                        text = stringResource(Res.string.shell_quick_log_short),
+                        text = strings.quickLogShort,
                         label = quickLogLabel,
                         onClick = onQuickLog,
                         shadow = false,

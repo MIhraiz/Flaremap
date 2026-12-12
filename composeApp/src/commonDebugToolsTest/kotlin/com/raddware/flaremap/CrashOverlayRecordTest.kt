@@ -11,15 +11,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.raddware.flaremap.core.designsystem.AppWindowSize
-import flaremap.composeapp.generated.resources.Res
-import flaremap.composeapp.generated.resources.crash_banner_title
-import flaremap.composeapp.generated.resources.crash_record_close
-import flaremap.composeapp.generated.resources.crash_record_repeated
-import flaremap.composeapp.generated.resources.crash_record_title
-import flaremap.composeapp.generated.resources.crash_record_title_several
-import flaremap.composeapp.generated.resources.crash_record_trace
-import org.jetbrains.compose.resources.getPluralString
-import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -63,7 +54,7 @@ class CrashOverlayRecordTest {
         )
 
         assertRecordShown()
-        onNodeWithText(getString(Res.string.crash_banner_title), substring = true).assertDoesNotExist()
+        onNodeWithText(EnglishShellStrings.crash.bannerTitle, substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -74,7 +65,7 @@ class CrashOverlayRecordTest {
             onIntent = { intents += it },
         )
 
-        onNodeWithContentDescription(getString(Res.string.crash_record_close)).performClick()
+        onNodeWithContentDescription(EnglishShellStrings.crash.close).performClick()
         waitForIdle()
 
         assertEquals(listOf<CrashBannerIntent>(CrashBannerIntent.CloseRecord), intents)
@@ -87,7 +78,7 @@ class CrashOverlayRecordTest {
             onIntent = { intents += it },
         )
 
-        onNodeWithContentDescription(getString(Res.string.crash_record_close)).performClick()
+        onNodeWithContentDescription(EnglishShellStrings.crash.close).performClick()
         waitForIdle()
 
         assertEquals(listOf<CrashBannerIntent>(CrashBannerIntent.CloseRecord), intents)
@@ -101,12 +92,12 @@ class CrashOverlayRecordTest {
             AppWindowSize.Expanded,
         )
 
-        onNodeWithText(getString(Res.string.crash_record_title_several)).assertIsDisplayed()
-        onNodeWithText(getString(Res.string.crash_record_title)).assertDoesNotExist()
+        onNodeWithText(EnglishShellStrings.crash.recordTitleSeveral).assertIsDisplayed()
+        onNodeWithText(EnglishShellStrings.crash.recordTitle).assertDoesNotExist()
         onNodeWithText("IllegalArgumentException").assertExists()
         onNodeWithText("sample input").assertExists()
         onNodeWithText("3 Dec 2026, 00:09:41").assertExists()
-        onAllNodes(hasContentDescription(getString(Res.string.crash_record_trace))).assertCountEquals(1)
+        onAllNodes(hasContentDescription(EnglishShellStrings.crash.trace)).assertCountEquals(1)
         onAllNodes(hasText(NEWEST_FRAME, substring = true)).assertCountEquals(1)
         onAllNodes(hasText(OLDER_FRAME, substring = true)).assertCountEquals(0)
     }
@@ -134,16 +125,16 @@ class CrashOverlayRecordTest {
         val records = listOf(sampleRecord(count = REPEATS), olderSampleRecord())
         showOverlay(CrashBannerState(records = records, isRecordOpen = true))
 
-        onNodeWithText(getPluralString(Res.plurals.crash_record_repeated, REPEATS, REPEATS)).assertExists()
+        onNodeWithText(EnglishShellStrings.crash.repeated(REPEATS)).assertExists()
         onAllNodes(hasText("Repeated", substring = true)).assertCountEquals(1)
     }
 
-    private suspend fun ComposeUiTest.assertRecordShown() {
-        onNodeWithText(getString(Res.string.crash_record_title)).assertIsDisplayed()
+    private fun ComposeUiTest.assertRecordShown() {
+        onNodeWithText(EnglishShellStrings.crash.recordTitle).assertIsDisplayed()
         onNodeWithText(NEWEST_TIME).assertIsDisplayed()
         onNodeWithText("IllegalStateException").assertIsDisplayed()
         onNodeWithText("sample failure").assertIsDisplayed()
-        onNodeWithContentDescription(getString(Res.string.crash_record_trace)).assertExists()
+        onNodeWithContentDescription(EnglishShellStrings.crash.trace).assertExists()
         onNodeWithText(NEWEST_FRAME, substring = true).assertExists()
     }
 }

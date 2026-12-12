@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Density
 import com.raddware.flaremap.core.designsystem.AppDensity
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.AppWindowSize
+import com.raddware.flaremap.core.localization.AppLanguage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -139,16 +140,25 @@ class ShellNavigationTest {
         }
     }
 
+    /** The navigation of [kind] at Today, in Arabic. */
+    private fun androidx.compose.ui.test.ComposeUiTest.showArabicNavigation(kind: ShellNavigationKind) {
+        setContent {
+            AppTheme(darkTheme = false, reducedMotion = true, language = AppLanguage.Arabic) {
+                ShellNavigation(ShellNavigationState(ShellDestination.Today, kind), onSelect = {}, onQuickLog = {})
+            }
+        }
+    }
+
     private val isTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
 
     @Test
     fun theItemsAreTabsNamedByTheirLabelsWithTheSelectedOneMarked() = runComposeUiTest {
         showNavigation(ShellDestination.Illnesses)
 
-        onNodeWithText("Illnesses").assertIsDisplayed()
-        onNodeWithContentDescription("Today").assertIsNotSelected()
-        onNodeWithContentDescription("Insights").assertIsNotSelected()
-        onNode(isTab and hasText("Illnesses")).assertIsSelected()
+        onNodeWithText(EnglishShellStrings.navIllnesses).assertIsDisplayed()
+        onNodeWithContentDescription(EnglishShellStrings.navToday).assertIsNotSelected()
+        onNodeWithContentDescription(EnglishShellStrings.navInsights).assertIsNotSelected()
+        onNode(isTab and hasText(EnglishShellStrings.navIllnesses)).assertIsSelected()
     }
 
     @Test
@@ -157,11 +167,32 @@ class ShellNavigationTest {
         val quickLogs = mutableListOf<Unit>()
         showNavigation(ShellDestination.Illnesses, picked = picked, quickLogs = quickLogs)
 
-        onNodeWithContentDescription("Insights").performClick()
-        onNodeWithContentDescription("Quick log").performClick()
+        onNodeWithContentDescription(EnglishShellStrings.navInsights).performClick()
+        onNodeWithContentDescription(EnglishShellStrings.quickLog).performClick()
 
         assertEquals(listOf(ShellDestination.Insights), picked)
         assertEquals(1, quickLogs.size)
+    }
+
+    /** The labels and the quick-log names are Arabic when the theme is Arabic (ADR 0012). */
+    @Test
+    fun thePillSpeaksArabicWhenTheThemeIsArabic() = runComposeUiTest {
+        val arabic = ArabicShellStrings
+        showArabicNavigation(ShellNavigationKind.Pill)
+
+        onNode(isTab and hasText(arabic.navToday)).assertIsSelected()
+        onNodeWithContentDescription(arabic.navIllnesses).assertIsNotSelected()
+        onNodeWithContentDescription(arabic.navInsights).assertIsNotSelected()
+        onNodeWithContentDescription(arabic.quickLog).assertExists()
+        onNodeWithText(EnglishShellStrings.navToday).assertDoesNotExist()
+    }
+
+    @Test
+    fun theDockedRailsShortQuickLogLabelIsArabic() = runComposeUiTest {
+        showArabicNavigation(ShellNavigationKind.DockedRail)
+
+        onNodeWithText(ArabicShellStrings.quickLogShort, useUnmergedTree = true).assertExists()
+        onNodeWithText(EnglishShellStrings.quickLogShort, useUnmergedTree = true).assertDoesNotExist()
     }
 
     /** At 200% every label is left out of the drawing and stays in the semantics (DS 9.1). */
@@ -169,7 +200,7 @@ class ShellNavigationTest {
     fun atTwoHundredPercentTheSelectedLabelIsNotDrawnButStillNamesTheTab() = runComposeUiTest {
         showNavigation(ShellDestination.Illnesses, fontScale = 2f)
 
-        onAllNodes(hasText("Illnesses")).assertCountEquals(0)
-        onNode(isTab and hasContentDescription("Illnesses")).assertIsSelected()
+        onAllNodes(hasText(EnglishShellStrings.navIllnesses)).assertCountEquals(0)
+        onNode(isTab and hasContentDescription(EnglishShellStrings.navIllnesses)).assertIsSelected()
     }
 }

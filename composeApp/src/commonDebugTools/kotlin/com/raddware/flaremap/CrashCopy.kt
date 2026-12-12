@@ -16,14 +16,9 @@ import com.raddware.flaremap.core.designsystem.AppCopyState
 import com.raddware.flaremap.core.logging.AppLogger
 import com.raddware.flaremap.core.logging.LogEvent
 import com.raddware.flaremap.core.logging.LogTag
-import flaremap.composeapp.generated.resources.Res
-import flaremap.composeapp.generated.resources.crash_record_copied
-import flaremap.composeapp.generated.resources.crash_record_copy
-import flaremap.composeapp.generated.resources.crash_record_copy_failed
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.seconds
 
 /** How long "Copied" or "Couldn't copy" shows before the button reads "Copy" again (owner, 2026-12-05). */
@@ -68,11 +63,8 @@ internal fun CrashCopyButton(records: List<CrashFeedRecord>, logger: AppLogger, 
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(AppCopyState.Ready) }
     var showing by remember { mutableStateOf<Job?>(null) }
-    val labels = AppCopyButtonLabels(
-        copy = stringResource(Res.string.crash_record_copy),
-        copied = stringResource(Res.string.crash_record_copied),
-        failed = stringResource(Res.string.crash_record_copy_failed),
-    )
+    val strings = currentShellStrings().crash
+    val labels = AppCopyButtonLabels(copy = strings.copy, copied = strings.copied, failed = strings.copyFailed)
     AppCopyButton(
         labels = labels,
         state = state,

@@ -55,19 +55,7 @@ import com.raddware.flaremap.core.designsystem.OnCardAppButton
 import com.raddware.flaremap.core.designsystem.currentAppWindowSize
 import com.raddware.flaremap.core.logging.AppLogger
 import com.raddware.flaremap.core.logging.ExceptionRecord
-import flaremap.composeapp.generated.resources.Res
-import flaremap.composeapp.generated.resources.crash_banner_details
-import flaremap.composeapp.generated.resources.crash_banner_dismiss
-import flaremap.composeapp.generated.resources.crash_banner_title
-import flaremap.composeapp.generated.resources.crash_banner_title_count
-import flaremap.composeapp.generated.resources.crash_record_close
-import flaremap.composeapp.generated.resources.crash_record_repeated
-import flaremap.composeapp.generated.resources.crash_record_title
-import flaremap.composeapp.generated.resources.crash_record_title_several
-import flaremap.composeapp.generated.resources.crash_record_trace
 import kotlinx.datetime.TimeZone
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
 internal const val CRASH_RECORD_DIVIDER_TAG = "CrashRecord.divider"
@@ -145,20 +133,17 @@ private fun CrashBanner(
     onIntent: (CrashBannerIntent) -> Unit,
     details: FocusRequester,
 ) {
-    val title = if (recordCount == 1) {
-        stringResource(Res.string.crash_banner_title)
-    } else {
-        pluralStringResource(Res.plurals.crash_banner_title_count, recordCount, recordCount)
-    }
+    val strings = currentShellStrings().crash
+    val title = if (recordCount == 1) strings.bannerTitle else strings.crashCount(recordCount)
     AppBanner(
         title = title,
-        dismiss = AppBannerDismiss(stringResource(Res.string.crash_banner_dismiss)) {
+        dismiss = AppBannerDismiss(strings.dismiss) {
             onIntent(CrashBannerIntent.Dismiss)
         },
         line = newest.report.exceptions.firstOrNull()?.let(::bannerLine),
         action = {
             OnCardAppButton(
-                text = stringResource(Res.string.crash_banner_details),
+                text = strings.details,
                 onClick = { onIntent(CrashBannerIntent.OpenRecord) },
                 modifier = Modifier.focusRequester(details),
             )
@@ -203,10 +188,9 @@ private fun CrashRecord(
     logger: AppLogger,
     timeZone: TimeZone,
 ) {
-    val title = stringResource(
-        if (records.size == 1) Res.string.crash_record_title else Res.string.crash_record_title_several,
-    )
-    val closeLabel = stringResource(Res.string.crash_record_close)
+    val strings = currentShellStrings().crash
+    val title = if (records.size == 1) strings.recordTitle else strings.recordTitleSeveral
+    val closeLabel = strings.close
     val close = { onIntent(CrashBannerIntent.CloseRecord) }
     val content: @Composable ColumnScope.() -> Unit = { CrashRecordEntries(records, logger, timeZone) }
     if (AppTheme.windowSize == AppWindowSize.Compact) {
@@ -248,7 +232,7 @@ private fun CrashRecordEntry(record: CrashFeedRecord, showsTrace: Boolean, timeZ
             Spacer(Modifier.height(AppTheme.spacing.x2))
             AppCodeBlock(
                 text = remember(report) { report.traceText() },
-                label = stringResource(Res.string.crash_record_trace),
+                label = currentShellStrings().crash.trace,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -270,7 +254,7 @@ private fun ColumnScope.CrashRecordLines(record: CrashFeedRecord, first: Excepti
     }
     if (record.count > 1) {
         AppText(
-            text = pluralStringResource(Res.plurals.crash_record_repeated, record.count, record.count),
+            text = currentShellStrings().crash.repeated(record.count),
             color = quiet,
         )
     }

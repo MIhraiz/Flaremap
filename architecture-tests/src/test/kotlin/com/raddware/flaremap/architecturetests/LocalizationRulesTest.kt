@@ -19,6 +19,8 @@ private val STRING_RESOURCE = Regex(
 private const val STRINGS = "Strings"
 private const val LOCALIZED_TEXT = "LocalizedText"
 private const val APP_LANGUAGE = "AppLanguage"
+private const val APP_STRINGS = "AppStrings"
+private const val INDEX_MODULE = "composeApp"
 private val LANGUAGES = listOf("English", "Arabic")
 
 /**
@@ -134,6 +136,32 @@ class LocalizationRulesTest {
         }
 
         assertNone(violations.map { "L10N-02: $it" })
+    }
+
+    /**
+     * The index (ADR 0012, section 1.3): `AppStrings` in the app module is one class whose constructor properties are
+     * typed by the strings interfaces, each interface exactly once, and nothing else; each is a `val` with no default.
+     */
+    @Test
+    fun `L10N-02 every strings interface is the type of exactly one AppStrings property`() {
+        val index = Sources.production.filter { it.module == INDEX_MODULE }
+            .flatMap { it.ko.classes(includeNested = false) }
+            .filter { it.name == APP_STRINGS }
+            .expectFound("$APP_STRINGS class")
+        val parameters = index.flatMap { it.primaryConstructor?.parameters.orEmpty() }
+            .expectFound("$APP_STRINGS properties")
+        val types = parameters.map { parentName(it.type.text) }
+        // A plain parameter is no property, and a default lets a module be left out and still compile (ADR 0012).
+        val shapes = parameters.filter { !it.hasValModifier || it.hasDefaultValue() }
+            .map { "$APP_STRINGS.${it.name} is not a val without a default" }
+        val interfaces = stringsInterfaces().map { it.second.name }
+        val classes = listOf("$INDEX_MODULE has ${index.size} $APP_STRINGS classes").filter { index.size != 1 }
+        val counted = interfaces.filter { name -> types.count { it == name } != 1 }
+            .map { name -> "$name is the type of ${types.count { it == name }} $APP_STRINGS properties, not one" }
+        val unknown = types.filterNot { it in interfaces }.distinct()
+            .map { "$APP_STRINGS has a property of type $it, which is not a strings interface" }
+
+        assertNone((classes + counted + unknown + shapes).map { "L10N-02: $it" })
     }
 
     @Test

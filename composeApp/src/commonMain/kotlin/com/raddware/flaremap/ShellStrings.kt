@@ -1,0 +1,82 @@
+package com.raddware.flaremap
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import com.raddware.flaremap.core.designsystem.LocalAppLanguage
+import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.core.localization.pick
+
+/**
+ * The texts of `:composeApp`: the app's name, the shell's navigation and, in its [crash] part, the debug crash
+ * overlay (ADR 0012, L10N-02). They are in `commonMain`, so the strings are the same in every build (S12).
+ */
+internal interface ShellStrings {
+    /** The app's name, in Latin script in both languages (owner, ADR 0012 Q8); the desktop window's title. */
+    val appName: String
+
+    /** The Today destination. */
+    val navToday: String
+
+    /** The Illnesses destination. */
+    val navIllnesses: String
+
+    /** The Insights destination. */
+    val navInsights: String
+
+    /** The quick-log button's spoken name. */
+    val quickLog: String
+
+    /** The quick-log button's short label, on the docked rail. */
+    val quickLogShort: String
+
+    /** The debug crash overlay's texts. */
+    val crash: Crash
+
+    /** The debug crash overlay's texts (ADR 0010). */
+    interface Crash {
+        /** The banner's title for one crash. */
+        val bannerTitle: String
+
+        /** The banner's action that opens the record. */
+        val details: String
+
+        /** The banner's dismiss button's spoken name. */
+        val dismiss: String
+
+        /** The record's title for one crash. */
+        val recordTitle: String
+
+        /** The record's title for several crashes. */
+        val recordTitleSeveral: String
+
+        /** The record's close button's spoken name. */
+        val close: String
+
+        /** The stack trace's spoken name. */
+        val trace: String
+
+        /** Copy's label. */
+        val copy: String
+
+        /** Copy's label once the record is copied. */
+        val copied: String
+
+        /** Copy's label when the record could not be copied. */
+        val copyFailed: String
+
+        /** The banner's title for [count] crashes. */
+        fun crashCount(count: Int): String
+
+        /** How often a record came: [count] times. */
+        fun repeated(count: Int): String
+    }
+}
+
+/** This module's texts in [language]. */
+internal fun shellStrings(language: AppLanguage): ShellStrings =
+    language.pick(english = EnglishShellStrings, arabic = ArabicShellStrings)
+
+/** This module's texts in the language the theme provides. */
+@Composable
+@ReadOnlyComposable
+internal fun currentShellStrings(): ShellStrings = shellStrings(LocalAppLanguage.current)

@@ -92,9 +92,9 @@ class AppShellTest {
         block()
     }
 
-    private fun ComposeUiTest.untilRail() {
+    private fun ComposeUiTest.untilRail(quickLog: String = EnglishShellStrings.quickLog) {
         waitUntil(timeoutMillis = WAIT_MILLIS) {
-            onAllNodes(hasContentDescription("Quick log")).fetchSemanticsNodes().isNotEmpty()
+            onAllNodes(hasContentDescription(quickLog)).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
@@ -111,7 +111,7 @@ class AppShellTest {
     @Test
     fun theProofListShowsNoPill() = withApp {
         onAllNodes(isTab).assertCountEquals(0)
-        onAllNodes(hasContentDescription("Quick log")).assertCountEquals(0)
+        onAllNodes(hasContentDescription(EnglishShellStrings.quickLog)).assertCountEquals(0)
     }
 
     @Test
@@ -120,9 +120,9 @@ class AppShellTest {
         untilDestination(TodayRoute)
         untilPill()
 
-        onNode(isTab and hasText("Today")).assertIsSelected()
-        onNodeWithContentDescription("Illnesses").assertIsDisplayed()
-        onNodeWithContentDescription("Quick log").assertIsDisplayed()
+        onNode(isTab and hasText(EnglishShellStrings.navToday)).assertIsSelected()
+        onNodeWithContentDescription(EnglishShellStrings.navIllnesses).assertIsDisplayed()
+        onNodeWithContentDescription(EnglishShellStrings.quickLog).assertIsDisplayed()
     }
 
     @Test
@@ -131,11 +131,11 @@ class AppShellTest {
         untilDestination(TodayRoute)
         untilPill()
 
-        onNodeWithContentDescription("Illnesses").performClick()
+        onNodeWithContentDescription(EnglishShellStrings.navIllnesses).performClick()
 
         untilDestination(IllnessesRoute)
         waitForIdle()
-        onNode(isTab and hasText("Illnesses")).assertIsSelected()
+        onNode(isTab and hasText(EnglishShellStrings.navIllnesses)).assertIsSelected()
     }
 
     @Test
@@ -145,7 +145,7 @@ class AppShellTest {
         untilDestination(TodayRoute)
         untilPill()
 
-        onNodeWithContentDescription("Quick log").performClick()
+        onNodeWithContentDescription(EnglishShellStrings.quickLog).performClick()
 
         waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStack.lastOrNull() is CheckInRoute }
         waitForIdle()
@@ -162,10 +162,10 @@ class AppShellTest {
                 untilDestination(TodayRoute)
                 untilRail()
 
-                onNodeWithText("Today").assertIsDisplayed()
-                onNodeWithText("Illnesses").assertIsDisplayed()
-                onNodeWithContentDescription("Quick log").assertIsDisplayed()
-                onAllNodes(hasText("Log"), useUnmergedTree = true).assertCountEquals(0)
+                onNodeWithText(EnglishShellStrings.navToday).assertIsDisplayed()
+                onNodeWithText(EnglishShellStrings.navIllnesses).assertIsDisplayed()
+                onNodeWithContentDescription(EnglishShellStrings.quickLog).assertIsDisplayed()
+                onAllNodes(hasText(EnglishShellStrings.quickLogShort), useUnmergedTree = true).assertCountEquals(0)
             }
         }
     }
@@ -177,9 +177,9 @@ class AppShellTest {
         untilDestination(TodayRoute)
         untilRail()
 
-        onNodeWithText("Illnesses").assertIsDisplayed()
-        onNodeWithText("Log", useUnmergedTree = true).assertIsDisplayed()
-        onNodeWithContentDescription("Quick log").assertIsDisplayed()
+        onNodeWithText(EnglishShellStrings.navIllnesses).assertIsDisplayed()
+        onNodeWithText(EnglishShellStrings.quickLogShort, useUnmergedTree = true).assertIsDisplayed()
+        onNodeWithContentDescription(EnglishShellStrings.quickLog).assertIsDisplayed()
     }
 
     @Test
@@ -189,10 +189,10 @@ class AppShellTest {
         untilDestination(TodayRoute)
         untilRail()
 
-        onNodeWithText("Illnesses").performClick()
+        onNodeWithText(EnglishShellStrings.navIllnesses).performClick()
         untilDestination(IllnessesRoute)
         untilRail()
-        onNodeWithContentDescription("Quick log").performClick()
+        onNodeWithContentDescription(EnglishShellStrings.quickLog).performClick()
 
         waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStack.lastOrNull() is CheckInRoute }
     }
@@ -205,8 +205,9 @@ class AppShellTest {
             withApp(widthDp = MEDIUM_WIDTH, language = language) {
                 koin.get<AppNavigator>().switchTo(TodayRoute)
                 untilDestination(TodayRoute)
-                untilRail()
-                val bounds = onNodeWithContentDescription("Quick log").getUnclippedBoundsInRoot()
+                val quickLog = shellStrings(language).quickLog
+                untilRail(quickLog)
+                val bounds = onNodeWithContentDescription(quickLog).getUnclippedBoundsInRoot()
                 val root = onRoot().getUnclippedBoundsInRoot()
                 onLeft = (bounds.left + bounds.right) < (root.left + root.right)
             }
@@ -225,12 +226,12 @@ class AppShellTest {
                 navigator.switchTo(TodayRoute)
                 untilDestination(TodayRoute)
                 untilRail()
-                onNodeWithContentDescription("Quick log").performClick()
+                onNodeWithContentDescription(EnglishShellStrings.quickLog).performClick()
                 waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStack.lastOrNull() is CheckInRoute }
                 waitForIdle()
 
-                onNodeWithText("Illnesses").assertIsDisplayed()
-                onNodeWithContentDescription("Quick log").assertIsDisplayed()
+                onNodeWithText(EnglishShellStrings.navIllnesses).assertIsDisplayed()
+                onNodeWithContentDescription(EnglishShellStrings.quickLog).assertIsDisplayed()
             }
         }
     }
@@ -245,7 +246,7 @@ class AppShellTest {
 
         navigator.navigate(IllnessesRoute)
         waitUntil(timeoutMillis = WAIT_MILLIS) {
-            onAllNodes(hasContentDescription("Quick log")).fetchSemanticsNodes().isEmpty()
+            onAllNodes(hasContentDescription(EnglishShellStrings.quickLog)).fetchSemanticsNodes().isEmpty()
         }
     }
 
@@ -262,7 +263,8 @@ class AppShellTest {
                 navigator.navigate(DemoDetailRoute("a"))
                 waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStack.lastOrNull() is DemoDetailRoute }
                 waitForIdle()
-                railShown = onAllNodes(hasContentDescription("Quick log")).fetchSemanticsNodes().isNotEmpty()
+                railShown =
+                    onAllNodes(hasContentDescription(EnglishShellStrings.quickLog)).fetchSemanticsNodes().isNotEmpty()
             }
             railShown
         }
@@ -304,7 +306,7 @@ class AppShellTest {
         val navigator = koin.get<AppNavigator>()
         navigator.switchTo(TodayRoute)
         untilDestination(TodayRoute)
-        onNodeWithContentDescription("Quick log").performClick()
+        onNodeWithContentDescription(EnglishShellStrings.quickLog).performClick()
         waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStack.lastOrNull() is CheckInRoute }
 
         waitUntil(timeoutMillis = WAIT_MILLIS) { inset("checkin") == "checkin inset 0.0 start 0.0" }

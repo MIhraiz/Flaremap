@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.AppWindowSize
 import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
+import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.logging.AppLogger
 import com.raddware.flaremap.core.logging.CrashReport
 import com.raddware.flaremap.core.logging.ExceptionRecord
@@ -20,15 +21,16 @@ internal const val OLDER_FRAME = "example.beta.Second.two(Second.kt:8)"
 /** The newest sample record's time in UTC, as the record shows it. */
 internal const val NEWEST_TIME = "3 Dec 2026, 00:12:05"
 
-/** Shows the overlay for [state] at [size], in UTC, sending its intents to [onIntent]. */
+/** Shows the overlay for [state] at [size], in UTC and [language], sending its intents to [onIntent]. */
 internal fun ComposeUiTest.showOverlay(
     state: CrashBannerState,
     size: AppWindowSize = AppWindowSize.Compact,
     onIntent: (CrashBannerIntent) -> Unit = {},
     logger: AppLogger = RecordingLogger(),
+    language: AppLanguage = AppLanguage.English,
 ) {
     setContent {
-        AppTheme(darkTheme = false) {
+        AppTheme(darkTheme = false, language = language) {
             AppWindowSizeProvider(size) {
                 CrashOverlayContent(state, onIntent = onIntent, logger = logger, timeZone = TimeZone.UTC)
             }

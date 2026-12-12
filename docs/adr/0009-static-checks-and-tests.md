@@ -436,9 +436,18 @@ cannot outlive a move. Each was planted, seen to fail with a message naming the 
 The hook was run on the same planted files by path, and in staged mode on a staged `values/spoken.xml` and the
 Arabic screen file. The fourth hook check of the plan's section 5, a literal as a text argument, was not written: ADR
 0012's enforcement table gives L10N-03 an **H** check for Arabic-script characters only, and the question is with
-the owner. Still unseen: the L10N-02 index assertion (L6a), a literal passed positionally or through a variable,
-and Arabic written as `\u0600` escapes, which is allowed. The Arabic digits in `core:ui`'s `WesternDigits.kt` pass
-only because `core:ui` is listed.
+the owner. Still unseen: a literal passed positionally or through a variable, and Arabic written as `\u0600`
+escapes, which is allowed. The Arabic digits in `core:ui`'s `WesternDigits.kt` passed only because `core:ui` was
+listed; step L4 wrote them as escapes.
+
+The L10N-02 index assertion (localization plan L6a, 2026-12-12) reads the primary constructor of `AppStrings` in
+`composeApp`: every top-level `*Strings` interface is the type of exactly one property, and every property's type is
+one of them. Seen to fail on a `PlantedStrings` interface (with its two language objects) in `core:mvi` that
+`AppStrings` lacks, on a second `ShellStrings` property, and on `AppStrings` renamed (no index found). Each
+parameter must also be a `val` with no default, so a module left out does not compile: seen to fail on a
+`shell` parameter written without `val` and on a `ui` property given a default (`= uiStrings(AppLanguage.English)`),
+each planted alone and restored. It cannot see
+a strings interface outside the scanned source sets.
 
 ## Design check
 

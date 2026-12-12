@@ -15,15 +15,7 @@ import com.raddware.flaremap.core.designsystem.AppWindowSize
 import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
 import com.raddware.flaremap.core.logging.CrashReportBuilder
 import com.raddware.flaremap.core.testing.RecordingLogger
-import flaremap.composeapp.generated.resources.Res
-import flaremap.composeapp.generated.resources.crash_banner_details
-import flaremap.composeapp.generated.resources.crash_banner_dismiss
-import flaremap.composeapp.generated.resources.crash_banner_title
-import flaremap.composeapp.generated.resources.crash_banner_title_count
-import flaremap.composeapp.generated.resources.crash_record_title
 import kotlinx.datetime.TimeZone
-import org.jetbrains.compose.resources.getPluralString
-import org.jetbrains.compose.resources.getString
 import org.koin.core.Koin
 import org.koin.plugin.module.dsl.koinApplication
 import kotlin.test.AfterTest
@@ -56,14 +48,14 @@ class CrashOverlayBannerTest {
     fun aHiddenBannerDrawsNothing() = runComposeUiTest {
         showOverlay(CrashBannerState(records = listOf(sampleRecord()), isShown = false))
 
-        onNodeWithText(getString(Res.string.crash_banner_title), substring = true).assertDoesNotExist()
+        onNodeWithText(EnglishShellStrings.crash.bannerTitle, substring = true).assertDoesNotExist()
     }
 
     @Test
     fun oneRecordShowsItsTypeAndMessageUnderTheTitle() = runComposeUiTest {
         showOverlay(CrashBannerState(records = listOf(sampleRecord()), isShown = true))
 
-        onNodeWithText(getString(Res.string.crash_banner_title), substring = true).assertIsDisplayed()
+        onNodeWithText(EnglishShellStrings.crash.bannerTitle, substring = true).assertIsDisplayed()
         onNodeWithText("IllegalStateException: sample failure", substring = true).assertIsDisplayed()
     }
 
@@ -72,25 +64,25 @@ class CrashOverlayBannerTest {
     fun theTitleCountsRecordsAndTheLineIsTheNewest() = runComposeUiTest {
         showOverlay(CrashBannerState(records = listOf(sampleRecord(count = 3), olderSampleRecord()), isShown = true))
 
-        onNodeWithText(getPluralString(Res.plurals.crash_banner_title_count, 2, 2), substring = true)
+        onNodeWithText(EnglishShellStrings.crash.crashCount(2), substring = true)
             .assertIsDisplayed()
         onNodeWithText("IllegalStateException: sample failure", substring = true).assertIsDisplayed()
-        onNodeWithText(getString(Res.string.crash_banner_title), substring = true).assertDoesNotExist()
+        onNodeWithText(EnglishShellStrings.crash.bannerTitle, substring = true).assertDoesNotExist()
     }
 
     @Test
     fun aRepeatedSingleRecordIsStillOneCrash() = runComposeUiTest {
         showOverlay(CrashBannerState(records = listOf(sampleRecord(count = 5)), isShown = true))
 
-        onNodeWithText(getString(Res.string.crash_banner_title), substring = true).assertIsDisplayed()
+        onNodeWithText(EnglishShellStrings.crash.bannerTitle, substring = true).assertIsDisplayed()
     }
 
     @Test
     fun detailsOpensTheRecordAndDismissHidesTheBanner() = runComposeUiTest {
         showOverlay(CrashBannerState(records = listOf(sampleRecord()), isShown = true), onIntent = { intents += it })
 
-        onNodeWithText(getString(Res.string.crash_banner_details)).performClick()
-        onNodeWithContentDescription(getString(Res.string.crash_banner_dismiss)).performClick()
+        onNodeWithText(EnglishShellStrings.crash.details).performClick()
+        onNodeWithContentDescription(EnglishShellStrings.crash.dismiss).performClick()
 
         assertEquals(listOf(CrashBannerIntent.OpenRecord, CrashBannerIntent.Dismiss), intents)
     }
@@ -125,8 +117,8 @@ class CrashOverlayBannerTest {
                 size = windowSize
                 waitForIdle()
 
-                onNodeWithText(getString(Res.string.crash_banner_title), substring = true).assertExists()
-                onNodeWithText(getString(Res.string.crash_record_title)).assertExists()
+                onNodeWithText(EnglishShellStrings.crash.bannerTitle, substring = true).assertExists()
+                onNodeWithText(EnglishShellStrings.crash.recordTitle).assertExists()
                 onNodeWithText(NEWEST_TIME).assertExists()
             }
         }

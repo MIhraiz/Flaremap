@@ -1,27 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="crash_banner_title">Something crashed</string>
-    <plurals name="crash_banner_title_count">
-        <item quantity="one">%1$d crash</item>
-        <item quantity="other">%1$d crashes</item>
-    </plurals>
-    <string name="crash_banner_details">Details</string>
-    <string name="crash_banner_dismiss">Dismiss</string>
-    <string name="crash_record_title">Crash record</string>
-    <string name="crash_record_title_several">Crash records</string>
-    <string name="crash_record_close">Close</string>
-    <string name="crash_record_trace">Stack trace</string>
-    <string name="crash_record_copy">Copy</string>
-    <string name="crash_record_copied">Copied</string>
-    <string name="crash_record_copy_failed">Couldn't copy</string>
-    <plurals name="crash_record_repeated">
-        <item quantity="one">Repeated %1$d time</item>
-        <item quantity="other">Repeated %1$d times</item>
-    </plurals>
     <string name="shell_exit_hint">Press Back again to exit</string>
-    <string name="shell_nav_today">Today</string>
-    <string name="shell_nav_illnesses">Illnesses</string>
-    <string name="shell_nav_insights">Insights</string>
-    <string name="shell_quick_log">Quick log</string>
-    <string name="shell_quick_log_short">Log</string>
 </resources>

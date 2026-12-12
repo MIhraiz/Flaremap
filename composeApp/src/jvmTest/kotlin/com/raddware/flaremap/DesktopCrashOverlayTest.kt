@@ -15,11 +15,6 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.raddware.flaremap.core.navigation.Navigator
 import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
-import flaremap.composeapp.generated.resources.Res
-import flaremap.composeapp.generated.resources.crash_banner_details
-import flaremap.composeapp.generated.resources.crash_banner_title
-import flaremap.composeapp.generated.resources.crash_record_title
-import org.jetbrains.compose.resources.getString
 import org.koin.core.Koin
 import org.koin.core.context.stopKoin
 import kotlin.test.AfterTest
@@ -54,7 +49,7 @@ class DesktopCrashOverlayTest {
     @Test
     fun aToldFailureShowsTheBannerOverTheAppOnlyWithTheDebugTools() = runComposeUiTest {
         showApp()
-        val title = hasText(getString(Res.string.crash_banner_title), substring = true)
+        val title = hasText(EnglishShellStrings.crash.bannerTitle, substring = true)
         onNode(title).assertDoesNotExist()
 
         koin.get<CrashSink>().tell(IllegalStateException("sample failure"))
@@ -78,13 +73,13 @@ class DesktopCrashOverlayTest {
         val navigator = koin.get<Navigator>()
         showApp()
         koin.get<CrashSink>().tell(IllegalStateException("sample failure"))
-        val details = hasText(getString(Res.string.crash_banner_details))
+        val details = hasText(EnglishShellStrings.crash.details)
         waitUntil { onAllNodes(details).fetchSemanticsNodes().size == 1 }
         runOnIdle { navigator.navigate(DemoDetailRoute(itemId = "1")) }
         // The navigator queues its changes on the main dispatcher, which waiting for idle does not cover.
         waitUntil { navigator.backStack.toList() == listOf(DemoListRoute, DemoDetailRoute(itemId = "1")) }
         onNode(details).performClick()
-        val record = hasText(getString(Res.string.crash_record_title))
+        val record = hasText(EnglishShellStrings.crash.recordTitle)
         waitUntil { onAllNodes(record).fetchSemanticsNodes().size == 1 }
 
         runOnIdle { back.backCompleted() }

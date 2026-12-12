@@ -1,35 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="crash_banner_title">حدث عطل</string>
-    <plurals name="crash_banner_title_count">
-        <item quantity="zero">%1$d عطل</item>
-        <item quantity="one">عطل واحد</item>
-        <item quantity="two">عطلان</item>
-        <item quantity="few">%1$d أعطال</item>
-        <item quantity="many">%1$d عطلًا</item>
-        <item quantity="other">%1$d عطل</item>
-    </plurals>
-    <string name="crash_banner_details">التفاصيل</string>
-    <string name="crash_banner_dismiss">إخفاء</string>
-    <string name="crash_record_title">سجل العطل</string>
-    <string name="crash_record_title_several">سجلات الأعطال</string>
-    <string name="crash_record_close">إغلاق</string>
-    <string name="crash_record_trace">تتبّع المكدّس</string>
-    <string name="crash_record_copy">نسخ</string>
-    <string name="crash_record_copied">تم النسخ</string>
-    <string name="crash_record_copy_failed">تعذّر النسخ</string>
-    <plurals name="crash_record_repeated">
-        <item quantity="zero">تكرر %1$d مرة</item>
-        <item quantity="one">تكرر مرة واحدة</item>
-        <item quantity="two">تكرر مرتين</item>
-        <item quantity="few">تكرر %1$d مرات</item>
-        <item quantity="many">تكرر %1$d مرة</item>
-        <item quantity="other">تكرر %1$d مرة</item>
-    </plurals>
     <string name="shell_exit_hint">اضغط رجوع مرة أخرى للخروج</string>
-    <string name="shell_nav_today">اليوم</string>
-    <string name="shell_nav_illnesses">الأمراض</string>
-    <string name="shell_nav_insights">الرؤى</string>
-    <string name="shell_quick_log">تسجيل سريع</string>
-    <string name="shell_quick_log_short">سجّل</string>
 </resources>
