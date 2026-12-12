@@ -102,6 +102,9 @@ public interface DesignSystemStrings {
 
     /** The avatar button's spoken name. */
     public val samplePeople: String
+
+    /** The logo's spoken name: the app's name, in Latin script in both languages (owner, Q8). */
+    public val appLogo: String
 }
 
 /** This module's texts in [language]. */

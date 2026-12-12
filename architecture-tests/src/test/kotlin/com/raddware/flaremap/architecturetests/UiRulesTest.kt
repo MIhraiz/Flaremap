@@ -39,6 +39,7 @@ private val FIXED_HEIGHT = Regex(
     """(?<!\bSpacer\s{0,3}\(\s{0,3}(?:modifier\s{0,3}=\s{0,3})?Modifier\s{0,3})""" +
         """\.\s*(?:height|requiredHeight)\s*\((?!\s*IntrinsicSize\b)|\.\s*heightIn\s*\([^()]*\bmax\s*=""",
 )
+
 private val PREVIEW_PARAMETER = Regex("""@PreviewParameter\(\s*(\w+)::class""")
 
 class UiRulesTest {
@@ -57,6 +58,21 @@ class UiRulesTest {
     @Test
     fun `UI-03 no string literal is a text or a content description`() {
         assertNone(matches(Sources.production.code(), LITERAL_TEXT).map { "UI-03: $it" })
+    }
+
+    @Test
+    fun `ADR 0007 the system's theme is read in two places only, each as a parameter's default`() {
+        // So the app's own choice decides light or dark, in either direction, for the colours and the images alike.
+        val reads = Sources.production.associate { it.path to it.systemThemeReads() }
+        val unexpected = reads.flatMap { (path, found) ->
+            found.filter { it.parameter == null || SYSTEM_THEME_READS[path] != it.parameter }
+                .map { "ADR 0007: $path reads the system theme (`${it.text}`) where it is not allowed" }
+        }
+        val missing = SYSTEM_THEME_READS.filter { (path, parameter) ->
+            reads[path].orEmpty().count { it.parameter == parameter } != 1
+        }.map { (path, parameter) -> "ADR 0007: $path should read the system theme once, as `$parameter`'s default" }
+
+        assertNone(unexpected + missing)
     }
 
     @Test

@@ -61,7 +61,8 @@ exceptions:
 
 Compose:
   CompositionLocalAllowlist:
-    # ADR 0007 and 0009: the eight theme locals of core:designsystem, internal and read only through `AppTheme`.
+    # ADR 0007 and 0009: the nine theme locals of core:designsystem, internal and read only through `AppTheme`; the ninth is LocalAppImages
+    # (brand B04, ADR 0007), the light or dark image set the theme provides, read through `AppTheme.images`.
     # ADR 0010, decision 1: LocalListBesideDetail, private to the list-detail scene and read through `isListBesideDetail()`.
     # P1 S3 (decision S100): LocalShellBottomInset, the space the shell's floating pill takes, read through
     # `AppTheme.shellBottomInset` and provided by `AppShellInsetProvider`.
@@ -74,7 +75,7 @@ Compose:
     # Localization L6b (ADR 0012, section 1.5; decision S301): LocalAppStrings, internal to `:composeApp`, the app's
     # texts in the language shown, provided by `LocalAppProvider` with the theme and read by the app's own code.
     # Any other name still fails. The list matches names only, so one of these names declared elsewhere passes.
-    allowedCompositionLocals: LocalAppPalette,LocalAppTypography,LocalAppShapes,LocalSpacing,LocalIsDarkTheme,LocalReducedMotion,LocalAppDensity,LocalAppWindowSize,LocalListBesideDetail,LocalShellBottomInset,LocalShellStartInset,LocalInSupportingPane,LocalAppLanguage,LocalAppStrings
+    allowedCompositionLocals: LocalAppPalette,LocalAppTypography,LocalAppShapes,LocalSpacing,LocalIsDarkTheme,LocalReducedMotion,LocalAppDensity,LocalAppImages,LocalAppWindowSize,LocalListBesideDetail,LocalShellBottomInset,LocalShellStartInset,LocalInSupportingPane,LocalAppLanguage,LocalAppStrings
   ModifierMissing:
     # UI-08: a feature's composables are `internal` (MOD-03), so the default (public only) would read none of them.
     # This reads public and internal ones, which tightens the rule.

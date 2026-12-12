@@ -91,6 +91,8 @@ Dark on a light system would see light illustrations on a dark screen.
   the Compact values of the role-named tokens: card padding, target, screen margin, card gap, list pane width, pane
   gap, `paneInset`, `textGap`, `contentTopGap` and `blockGap`, owner S16) and Material's minimum touch target, and only components read it, never
   layout.
+  A ninth, `LocalAppImages` (brand B04), is provided by the theme from `darkTheme`: the light or the dark `AppImages`
+  of the themed images above. Code reads it through `AppTheme.images` and, for the logo, through `AppLogo`.
   Code reads them only through the `AppTheme` object (`colors`, `severity`, `sleep`, `accents`,
   `typography`, `shapes`, `spacing`, `isDarkTheme`, `motion`, and from C20 `windowSize`, `screenMargin`
   and `cardGap`, the last two from `AppSpacing.screenMargin` and `cardGap`, each a `ByWindowSize` of

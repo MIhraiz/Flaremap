@@ -34,4 +34,5 @@ internal object EnglishDesignSystemStrings : DesignSystemStrings {
     override val sampleProgress: String = "1 of 3"
     override val sampleProgressSpoken: String = "Step 1 of 3"
     override val samplePeople: String = "People"
+    override val appLogo: String = "Flaremap"
 }

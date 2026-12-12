@@ -34,4 +34,5 @@ internal object ArabicDesignSystemStrings : DesignSystemStrings {
     override val sampleProgress: String = "1 من 3"
     override val sampleProgressSpoken: String = "الخطوة 1 من 3"
     override val samplePeople: String = "الأشخاص"
+    override val appLogo: String = "Flaremap"
 }

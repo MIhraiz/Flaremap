@@ -31,7 +31,7 @@ class ContrastTest {
     @Test
     fun everyTokenPairMeetsItsMinimum() {
         val failures = palettes.flatMap { (theme, palette) ->
-            pairs(palette)
+            (pairs(palette) + logo(theme, palette))
                 .map { it to contrast(it.foreground, it.background) }
                 .filter { (pair, ratio) -> ratio < pair.minimum }
                 .map { (pair, ratio) -> "$theme ${pair.name}: $ratio, needs ${pair.minimum}" }
@@ -49,6 +49,25 @@ class ContrastTest {
         }
 
         assertEquals(mapOf("light" to (0..5).toList(), "dark" to (0..2).toList()), needStroke)
+    }
+
+    /**
+     * The full-colour logo (brand plan section 4, item 3): its lens is `primary` and its star the brand's own colour,
+     * and both are graphics, so 3:1, on the three surfaces it is allowed on.
+     */
+    private fun logo(theme: String, palette: AppPalette): List<TokenPair> {
+        val star = if (theme == "dark") DarkStar else LightStar
+        val c = palette.colors
+        return mapOf(
+            "surface" to c.surface,
+            "surfaceContainerLow" to c.surfaceContainerLow,
+            "surfaceContainer" to c.surfaceContainer,
+        ).flatMap { (tier, background) ->
+            listOf(
+                TokenPair("logo lens on $tier", c.primary, background, LARGE_TEXT_OR_GRAPHIC),
+                TokenPair("logo star on $tier", star, background, LARGE_TEXT_OR_GRAPHIC),
+            )
+        }
     }
 
     private fun pairs(palette: AppPalette): List<TokenPair> = with(palette.colors) {

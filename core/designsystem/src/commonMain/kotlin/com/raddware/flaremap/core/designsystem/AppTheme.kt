@@ -28,6 +28,7 @@ internal val LocalSpacing = staticCompositionLocalOf { AppThemeSpec.spacing }
 internal val LocalIsDarkTheme = staticCompositionLocalOf { false }
 internal val LocalReducedMotion = staticCompositionLocalOf { false }
 internal val LocalAppDensity = staticCompositionLocalOf { AppDensity.Default }
+internal val LocalAppImages = staticCompositionLocalOf { LightImages }
 
 /** No space until the shell provides the pill's through [AppShellInsetProvider]. */
 internal val LocalShellBottomInset = staticCompositionLocalOf { 0.dp }
@@ -92,6 +93,7 @@ internal fun AppTheme(spec: ThemeSpec, choice: ThemeChoice, content: @Composable
         LocalIsDarkTheme provides darkTheme,
         LocalReducedMotion provides reducedMotion,
         LocalAppDensity provides density,
+        LocalAppImages provides if (darkTheme) DarkImages else LightImages,
         LocalAppLanguage provides language,
         LocalLayoutDirection provides if (language.isRightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr,
         // Material's own minimum, so its components and ours pad to the same target.
@@ -140,6 +142,11 @@ public object AppTheme {
     public val isDarkTheme: Boolean
         @Composable @ReadOnlyComposable
         get() = LocalIsDarkTheme.current
+
+    /** The images of the active theme, the light or the dark version (ADR 0007). */
+    public val images: AppImages
+        @Composable @ReadOnlyComposable
+        get() = LocalAppImages.current
 
     public val motion: AppMotion
         @Composable @ReadOnlyComposable
