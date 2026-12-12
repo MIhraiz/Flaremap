@@ -156,17 +156,18 @@ The first lines of each section quote the owner's follow-up row unchanged.
 Decided:
 
 - Settings > Appearance has three radio groups with the same radio row [DS 11]: Theme (System,
-  Light, Dark), Motion (System, Reduced, Full) and Display size (Automatic, Compact, Default).
-  Each defaults to its first choice, and a choice applies as soon as it is tapped.
+  Light, Dark), Display size (Automatic, Compact, Default) and Motion (System, Reduced, Full), in
+  the order of the 19 results. Each defaults to its first choice.
 - Motion: System follows the device's reduce-motion setting; Reduced and Full override it. Flare
   mode always reduces motion, whatever the choice. One helper line sits under the group, in the
   words of the row above.
 - Display size is decided (owner, 2026-12-02): Automatic picks the density from the input type
   (pointer or touch) once, when the window opens; Compact and Default override it; it changes
-  sizes only, never layout. Draw it as the desktop density results do.
+  sizes only, never layout. Draw it as the settings frames of the 19 desktop density results do, those frames also show a Large size, which is not decided, so draw three
+  choices.
 
-Extends: `appearance-system`, `-light`, `-dark` in the 16 settings frames, and the Appearance
-frames in the 19 desktop density results.
+Extends: `appearance-system`, `-light`, `-dark` in the 16 settings frames, and `density-settings-light`
+and `-dark` in the 19 desktop density results.
 
 | Frame | Sizes |
 |---|---|
@@ -294,8 +295,7 @@ Open: which illness [Q11]; the Settings row's form, and how it relates to the th
 Decided (SPEC B6 and D3; owner, 2026-11-30; DS 11 toast; ADR 0011):
 
 - "Not a flare" in the episode record removes the episode and stops detection marking those days
-  again. A toast offers Undo; Undo brings the episode back with its dates and lets detection mark
-  those days again.
+  again. A toast offers Undo; Undo brings the episode back with its dates [Q13].
 - The toast is the Undo kind: neutral `surfaceContainerHighest` with a 2dp `outline` border,
   `medium` corners, message in `bodyMedium`, a text action "Undo" 40dp high, a 48dp close button,
   icon "the action's icon or none" [Q13]. It has no timer: it stays until Undo, the close button
@@ -334,8 +334,9 @@ Decided (SPEC B3; owner, 2026-11-30; 2026-12-09):
 - One tap on a moon confirms the night with its prefilled times and that quality, in one step.
   "Confirm" stays, for confirming the times without a quality. A dial in the editor adjusts times.
 - The card shows from the usual wake time until it is confirmed or the day ends; then a neutral
-  gap. It is a 2 x 1 card. The moons are 48dp on the card at Default density and 40dp at Compact
-  (owner test DR1 checks them); the editor's moons are 56dp.
+  gap. It is a 2 x 1 card. The moons on the card are 48dp buttons with a 36dp moon [DS 11] (owner test DR1
+  checks them); the editor's moons are 56dp. No Compact size is set for them: keep the 40 x 40dp
+  target and answer [Q14].
 - The default case is one tap.
 
 Extends: `sleepcard-morning`, `-confirmed`, `-empty`, `sleep-editing` in the 09 results, and Today
@@ -456,7 +457,7 @@ Decided (SPEC B6; owner, 2026-11-30; 2026-12-09):
   about it stays.
 - The line must not add a tap or a question to the flare check-in (two taps or fewer), must not
   crowd the 64dp answer buttons, and must hold at 200% text and in right-to-left.
-- The flare screen has "Taken" only; "Skip" stays on the Today card.
+- The decision names "Taken" only. Whether the line also offers "Skip" is not decided [Q18].
 
 Extends: `flare-content`, `-saving`, `-saved`, `-failed` in the 11 results; the Next treatment
 card in the 10 results.
@@ -486,7 +487,7 @@ Decided (DS 5.3; owner, 2026-11-30; 2026-12-10, 2026-12-11):
   pill did), and nothing from the severity star family.
 - A person's avatar is their shape in their accent container with their initial in `onContainer`:
   40dp (28dp at Compact density). The default shape is the rounded square. A person and an
-  illness may share an accent and a shape.
+  illness may share an accent.
 
 What to draw: only the fourth shape. Propose one outline that, with the other three, is told apart
 at 28dp and 40dp in all seven accents, in light and dark, with an initial in it (centred, readable
@@ -604,7 +605,7 @@ below is also listed in `BRIEF-NOTES.txt` for the owner.
     action's icon or none. Confirm that Undo also lets detection mark those days again.
 14. **F6, confirmed without quality.** What the card shows after "Confirm" with no quality, and
     whether a moon can be tapped later to set it. Proposal: the confirmed form with empty moons
-    that stay tappable.
+    that stay tappable. Also, the size of the card's moons at Compact density.
 15. **F7, the input.** Two plain fields (hours, minutes) inline, or the time picker as a sheet or
     dialog? Its limits (largest duration, minute steps), and the error when it is empty or zero.
     The decision says "hours and minutes"; the form is open.
@@ -615,13 +616,15 @@ below is also listed in `BRIEF-NOTES.txt` for the owner.
 17. **F9, the as-needed card.** The Next treatment rule never lists an as-needed item today, so
     the owner decides when the card shows one: proposal A (only when nothing scheduled remains) or
     B (a row under the scheduled ones). After a use, does the card show it and offer Undo?
-18. **F10, several doses and place.** The decision says "one line", and two treatments can be due
-    at once (the card shows one row each). Proposal: one line per due dose, at most two, then
-    "2 more" opening Today. Where does the line sit: above the questions, or below them?
+18. **F10, several doses, Skip and place.** The decision says "one line", and two treatments can be
+    due at once (the Today card shows one row each). Proposal: one line per due dose. Is there a
+    limit, and does the line offer "Skip" as well as "Taken"? Where does it sit: above the
+    questions, or below them?
 19. **F11, the shape.** Its name (proposal: a plain English word), its place in the picker order,
     the person picker as a proposal (the owner decided "user picks", the editor frames had none),
-    and the status of the owner's approval of the other three outlines (`UNVERIFIED.md`, DR19, is
-    still open although the plan records them as approved).
+    whether a person and an illness may share a shape as they may share an accent, and the status of
+    the owner's approval of the other three outlines (`UNVERIFIED.md`, DR19, is still open although
+    the plan records them as approved).
 
 ## Part 10. Deliverables and acceptance
 

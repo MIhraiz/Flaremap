@@ -49,7 +49,7 @@ Redraw:
 
 | # | Icon | Ask | From |
 |---|---|---|---|
-| I1 | `ic_crash_report` | A bug or a warning picture instead of a pulse in a square, which suggests health data. The Settings row for crash reporting and logs uses it (F2) | 07-b3 |
+| I1 | `ic_crash_report` | A bug or a warning picture instead of a pulse in a square, which suggests health data. The Settings row for crash reporting and logs uses it (F2) | 07-b3; redrawn in brief 22 (F2) |
 | I2 | `ic_waking` | A distinct picture (for example a bed with a raised head); today it is the eye of `ic_hide` without the slash. Low priority | 09-b9 |
 
 Not imported (no request to the design tool):
