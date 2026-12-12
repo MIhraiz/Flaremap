@@ -133,7 +133,7 @@ private fun CrashBanner(
     onIntent: (CrashBannerIntent) -> Unit,
     details: FocusRequester,
 ) {
-    val strings = currentShellStrings().crash
+    val strings = LocalAppStrings.current.shell.crash
     val title = if (recordCount == 1) strings.bannerTitle else strings.crashCount(recordCount)
     AppBanner(
         title = title,
@@ -188,7 +188,7 @@ private fun CrashRecord(
     logger: AppLogger,
     timeZone: TimeZone,
 ) {
-    val strings = currentShellStrings().crash
+    val strings = LocalAppStrings.current.shell.crash
     val title = if (records.size == 1) strings.recordTitle else strings.recordTitleSeveral
     val closeLabel = strings.close
     val close = { onIntent(CrashBannerIntent.CloseRecord) }
@@ -232,7 +232,7 @@ private fun CrashRecordEntry(record: CrashFeedRecord, showsTrace: Boolean, timeZ
             Spacer(Modifier.height(AppTheme.spacing.x2))
             AppCodeBlock(
                 text = remember(report) { report.traceText() },
-                label = currentShellStrings().crash.trace,
+                label = LocalAppStrings.current.shell.crash.trace,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -254,7 +254,7 @@ private fun ColumnScope.CrashRecordLines(record: CrashFeedRecord, first: Excepti
     }
     if (record.count > 1) {
         AppText(
-            text = currentShellStrings().crash.repeated(record.count),
+            text = LocalAppStrings.current.shell.crash.repeated(record.count),
             color = quiet,
         )
     }

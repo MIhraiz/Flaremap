@@ -9,6 +9,9 @@ public enum class SettingKey(internal val storedName: String) {
     ThemeMode("theme_mode"),
     MotionMode("motion_mode"),
 
+    /** The app language the user chose: the device's, English or Arabic (ADR 0012). */
+    Language("app_language"),
+
     /** The id of the person the user last chose (`people.ActivePerson`). */
     ActivePerson("active_person"),
 

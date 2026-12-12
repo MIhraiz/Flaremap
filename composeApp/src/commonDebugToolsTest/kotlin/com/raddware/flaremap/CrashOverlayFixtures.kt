@@ -31,8 +31,10 @@ internal fun ComposeUiTest.showOverlay(
 ) {
     setContent {
         AppTheme(darkTheme = false, language = language) {
-            AppWindowSizeProvider(size) {
-                CrashOverlayContent(state, onIntent = onIntent, logger = logger, timeZone = TimeZone.UTC)
+            ProvideAppStrings(language) {
+                AppWindowSizeProvider(size) {
+                    CrashOverlayContent(state, onIntent = onIntent, logger = logger, timeZone = TimeZone.UTC)
+                }
             }
         }
     }

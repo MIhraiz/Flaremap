@@ -11,6 +11,7 @@ import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
 import com.raddware.flaremap.core.designsystem.AppTheme
+import com.raddware.flaremap.core.localization.AppLanguage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
@@ -76,7 +77,12 @@ class MotionSettingTest {
         val device = FakeSystemReducedMotion(asksForReducedMotion = true)
         var reduced = false
         setContent {
-            FlaremapTheme(ThemeSetting(store), MotionSetting(store, device), systemIsDark = false) {
+            FlaremapTheme(
+                ThemeSetting(store),
+                MotionSetting(store, device),
+                language = AppLanguage.English,
+                systemIsDark = false,
+            ) {
                 val isReduced = AppTheme.motion.isReduced
                 SideEffect { reduced = isReduced }
             }
@@ -104,7 +110,12 @@ class MotionSettingTest {
         val device = FakeSystemReducedMotion(asksForReducedMotion = false)
         var reduced = true
         setContent {
-            FlaremapTheme(ThemeSetting(store), MotionSetting(store, device), systemIsDark = false) {
+            FlaremapTheme(
+                ThemeSetting(store),
+                MotionSetting(store, device),
+                language = AppLanguage.English,
+                systemIsDark = false,
+            ) {
                 val isReduced = AppTheme.motion.isReduced
                 SideEffect { reduced = isReduced }
             }
@@ -129,7 +140,7 @@ class MotionSettingTest {
         setContent {
             key(generation) {
                 val shown = generation
-                FlaremapTheme(theme, setting, systemIsDark = false) {
+                FlaremapTheme(theme, setting, language = AppLanguage.English, systemIsDark = false) {
                     val isReduced = AppTheme.motion.isReduced
                     SideEffect {
                         firstFrames.getOrPut(shown) { isReduced }

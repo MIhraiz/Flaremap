@@ -68,7 +68,12 @@ class ThemeSettingTest {
         val store = LiveSettingsStore()
         var dark = false
         setContent {
-            FlaremapTheme(ThemeSetting(store), fullMotionSetting(), systemIsDark = true) {
+            FlaremapTheme(
+                ThemeSetting(store),
+                fullMotionSetting(),
+                language = AppLanguage.English,
+                systemIsDark = true,
+            ) {
                 val isDark = AppTheme.isDarkTheme
                 SideEffect { dark = isDark }
             }
@@ -89,7 +94,12 @@ class ThemeSettingTest {
         val store = LiveSettingsStore()
         var dark = true
         setContent {
-            FlaremapTheme(ThemeSetting(store), fullMotionSetting(), systemIsDark = false) {
+            FlaremapTheme(
+                ThemeSetting(store),
+                fullMotionSetting(),
+                language = AppLanguage.English,
+                systemIsDark = false,
+            ) {
                 val isDark = AppTheme.isDarkTheme
                 SideEffect { dark = isDark }
             }
@@ -106,7 +116,12 @@ class ThemeSettingTest {
         val store = LiveSettingsStore()
         var dark = false
         setContent {
-            FlaremapTheme(ThemeSetting(store), fullMotionSetting(), systemIsDark = false) {
+            FlaremapTheme(
+                ThemeSetting(store),
+                fullMotionSetting(),
+                language = AppLanguage.English,
+                systemIsDark = false,
+            ) {
                 val isDark = AppTheme.isDarkTheme
                 SideEffect { dark = isDark }
             }
@@ -129,7 +144,7 @@ class ThemeSettingTest {
         setContent {
             key(generation) {
                 val shown = generation
-                FlaremapTheme(setting, fullMotionSetting(), systemIsDark = false) {
+                FlaremapTheme(setting, fullMotionSetting(), language = AppLanguage.English, systemIsDark = false) {
                     val isDark = AppTheme.isDarkTheme
                     SideEffect {
                         firstFrames.getOrPut(shown) { isDark }

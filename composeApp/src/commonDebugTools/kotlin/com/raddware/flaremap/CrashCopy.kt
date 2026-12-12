@@ -63,7 +63,7 @@ internal fun CrashCopyButton(records: List<CrashFeedRecord>, logger: AppLogger, 
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(AppCopyState.Ready) }
     var showing by remember { mutableStateOf<Job?>(null) }
-    val strings = currentShellStrings().crash
+    val strings = LocalAppStrings.current.shell.crash
     val labels = AppCopyButtonLabels(copy = strings.copy, copied = strings.copied, failed = strings.copyFailed)
     AppCopyButton(
         labels = labels,

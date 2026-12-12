@@ -144,7 +144,9 @@ class ShellNavigationTest {
     private fun androidx.compose.ui.test.ComposeUiTest.showArabicNavigation(kind: ShellNavigationKind) {
         setContent {
             AppTheme(darkTheme = false, reducedMotion = true, language = AppLanguage.Arabic) {
-                ShellNavigation(ShellNavigationState(ShellDestination.Today, kind), onSelect = {}, onQuickLog = {})
+                ProvideAppStrings(AppLanguage.Arabic) {
+                    ShellNavigation(ShellNavigationState(ShellDestination.Today, kind), onSelect = {}, onQuickLog = {})
+                }
             }
         }
     }

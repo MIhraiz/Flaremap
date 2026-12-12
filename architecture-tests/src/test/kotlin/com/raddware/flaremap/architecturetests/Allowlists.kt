@@ -39,6 +39,7 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
     // The application and its start, once per platform entry, and the root that reads the navigator.
     Allowed("composeApp/src/commonMain/kotlin/com/raddware/flaremap/AppKoin.kt", adr = "0005"),
     Allowed("composeApp/src/jvmMain/kotlin/com/raddware/flaremap/DesktopShellShortcut.kt", adr = "0005"),
+    Allowed("composeApp/src/jvmMain/kotlin/com/raddware/flaremap/DesktopWindowTitle.kt", adr = "0005"),
     Allowed("composeApp/src/androidMain/kotlin/com/raddware/flaremap/AndroidStart.kt", adr = "0005"),
     Allowed("composeApp/src/commonMain/kotlin/com/raddware/flaremap/App.kt", adr = "0005"),
     // The debug crash overlay, the root's part that reads the banner's Store (ADR 0010).
@@ -49,10 +50,12 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/AppShellTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/UndoOfferOnPersonSwitchTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/DemoListSelectionTest.kt", adr = "0005"),
+    Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/LanguageSettingTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonDebugToolsTest/kotlin/com/raddware/flaremap/CrashFeedTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonDebugToolsTest/kotlin/com/raddware/flaremap/CrashBannerStoreTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonDebugToolsTest/kotlin/com/raddware/flaremap/CrashOverlayBannerTest.kt", adr = "0005"),
     Allowed("composeApp/src/jvmTest/kotlin/com/raddware/flaremap/DesktopCrashOverlayTest.kt", adr = "0005"),
+    Allowed("composeApp/src/jvmTest/kotlin/com/raddware/flaremap/DesktopWindowTitleTest.kt", adr = "0005"),
     Allowed("composeApp/src/jvmTest/kotlin/com/raddware/flaremap/DesktopBuildInfoTest.kt", adr = "0005"),
     Allowed("composeApp/src/jvmTest/kotlin/com/raddware/flaremap/DesktopAppTest.kt", adr = "0005"),
     Allowed("composeApp/src/jvmTest/kotlin/com/raddware/flaremap/DesktopShortcutsTest.kt", adr = "0005"),

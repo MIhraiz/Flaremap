@@ -3,6 +3,7 @@ package com.raddware.flaremap
 import com.raddware.flaremap.core.common.AppDirectories
 import com.raddware.flaremap.core.common.CommonModule
 import com.raddware.flaremap.core.data.DataModule
+import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.logging.LoggingModule
 import com.raddware.flaremap.core.toast.ToastModule
 import com.raddware.flaremap.feature.checkin.impl.CheckInModule
@@ -40,16 +41,23 @@ internal class TestDirectories : AppDirectories {
     override val logs: String = "$home/logs"
 }
 
-/** A new [TestDirectories] for each started application. */
+/**
+ * A new [TestDirectories] for each started application, and an English device, so no test follows the language of
+ * the machine it runs on (ADR 0012).
+ */
 @Module
 internal class TestDirectoriesModule {
     @Single
     fun directories(): AppDirectories = TestDirectories()
+
+    @Single
+    fun deviceLanguage(): DeviceLanguage = FakeDeviceLanguage(AppLanguage.English.tag)
 }
 
 /**
  * The application's modules as [FlaremapKoinApplication] lists them (an architecture test keeps the two lists equal),
- * then [TestDirectoriesModule], loaded last, whose definition replaces the scanned platform `AppDirectories`.
+ * then [TestDirectoriesModule], loaded last, whose definitions replace the scanned platform `AppDirectories` and
+ * `DeviceLanguage`.
  */
 @KoinApplication(
     modules = [

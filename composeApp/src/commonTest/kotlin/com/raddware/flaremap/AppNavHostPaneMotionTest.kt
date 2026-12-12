@@ -14,7 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.platform.testTag
@@ -29,7 +28,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
@@ -41,6 +39,7 @@ import com.raddware.flaremap.core.designsystem.AppPaneRole
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
 import com.raddware.flaremap.core.designsystem.currentAppWindowSize
+import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
 import kotlin.test.Test
@@ -97,7 +96,7 @@ class AppNavHostPaneMotionTest {
 
     @Test
     fun rightToLeftTheDetailSlidesInFromTheLeft() = runComposeUiTest {
-        val (listLeft, detailLeft) = openAndSettle(reducedMotion = false, layoutDirection = LayoutDirection.Rtl)
+        val (listLeft, detailLeft) = openAndSettle(reducedMotion = false, language = AppLanguage.Arabic)
         navigator.goBack()
         waitForIdle()
         mainClock.autoAdvance = false
@@ -113,7 +112,7 @@ class AppNavHostPaneMotionTest {
 
     @Test
     fun rightToLeftTheDetailSlidesOutTowardsTheLeftOnBack() = runComposeUiTest {
-        val (listLeft, detailLeft) = openAndSettle(reducedMotion = false, layoutDirection = LayoutDirection.Rtl)
+        val (listLeft, detailLeft) = openAndSettle(reducedMotion = false, language = AppLanguage.Arabic)
         mainClock.autoAdvance = false
 
         navigator.goBack()
@@ -272,7 +271,7 @@ class AppNavHostPaneMotionTest {
 
     @Test
     fun rightToLeftTheListPaneIsOnTheRight() = runComposeUiTest {
-        openAndSettle(reducedMotion = false, layoutDirection = LayoutDirection.Rtl)
+        openAndSettle(reducedMotion = false, language = AppLanguage.Arabic)
 
         assertEquals(listOf(688f, 0f, 1008f, 768f), boundsOf(LIST), "The list pane")
         assertEquals(listOf(16f, 0f, 672f, 768f), boundsOf(DETAIL), "The detail pane, after a 16dp gap")
@@ -399,16 +398,16 @@ class AppNavHostPaneMotionTest {
     /** Shows the list with its detail open and settled at 1000dp; gives the list's and the detail's left edges. */
     private fun ComposeUiTest.openAndSettle(
         reducedMotion: Boolean,
-        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+        language: AppLanguage = AppLanguage.English,
     ): Pair<Float, Float> {
-        show(reducedMotion, layoutDirection)
+        show(reducedMotion, language)
         return leftOf(LIST) to leftOf(DETAIL)
     }
 
     /** Shows the list with its detail open in a window of [widthDp], settled. */
     private fun ComposeUiTest.show(
         reducedMotion: Boolean,
-        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+        language: AppLanguage = AppLanguage.English,
         widthDp: Int = WIDE_WINDOW_DP,
         hostWidthDp: Int? = null,
         appDensity: AppDensity = AppDensity.Default,
@@ -418,11 +417,10 @@ class AppNavHostPaneMotionTest {
         }
         val window = FakeWindow(widthDp, density.density)
         setContent {
-            AppTheme(darkTheme = false, reducedMotion = reducedMotion, density = appDensity) {
+            AppTheme(darkTheme = false, reducedMotion = reducedMotion, density = appDensity, language = language) {
                 CompositionLocalProvider(
                     LocalViewModelStoreOwner provides owner,
                     LocalWindowInfo provides window,
-                    LocalLayoutDirection provides layoutDirection,
                 ) {
                     // A share of the 1024dp root, as raw sizes stay in the design system (UI-01).
                     val host = hostWidthDp?.let { Modifier.fillMaxWidth(it / ROOT_WIDTH_DP).fillMaxHeight() }

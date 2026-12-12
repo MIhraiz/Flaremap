@@ -31,6 +31,8 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.raddware.flaremap.core.data.SettingKey
+import com.raddware.flaremap.core.data.SettingsStore
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.toast.Toast
@@ -48,6 +50,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -72,8 +75,9 @@ class AppShellTest {
         widthDp: Int = COMPACT_WIDTH,
         language: AppLanguage = AppLanguage.English,
         entries: EntryProviderScope<NavKey>.() -> Unit = appEntries,
-        block: ComposeUiTest.() -> Unit,
+        block: suspend ComposeUiTest.() -> Unit,
     ) = runComposeUiTest {
+        koin.get<SettingsStore>().put(SettingKey.Language, storedTextOf(language))
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
         }
@@ -86,7 +90,7 @@ class AppShellTest {
                 LocalViewModelStoreOwner provides owner,
                 LocalWindowInfo provides window,
             ) {
-                AppRoot(entries, language = language)
+                AppRoot(entries)
             }
         }
         block()
@@ -215,6 +219,27 @@ class AppShellTest {
         }
 
         assertEquals(mapOf(AppLanguage.English to true, AppLanguage.Arabic to false), sides)
+    }
+
+    /** A change of the stored language changes the text and the side of a shown rail, with no restart (ADR 0012). */
+    @Test
+    fun aLanguageChangeAppliesToTheShownScreenAtOnce() = withApp(widthDp = MEDIUM_WIDTH) {
+        koin.get<AppNavigator>().switchTo(TodayRoute)
+        untilDestination(TodayRoute)
+        untilRail()
+        assertTrue(railOnLeft(EnglishShellStrings.quickLog), "English: the rail is on the left")
+
+        koin.get<SettingsStore>().put(SettingKey.Language, LANGUAGE_ARABIC)
+        untilRail(ArabicShellStrings.quickLog)
+
+        onNodeWithContentDescription(EnglishShellStrings.quickLog).assertDoesNotExist()
+        assertFalse(railOnLeft(ArabicShellStrings.quickLog), "Arabic: the rail is on the right")
+    }
+
+    private fun ComposeUiTest.railOnLeft(quickLog: String): Boolean {
+        val bounds = onNodeWithContentDescription(quickLog).getUnclippedBoundsInRoot()
+        val root = onRoot().getUnclippedBoundsInRoot()
+        return (bounds.left + bounds.right) < (root.left + root.right)
     }
 
     /** "Keep it while main shows" (owner, 2026-12-10): the rail stays under the check-in dialog and beside its pane. */

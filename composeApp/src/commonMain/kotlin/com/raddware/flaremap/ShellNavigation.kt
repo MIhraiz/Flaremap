@@ -109,7 +109,7 @@ internal fun ShellNavigation(
     onQuickLog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val strings = currentShellStrings()
+    val strings = LocalAppStrings.current.shell
     val items = listOf(
         AppNavItem(strings.navToday, AppIcons.Today, AppIcons.TodayFilled),
         AppNavItem(strings.navIllnesses, AppIcons.Illnesses, AppIcons.IllnessesFilled),

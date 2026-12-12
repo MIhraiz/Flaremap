@@ -154,7 +154,7 @@ class CrashCopyButtonTest {
         setContent {
             CompositionLocalProvider(LocalClipboardManager provides clipboard) {
                 AppTheme(darkTheme = false, language = language) {
-                    CrashCopyButton(records, logger)
+                    ProvideAppStrings(language) { CrashCopyButton(records, logger) }
                 }
             }
         }

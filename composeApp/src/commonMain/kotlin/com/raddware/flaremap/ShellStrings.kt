@@ -1,8 +1,5 @@
 package com.raddware.flaremap
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
-import com.raddware.flaremap.core.designsystem.LocalAppLanguage
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.localization.pick
 
@@ -75,8 +72,3 @@ internal interface ShellStrings {
 /** This module's texts in [language]. */
 internal fun shellStrings(language: AppLanguage): ShellStrings =
     language.pick(english = EnglishShellStrings, arabic = ArabicShellStrings)
-
-/** This module's texts in the language the theme provides. */
-@Composable
-@ReadOnlyComposable
-internal fun currentShellStrings(): ShellStrings = shellStrings(LocalAppLanguage.current)

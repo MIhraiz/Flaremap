@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.platform.testTag
@@ -15,7 +14,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -24,6 +22,7 @@ import com.raddware.flaremap.core.designsystem.AppPaneRole
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
 import com.raddware.flaremap.core.designsystem.currentAppWindowSize
+import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
 import kotlin.test.Test
@@ -79,10 +78,10 @@ class AppNavHostOnePanePushTest {
 
     @Test
     fun rightToLeftTheDetailComesFromTheLeft() = runComposeUiTest {
-        open(widthDp = COMPACT_DP, layoutDirection = LayoutDirection.Rtl)
+        open(widthDp = COMPACT_DP, language = AppLanguage.Arabic)
 
-        assertMovingIn(DETAIL, fromEnd = true, layoutDirection = LayoutDirection.Rtl)
-        assertMovingIn(LIST, fromEnd = false, layoutDirection = LayoutDirection.Rtl)
+        assertMovingIn(DETAIL, fromEnd = true, language = AppLanguage.Arabic)
+        assertMovingIn(LIST, fromEnd = false, language = AppLanguage.Arabic)
         assertSettlesOn(DETAIL, gone = LIST)
     }
 
@@ -108,9 +107,9 @@ class AppNavHostOnePanePushTest {
     private fun ComposeUiTest.open(
         widthDp: Int,
         reducedMotion: Boolean = false,
-        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+        language: AppLanguage = AppLanguage.English,
     ) {
-        show(widthDp, reducedMotion, layoutDirection)
+        show(widthDp, reducedMotion, language)
         mainClock.autoAdvance = false
         navigator.navigate(OnePaneDetail)
         repeat(FRAMES_INTO_PUSH) { mainClock.advanceTimeByFrame() }
@@ -120,18 +119,17 @@ class AppNavHostOnePanePushTest {
     private fun ComposeUiTest.show(
         widthDp: Int,
         reducedMotion: Boolean = false,
-        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+        language: AppLanguage = AppLanguage.English,
     ) {
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
         }
         val window = OnePaneWindow(widthDp, density.density)
         setContent {
-            AppTheme(darkTheme = false, reducedMotion = reducedMotion) {
+            AppTheme(darkTheme = false, reducedMotion = reducedMotion, language = language) {
                 CompositionLocalProvider(
                     LocalViewModelStoreOwner provides owner,
                     LocalWindowInfo provides window,
-                    LocalLayoutDirection provides layoutDirection,
                 ) {
                     AppWindowSizeProvider(currentAppWindowSize()) {
                         AppNavHost(navigator = navigator) {
@@ -158,11 +156,11 @@ class AppNavHostOnePanePushTest {
     private fun ComposeUiTest.assertMovingIn(
         tag: String,
         fromEnd: Boolean,
-        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+        language: AppLanguage = AppLanguage.English,
     ) {
         val left = leftOf(tag)
         val width = onRoot().getUnclippedBoundsInRoot().let { root -> root.right - root.left }.value
-        if (fromEnd == (layoutDirection == LayoutDirection.Ltr)) {
+        if (fromEnd == !language.isRightToLeft) {
             assertTrue(left > 0f && left < width, "$tag is less than a full width right of its place: $left")
         } else {
             assertTrue(left < 0f && left > -width, "$tag is less than a full width left of its place: $left")
