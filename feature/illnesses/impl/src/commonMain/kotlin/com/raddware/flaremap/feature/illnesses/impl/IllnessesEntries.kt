@@ -1,24 +1,45 @@
 package com.raddware.flaremap.feature.illnesses.impl
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.raddware.flaremap.core.designsystem.AppPaneRole
 import com.raddware.flaremap.core.designsystem.AppScaffold
 import com.raddware.flaremap.feature.illnesses.api.AddIllnessRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessEditorRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.illnesses.api.MetricEditorRoute
+import com.raddware.flaremap.feature.illnesses.impl.list.IllnessesPlaceholder
+import com.raddware.flaremap.feature.illnesses.impl.list.IllnessesScreen
+import com.raddware.flaremap.feature.illnesses.impl.list.IllnessesViewModel
+import org.koin.compose.viewmodel.koinViewModel
 
-/** Adds this feature's entries; the `:composeApp` host calls it (ADR 0004). */
+/**
+ * Adds this feature's entries; the `:composeApp` host calls it (ADR 0004). The list is the list pane, with an illness's
+ * detail beside it on a wide window.
+ */
 public fun EntryProviderScope<NavKey>.illnessesEntries() {
-    entry<IllnessesRoute> { IllnessesPlaceholder() }
-    entry<AddIllnessRoute> { IllnessesPlaceholder() }
-    entry<IllnessEditorRoute> { IllnessesPlaceholder() }
-    entry<MetricEditorRoute> { IllnessesPlaceholder() }
+    entry<IllnessesRoute>(metadata = AppPaneRole.list { IllnessesPlaceholder() }) { IllnessesEntry() }
+    entry<AddIllnessRoute> { NotBuiltYet() }
+    entry<IllnessEditorRoute> { NotBuiltYet() }
+    entry<MetricEditorRoute> { NotBuiltYet() }
 }
 
-/** Blank until the feature's screens land; no route reaches it from the UI yet (owner, 2026-12-05). */
+/**
+ * The list's entry wrapper (DI-02, MVI-14): it owns the ViewModel and shows the screen with its State. The list has no
+ * Effect type; its notices are State (MVI-10), which the toast library draws once it exists.
+ */
 @Composable
-private fun IllnessesPlaceholder() {
+private fun IllnessesEntry() {
+    val viewModel = koinViewModel<IllnessesViewModel>()
+    val state by viewModel.state.collectAsState()
+    IllnessesScreen(state = state, onIntent = viewModel::dispatch)
+}
+
+/** Blank until the feature's other screens land (P1 plan, section 7.7, `illnesses` rows 2 to 4). */
+@Composable
+private fun NotBuiltYet() {
     AppScaffold {}
 }

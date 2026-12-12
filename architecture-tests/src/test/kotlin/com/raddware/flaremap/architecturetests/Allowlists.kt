@@ -79,6 +79,8 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
     ),
     // The people feature's entry wrappers.
     Allowed(featureMain("people", "PeopleEntries"), adr = "0005"),
+    // The Illnesses list's entry wrapper.
+    Allowed(featureMain("illnesses", "IllnessesEntries"), adr = "0005"),
 )
 
 /** KMP-02. */

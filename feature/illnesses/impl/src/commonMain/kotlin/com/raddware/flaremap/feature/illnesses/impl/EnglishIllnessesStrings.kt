@@ -1,7 +1,26 @@
 package com.raddware.flaremap.feature.illnesses.impl
 
 /** [IllnessesStrings] in English. */
-internal object EnglishIllnessesStrings : IllnessesStrings {
+internal object EnglishIllnessesStrings : IllnessesStrings, IllnessesStrings.Samples {
+    override val title: String = "Illnesses"
+    override val addIllness: String = "Add illness"
+    override val archived: String = "Archived"
+    override val today: String = "Today"
+    override val noEntryYet: String = "No entry yet"
+    override val noValue: String = "–"
+    override val noValueSpoken: String = "No value"
+
+    override fun band(lower: Int, upper: Int): String = "$lower–$upper"
+
+    override fun bandSpoken(lower: Int, upper: Int): String = "$lower to $upper"
+
+    override val empty: String = "No illnesses yet"
+    override val updating: String = "Updating"
+    override val pickAnIllness: String = "Pick an illness"
     override val didNotLoad: String = "Illnesses did not load"
     override val tryAgain: String = "Try again"
+    override val samples: IllnessesStrings.Samples = this
+    override val eczema: String = "Eczema"
+    override val migraine: String = "Migraine"
+    override val asthma: String = "Asthma"
 }

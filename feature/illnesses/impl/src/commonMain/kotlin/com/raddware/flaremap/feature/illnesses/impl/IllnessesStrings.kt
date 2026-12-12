@@ -6,13 +6,61 @@ import com.raddware.flaremap.core.designsystem.LocalAppLanguage
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.localization.pick
 
-/** The texts of `feature:illnesses` (ADR 0012, L10N-02). */
+/** The texts of `feature:illnesses`: the Illnesses list (ADR 0012, L10N-02). */
 public interface IllnessesStrings {
+    /** The top bar's title. */
+    public val title: String
+
+    /** The action that starts adding an illness, in the list and in the empty state. */
+    public val addIllness: String
+
+    /** The heading over the archived illnesses (04-b4). */
+    public val archived: String
+
+    /** An illness's line when it has an entry today. */
+    public val today: String
+
+    /** An illness's line when it has no entry today. */
+    public val noEntryYet: String
+
+    /** The value shown when there is none today: a dash. */
+    public val noValue: String
+
+    /** How a screen reader says [noValue]. */
+    public val noValueSpoken: String
+
+    /** A band entry as shown, such as "7–8" (11-b1). */
+    public fun band(lower: Int, upper: Int): String
+
+    /** How a screen reader says a band entry, such as "7 to 8". */
+    public fun bandSpoken(lower: Int, upper: Int): String
+
+    /** The empty list's line. */
+    public val empty: String
+
+    /** The updating pill's label while a refresh runs. */
+    public val updating: String
+
+    /** The detail pane's line beside the list while no illness is open. */
+    public val pickAnIllness: String
+
     /** The list's own failure: nothing could be shown. */
     public val didNotLoad: String
 
     /** The failure's action: loads again. */
     public val tryAgain: String
+
+    /** Illness names for the previews (L10N-03). */
+    public val samples: Samples
+
+    /** Three sample illnesses, shown only in previews. */
+    public interface Samples {
+        public val eczema: String
+
+        public val migraine: String
+
+        public val asthma: String
+    }
 }
 
 /** This module's texts in [language]. */

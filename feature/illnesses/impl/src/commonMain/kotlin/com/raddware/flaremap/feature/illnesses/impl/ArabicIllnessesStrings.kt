@@ -1,7 +1,29 @@
 package com.raddware.flaremap.feature.illnesses.impl
 
+import com.raddware.flaremap.core.localization.isolate
+
 /** [IllnessesStrings] in Arabic, a machine draft for the owner's review (`UNVERIFIED.md`). */
-internal object ArabicIllnessesStrings : IllnessesStrings {
+internal object ArabicIllnessesStrings : IllnessesStrings, IllnessesStrings.Samples {
+    override val title: String = "الأمراض"
+    override val addIllness: String = "إضافة مرض"
+    override val archived: String = "المؤرشفة"
+    override val today: String = "اليوم"
+    override val noEntryYet: String = "لا إدخال بعد"
+    override val noValue: String = "–"
+    override val noValueSpoken: String = "لا قيمة"
+
+    /** Isolated, so the band keeps its low-to-high order inside right-to-left text (S457). */
+    override fun band(lower: Int, upper: Int): String = isolate("$lower–$upper")
+
+    override fun bandSpoken(lower: Int, upper: Int): String = "$lower إلى $upper"
+
+    override val empty: String = "لا أمراض بعد"
+    override val updating: String = "جارٍ التحديث"
+    override val pickAnIllness: String = "اختر مرضًا"
     override val didNotLoad: String = "لم تُحمَّل الأمراض"
     override val tryAgain: String = "حاول مرة أخرى"
+    override val samples: IllnessesStrings.Samples = this
+    override val eczema: String = "الإكزيما"
+    override val migraine: String = "الصداع النصفي"
+    override val asthma: String = "الربو"
 }
