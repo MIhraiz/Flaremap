@@ -2,6 +2,7 @@ package com.raddware.flaremap.feature.demodetail.impl
 
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.localization.AppLanguage
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,7 +29,7 @@ class SampleDemoDetailSourceTest {
         val source = SampleDemoDetailSource(TestLanguageSource())
 
         val details = listOf("1", "2", "3", "4", "5").map { id ->
-            assertIs<Outcome.Success<DemoDetail?>>(source.detail(id)).value
+            assertIs<Outcome.Success<DemoDetail?>>(source.detail(id).first()).value
         }
 
         assertEquals(expected, details)
@@ -39,7 +40,7 @@ class SampleDemoDetailSourceTest {
         val source = SampleDemoDetailSource(TestLanguageSource())
 
         val blank = expected.map { it.id }.filter { id ->
-            val detail = assertIs<Outcome.Success<DemoDetail?>>(source.detail(id)).value
+            val detail = assertIs<Outcome.Success<DemoDetail?>>(source.detail(id).first()).value
             detail?.note?.isBlank() ?: false
         }
 
@@ -48,7 +49,7 @@ class SampleDemoDetailSourceTest {
 
     @Test
     fun anUnknownIdHasNoDetail() = runTest {
-        val outcome = SampleDemoDetailSource(TestLanguageSource()).detail("6")
+        val outcome = SampleDemoDetailSource(TestLanguageSource()).detail("6").first()
 
         assertTrue(outcome is Outcome.Success)
         assertNull(outcome.value)
@@ -60,7 +61,7 @@ class SampleDemoDetailSourceTest {
         val samples = ArabicDemoDetailStrings.samples
 
         val details = listOf("1", "2", "3", "4", "5").map { id ->
-            assertIs<Outcome.Success<DemoDetail?>>(source.detail(id)).value
+            assertIs<Outcome.Success<DemoDetail?>>(source.detail(id).first()).value
         }
 
         assertEquals(
@@ -75,9 +76,9 @@ class SampleDemoDetailSourceTest {
         val language = TestLanguageSource()
         val source = SampleDemoDetailSource(language)
 
-        val before = assertIs<Outcome.Success<DemoDetail?>>(source.detail("1")).value
+        val before = assertIs<Outcome.Success<DemoDetail?>>(source.detail("1").first()).value
         language.change(AppLanguage.Arabic)
-        val after = assertIs<Outcome.Success<DemoDetail?>>(source.detail("1")).value
+        val after = assertIs<Outcome.Success<DemoDetail?>>(source.detail("1").first()).value
 
         assertEquals(EnglishDemoDetailStrings.samples.amberTitle, before?.title)
         assertEquals(ArabicDemoDetailStrings.samples.amberTitle, after?.title)

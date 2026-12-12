@@ -14,7 +14,10 @@ private const val LOAD_KEY = "load"
 private const val BACK_KEY = "back"
 private const val DISMISS_KEY = "dismiss"
 
-/** Loads the State's item and leaves through [navigation] (NAV-03); it never writes State (MVI-07). */
+/**
+ * Observes the State's item, so it follows the app language, and leaves through [navigation] (NAV-03); it never
+ * writes State (MVI-07).
+ */
 internal class DemoDetailProcessor(
     private val source: DemoDetailSource,
     private val navigation: DemoDetailNavigation,
@@ -29,13 +32,15 @@ internal class DemoDetailProcessor(
                 if (intent == DemoDetailIntent.Retry) emit(Output.Partial(DemoDetailPartial.NoticeCleared))
                 emit(Output.Partial(DemoDetailPartial.Loading))
                 // The id from State, read when it is needed (MVI-09).
-                val partial = when (val detail = source.detail(state().itemId)) {
-                    is Outcome.Success -> detail.value?.let { DemoDetailPartial.Loaded(it) }
-                        ?: DemoDetailPartial.Failed(DemoDetailFailure.Removed)
+                source.detail(state().itemId).collect { detail ->
+                    val partial = when (detail) {
+                        is Outcome.Success -> detail.value?.let { DemoDetailPartial.Loaded(it) }
+                            ?: DemoDetailPartial.Failed(DemoDetailFailure.Removed)
 
-                    is Outcome.Failure -> DemoDetailPartial.Failed(detail.error.toDetailFailure())
+                        is Outcome.Failure -> DemoDetailPartial.Failed(detail.error.toDetailFailure())
+                    }
+                    emit(Output.Partial(partial))
                 }
-                emit(Output.Partial(partial))
             }
 
             DemoDetailIntent.Back -> navigation.back()

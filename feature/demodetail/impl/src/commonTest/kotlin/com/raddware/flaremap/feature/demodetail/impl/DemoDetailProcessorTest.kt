@@ -2,10 +2,14 @@ package com.raddware.flaremap.feature.demodetail.impl
 
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.core.mvi.StoreLogic
 import com.raddware.flaremap.core.testing.StoreHarness
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -20,9 +24,9 @@ class DemoDetailProcessorTest {
     private class FakeSource(var result: Outcome<DemoDetail?>) : DemoDetailSource {
         val asked = mutableListOf<String>()
 
-        override suspend fun detail(id: String): Outcome<DemoDetail?> {
+        override fun detail(id: String): Flow<Outcome<DemoDetail?>> {
             asked += id
-            return result
+            return flowOf(result)
         }
     }
 
@@ -132,8 +136,8 @@ class DemoDetailProcessorTest {
     fun aSourceThatThrowsWhileTheDetailIsShownKeepsItAndIsTheRefreshNotice() = runTest {
         var throws = false
         val source = object : DemoDetailSource {
-            override suspend fun detail(id: String): Outcome<DemoDetail?> =
-                if (throws) error("source") else Outcome.Success(detail)
+            override fun detail(id: String): Flow<Outcome<DemoDetail?>> =
+                flow { if (throws) error("source") else emit(Outcome.Success(detail)) }
         }
         val harness = harness(source)
         advanceUntilIdle()
@@ -194,12 +198,29 @@ class DemoDetailProcessorTest {
     @Test
     fun aSourceThatThrowsIsAFailureAndTheStoreGoesOn() = runTest {
         val throwing = object : DemoDetailSource {
-            override suspend fun detail(id: String): Outcome<DemoDetail?> = error("source")
+            override fun detail(id: String): Flow<Outcome<DemoDetail?>> = flow { error("source") }
         }
         val harness = harness(throwing)
         advanceUntilIdle()
 
         assertEquals(ScreenPhase.Error(ScreenError.Unexpected), harness.state.phase)
         assertEquals(1, harness.failures.size)
+    }
+
+    /** S138: a detail that is open follows the app language, with no intent. */
+    @Test
+    fun anOpenDetailSwitchesItsTitleAndNoteWhenTheLanguageChanges() = runTest {
+        val language = TestLanguageSource()
+        val harness = harness(SampleDemoDetailSource(language), itemId = "2")
+        advanceUntilIdle()
+        val english = EnglishDemoDetailStrings.samples
+        assertEquals(DemoDetail("2", english.birchTitle, english.birchNote), harness.state.detail)
+
+        language.change(AppLanguage.Arabic)
+        advanceUntilIdle()
+
+        val arabic = ArabicDemoDetailStrings.samples
+        assertEquals(DemoDetail("2", arabic.birchTitle, arabic.birchNote), harness.state.detail)
+        assertEquals(ScreenPhase.Content(), harness.state.phase)
     }
 }
