@@ -43,7 +43,8 @@ Dark on a light system would see light illustrations on a dark screen.
 
   The theme provides `LocalAppImages` next to the colour scheme, so `AppTheme.images.<name>` is the
   variant of the app's active theme. Files are `<name>_light.xml` and `<name>_dark.xml` in
-  `composeResources/drawable`; no `-light` or `-dark` resource qualifiers anywhere. Single-colour
+  `composeResources/drawable`; no `-light` or `-dark` resource qualifiers anywhere (the Android launch screen in
+  `:androidApp` uses `-night`, which the system chooses before the app runs; see the 2026-12-12 amendment). Single-colour
   icons stay tinted and are not in the set. The class is added with the first themed image.
 - Colour schemes are the project's own Kotlin light and dark definitions.
 - Theme entry point:
@@ -302,20 +303,34 @@ L6c-1 is the common part and desktop, L6c-2 Android and L6c-3 iOS.
 - A failed read counts as read and leaves that setting on `System`, so a failing store never holds the logo. There is
   no time limit: a read that never answers, rather than one that fails, holds the logo. An error other than a
   storage error ends the hold and is not caught: each platform's default handling records it (owner, 2026-12-12:
-  "Keep platform default"; Android records it and closes, desktop records it and shows the debug banner; KT-08).
+  "Keep platform default"; KT-08). Android records it and closes. Desktop records it; a debug build also shows the
+  crash banner, and a release build keeps running with no banner.
 - A failed language read ends the language's following, as the store's flow ends after a failure. The root calls
   `StartupSettings.onRootShown()` after each of its compositions: it reads the device's language again and starts
-  following again if it had ended, as the theme reads its setting again when it is composed again.
+  following again if it had ended, as the theme reads its setting again when it is composed again. One coroutine
+  follows the language for the process: it follows until a failed read ends the following, then waits for the next
+  showing of the root (a conflated channel keeps one that came during the following), so there is never a second
+  follower and no showing is lost between two followings.
 - Until `isReady`, the root shows `StartupGate`'s logo screen: `AppLogo` at `AppLogoDefaults.LaunchSize` (96dp, about
   the platforms' launch icons; owner, 2026-12-12), centred on `surface`, in the system's light or dark (the stored
-  theme is not known yet) and in the device's language. After it, `FlaremapTheme` starts in the theme and motion read
+  theme is not known yet) and in the language shown, which the root collects, so a language read during the hold
+  reaches the logo's spoken name and direction. After it, `FlaremapTheme` starts in the theme and motion read
   at start-up and the language is the stored one, so the first screen's first frame is in the stored choices. A
   recreated Android activity finds `isReady` already true and shows no logo.
 - Following the theme and the motion while shown, and their behaviour after a failed read, are unchanged: the theme
   collects them as before, starting from the values read at start-up.
-- Android holds its own launch screen with a pre-draw listener and no new dependency (L6c-2, owner); the iOS launch
-  screen waits for a Mac (L6c-3, brand plan question 4). Until then iOS shows the system launch screen, then the
-  in-app logo screen.
+- Android holds its own launch screen with a pre-draw listener and no new dependency (L6c-2, owner):
+  `holdFirstFrameUntilSettingsRead` in `:composeApp`'s Android source set cancels each frame of the activity's
+  content until `isReady`, then removes itself, so the system keeps its launch screen up meanwhile and the in-app
+  logo screen is not seen on Android. The activity's theme in the manifest, `Theme.Flaremap.Starting`, draws the
+  launch screen: from API 31 the system splash with `windowSplashScreenBackground` (the theme's `surface`, `#F8F5EE`
+  or `#14130F`) and `windowSplashScreenAnimatedIcon` (the mark, `launch_mark`, the launcher icon's foreground in the
+  light or the dark logo's colours); on API 30 a `windowBackground` layer-list of the same colour with the mark
+  centred at the size API 31 gives it. `MainActivity` sets `Theme.Flaremap` before its window is made, whose
+  background is the same colour. The launch screen follows the system's light or dark through `-night` resources in
+  `:androidApp`, the one place qualifiers are used: the system draws it before the app runs, so it cannot know the
+  in-app theme. The iOS launch screen waits for a Mac (L6c-3, brand plan question 4). Until then iOS shows the
+  system launch screen, then the in-app logo screen.
 
 Design check (PROC-03):
 

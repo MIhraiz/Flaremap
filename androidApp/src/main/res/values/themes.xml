@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light or dark as the system is; the in-app theme is not known before the first read (ADR 0007 amendment). -->
+    <style name="Base.Theme.Flaremap" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/launch_background</item>
+    </style>
+
+    <!-- The app's window after launch. -->
+    <style name="Theme.Flaremap" parent="Base.Theme.Flaremap" />
+
+    <!-- The activity's theme in the manifest, which draws the launch screen: before API 31 the window background. -->
+    <style name="Theme.Flaremap.Starting" parent="Base.Theme.Flaremap">
+        <item name="android:windowBackground">@drawable/launch_screen</item>
+    </style>
+</resources>

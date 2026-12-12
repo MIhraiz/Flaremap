@@ -2,12 +2,15 @@ package com.raddware.flaremap
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -31,24 +34,26 @@ internal class StartupSettings(
     private val scope: CoroutineScope,
 ) {
     private val ready = MutableStateFlow(false)
-    private val followingLanguage = MutableStateFlow(false)
+
+    // Each time the root is shown; conflated, so a showing during a follow is kept until that follow ends.
+    private val rootShowings = Channel<Unit>(Channel.CONFLATED)
 
     /** Whether the three settings have been read; it turns true once and stays true for the process. */
     val isReady: StateFlow<Boolean> = ready.asStateFlow()
 
     /** Starts following the language and waits for the first reads on the application's scope; called once. */
     fun start() {
-        followLanguageIfEnded()
+        scope.launch { followLanguage() }
         scope.launch { awaitFirstReads() }
     }
 
     /**
-     * Called after each composition of the root: reads the device's language again (S303) and starts following the
-     * stored language again if a failed read ended it, so the stored choice is followed again once it can be read.
+     * Called after each composition of the root: reads the device's language again (S303), and lets the follower start
+     * again if a failed read ended it, so the stored choice is followed again once it can be read.
      */
     fun onRootShown() {
         language.readDevice()
-        followLanguageIfEnded()
+        rootShowings.trySend(Unit)
     }
 
     /** Stops following, as when the application's graph is closed (in tests, before `stopKoin`). */
@@ -71,16 +76,15 @@ internal class StartupSettings(
         }
     }
 
-    private fun followLanguageIfEnded() {
-        // Atomic, so two callers on different threads never start two followers.
-        if (followingLanguage.compareAndSet(expect = false, update = true)) {
-            scope.launch {
-                try {
-                    language.follow()
-                } finally {
-                    followingLanguage.value = false
-                }
-            }
+    /**
+     * The one follower of the language: it follows until a failed read ends the following, then waits for the root to
+     * be shown, or takes a showing that came meanwhile, and follows again. One coroutine, so there is never a second
+     * follower and no showing between the end of one following and the next is lost.
+     */
+    private suspend fun followLanguage() {
+        while (currentCoroutineContext().isActive) {
+            language.follow()
+            rootShowings.receive()
         }
     }
 }

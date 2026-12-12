@@ -56,12 +56,14 @@ internal fun AppRoot(entries: EntryProviderScope<NavKey>.() -> Unit, modifier: M
     val toastCenter = remember { KoinPlatform.getKoin().get<ToastCenter>() }
     val startup = remember { KoinPlatform.getKoin().get<StartupSettings>() }
     val ready by startup.isReady.collectAsState()
+    // Collected, so the logo's spoken name and direction follow a language read during the hold.
+    val shownLanguage by languageSetting.language.collectAsState()
     LaunchedEffect(loggingSwitch) { loggingSwitch.follow() }
     LaunchedEffect(undoOffers) { undoOffers.follow() }
     SideEffect { startup.onRootShown() }
     SavedBackStack(navigator, logger)
     ExitOnSecondBack(navigator, systemBack.leavesAppAtRoot, shellMessages)
-    StartupGate(ready, languageSetting.language.value, modifier) {
+    StartupGate(ready, shownLanguage, modifier) {
         LocalAppProvider(languageSetting, themeSetting, motionSetting) {
             val windowSize = currentAppWindowSize()
             val shellState by shell.state.collectAsState()

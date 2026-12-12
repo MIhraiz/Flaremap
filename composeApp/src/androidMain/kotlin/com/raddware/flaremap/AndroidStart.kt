@@ -1,9 +1,31 @@
 package com.raddware.flaremap
 
 import android.content.Context
+import android.view.View
+import android.view.ViewTreeObserver
 import org.koin.android.ext.koin.androidContext
+import org.koin.mp.KoinPlatform
 
 /** Called once, from the `Application`, so that recreating an activity does not start Koin again. */
 public fun startFlaremap(context: Context) {
     startAppKoin { androidContext(context) }
+}
+
+/**
+ * Holds [content]'s first frame, and with it the system's launch screen, until the stored language, theme and motion
+ * have been read (owner, 2026-12-12; ADR 0007). Each frame before that is cancelled and asked for again; then the
+ * listener removes itself. A failed read counts as read, so a failing store does not hold it (`StartupSettings`).
+ */
+public fun holdFirstFrameUntilSettingsRead(content: View) {
+    val startup = KoinPlatform.getKoin().get<StartupSettings>()
+    val observer = content.viewTreeObserver
+    observer.addOnPreDrawListener(
+        object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                val ready = startup.isReady.value
+                if (ready) content.viewTreeObserver.removeOnPreDrawListener(this)
+                return ready
+            }
+        },
+    )
 }

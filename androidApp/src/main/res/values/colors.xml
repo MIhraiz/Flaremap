@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The launch screen's colour: the light theme's surface (ADR 0007 amendment, L6c-2). -->
+    <color name="launch_background">#F8F5EE</color>
+</resources>
