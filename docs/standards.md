@@ -161,11 +161,9 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 
 Owner, 2026-12-07 and 2026-12-10 (ADR 0012): every text is built from Kotlin strings classes, one object per language
 and module, chosen by the app language; nothing is hardcoded and no string resource is used. The checks below are
-written by the steps of `docs/plans/2026-12-10-localization.md` and bind from the step that adds each. Until that
-plan's last step the K and M checks carry one list of modules not yet moved, which only shrinks (PROC-08). The hook
-checks are written in that plan's step L2, which adds their **H** entries here. The list is `NOT_YET_LOCALIZED` in
-`architecture-tests/.../Allowlists.kt`; the K, M and H checks of L10N-01 and the Arabic-script check of L10N-03 skip
-the modules on it, and `flaremap.checks` and the hook read it from that file.
+written by the steps of `docs/plans/2026-12-10-localization.md` and bind from the step that adds each.
+Since that plan's step L10 (2026-12-12) every K, M and H check below binds in every module; the list of modules not yet moved that
+excused some of them is deleted. The hook checks are written in that plan's step L2, which adds their **H** entries here.
 
 | ID | Rule | Check | Src |
 |---|---|---|---|

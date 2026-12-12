@@ -76,8 +76,8 @@ modules it touches and `:architecture-tests:test` (P1 plan, section 7), plus the
 come first. A reviewer checks each commit against `standards.md`. Everything iOS is compile-only and goes to
 `UNVERIFIED.md`.
 
-"The list" below is the one list of modules not yet moved that the L10N checks and hooks read. A step that moves a
-module removes it from the list in its own commit, and a step that adds a strings interface adds its property to
+"The list" below was the one list of modules not yet moved that the L10N checks and hooks read; L10 deleted it
+(2026-12-12). A step that moved a module removed it from the list in its own commit, and a step that adds a strings interface adds its property to
 `AppStrings.kt` in its own commit (from L6a on).
 
 | # | Commit | Modules and shared files | Done when | Narrowest checks | Role, lane |
@@ -148,7 +148,7 @@ strings pair, its `AppStrings` property and its `ALLOWED_PUBLIC_IN_IMPL` path in
 ## 5. The hook checks (written in L2; Q3 of this plan, answered yes)
 
 Text checks in `scripts/check-staged.sh`. Until L10 they read the list from the architecture tests, as the hook
-already reads the KT-02 and KT-08 allowlists.
+already reads the KT-02 and KT-08 allowlists; since L10 they apply to every module and read no list.
 
 | Rule | Hook check | Fit |
 |---|---|---|

@@ -2,7 +2,6 @@ package com.raddware.flaremap.architecturetests
 
 import com.lemonappdev.konsist.api.declaration.KoInterfaceDeclaration
 import com.lemonappdev.konsist.api.provider.KoParentProvider
-import java.io.File
 import kotlin.test.Test
 
 /**
@@ -54,23 +53,8 @@ private val STRINGS_USE = Regex("""\b[A-Z]\w*$STRINGS\b|\b[a-z]\w*$STRINGS\s*\("
 
 class LocalizationRulesTest {
     @Test
-    fun `L10N-01 the not-yet-moved list names modules that still hold string resources`() {
-        val violations = NOT_YET_LOCALIZED.mapNotNull { module ->
-            when {
-                !Sources.hasModule(module) -> "$module is not a module"
-                !hasStringResources(Sources.file(module)) -> "$module holds no string resource: take it off the list"
-                else -> null
-            }
-        }
-
-        assertNone(violations.map { "L10N-01: NOT_YET_LOCALIZED: $it" })
-    }
-
-    @Test
-    fun `L10N-01 no string resource is read outside the not-yet-moved modules, tests included`() {
-        val files = Sources.files.filterNot { it.module in NOT_YET_LOCALIZED }
-
-        assertNone(matches(files.code(), STRING_RESOURCE).map { "L10N-01: $it" })
+    fun `L10N-01 no string resource is read anywhere, tests included`() {
+        assertNone(matches(Sources.files.code(), STRING_RESOURCE).map { "L10N-01: $it" })
     }
 
     @Test
@@ -187,7 +171,7 @@ class LocalizationRulesTest {
 
     @Test
     fun `L10N-03 no Arabic-script character outside the Arabic strings files, the language names and tests`() {
-        val files = Sources.production.filterNot { it.module in NOT_YET_LOCALIZED }
+        val files = Sources.production
             .filterNot { isArabicStringsFile(it.path) || isLanguageNamesFile(it.path) }
         val violations = files.flatMap { file -> arabicCharacters(file.ko.text).map { "${file.path}:$it" } }
 
@@ -284,11 +268,6 @@ class LocalizationRulesTest {
     /** Every Kotlin file of the app, which is not its build tooling. */
     private fun appFiles(): List<SourceFile> =
         Sources.files.filter { it.module != BUILD_LOGIC && it.module != ARCHITECTURE_TESTS }
-
-    private fun hasStringResources(module: File): Boolean = module.resolve("src").listFiles().orEmpty().any { set ->
-        set.resolve("composeResources").listFiles().orEmpty()
-            .any { it.isDirectory && it.name.startsWith("values") && it.walk().any(File::isFile) }
-    }
 }
 
 /** A body, an initializer, a getter or a default value: anything after `=` or inside braces. */

@@ -155,21 +155,9 @@ sub allowlist {
     }
     return \%files;
 }
-# A list of module directories, such as NOT_YET_LOCALIZED; undef when the list is not in the file.
-sub module_list {
-    my ($name) = @_;
-    my ($block) = ($allowlist_text // "") =~ /internal\s+val\s+$name\s*=\s*listOf(?:<String>)?\((.*?)^\)/ms;
-    return undef unless defined $block;
-    return { map { $_ => 1 } code_of($block, 1) =~ /"([^"]+)"/g };
-}
 my $suppress_ok = allowlist("ALLOWED_SUPPRESSIONS");
 my $catch_all_ok = allowlist("ALLOWED_CATCH_ALL");
 my $dispatchers_ok = allowlist("ALLOWED_DISPATCHERS");
-# L10N-01 and L10N-03 (ADR 0012): the modules whose texts are not yet moved to strings objects. The list only shrinks
-# and is deleted with these lines in the migration's last step.
-my $not_localized = defined $allowlist_text ? module_list("NOT_YET_LOCALIZED") : {};
-push @bad, "$ALLOWLISTS: unreadable: the NOT_YET_LOCALIZED list could not be read" unless defined $not_localized;
-$not_localized //= {};
 
 my $GENERIC = qr/(?:kotlin\s*\.\s*|java\s*\.\s*lang\s*\.\s*)?(?:Throwable|Exception|RuntimeException|Error|NullPointerException|IndexOutOfBoundsException|ArrayIndexOutOfBoundsException|IllegalMonitorStateException)/;
 my $SELF = "scripts/check-staged.sh";
@@ -251,10 +239,9 @@ for my $path (@paths) {
     # as `baseline_arrow_back_24.xml` is not one).
     push @bad, "$path: KT-02: a baseline file"
         if $name =~ /^(?:(?:detekt|lint)-baseline[^\/]*|baseline)\.xml$/i;
-    # L10N-01: no string or plural resource file outside the modules not yet moved (the M check of flaremap.checks).
-    my $module = $path =~ m{^(.*?)/src/} ? $1 : "";
+    # L10N-01: no string or plural resource file (the M check of flaremap.checks).
     push @bad, "$path: L10N-01: a string resource file; texts live in the module's Kotlin strings objects"
-        if $path =~ m{(?:^|/)src/[^/]+/composeResources/values[^/]*/} && !$not_localized->{$module};
+        if $path =~ m{(?:^|/)src/[^/]+/composeResources/values[^/]*/};
     my $text = content($path);
     unless (defined $text) {
         push @bad, "$path: unreadable: its content could not be read";
@@ -270,19 +257,17 @@ for my $path (@paths) {
 
     next unless $path =~ /\.kts?$/;
     my $code = code_of($text);
-    unless ($not_localized->{$module}) {
-        # L10N-01: no string resource read, tests included.
-        flag($path, $code, $STRING_RESOURCE, "L10N-01: string resource");
-        # L10N-03: no Arabic-script character outside a module's Arabic strings files, core:localization's
-        # AppLanguage.kt (each language's own name) and tests; read from the raw text, which the code view blanks.
-        my $test_set = $path =~ m{/src/([^/]+)/} && $1 =~ /test/i;
-        unless ($test_set || $name =~ /^Arabic\w*Strings\.kt$/ || $path =~ m{^core/localization/src/.*/AppLanguage\.kt$}) {
-            my $number = 0;
-            for my $line (split /\n/, decode("UTF-8", $text)) {
-                $number++;
-                push @bad, sprintf("%s:%d: L10N-03: an Arabic-script character (U+%04X) outside the Arabic strings files",
-                    $path, $number, ord($1)) if $line =~ /($ARABIC)/;
-            }
+    # L10N-01: no string resource read, tests included.
+    flag($path, $code, $STRING_RESOURCE, "L10N-01: string resource");
+    # L10N-03: no Arabic-script character outside a module's Arabic strings files, core:localization's
+    # AppLanguage.kt (each language's own name) and tests; read from the raw text, which the code view blanks.
+    my $test_set = $path =~ m{/src/([^/]+)/} && $1 =~ /test/i;
+    unless ($test_set || $name =~ /^Arabic\w*Strings\.kt$/ || $path =~ m{^core/localization/src/.*/AppLanguage\.kt$}) {
+        my $number = 0;
+        for my $line (split /\n/, decode("UTF-8", $text)) {
+            $number++;
+            push @bad, sprintf("%s:%d: L10N-03: an Arabic-script character (U+%04X) outside the Arabic strings files",
+                $path, $number, ord($1)) if $line =~ /($ARABIC)/;
         }
     }
     # KT-01.

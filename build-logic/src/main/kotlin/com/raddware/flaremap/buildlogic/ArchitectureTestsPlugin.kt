@@ -22,8 +22,7 @@ class ArchitectureTestsPlugin : Plugin<Project> {
         val root = target.isolated.rootProject.projectDirectory
         target.tasks.named("test", Test::class.java) { task ->
             // The tests read these instead of depending on the modules: the Kotlin files Konsist scans (everything
-            // outside build and hidden directories), the build scripts, the settings files in build-logic and the
-            // string resources that the not-yet-moved list of L10N-01 is checked against.
+            // outside build and hidden directories), the build scripts and the settings files in build-logic.
             task.inputs
                 .files(
                     target.fileTree(root) { tree ->
@@ -31,7 +30,6 @@ class ArchitectureTestsPlugin : Plugin<Project> {
                             "**/*.kt",
                             "**/*.gradle.kts",
                             "build-logic/*.yml",
-                            "**/composeResources/values*/**",
                         )
                         tree.exclude("**/.*/**", "**/node_modules/**", "build", "*/build", "*/*/build", "*/*/*/build")
                     },

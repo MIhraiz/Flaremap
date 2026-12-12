@@ -55,7 +55,6 @@ class ChecksPlugin : Plugin<Project> {
         }
         val stringResources = tasks.register("checkStringResources", CheckStringResourcesTask::class.java) { task ->
             task.moduleDirectory.set(target.path.removePrefix(":").replace(':', '/'))
-            task.allowlists.set(target.isolated.rootProject.projectDirectory.file(ALLOWLISTS))
             task.sourceRoot.set(target.layout.projectDirectory.dir("src"))
             task.stringResources.from(target.fileTree("src").include("*/composeResources/values*/**"))
         }

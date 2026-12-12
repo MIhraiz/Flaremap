@@ -254,7 +254,7 @@ at a time on the shared contracts. The plan splits each step into one commit per
 narrowest check (PROC-05, PROC-06):
 
 1. **Foundation.** `core:localization` with its tests; `LocalAppLanguage`, the language parameter of `AppTheme` and
-   the Arabic `Rtl` preview in `core:designsystem`; the L10N checks with the not-yet-moved list; the document
+   the Arabic `Rtl` preview in `core:designsystem`; the L10N checks with a list of modules not yet moved (deleted in step 6); the document
    rewording. Then `core:ui` (5 strings) as the first module of the kind, which sets the pattern. Until step 3
    the app root passes the device language (`Locale.current`, as `AppTheme` reads it today) to `AppTheme`, so
    nothing changes for the user between steps.
@@ -266,7 +266,7 @@ narrowest check (PROC-05, PROC-06):
 4. **Features.** `feature:demo:impl` and `feature:demodetail:impl` (13, plus their sample data), and every feature
    the merged lanes brought, one commit per feature.
 5. **Templates** in `core:data` (on main by then): keys in the file, `DataStrings`, the parser.
-6. **Close.** Delete the not-yet-moved list and every `values*` folder; confirm no module still generates a string
+6. **Close** (L10, 2026-12-12). Delete the not-yet-moved list and every `values*` folder; confirm no module still generates a string
    accessor.
 
 Found on 2026-12-10, after the ADR was written: `core:data` also ships starter food tags (40 names) and trackers

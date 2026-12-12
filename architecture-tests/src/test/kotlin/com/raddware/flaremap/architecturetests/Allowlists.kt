@@ -194,16 +194,6 @@ internal val ALLOWED_CATCH_ALL = listOf(
     ),
 )
 
-/**
- * L10N-01 and the Arabic-script check of L10N-03 (ADR 0012): the modules whose texts are not yet moved to strings
- * objects, by directory. The list only shrinks: the step of `docs/plans/2026-12-10-localization.md` that moves a module
- * takes it off, and the last step deletes the list (PROC-08). `flaremap.checks` and `scripts/check-staged.sh` read it
- * from this file, so keep each entry a plain string on its own line.
- */
-internal val NOT_YET_LOCALIZED = listOf<String>(
-    // Every module is moved; the last step deletes this list.
-)
-
 /** TEST-01: modules whose tests cannot be common. */
 internal val ALLOWED_TEST_MODULES = listOf(Allowed(ARCHITECTURE_TESTS, adr = "0009"))
 
