@@ -40,6 +40,7 @@ feature that needs them.
 | 16 | `2026-11-29-settings.md` | H4 theme and haptics, I1 privacy and lock, I3 what is stored, crash reporting |
 | 17 | `2026-11-30-toasts.md` | The toast (snackbar) library every screen uses: kinds, undo, dismiss, timing, queueing, placement |
 | 18 | `2026-11-29-gap-demo.md` | Optional: the temporary Store-gap demo screen (infrastructure plan, C27) |
+| 22 | `2026-12-12-follow-ups.md` | The follow-up frames F1 to F11 (`FOLLOW-UPS.md`): Motion setting, logs screen, lock-off dialog, "Rough day", Undo after "Not a flare", moon tap, Duration "Other", treatment "For" row, as-needed card, due dose on the flare screen, fourth identity shape |
 
 H3 (gap-friendly design), J3 (accessibility) and J4 (right-to-left) are cross-cutting: their rules
 are in part 2 and in the reference block of every brief.

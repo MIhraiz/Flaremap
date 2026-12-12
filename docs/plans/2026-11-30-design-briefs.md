@@ -62,6 +62,14 @@ In `docs/designs/briefs/`, in run order:
     building. The brief lives in the design pack (`21-proof-slice-desktop`); its result goes into
     `docs/designs/proof-slice/` beside step 20's.
 
+22. Follow-up screens F1 to F11 (owner, 2026-12-12: "Add what you need to the folder where the
+    designer work so I can work with it on them and continue on other screens"). One brief for the
+    eleven screens whose behaviour is decided but have no frame (`docs/designs/FOLLOW-UPS.md`), each with
+    its frames, states, the earlier result it extends and its open points for the owner. Desktop
+    Compact-density, right-to-left and 200% frames are included. The source is
+    `docs/designs/briefs/2026-12-12-follow-ups.md`; the pack folder is `22-follow-ups`. Its result goes
+    into `docs/designs/follow-ups/`.
+
 H3, J3 and J4 are written into every brief. Every screen brief written from 2026-12-03 includes
 desktop Compact-density frames (`DESIGN_SYSTEM.md` section 6.1) beside the phone and tablet frames
 (owner, 2026-12-03), and asks for a specific message and a fitting action for each failure it shows
