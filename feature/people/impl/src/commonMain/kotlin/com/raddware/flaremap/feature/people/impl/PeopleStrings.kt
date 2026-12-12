@@ -23,8 +23,11 @@ public interface PeopleStrings {
     /** The list's own failure: nothing is shown. */
     public val didNotLoad: String
 
-    /** The failure's action: loads again. */
+    /** The failure's action: loads again; also the refresh toast's action. */
     public val tryAgain: String
+
+    /** The toast when the people stop loading while they are shown, which stay (owner, 2026-12-13). */
+    public val didNotUpdate: String
 
     /** Sample names for the previews. */
     public val samples: Samples

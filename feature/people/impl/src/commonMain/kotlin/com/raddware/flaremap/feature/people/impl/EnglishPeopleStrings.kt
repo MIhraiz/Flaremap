@@ -7,6 +7,7 @@ internal object EnglishPeopleStrings : PeopleStrings, PeopleStrings.Samples {
     override val addPerson: String = "Add person"
     override val didNotLoad: String = "Couldn't load people"
     override val tryAgain: String = "Try again"
+    override val didNotUpdate: String = "People did not update"
     override val samples: PeopleStrings.Samples = this
     override val firstName: String = "Sam"
     override val secondName: String = "Noor"
