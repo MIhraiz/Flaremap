@@ -16,7 +16,7 @@ import org.gradle.work.DisableCachingByDefault
  * L10N-01 for every file under `src/<source set>/composeResources/values*`: texts are Kotlin strings objects
  * (ADR 0012), so no module holds a string or plural resource.
  */
-@DisableCachingByDefault(because = "Reads one small file and lists a few paths; nothing to cache")
+@DisableCachingByDefault(because = "Lists a few paths; nothing to cache")
 abstract class CheckStringResourcesTask : DefaultTask() {
     /** The module's directory from the root, as the messages write it: `core/ui`. */
     @get:Input

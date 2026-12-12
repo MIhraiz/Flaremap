@@ -43,9 +43,6 @@ internal object Sources {
 
     fun exists(path: String): Boolean = root.resolve(path).isFile
 
-    /** A file or directory by its path from the root, for what Konsist does not read (resource folders). */
-    fun file(path: String): File = root.resolve(path)
-
     /** The text of a file that is not Kotlin, such as the detekt settings. */
     fun text(path: String): String = root.resolve(path).readText().replace("\r\n", "\n")
 
