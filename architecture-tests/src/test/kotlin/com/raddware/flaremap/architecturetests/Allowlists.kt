@@ -48,6 +48,7 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/AppKoinTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/AppTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/AppShellTest.kt", adr = "0005"),
+    Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/AppStartupTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/UndoOfferOnPersonSwitchTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/DemoListSelectionTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/LanguageSettingTest.kt", adr = "0005"),

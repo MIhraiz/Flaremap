@@ -91,6 +91,8 @@ class AppShellTest {
                 AppRoot(entries)
             }
         }
+        // The first frame waits for the start-up read of the settings (owner, 2026-12-12).
+        waitUntil(timeoutMillis = WAIT_MILLIS) { koin.get<StartupSettings>().isReady.value }
         block()
     }
 

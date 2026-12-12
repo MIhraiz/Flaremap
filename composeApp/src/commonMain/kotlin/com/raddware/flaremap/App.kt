@@ -3,6 +3,7 @@ package com.raddware.flaremap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -22,8 +23,9 @@ import org.koin.mp.KoinPlatform
 /**
  * The root every platform shows, after its entry has started Koin. A composition root (DI-02). It follows the stored
  * logging setting while it is shown; until the first read, log lines wait in memory (ADR 0008). There is no
- * application scope before C30, so the root's composition runs it. Everything below it is in the theme of the stored
- * setting, System until that arrives (ADR 0007), and moves as the stored motion setting and the device say. The back
+ * application scope before C30, so the root's composition runs it. Until the stored language, theme and motion are read
+ * it shows the app's logo (owner, 2026-12-12); after that everything below it is in the stored theme (ADR 0007) and
+ * language (ADR 0012), and moves as the stored motion setting and the device say. The back
  * stack is saved with the root's saved state and restored into the navigator before the host shows it (plan, D3).
  * The debug crash overlay is composed first, so its controls come first in the tab order, and drawn above the host
  * (ADR 0010, decision 3); without the debug tools it draws nothing. On Android, Back at the first screen asks for a
@@ -37,7 +39,7 @@ public fun App(modifier: Modifier = Modifier) {
 
 /**
  * The root of [App] over the given [entries]; a test gives its own to see what the screens receive from the shell. The
- * language is the stored setting's, followed while the root is shown (ADR 0012); a test sets it through the store.
+ * language is the stored setting's, followed from the app's start (ADR 0012); a test sets it through the store.
  */
 @Composable
 internal fun AppRoot(entries: EntryProviderScope<NavKey>.() -> Unit, modifier: Modifier = Modifier) {
@@ -52,31 +54,35 @@ internal fun AppRoot(entries: EntryProviderScope<NavKey>.() -> Unit, modifier: M
     val undoOffers = remember { KoinPlatform.getKoin().get<UndoOfferOnPersonSwitch>() }
     val shell = remember { KoinPlatform.getKoin().get<ShellStore>() }
     val toastCenter = remember { KoinPlatform.getKoin().get<ToastCenter>() }
+    val startup = remember { KoinPlatform.getKoin().get<StartupSettings>() }
+    val ready by startup.isReady.collectAsState()
     LaunchedEffect(loggingSwitch) { loggingSwitch.follow() }
     LaunchedEffect(undoOffers) { undoOffers.follow() }
-    LaunchedEffect(languageSetting) { languageSetting.follow() }
+    SideEffect { languageSetting.readDevice() }
     SavedBackStack(navigator, logger)
     ExitOnSecondBack(navigator, systemBack.leavesAppAtRoot, shellMessages)
-    LocalAppProvider(languageSetting, themeSetting, motionSetting) {
-        val windowSize = currentAppWindowSize()
-        val shellState by shell.state.collectAsState()
-        val navigation = shellNavigation(shellState, windowSize, isKeyboardVisible())
-        val insets = shellInsetsOf(navigation?.kind)
-        AppWindowSizeProvider(windowSize) {
-            Box(modifier) {
-                CrashOverlay(Modifier.zIndex(1f))
-                AppShellInsetProvider(bottom = insets.bottom, start = insets.start) {
-                    AppNavHost(navigator = navigator, entries = entries)
+    StartupGate(ready, languageSetting.language.value, modifier) {
+        LocalAppProvider(languageSetting, themeSetting, motionSetting) {
+            val windowSize = currentAppWindowSize()
+            val shellState by shell.state.collectAsState()
+            val navigation = shellNavigation(shellState, windowSize, isKeyboardVisible())
+            val insets = shellInsetsOf(navigation?.kind)
+            AppWindowSizeProvider(windowSize) {
+                Box {
+                    CrashOverlay(Modifier.zIndex(1f))
+                    AppShellInsetProvider(bottom = insets.bottom, start = insets.start) {
+                        AppNavHost(navigator = navigator, entries = entries)
+                    }
+                    if (navigation != null) {
+                        ShellNavigation(
+                            navigation = navigation,
+                            onSelect = { shell.dispatch(ShellIntent.SelectDestination(it)) },
+                            onQuickLog = { shell.dispatch(ShellIntent.OpenQuickLog) },
+                        )
+                    }
+                    val pillClearance = insets.bottom.takeIf { navigation?.kind == ShellNavigationKind.Pill }
+                    ToastHost(toastCenter, clearance = pillClearance, startInset = insets.start)
                 }
-                if (navigation != null) {
-                    ShellNavigation(
-                        navigation = navigation,
-                        onSelect = { shell.dispatch(ShellIntent.SelectDestination(it)) },
-                        onQuickLog = { shell.dispatch(ShellIntent.OpenQuickLog) },
-                    )
-                }
-                val pillClearance = insets.bottom.takeIf { navigation?.kind == ShellNavigationKind.Pill }
-                ToastHost(toastCenter, clearance = pillClearance, startInset = insets.start)
             }
         }
     }

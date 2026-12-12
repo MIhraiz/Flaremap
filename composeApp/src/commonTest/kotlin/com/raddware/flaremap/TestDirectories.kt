@@ -87,8 +87,13 @@ internal class TestDirectoriesModule {
 )
 internal class TestFlaremapKoinApplication
 
-/** Starts the application over test directories, as a platform entry starts the real one; stop it with `stopKoin`. */
+/**
+ * Starts the application over test directories, as a platform entry starts the real one, with the start-up read of the
+ * settings; stop it with `stopKoin`.
+ */
 internal fun startTestApp(): Koin {
     startKoin<TestFlaremapKoinApplication>()
-    return KoinPlatform.getKoin()
+    val koin = KoinPlatform.getKoin()
+    startFollowingSettings(koin)
+    return koin
 }

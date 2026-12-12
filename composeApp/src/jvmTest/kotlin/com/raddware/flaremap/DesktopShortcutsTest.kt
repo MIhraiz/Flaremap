@@ -81,6 +81,7 @@ class DesktopShortcutsTest {
                 }
             }
         }
+        untilReady()
         runOnIdle { focus.requestFocus() }
         block()
     }
@@ -101,7 +102,13 @@ class DesktopShortcutsTest {
                 }
             }
         }
+        untilReady()
         block()
+    }
+
+    /** The app's first frame waits for the start-up read of the settings (owner, 2026-12-12). */
+    private fun ComposeUiTest.untilReady() {
+        waitUntil(timeoutMillis = WAIT_MILLIS) { koin.get<StartupSettings>().isReady.value }
     }
 
     private fun KeyInjectionScope.pressWith(key: Key) {

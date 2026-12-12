@@ -52,6 +52,24 @@ internal class AppModule {
         ApplicationScope(CoroutineScope(SupervisorJob() + dispatchers.default), lostWriteReporter(logger))
 
     /**
+     * What the first frame waits for (owner, 2026-12-12), followed on its own supervised scope that lasts as long as
+     * the process, on the default dispatcher. The store turns a storage error into a failed read; any other error is a
+     * programming error and is not caught (KT-08), as when the root followed the settings.
+     */
+    @Single
+    fun startupSettings(
+        language: LanguageSetting,
+        theme: ThemeSetting,
+        motion: MotionSetting,
+        dispatchers: AppDispatchers,
+    ): StartupSettings = StartupSettings(
+        language = language,
+        theme = theme,
+        motion = motion,
+        scope = CoroutineScope(SupervisorJob() + dispatchers.default),
+    )
+
+    /**
      * How every Store handles failures (ADR 0003, MVI-08): never fail fast, debug builds included (owner, 2026-12-02:
      * "never to crash"); each failure is logged. Fail fast is for tests only (`StoreHarness`).
      */
@@ -136,6 +154,15 @@ internal class FlaremapKoinApplication
 internal fun startAppKoin(platform: KoinAppDeclaration? = null) {
     startKoin<FlaremapKoinApplication>(platform)
     installCrashHook(KoinPlatform.getKoin())
+    startFollowingSettings(KoinPlatform.getKoin())
+}
+
+/**
+ * Starts reading the stored language, theme and motion at application start, before any window or activity, so the
+ * first frame can wait for them and text outside composition follows the language (owner, 2026-12-12; S302).
+ */
+internal fun startFollowingSettings(koin: Koin) {
+    koin.get<StartupSettings>().start()
 }
 
 /** Records every uncaught exception from now on, through [koin]'s `CrashRecorder` (ADR 0008). */

@@ -58,13 +58,12 @@ internal fun themeModeOf(text: String?): ThemeMode = when (text) {
 }
 
 /**
- * [AppTheme] in the mode of [setting]. The read is asynchronous, so the theme starts in [ThemeSetting.lastMode]
- * ([ThemeMode.System] at cold start) and changes when the stored mode arrives or changes; there is no first-frame hold
- * (owner, 2026-11-25; ADR 0007). After a failed read it keeps its mode and follows no change until it is composed
- * again.
+ * [AppTheme] in the mode of [setting]. It starts in [ThemeSetting.lastMode], which [StartupSettings] has read before
+ * the app's first frame (owner, 2026-12-12, replacing the accepted flash of 2026-11-25; ADR 0007), and changes when
+ * the stored mode changes. After a failed read it keeps its mode and follows no change until it is composed again.
  *
  * Motion is reduced as [motion]'s mode and the device's preference say (`DESIGN_SYSTEM.md` section 7), the same way:
- * it starts with the values last in use (full motion at cold start) and follows each change of either.
+ * it starts with the stored mode read at start-up and the device's last value, and follows each change of either.
  *
  * [language] is the app language from [LanguageSetting], which [LocalAppProvider] passes (ADR 0012); the theme sets
  * the direction and fonts from it.

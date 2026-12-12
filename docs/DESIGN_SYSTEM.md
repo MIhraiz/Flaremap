@@ -47,10 +47,10 @@ components in Compose Multiplatform.
   section 10 defines how layouts adapt.
 - Dynamic colour (Material You) is off. Severity, accents and the Coach role depend on fixed hues.
 - Theme: Settings offers System, Light and Dark; the default is System (owner decision,
-  2026-11-25). The theme starts as System and the stored choice is applied
-  when it is read. If it cannot be read the app stays on System. At cold start there can be a brief
-  flash when the saved choice differs from the system (accepted by the owner; revisit if it is
-  noticeable on a device).
+  2026-11-25). At cold start the app shows its logo until the stored theme, motion and language are
+  read, then its first screen in the stored choices, with no flash (owner, 2026-12-12; ADR 0007).
+  If a setting cannot be read, the app shows it as System. The logo screen follows the system's
+  light or dark, because the stored theme is not known yet.
 
 ## 3. Colour
 

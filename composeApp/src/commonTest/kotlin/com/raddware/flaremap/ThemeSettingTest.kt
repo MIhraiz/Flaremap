@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
 
 /** The stored theme setting (D6): its texts, a failed read, and the theme following it from start. */
 class ThemeSettingTest {
-    /** Until the language setting (L6b) the theme takes the device's language; one without app text is English. */
+    /** A device language the app has no text for is English (ADR 0012). */
     @Test
     fun theDeviceLanguageIsArabicOrEnglish() {
         assertEquals(AppLanguage.Arabic, appLanguageOf("ar"))

@@ -77,7 +77,8 @@ Dark on a light system would see light illustrations on a dark screen.
   stored setting and the theme provider updates everything when the value arrives or changes. A
   read that fails leaves `System`. There is no first-frame hold, no timeout and no pre-draw
   listener (owner, 2026-11-25). Accepted cost: a brief flash at cold start when the saved choice
-  differs from the system; revisit if it is noticeable on a device.
+  differs from the system; revisit if it is noticeable on a device. Replaced on 2026-12-12: the first
+  frame waits for the stored settings (see "Amendment: the first frame waits for the stored settings").
 
   It installs `MaterialExpressiveTheme` with the light or dark scheme, typography, shapes and the
   `AppMotion` motion scheme, and provides six internal composition locals (as built in C18):
@@ -285,6 +286,30 @@ Dark on a light system would see light illustrations on a dark screen.
   provider builds its states per language so the Arabic preview gets Arabic samples (plan
   `docs/plans/2026-12-10-localization.md`, section 2). `composeResources` keeps drawables, fonts and files, and the
   generated `Res` class stays internal.
+
+## Amendment: the first frame waits for the stored settings (owner, 2026-12-12)
+
+The owner replaced the accepted cold-start flash: "hold the first frame until the stored language, theme and motion
+are read, and show the app logo during the hold, never a blank screen". On the hold's length: "It should wait until
+the load happens we can use flows for that instead of fixed time". Localization plan step L6c; L6c-1 is the common
+part and desktop, L6c-2 Android and L6c-3 iOS.
+
+- `StartupSettings` in `:composeApp` starts at application start (`startFlaremap`, every platform), on its own
+  supervised scope on the injected default dispatcher (KT-05). It follows the stored language from then on, so text
+  outside composition follows the stored choice, and reads the stored theme and motion once. `isReady` turns true
+  when all three have given their first read, and stays true for the process.
+- A failed read counts as read and leaves that setting on `System`, so a failing store never holds the logo. There is
+  no time limit: a read that never answers, rather than one that fails, holds the logo. An error other than a
+  storage error ends the hold too, and is not caught (KT-08).
+- Until `isReady`, the root shows `StartupGate`'s logo screen: `AppLogo` centred on `surface`, in the system's light
+  or dark (the stored theme is not known yet) and in the device's language. After it, `FlaremapTheme` starts in the
+  theme and motion read at start-up, and the language is the stored one, so the first screen's first frame is in the
+  stored choices. A recreated Android activity finds `isReady` already true and shows no logo.
+- Following the theme and the motion while shown, and their behaviour after a failed read, are unchanged: the theme
+  collects them as before, starting from the values read at start-up.
+- Android holds its own launch screen with a pre-draw listener and no new dependency (L6c-2, owner); the iOS launch
+  screen waits for a Mac (L6c-3, brand plan question 4). Until then iOS shows the system launch screen, then the
+  in-app logo screen.
 
 ## Design check
 
