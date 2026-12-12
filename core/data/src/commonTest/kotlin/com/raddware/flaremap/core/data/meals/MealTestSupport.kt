@@ -11,12 +11,13 @@ import com.raddware.flaremap.core.data.people.withDatabase
 import com.raddware.flaremap.core.data.trackers.BuiltInTrackers
 import com.raddware.flaremap.core.data.trackers.JsonTrackerDefinitionRepository
 import com.raddware.flaremap.core.data.trackers.RoomTrackerRepository
+import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.testing.SequentialIdGenerator
 import kotlinx.coroutines.test.TestScope
 import kotlin.time.Instant
 
 internal const val STARTERS = """{ "version": 1, "tags": [
-  { "key": "dairy", "name": "Dairy" }, { "key": "gluten", "name": "Gluten" }, { "key": "nuts", "name": "Nuts" } ] }"""
+  { "key": "dairy" }, { "key": "gluten" }, { "key": "tree_nuts" } ] }"""
 
 /** The real repositories of the meal area over one database, with the people `Sam` and `Alex` made. */
 internal class MealFixture(
@@ -28,7 +29,8 @@ internal class MealFixture(
     val trackers: RoomTrackerRepository,
 ) {
     /** Adds a custom tag and returns its id. */
-    suspend fun tag(name: String): String = ((tags.create(name).value()) as TagCreation.Created).tag.id
+    suspend fun tag(name: String): String =
+        ((tags.create(name, AppLanguage.English).value()) as TagCreation.Created).tag.id
 }
 
 internal fun TestScope.mealFixture(database: AppDatabase, starters: String = STARTERS, f: IllnessFixture): MealFixture {

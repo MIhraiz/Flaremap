@@ -12,18 +12,29 @@ import kotlinx.coroutines.flow.Flow
  * meals that carry a tag are counted across everyone, because renaming or removing a tag changes all of them.
  */
 internal interface FoodTagQueries {
+    /** Every row with its meal count, in no order: a tag's shown name depends on the language, so the caller sorts. */
     @Query(
         "SELECT food_tag.id AS id, food_tag.name AS name, food_tag.starter_key AS starter_key, " +
-            "(SELECT COUNT(*) FROM meal_tag WHERE meal_tag.tag_id = food_tag.id) AS meal_count " +
-            "FROM food_tag ORDER BY food_tag.name_key, food_tag.id",
+            "(SELECT COUNT(*) FROM meal_tag WHERE meal_tag.tag_id = food_tag.id) AS meal_count FROM food_tag",
     )
     fun observeAll(): Flow<List<FoodTagRow>>
 
     @Query("SELECT * FROM food_tag WHERE id = :id")
     suspend fun get(id: String): FoodTagEntity?
 
-    @Query("SELECT * FROM food_tag WHERE name_key = :nameKey")
-    suspend fun findByKey(nameKey: String): FoodTagEntity?
+    /**
+     * The tag, other than [exceptId], that holds the name of [nameKey]: the one with that typed name, or an unrenamed
+     * starter tag whose key is in [starterKeys] (those that own the name in some language, [TagRules.startersNamed]).
+     */
+    @Query(
+        "SELECT * FROM food_tag WHERE id != :exceptId AND (name_key = :nameKey OR " +
+            "(name IS NULL AND starter_key IN (:starterKeys))) ORDER BY name IS NULL, id LIMIT 1",
+    )
+    suspend fun findHolder(nameKey: String, starterKeys: List<String>, exceptId: String): FoodTagEntity?
+
+    /** The keys of every typed name. */
+    @Query("SELECT name_key FROM food_tag WHERE name_key IS NOT NULL")
+    suspend fun typedNameKeys(): List<String>
 
     @Query("SELECT COUNT(*) FROM meal_tag WHERE tag_id = :tagId")
     suspend fun mealCount(tagId: String): Int
@@ -50,36 +61,39 @@ internal interface FoodTagQueries {
     @Insert
     suspend fun insert(tag: FoodTagEntity)
 
-    /** Adds the tags whose key and name are free; one that clashes is skipped. */
+    /** Adds the tags whose starter key is free; one already added (and perhaps renamed) is skipped. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertStarters(tags: List<FoodTagEntity>)
 }
 
 @Dao
 internal interface FoodTagDao : FoodTagQueries {
+    /**
+     * Adds [tag], a custom tag with a typed name, unless the name is taken ([findHolder]). Returns the tag that has
+     * the name, or `null` when [tag] was added.
+     */
     @Transaction
-    suspend fun create(tag: FoodTagEntity): TagCreation {
-        val existing = findByKey(tag.nameKey)
-        return if (existing != null) {
-            TagCreation.Existing(existing.toTag())
-        } else {
-            insert(tag)
-            TagCreation.Created(tag.toTag())
-        }
+    suspend fun create(tag: FoodTagEntity, nameKey: String, starterKeys: List<String>): FoodTagEntity? {
+        val existing = findHolder(nameKey, starterKeys, exceptId = tag.id)
+        if (existing == null) insert(tag)
+        return existing
     }
 
-    /** `null` for an unknown id. */
+    /**
+     * Gives the tag [id] the typed [name], checked as in [create]; a starter tag keeps it in every language from then
+     * on. `null` for an unknown id.
+     */
     @Transaction
-    suspend fun rename(id: String, name: String, nameKey: String): TagRename? {
-        val clash = findByKey(nameKey)?.takeIf { it.id != id }
+    suspend fun rename(id: String, name: String, nameKey: String, starterKeys: List<String>): RowRename? {
+        val clash = findHolder(nameKey, starterKeys, exceptId = id)
         return when {
             get(id) == null -> null
 
-            clash != null -> TagRename.NameTaken(clash.toTag(), mealCount(id))
+            clash != null -> RowRename.NameTaken(clash, mealCount(id))
 
             else -> {
                 updateName(id, name, nameKey)
-                TagRename.Renamed
+                RowRename.Renamed
             }
         }
     }
@@ -102,5 +116,15 @@ internal interface FoodTagDao : FoodTagQueries {
         val count = mealCount(id)
         deleteTag(id)
         return count
+    }
+
+    /**
+     * Adds the starter tags of [seeds] with no typed name, skipping one whose name in some language a typed name
+     * already holds, and one whose starter key is already there.
+     */
+    @Transaction
+    suspend fun seedStarters(seeds: List<StarterSeed>) {
+        val taken = typedNameKeys().toSet()
+        insertStarters(seeds.filterNot { TagRules.isStarterNameTaken(it.key, taken) }.map { it.tag })
     }
 }

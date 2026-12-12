@@ -33,7 +33,7 @@ internal class RoomTrackerRepository(
 
     override suspend fun replaceEnabled(personId: String, trackerKeys: Set<String>): Outcome<Unit> =
         switch(personId, trackerKeys) { all ->
-            all.map { TrackerSwitchEntity(personId, it.key, it.key in trackerKeys) }
+            all.map { TrackerSwitchEntity(personId, it.key.storedName, it.key.storedName in trackerKeys) }
         }
 
     override fun observeEntries(personId: String, fromDay: Long, toDay: Long): Flow<Outcome<List<TrackerEntry>>> =
@@ -95,7 +95,7 @@ internal class RoomTrackerRepository(
     /** The local day to store for [details], or why not: `Unexpected` (broken file), `Invalid`. */
     private suspend fun check(personId: String, details: TrackerEntryDetails, previousDay: Long?): Outcome<Long> {
         val definition = when (val read = definitions.definitions()) {
-            is Outcome.Success -> read.value.firstOrNull { it.key == details.trackerKey }
+            is Outcome.Success -> read.value.firstOrNull { it.key.storedName == details.trackerKey }
             is Outcome.Failure -> return read
         }
         val day = TrackerRules.validate(details, definition, clock.now(), previousDay)
@@ -120,7 +120,7 @@ internal class RoomTrackerRepository(
         when {
             !dao.personExists(personId) -> Outcome.Failure(AppError.NotFound)
 
-            keys.any { key -> all.none { it.key == key } } -> Outcome.Failure(AppError.Invalid)
+            keys.any { key -> all.none { it.key.storedName == key } } -> Outcome.Failure(AppError.Invalid)
 
             else -> {
                 dao.putSwitches(build(all))

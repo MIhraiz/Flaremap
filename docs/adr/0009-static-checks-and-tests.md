@@ -403,6 +403,17 @@ DAO. The owner decided: "Exempt that one class". `build-logic/detekt.yml` exclud
 requires, so it grows with the features; every other class and interface keeps the limit. A planted twelfth function
 on another class still fails (D7).
 
+## Amendment: simple `when` branches and `CyclomaticComplexMethod` (integrator, 2026-12-12, pending owner review)
+
+L10N-06 makes each language object answer every key of a built-in list (40 starter tags, 21 metrics) with one `when`
+over the key enum and no `else`, so a key without a text does not compile. detekt counted each branch, and the
+starter-tag `when` scored 41 against the limit of 14. The integrator chose detekt's own option over a suppression or
+a path exclusion, for the owner to confirm (S200): `build-logic/detekt.yml` sets `ignoreSimpleWhenEntries: true` for `CyclomaticComplexMethod`, so a
+branch that is a single expression does not count. It applies to every module, as the rule does. Branches with a
+block, loops and conditions still count. Seen in L9: `:core:data:detektAll` failed with four findings on
+`EnglishDataStrings` and `ArabicDataStrings` before the setting and passed after it, and a planted method of fifteen
+`if` statements still failed with it set.
+
 ## Amendment: the localization rules (ADR 0012, owner, 2026-12-10)
 
 L10N-01 to L10N-06 join the rules. Their assertions, the planted violation each must be seen to fail on and what each

@@ -59,7 +59,7 @@ public class FakeTrackerRepository(
 
     override suspend fun replaceEnabled(personId: String, trackerKeys: Set<String>): Outcome<Unit> = unlessFailing {
         val known = when (val read = definitions.definitions()) {
-            is Outcome.Success -> read.value.map { it.key }
+            is Outcome.Success -> read.value.map { it.key.storedName }
             is Outcome.Failure -> return@unlessFailing read
         }
         when {
@@ -142,7 +142,7 @@ public class FakeTrackerRepository(
     private fun unknown(personId: String) = people != null && people.people.none { it.id == personId }
 
     private suspend fun definitionOf(key: String) =
-        (definitions.definitions() as? Outcome.Success)?.value?.firstOrNull { it.key == key }
+        (definitions.definitions() as? Outcome.Success)?.value?.firstOrNull { it.key.storedName == key }
 
     private inline fun <T> unlessFailing(work: () -> Outcome<T>): Outcome<T> =
         failure?.let { Outcome.Failure(it) } ?: work()

@@ -80,7 +80,7 @@ public class FakeMealRepository(
     override suspend fun update(mealId: String, details: MealDetails): Outcome<Meal> = unlessFailing {
         val current = data.meals.firstOrNull { it.id == mealId }
         if (current == null) return@unlessFailing Outcome.Failure(AppError.NotFound)
-        val valid = MealRules.validate(details, clock.now(), data.tags.map { it.id }.toSet(), current.localDay)
+        val valid = MealRules.validate(details, clock.now(), data.tagIds, current.localDay)
         if (valid == null) return@unlessFailing Outcome.Failure(AppError.Invalid)
         val meal = valid.toMeal(current.id, current.personId, current.usualMealId)
         data.mealState.update { all -> all.map { if (it.id == mealId) meal else it } }
@@ -94,7 +94,7 @@ public class FakeMealRepository(
     }
 
     private fun saveFor(personIds: List<String>, details: MealDetails, usualMealId: String?): Outcome<List<Meal>> {
-        val valid = MealRules.validate(details, clock.now(), data.tags.map { it.id }.toSet())
+        val valid = MealRules.validate(details, clock.now(), data.tagIds)
         return when {
             people != null && personIds.any { id -> people.people.none { it.id == id } } ->
                 Outcome.Failure(AppError.NotFound)

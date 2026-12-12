@@ -2,30 +2,40 @@ package com.raddware.flaremap.core.data.illnesses
 
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.data.UnitKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+/**
+ * The file carries keys only (L10N-06). The checks on names that the file used to hold (blank, padded, repeated
+ * within a template, valid as stored) are in `DataStringsTest`, over both languages.
+ */
 class TemplateParserTest {
     @Test
-    fun aValidFileIsReadInOrderWithEveryMetricAsStored() {
+    fun aValidFileIsReadInOrderWithEveryKeyMapped() {
         val parsed = TemplateParser.parse(
             file(
-                template("a", metrics = "$ITCH, $PUFFS"),
-                template("b", name = "Other", draft = false, metrics = ""),
+                template("eczema", metrics = "$ITCH, $PUFFS"),
+                template("asthma", draft = false, metrics = ""),
             ),
         )
 
         val expected = listOf(
-            IllnessTemplate(
-                "a",
-                "Eczema",
+            TemplateDefinition(
+                TemplateKey.Eczema,
                 true,
                 listOf(
-                    MetricDetails(MetricType.Scale, "Itch", true, MetricDirection.Lower, null),
-                    MetricDetails(MetricType.Count, "Puffs", false, MetricDirection.Higher, "puffs"),
+                    MetricDefinition(MetricKey.Itch, MetricType.Scale, true, MetricDirection.Lower, null),
+                    MetricDefinition(
+                        MetricKey.RescueInhalerUse,
+                        MetricType.Count,
+                        false,
+                        MetricDirection.Higher,
+                        UnitKey.Puffs,
+                    ),
                 ),
             ),
-            IllnessTemplate("b", "Other", false, emptyList()),
+            TemplateDefinition(TemplateKey.Asthma, false, emptyList()),
         )
         assertEquals(Outcome.Success(expected), parsed)
     }
@@ -33,8 +43,8 @@ class TemplateParserTest {
     @Test
     fun aTemplateWithNoMetricsAndAFileWithNoTemplatesAreAllowed() {
         assertEquals(
-            Outcome.Success(listOf(IllnessTemplate("a", "Eczema", true, emptyList()))),
-            TemplateParser.parse(file(template("a", metrics = ""))),
+            Outcome.Success(listOf(TemplateDefinition(TemplateKey.Eczema, true, emptyList()))),
+            TemplateParser.parse(file(template("eczema", metrics = ""))),
         )
         assertEquals(Outcome.Success(emptyList()), TemplateParser.parse(file()))
     }
@@ -52,44 +62,44 @@ class TemplateParserTest {
     }
 
     @Test
-    fun anUnknownFieldIsInvalid() {
+    fun anUnknownFieldIsInvalidAndANameIsNoLongerAField() {
         assertInvalid("""{ "version": 1, "templates": [], "extra": 1 }""")
-        assertInvalid(file(template("a", extra = """, "colour": "red"""")))
-        assertInvalid(file(template("a", metrics = ITCH.replace(" }", """, "range": 10 }"""))))
+        assertInvalid(file(template("eczema", extra = """, "colour": "red"""")))
+        assertInvalid(file(template("eczema", extra = """, "name": "Eczema"""")))
+        assertInvalid(file(template("eczema", metrics = ITCH.replace(" }", """, "range": 10 }"""))))
+        assertInvalid(file(template("eczema", metrics = ITCH.replace(" }", """, "name": "Itch" }"""))))
     }
 
     @Test
-    fun aBlankOrPaddedKeyOrNameIsInvalid() {
-        assertInvalid(file(template(" ")))
-        assertInvalid(file(template(" a ")))
-        assertInvalid(file(template("a", name = "  ")))
-        assertInvalid(file(template("a", name = " Eczema ")))
+    fun anUnknownBlankOrPaddedTemplateKeyIsInvalid() {
+        listOf("psoriasis", "", " ", " eczema ", "Eczema").forEach { assertInvalid(file(template(it)), it) }
     }
 
     @Test
-    fun aRepeatedKeyIsInvalid() {
-        assertInvalid(file(template("a"), template("b"), template("a", name = "Again")))
+    fun aRepeatedTemplateKeyIsInvalid() {
+        assertInvalid(file(template("eczema"), template("ibs"), template("eczema")))
     }
 
     @Test
-    fun aMetricThatIsNotValidAsStoredIsInvalid() {
+    fun aMetricThatDoesNotFitItsTypeOrHasAnUnknownKeyIsInvalid() {
         listOf(
-            metric("hologram", "Itch", true, "lower"),
-            metric("scale", "Itch", true, "sideways"),
-            metric("scale", "", true, "lower"),
-            metric("scale", " Itch", true, "lower"),
-            metric("scale", "Itch", true, "none"),
-            metric("yes_no", "Flare", true, "higher"),
-            metric("scale", "Itch", true, "lower", unit = "points"),
-            metric("count", "Puffs", true, "lower", unit = " puffs"),
-            metric("count", "Puffs", true, "lower", unit = ""),
-        ).forEach { assertInvalid(file(template("a", metrics = it)), it) }
+            metric("tingling", "scale", "lower"),
+            metric("Itch", "scale", "lower"),
+            metric("itch", "hologram", "lower"),
+            metric("itch", "scale", "sideways"),
+            metric("itch", "scale", "none"),
+            metric("urgency", "yes_no", "higher"),
+            metric("itch", "scale", "lower", unit = "puffs"),
+            metric("rescue_inhaler_use", "count", "lower", unit = "points"),
+            metric("rescue_inhaler_use", "count", "lower", unit = " puffs"),
+            metric("rescue_inhaler_use", "count", "lower", unit = ""),
+        ).forEach { assertInvalid(file(template("eczema", metrics = it)), it) }
     }
 
     @Test
-    fun aRepeatedMetricNameWithinATemplateIsInvalidButTheSameNameInAnotherIsFine() {
-        assertInvalid(file(template("a", metrics = "$ITCH, $ITCH")))
-        val parsed = TemplateParser.parse(file(template("a", metrics = ITCH), template("b", metrics = ITCH)))
+    fun aRepeatedMetricKeyWithinATemplateIsInvalidButTheSameKeyInAnotherIsFine() {
+        assertInvalid(file(template("eczema", metrics = "$ITCH, $ITCH")))
+        val parsed = TemplateParser.parse(file(template("eczema", metrics = ITCH), template("acne", metrics = ITCH)))
         assertEquals(2, (parsed as Outcome.Success).value.size)
     }
 
@@ -98,21 +108,17 @@ class TemplateParserTest {
 
     private fun file(vararg templates: String) = """{ "version": 1, "templates": [${templates.joinToString(",")}] }"""
 
-    private fun template(
-        key: String,
-        name: String = "Eczema",
-        draft: Boolean = true,
-        metrics: String = "",
-        extra: String = "",
-    ) = """{ "key": "$key", "name": "$name", "draft": $draft, "metrics": [$metrics]$extra }"""
+    private fun template(key: String, draft: Boolean = true, metrics: String = "", extra: String = "") =
+        """{ "key": "$key", "draft": $draft, "metrics": [$metrics]$extra }"""
 
-    private fun metric(type: String, name: String, required: Boolean, direction: String, unit: String? = null) =
-        """{ "type": "$type", "name": "$name", "required": $required, "direction": "$direction"""" +
+    private fun metric(key: String, type: String, direction: String, unit: String? = null) =
+        """{ "key": "$key", "type": "$type", "required": true, "direction": "$direction"""" +
             unit?.let { """, "unit": "$it"""" }.orEmpty() +
             " }"
 
     private companion object {
-        const val ITCH = """{ "type": "scale", "name": "Itch", "required": true, "direction": "lower" }"""
-        const val PUFFS = """{ "type": "count", "name": "Puffs", "direction": "higher", "unit": "puffs" }"""
+        const val ITCH = """{ "key": "itch", "type": "scale", "required": true, "direction": "lower" }"""
+        const val PUFFS =
+            """{ "key": "rescue_inhaler_use", "type": "count", "direction": "higher", "unit": "puffs" }"""
     }
 }

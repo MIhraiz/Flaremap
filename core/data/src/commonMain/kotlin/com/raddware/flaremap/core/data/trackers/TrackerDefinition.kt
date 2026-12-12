@@ -1,6 +1,7 @@
 package com.raddware.flaremap.core.data.trackers
 
 import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.data.UnitKey
 
 /**
  * How a tracker is filled in (SPEC B4). The style also fixes what the amount of an entry means, so a tracker has no
@@ -21,13 +22,17 @@ public enum class InputStyle(internal val storedName: String) {
 }
 
 /**
- * One tracker, as the definition file gives it. [key] is stored with every switch and entry. It has no display name:
- * the name, like every string, comes from the string tables with the localization ADR, looked up by [key]. [unit] is
- * a key too (`minutes`, `drinks`), set for a [InputStyle.Counter] or [InputStyle.Duration] and `null` otherwise.
+ * One tracker, as the definition file gives it. [key] is stored with every switch and entry, as its
+ * [TrackerKey.storedName]. It has no name of its own: `DataStrings.trackers` gives the name in each language, and
+ * `DataStrings.units` the [unit] (L10N-06), which is set for a [InputStyle.Counter] or [InputStyle.Duration] and
+ * `null` otherwise.
  */
-public data class TrackerDefinition(val key: String, val style: InputStyle, val unit: String?)
+public data class TrackerDefinition(val key: TrackerKey, val style: InputStyle, val unit: UnitKey?)
 
-/** The trackers the app offers. A tracker added to the definition file appears here with no code change. */
+/**
+ * The trackers the app offers. A tracker added to the definition file appears here once its key has an entry in
+ * [TrackerKey] and a name in each language.
+ */
 public interface TrackerDefinitionRepository {
     /** The definitions in the order they are offered. `AppError.Unexpected` if the shipped file cannot be read. */
     public suspend fun definitions(): Outcome<List<TrackerDefinition>>

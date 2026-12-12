@@ -34,7 +34,7 @@ public object TrackerRules {
         val day = CheckInRules.localDay(details.time, details.zoneId)
         val today = CheckInRules.localDay(now, details.zoneId)
         val fits = definition != null &&
-            definition.key == details.trackerKey &&
+            definition.key.storedName == details.trackerKey &&
             isValidAmount(definition.style, details.amount)
         return day?.takeIf { fits && today != null && (it == previousDay || CheckInRules.withinBackfill(it, today)) }
     }

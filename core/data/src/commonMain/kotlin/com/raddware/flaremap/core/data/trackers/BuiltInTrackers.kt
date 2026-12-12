@@ -2,8 +2,8 @@ package com.raddware.flaremap.core.data.trackers
 
 /**
  * The trackers that ship with the app, in the file format [TrackerParser] reads: the core set of SPEC B4. Cycle is opt
- * in and weather is filled in by another feature, both later (P2). A tracker is added by adding it here, with no
- * change to the code that reads it; its name goes into the string tables.
+ * in and weather is filled in by another feature, both later (P2). The file carries keys only (L10N-06): a tracker is
+ * added here with its entry in [TrackerKey] and its name in each language of `DataStrings`.
  */
 internal object BuiltInTrackers {
     val JSON: String = """

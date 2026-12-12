@@ -1,5 +1,7 @@
 package com.raddware.flaremap
 
+import com.raddware.flaremap.core.data.DataStrings
+import com.raddware.flaremap.core.data.dataStrings
 import com.raddware.flaremap.core.designsystem.DesignSystemStrings
 import com.raddware.flaremap.core.designsystem.designSystemStrings
 import com.raddware.flaremap.core.localization.AppLanguage
@@ -12,7 +14,12 @@ import com.raddware.flaremap.core.ui.uiStrings
  * text the app's own code builds. The constructor has no defaults, so a module left out does not compile, and an
  * architecture test fails when a strings interface is not one of its properties.
  */
-internal class AppStrings(val designSystem: DesignSystemStrings, val shell: ShellStrings, val ui: UiStrings)
+internal class AppStrings(
+    val data: DataStrings,
+    val designSystem: DesignSystemStrings,
+    val shell: ShellStrings,
+    val ui: UiStrings,
+)
 
 /** The app's texts in English. */
 internal val EnglishAppStrings: AppStrings = appStringsOf(AppLanguage.English)
@@ -25,6 +32,7 @@ internal fun appStrings(language: AppLanguage): AppStrings =
     language.pick(english = EnglishAppStrings, arabic = ArabicAppStrings)
 
 private fun appStringsOf(language: AppLanguage): AppStrings = AppStrings(
+    data = dataStrings(language),
     designSystem = designSystemStrings(language),
     shell = shellStrings(language),
     ui = uiStrings(language),

@@ -57,7 +57,8 @@ public data class UsualMealDetails(
 
 /**
  * A food tag. There is one list for the whole device, shared by every person (owner, 2026-12-09, Q10): the app's
- * starter tags and any the users add. [starter] tells the two apart.
+ * starter tags and any the users add. [starter] tells the two apart. [name] is in the language the caller asked for: a
+ * starter tag nobody has renamed shows its starter name in that language, any other tag the name someone typed.
  */
 public data class FoodTag(val id: String, val name: String, val starter: Boolean)
 

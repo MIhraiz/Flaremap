@@ -44,8 +44,8 @@ Each is a technical choice, logged for review (S135 to S138).
    one English and one Arabic object, one selector, and one property in `AppStrings`. An interface may group its
    members into parts, each a nested interface that both language objects implement and that is not named
    `*Strings`, so the check counts only module interfaces. `:composeApp`'s `ShellStrings` has a `crash` part,
-   `ShellStrings.Crash`, for the debug crash overlay. `core:data`'s is `DataStrings` (S136), with `templates`, `tags`
-   and `trackers` parts, read as `strings.data`; the ADR's first sketch called it `TemplateStrings`, written before
+   `ShellStrings.Crash`, for the debug crash overlay. `core:data`'s is `DataStrings` (S136), with `templates`, `tags`,
+   `trackers` and `units` parts (four since L9, S201), read as `strings.data`; the ADR's first sketch called it `TemplateStrings`, written before
    the tags and trackers were found.
 3. **Preview states per language** (S137; ADR section 6). The base provider's `parameters` becomes a function of the
    language: the primary state is built in English for Light, Dark, FontScale200 and Compact and in Arabic for `Rtl`;

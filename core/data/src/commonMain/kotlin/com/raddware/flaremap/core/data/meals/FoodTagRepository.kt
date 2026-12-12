@@ -1,6 +1,7 @@
 package com.raddware.flaremap.core.data.meals
 
 import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.localization.AppLanguage
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -8,20 +9,29 @@ import kotlinx.coroutines.flow.Flow
  * the same device so there is nothing to hide here and this keeps everything simple"). So no call takes a person.
  * Every write runs to the end even if its caller is cancelled (MVI-11). A storage failure is `AppError.Storage`; a
  * flow emits it once and completes (ARCH-03).
+ *
+ * A starter tag follows the app language until someone renames it; from then on the typed name stays in every
+ * language (owner, 2026-12-10). So each call that returns a tag takes the [AppLanguage] to name it in. Names are
+ * unique in every language: a typed name may not be another tag's typed name, nor any language's name of an
+ * unrenamed starter tag (owner, 2026-12-11).
  */
 public interface FoodTagRepository {
-    /** Every tag with its meal count, by name, then each change. */
-    public fun observeTags(): Flow<Outcome<List<FoodTagUse>>>
-
-    /** Adds a custom tag. `AppError.Invalid` for a blank or too long name ([TagRules.validName]). */
-    public suspend fun create(name: String): Outcome<TagCreation>
+    /** Every tag with its meal count, named in [language] and in the order of those names, then each change. */
+    public fun observeTags(language: AppLanguage): Flow<Outcome<List<FoodTagUse>>>
 
     /**
-     * Renames a tag. A name another tag has is refused with [TagRename.NameTaken], not an error, so the screen can
-     * offer [merge]. Renaming a tag to a different case of its own name is allowed. `AppError.NotFound` for an
-     * unknown id, `AppError.Invalid` for a bad name.
+     * Adds a custom tag; a name that is taken gives the tag that has it, named in [language]. `AppError.Invalid` for a
+     * blank or too long name ([TagRules.validName]).
      */
-    public suspend fun rename(tagId: String, name: String): Outcome<TagRename>
+    public suspend fun create(name: String, language: AppLanguage): Outcome<TagCreation>
+
+    /**
+     * Renames a tag. A name another tag has is refused with [TagRename.NameTaken], its tag named in [language], not an
+     * error, so the screen can offer [merge]. Renaming a tag to a different case of its own name is allowed, and so is
+     * renaming a starter tag to one of its own starter names; either way the typed name then stays in every language.
+     * `AppError.NotFound` for an unknown id, `AppError.Invalid` for a bad name.
+     */
+    public suspend fun rename(tagId: String, name: String, language: AppLanguage): Outcome<TagRename>
 
     /**
      * Moves every meal and usual meal that carries [sourceId] to [targetId] and removes [sourceId]; a meal that has
@@ -35,7 +45,8 @@ public interface FoodTagRepository {
 
     /**
      * Adds the starter tags, once: the first call that finds them not yet added adds them, and a starter tag the
-     * users later remove does not come back. Safe to call at every start.
+     * users later remove does not come back. A starter tag one of whose names, in any language, is already a typed
+     * name is skipped. Safe to call at every start.
      */
     public suspend fun seedStarterTags(): Outcome<Unit>
 }

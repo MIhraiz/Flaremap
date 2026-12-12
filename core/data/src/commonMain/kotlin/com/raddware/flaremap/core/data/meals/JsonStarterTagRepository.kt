@@ -8,8 +8,9 @@ import com.raddware.flaremap.core.common.Outcome
  * so it is `AppError.Unexpected` rather than `Invalid`.
  */
 internal class JsonStarterTagRepository(private val text: String) : StarterTagRepository {
-    override suspend fun starterTags(): Outcome<List<StarterTag>> = when (val parsed = StarterTagParser.parse(text)) {
-        is Outcome.Success -> parsed
-        is Outcome.Failure -> Outcome.Failure(AppError.Unexpected)
-    }
+    override suspend fun starterTags(): Outcome<List<StarterTagKey>> =
+        when (val parsed = StarterTagParser.parse(text)) {
+            is Outcome.Success -> parsed
+            is Outcome.Failure -> Outcome.Failure(AppError.Unexpected)
+        }
 }

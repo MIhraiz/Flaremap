@@ -6,6 +6,7 @@ import com.raddware.flaremap.core.data.RoomSettingsStore
 import com.raddware.flaremap.core.data.illnesses.START
 import com.raddware.flaremap.core.data.people.applicationScope
 import com.raddware.flaremap.core.data.people.sqliteFailure
+import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.testing.SequentialIdGenerator
 import com.raddware.flaremap.core.testing.TestClock
 import kotlinx.coroutines.flow.first
@@ -54,12 +55,12 @@ class MealStorageFailureTest {
         assertEquals(listOf<Outcome<List<UsualMeal>>>(storage), usual.observe("p1").toList())
 
         val tags = tags { sqliteFailure() }
-        assertEquals(storage, tags.create("A"))
-        assertEquals(storage, tags.rename("t1", "B"))
+        assertEquals(storage, tags.create("A", AppLanguage.English))
+        assertEquals(storage, tags.rename("t1", "B", AppLanguage.English))
         assertEquals(storage, tags.merge("t1", "t2"))
         assertEquals(storage, tags.remove("t1"))
         assertEquals(storage, tags.seedStarterTags())
-        assertEquals(listOf<Outcome<List<FoodTagUse>>>(storage), tags.observeTags().toList())
+        assertEquals(listOf<Outcome<List<FoodTagUse>>>(storage), tags.observeTags(AppLanguage.English).toList())
     }
 
     @Test

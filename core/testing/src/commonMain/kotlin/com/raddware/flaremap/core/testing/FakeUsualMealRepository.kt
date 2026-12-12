@@ -39,7 +39,7 @@ public class FakeUsualMealRepository(
     }
 
     override suspend fun create(personId: String, details: UsualMealDetails): Outcome<UsualMeal> = unlessFailing {
-        val valid = MealRules.validateUsual(details, data.tags.map { it.id }.toSet())
+        val valid = MealRules.validateUsual(details, data.tagIds)
         when {
             people != null && people.people.none { it.id == personId } -> Outcome.Failure(AppError.NotFound)
 
@@ -55,7 +55,7 @@ public class FakeUsualMealRepository(
 
     override suspend fun update(usualMealId: String, details: UsualMealDetails): Outcome<UsualMeal> = unlessFailing {
         val current = data.usualMeals.firstOrNull { it.id == usualMealId }
-        val valid = MealRules.validateUsual(details, data.tags.map { it.id }.toSet())
+        val valid = MealRules.validateUsual(details, data.tagIds)
         when {
             current == null -> Outcome.Failure(AppError.NotFound)
 

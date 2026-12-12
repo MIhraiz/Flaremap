@@ -8,6 +8,7 @@ import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
 import com.raddware.flaremap.core.data.people.storageFailures
+import com.raddware.flaremap.core.localization.AppLanguage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -26,25 +27,44 @@ internal class RoomFoodTagRepository(
     private val ids: IdGenerator,
     private val applicationScope: ApplicationScope,
 ) : FoodTagRepository {
-    override fun observeTags(): Flow<Outcome<List<FoodTagUse>>> =
-        dao.observeAll().map { rows -> Outcome.Success(rows.map { it.toUse() }) }.storageFailures()
+    override fun observeTags(language: AppLanguage): Flow<Outcome<List<FoodTagUse>>> = dao.observeAll().map { rows ->
+        val uses = rows.mapNotNull { it.toUseOrNull(language) }
+        Outcome.Success(uses.sortedWith(compareBy({ TagRules.key(it.tag.name) }, { it.tag.id })))
+    }.storageFailures()
 
-    override suspend fun create(name: String): Outcome<TagCreation> = write {
+    override suspend fun create(name: String, language: AppLanguage): Outcome<TagCreation> = write {
         val valid = TagRules.validName(name)
         if (valid == null) {
             Outcome.Failure(AppError.Invalid)
         } else {
-            Outcome.Success(dao.create(FoodTagEntity(ids.next(), valid, TagRules.key(valid), starterKey = null)))
+            val nameKey = TagRules.key(valid)
+            val tag = FoodTagEntity(ids.next(), valid, nameKey, starterKey = null)
+            val existing = dao.create(tag, nameKey, TagRules.startersNamed(nameKey).map { it.storedName })
+            val shown = (existing ?: tag).toTagOrNull(language)
+            when {
+                shown == null -> Outcome.Failure(AppError.Unexpected)
+                existing != null -> Outcome.Success(TagCreation.Existing(shown))
+                else -> Outcome.Success(TagCreation.Created(shown))
+            }
         }
     }
 
-    override suspend fun rename(tagId: String, name: String): Outcome<TagRename> = write {
+    override suspend fun rename(tagId: String, name: String, language: AppLanguage): Outcome<TagRename> = write {
         val valid = TagRules.validName(name)
-        val result = valid?.let { dao.rename(tagId, it, TagRules.key(it)) }
+        val result = valid?.let {
+            val nameKey = TagRules.key(it)
+            dao.rename(tagId, it, nameKey, TagRules.startersNamed(nameKey).map { starter -> starter.storedName })
+        }
         when {
             valid == null -> Outcome.Failure(AppError.Invalid)
+
             result == null -> Outcome.Failure(AppError.NotFound)
-            else -> Outcome.Success(result)
+
+            result is RowRename.NameTaken -> result.existing.toTagOrNull(language)
+                ?.let { Outcome.Success(TagRename.NameTaken(it, result.affectedMeals)) }
+                ?: Outcome.Failure(AppError.Unexpected)
+
+            else -> Outcome.Success(TagRename.Renamed)
         }
     }
 
@@ -72,8 +92,8 @@ internal class RoomFoodTagRepository(
             list is Outcome.Failure -> list
 
             list is Outcome.Success -> {
-                dao.insertStarters(
-                    list.value.map { FoodTagEntity(ids.next(), it.name, TagRules.key(it.name), it.key) },
+                dao.seedStarters(
+                    list.value.map { StarterSeed(FoodTagEntity(ids.next(), null, null, it.storedName), it) },
                 )
                 settings.put(SettingKey.StarterTagsSeeded, "true")
             }

@@ -2,9 +2,11 @@ package com.raddware.flaremap.core.testing
 
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.data.UnitKey
 import com.raddware.flaremap.core.data.trackers.InputStyle
 import com.raddware.flaremap.core.data.trackers.TrackerDefinition
 import com.raddware.flaremap.core.data.trackers.TrackerEntryDetails
+import com.raddware.flaremap.core.data.trackers.TrackerKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -17,8 +19,8 @@ class FakeTrackerRepositoryTest {
     private val clock = TestClock(Instant.parse("2026-12-06T12:00:00Z"))
     private val definitions = FakeTrackerDefinitionRepository(
         listOf(
-            TrackerDefinition("stress", InputStyle.ShapeScale, null),
-            TrackerDefinition("water", InputStyle.Counter, "glasses"),
+            TrackerDefinition(TrackerKey.Stress, InputStyle.ShapeScale, null),
+            TrackerDefinition(TrackerKey.Water, InputStyle.Counter, UnitKey.Glasses),
         ),
     )
     private val repository = FakeTrackerRepository(definitions, SequentialIdGenerator("t"), clock)
@@ -67,12 +69,12 @@ class FakeTrackerRepositoryTest {
 
     @Test
     fun aTrackerAddedToTheDefinitionsIsAcceptedWithNoOtherChange() = runTest {
-        assertEquals(Outcome.Failure(AppError.Invalid), repository.add("p1", details("cycle", 1)))
+        assertEquals(Outcome.Failure(AppError.Invalid), repository.add("p1", details("caffeine", 1)))
 
-        definitions.offered += TrackerDefinition("cycle", InputStyle.Toggle, null)
+        definitions.offered += TrackerDefinition(TrackerKey.Caffeine, InputStyle.Counter, UnitKey.Drinks)
 
-        assertEquals(Outcome.Success(Unit), repository.setEnabled("p1", "cycle", true))
-        assertEquals("cycle", (repository.add("p1", details("cycle", 1)) as Outcome.Success).value.trackerKey)
+        assertEquals(Outcome.Success(Unit), repository.setEnabled("p1", "caffeine", true))
+        assertEquals("caffeine", (repository.add("p1", details("caffeine", 1)) as Outcome.Success).value.trackerKey)
     }
 
     @Test

@@ -1,9 +1,11 @@
 # Illness templates: draft
 
 Draft, owner reviews in QA (P1 plan, Q8). The lists below are proposals by an agent, not medical advice and not
-sourced from a clinician; each ships in the data file with the flag `draft`. They are written in English only: the
-template and metric names are stored as the user's own text when an illness is made, so there is no Arabic copy yet
-(see `docs/UNVERIFIED.md`).
+sourced from a clinician; each ships in the data file with the flag `draft`. The data file holds keys only (ADR 0012,
+L10N-06); the names below are the English and Arabic texts of `DataStrings` (`EnglishDataStrings.kt` and
+`ArabicDataStrings.kt` in `core:data`), and every Arabic text is a draft too (S221 to S246, S292 to S294). When an
+illness is made from a template, its names and unit are copied in the app language of that moment and stay as created
+(ADR 0012, Q5). A unit is copied as its form for several.
 
 Blank is not in the file: it is an illness made with no template and no metrics, saved straight away.
 
@@ -12,56 +14,57 @@ better for charts (lower or higher) and applies to scale, count and duration; th
 has a unit. "Required" means the metric is asked in the quick check-in; the file leaves `required` out when it is false.
 
 The data file is `core/data/src/commonMain/kotlin/com/raddware/flaremap/core/data/illnesses/BuiltInTemplates.kt`.
+The key of each metric is in brackets.
 
-## Eczema (`eczema`)
+## Eczema / الإكزيما (`eczema`)
 
-| # | Metric | Type | Required | Direction | Unit |
-|---|---|---|---|---|---|
-| 1 | Itch | Scale 0 to 10 | yes | lower |  |
-| 2 | Affected areas | Body area | yes | none |  |
-| 3 | Skin soreness | Scale 0 to 10 | no | lower |  |
-| 4 | Sleep disturbed by itching | Yes or no | no | none |  |
-| 5 | Skin photo | Photo | no | none |  |
-| 6 | Notes | Note | no | none |  |
+| # | Metric | Arabic | Type | Required | Direction | Unit |
+|---|---|---|---|---|---|---|
+| 1 | Itch (`itch`) | الحكة | Scale 0 to 10 | yes | lower |  |
+| 2 | Affected areas (`affected_areas`) | المناطق المصابة | Body area | yes | none |  |
+| 3 | Skin soreness (`skin_soreness`) | ألم الجلد | Scale 0 to 10 | no | lower |  |
+| 4 | Sleep disturbed by itching (`sleep_disturbed_by_itching`) | نوم متقطع بسبب الحكة | Yes or no | no | none |  |
+| 5 | Skin photo (`skin_photo`) | صورة الجلد | Photo | no | none |  |
+| 6 | Notes (`notes`) | ملاحظات | Note | no | none |  |
 
-## IBS (`ibs`)
+## IBS / القولون العصبي (`ibs`)
 
-| # | Metric | Type | Required | Direction | Unit |
-|---|---|---|---|---|---|
-| 1 | Abdominal pain | Scale 0 to 10 | yes | lower |  |
-| 2 | Bloating | Scale 0 to 10 | no | lower |  |
-| 3 | Stool type | Bristol stool type | yes | none |  |
-| 4 | Bowel movements | Count | no | lower | movements |
-| 5 | Urgency | Yes or no | no | none |  |
-| 6 | Notes | Note | no | none |  |
+| # | Metric | Arabic | Type | Required | Direction | Unit |
+|---|---|---|---|---|---|---|
+| 1 | Abdominal pain (`abdominal_pain`) | ألم البطن | Scale 0 to 10 | yes | lower |  |
+| 2 | Bloating (`bloating`) | الانتفاخ | Scale 0 to 10 | no | lower |  |
+| 3 | Stool type (`stool_type`) | نوع البراز | Bristol stool type | yes | none |  |
+| 4 | Bowel movements (`bowel_movements`) | مرات التبرز | Count | no | lower | movements / مرات |
+| 5 | Urgency (`urgency`) | إلحاح التبرز | Yes or no | no | none |  |
+| 6 | Notes (`notes`) | ملاحظات | Note | no | none |  |
 
-## Migraine (`migraine`)
+## Migraine / الصداع النصفي (`migraine`)
 
-| # | Metric | Type | Required | Direction | Unit |
-|---|---|---|---|---|---|
-| 1 | Headache intensity | Scale 0 to 10 | yes | lower |  |
-| 2 | Headache duration | Duration | no | lower |  |
-| 3 | Nausea | Yes or no | no | none |  |
-| 4 | Light or sound sensitivity | Yes or no | no | none |  |
-| 5 | Aura | Yes or no | no | none |  |
-| 6 | Notes | Note | no | none |  |
+| # | Metric | Arabic | Type | Required | Direction | Unit |
+|---|---|---|---|---|---|---|
+| 1 | Headache intensity (`headache_intensity`) | شدة الصداع | Scale 0 to 10 | yes | lower |  |
+| 2 | Headache duration (`headache_duration`) | مدة الصداع | Duration | no | lower |  |
+| 3 | Nausea (`nausea`) | الغثيان | Yes or no | no | none |  |
+| 4 | Light or sound sensitivity (`light_or_sound_sensitivity`) | الحساسية للضوء أو الصوت | Yes or no | no | none |  |
+| 5 | Aura (`aura`) | الهالة | Yes or no | no | none |  |
+| 6 | Notes (`notes`) | ملاحظات | Note | no | none |  |
 
-## Asthma (`asthma`)
+## Asthma / الربو (`asthma`)
 
-| # | Metric | Type | Required | Direction | Unit |
-|---|---|---|---|---|---|
-| 1 | Breathlessness | Scale 0 to 10 | yes | lower |  |
-| 2 | Cough | Scale 0 to 10 | no | lower |  |
-| 3 | Night-time symptoms | Yes or no | no | none |  |
-| 4 | Rescue inhaler use | Count | yes | lower | puffs |
-| 5 | Notes | Note | no | none |  |
+| # | Metric | Arabic | Type | Required | Direction | Unit |
+|---|---|---|---|---|---|---|
+| 1 | Breathlessness (`breathlessness`) | ضيق التنفس | Scale 0 to 10 | yes | lower |  |
+| 2 | Cough (`cough`) | السعال | Scale 0 to 10 | no | lower |  |
+| 3 | Night-time symptoms (`night_time_symptoms`) | أعراض ليلية | Yes or no | no | none |  |
+| 4 | Rescue inhaler use (`rescue_inhaler_use`) | استخدام بخاخ الإسعاف | Count | yes | lower | puffs / بخات |
+| 5 | Notes (`notes`) | ملاحظات | Note | no | none |  |
 
-## Acne (`acne`)
+## Acne / حب الشباب (`acne`)
 
-| # | Metric | Type | Required | Direction | Unit |
-|---|---|---|---|---|---|
-| 1 | New breakouts | Count | no | lower | spots |
-| 2 | Skin soreness | Scale 0 to 10 | no | lower |  |
-| 3 | Affected areas | Body area | yes | none |  |
-| 4 | Skin photo | Photo | no | none |  |
-| 5 | Notes | Note | no | none |  |
+| # | Metric | Arabic | Type | Required | Direction | Unit |
+|---|---|---|---|---|---|---|
+| 1 | New breakouts (`new_breakouts`) | حبوب جديدة | Count | no | lower | spots / حبات |
+| 2 | Skin soreness (`skin_soreness`) | ألم الجلد | Scale 0 to 10 | no | lower |  |
+| 3 | Affected areas (`affected_areas`) | المناطق المصابة | Body area | yes | none |  |
+| 4 | Skin photo (`skin_photo`) | صورة الجلد | Photo | no | none |  |
+| 5 | Notes (`notes`) | ملاحظات | Note | no | none |  |

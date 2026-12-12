@@ -1,56 +1,56 @@
 package com.raddware.flaremap.core.data.meals
 
 /**
- * The food tags that ship with the app, in the file format [StarterTagParser] reads. Every name is a draft: the owner
- * reviews the list in QA (like the illness templates), and a tag changes only here, with no change to the code that
- * reads it. The names are English until the localization ADR lands; the [key] is what a later string table is keyed
- * by.
+ * The food tags that ship with the app, in the file format [StarterTagParser] reads. The file carries keys only
+ * (L10N-06): each tag's name in each language is in `DataStrings.tags`, and an unrenamed tag shows the one of the app
+ * language. Every name is a draft the owner reviews in QA, like the illness templates. A new tag needs its entry in
+ * [StarterTagKey] and its name in each language.
  */
 internal object BuiltInStarterTags {
     val JSON: String = """
     {
       "version": 1,
       "tags": [
-        { "key": "dairy", "name": "Dairy" },
-        { "key": "gluten", "name": "Gluten" },
-        { "key": "wheat", "name": "Wheat" },
-        { "key": "eggs", "name": "Eggs" },
-        { "key": "tree_nuts", "name": "Tree nuts" },
-        { "key": "peanuts", "name": "Peanuts" },
-        { "key": "soy", "name": "Soy" },
-        { "key": "fish", "name": "Fish" },
-        { "key": "shellfish", "name": "Shellfish" },
-        { "key": "red_meat", "name": "Red meat" },
-        { "key": "poultry", "name": "Poultry" },
-        { "key": "pork", "name": "Pork" },
-        { "key": "spicy", "name": "Spicy" },
-        { "key": "fried_food", "name": "Fried food" },
-        { "key": "processed_food", "name": "Processed food" },
-        { "key": "added_sugar", "name": "Added sugar" },
-        { "key": "sweets", "name": "Sweets" },
-        { "key": "chocolate", "name": "Chocolate" },
-        { "key": "citrus", "name": "Citrus" },
-        { "key": "tomato", "name": "Tomato" },
-        { "key": "onion", "name": "Onion" },
-        { "key": "garlic", "name": "Garlic" },
-        { "key": "legumes", "name": "Legumes" },
-        { "key": "corn", "name": "Corn" },
-        { "key": "rice", "name": "Rice" },
-        { "key": "pasta", "name": "Pasta" },
-        { "key": "bread", "name": "Bread" },
-        { "key": "fruit", "name": "Fruit" },
-        { "key": "cooked_vegetables", "name": "Cooked vegetables" },
-        { "key": "raw_vegetables", "name": "Raw vegetables" },
-        { "key": "fermented_food", "name": "Fermented food" },
-        { "key": "fast_food", "name": "Fast food" },
-        { "key": "sauces", "name": "Sauces" },
-        { "key": "dairy_alternatives", "name": "Dairy alternatives" },
-        { "key": "artificial_sweeteners", "name": "Artificial sweeteners" },
-        { "key": "fizzy_drinks", "name": "Fizzy drinks" },
-        { "key": "coffee", "name": "Coffee" },
-        { "key": "tea", "name": "Tea" },
-        { "key": "juice", "name": "Juice" },
-        { "key": "takeaway", "name": "Takeaway" }
+        { "key": "dairy" },
+        { "key": "gluten" },
+        { "key": "wheat" },
+        { "key": "eggs" },
+        { "key": "tree_nuts" },
+        { "key": "peanuts" },
+        { "key": "soy" },
+        { "key": "fish" },
+        { "key": "shellfish" },
+        { "key": "red_meat" },
+        { "key": "poultry" },
+        { "key": "pork" },
+        { "key": "spicy" },
+        { "key": "fried_food" },
+        { "key": "processed_food" },
+        { "key": "added_sugar" },
+        { "key": "sweets" },
+        { "key": "chocolate" },
+        { "key": "citrus" },
+        { "key": "tomato" },
+        { "key": "onion" },
+        { "key": "garlic" },
+        { "key": "legumes" },
+        { "key": "corn" },
+        { "key": "rice" },
+        { "key": "pasta" },
+        { "key": "bread" },
+        { "key": "fruit" },
+        { "key": "cooked_vegetables" },
+        { "key": "raw_vegetables" },
+        { "key": "fermented_food" },
+        { "key": "fast_food" },
+        { "key": "sauces" },
+        { "key": "dairy_alternatives" },
+        { "key": "artificial_sweeteners" },
+        { "key": "fizzy_drinks" },
+        { "key": "coffee" },
+        { "key": "tea" },
+        { "key": "juice" },
+        { "key": "takeaway" }
       ]
     }
     """.trimIndent()

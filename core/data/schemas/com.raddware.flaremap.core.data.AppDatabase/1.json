@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "a9c52bea550c44f489d7fe0719057270",
+    "identityHash": "37a21124cf90cf7d2d35620ca3dc79ec",
     "entities": [
       {
         "tableName": "setting",
@@ -888,7 +888,7 @@
       },
       {
         "tableName": "food_tag",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `name_key` TEXT NOT NULL, `starter_key` TEXT, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT, `name_key` TEXT, `starter_key` TEXT, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -899,14 +899,12 @@
           {
             "fieldPath": "name",
             "columnName": "name",
-            "affinity": "TEXT",
-            "notNull": true
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "nameKey",
             "columnName": "name_key",
-            "affinity": "TEXT",
-            "notNull": true
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "starterKey",
@@ -2373,7 +2371,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'a9c52bea550c44f489d7fe0719057270')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '37a21124cf90cf7d2d35620ca3dc79ec')"
     ]
   }
 }

@@ -1,6 +1,8 @@
 package com.raddware.flaremap.core.data.meals
 
 import com.raddware.flaremap.core.data.checkin.CheckInRules
+import com.raddware.flaremap.core.data.dataStrings
+import com.raddware.flaremap.core.localization.AppLanguage
 
 /** A meal that passed [MealRules.validate], with the local day to store. */
 public class ValidMeal internal constructor(public val details: MealDetails, public val localDay: Long)
@@ -70,4 +72,20 @@ public object TagRules {
 
     /** The key two names are compared by: the name in lower case. A tag cannot be added or renamed to a taken key. */
     public fun key(name: String): String = name.trim().lowercase()
+
+    /** The name [tag] shows in [language] while nobody has renamed it (owner, 2026-12-10). */
+    public fun starterName(tag: StarterTagKey, language: AppLanguage): String = dataStrings(language).tags.tag(tag)
+
+    /**
+     * The starter tags that, while not renamed, own the name of [nameKey] in some language. An unrenamed starter tag
+     * owns its name in every language, so a typed name may take none of them, whatever the app language is now
+     * (owner, 2026-12-11): otherwise a change of language would show two tags with one name.
+     */
+    public fun startersNamed(nameKey: String): List<StarterTagKey> = StarterTagKey.entries.filter { tag ->
+        AppLanguage.entries.any { key(starterName(tag, it)) == nameKey }
+    }
+
+    /** Whether one of [nameKeys] (typed names) is a name [tag] owns in some language while not renamed. */
+    public fun isStarterNameTaken(tag: StarterTagKey, nameKeys: Set<String>): Boolean =
+        AppLanguage.entries.any { key(starterName(tag, it)) in nameKeys }
 }

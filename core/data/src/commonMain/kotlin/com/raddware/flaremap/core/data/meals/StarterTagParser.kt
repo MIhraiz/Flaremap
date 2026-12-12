@@ -10,27 +10,23 @@ private const val SUPPORTED_VERSION = 1
 
 private val strictJson = Json { ignoreUnknownKeys = false }
 
-private val keyPattern = Regex("[a-z][a-z0-9_]*")
-
 /**
- * Reads the starter tag file (ARCH-04): JSON of the shape `{ "version": 1, "tags": [ { "key", "name" } ] }`. The file
- * is strict. Anything that does not fit is `AppError.Invalid` and nothing is returned: malformed JSON, an unknown
- * field or version, a key that is not lower snake case, a name [TagRules.validName] would change, or a repeated key
- * or name (names compared by [TagRules.key]).
+ * Reads the starter tag file (ARCH-04): JSON of the shape `{ "version": 1, "tags": [ { "key" } ] }`. The file is
+ * strict and carries keys, not names (L10N-06). Anything that does not fit is `AppError.Invalid` and nothing is
+ * returned: malformed JSON, an unknown field or version, a key [StarterTagKey] does not have, or a repeated key. That
+ * the names are valid and unique in every language is a test over `DataStrings`, since they are no longer in the file.
  */
-public object StarterTagParser {
-    public fun parse(text: String): Outcome<List<StarterTag>> {
+internal object StarterTagParser {
+    fun parse(text: String): Outcome<List<StarterTagKey>> {
         val file = try {
             strictJson.decodeFromString<StarterTagFile>(text)
         } catch (_: SerializationException) {
             return Outcome.Failure(AppError.Invalid)
         }
-        val tags = file.tags.map { StarterTag(it.key, it.name) }
-        val fits = tags.all { keyPattern.matches(it.key) && TagRules.validName(it.name) == it.name }
-        val unique = tags.map { it.key }.toSet().size == tags.size &&
-            tags.map { TagRules.key(it.name) }.toSet().size == tags.size
-        return if (file.version == SUPPORTED_VERSION && fits && unique) {
-            Outcome.Success(tags)
+        val keys = file.tags.map { starterTagKeyOrNull(it.key) }
+        val known = keys.filterNotNull()
+        return if (file.version == SUPPORTED_VERSION && known.size == keys.size && known.toSet().size == known.size) {
+            Outcome.Success(known)
         } else {
             Outcome.Failure(AppError.Invalid)
         }
@@ -41,4 +37,4 @@ public object StarterTagParser {
 private class StarterTagFile(val version: Int, val tags: List<StarterTagEntry>)
 
 @Serializable
-private class StarterTagEntry(val key: String, val name: String)
+private class StarterTagEntry(val key: String)

@@ -9,6 +9,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":core:common"))
+            api(project(":core:localization"))
             implementation(project(":core:analysis"))
             implementation(libs.kotlinx.datetime)
         }

@@ -160,10 +160,11 @@ Owner, Q4: Kotlin strings in `core:data`, keys only in the file. Owner, Q5: name
   and per unit. `core:data` maps each key to an enum at the parser (ARCH-04; an unknown key is a parse failure the
   existing template test catches).
 - `core:data` owns `DataStrings` (first sketched here as `TemplateStrings`; renamed when the starter tags and the
-  trackers were found, S136), whose `templates` part has `fun template(key)`, `fun metric(key)` and
-  `fun unit(key, count: Int)` (units
-  such as "puffs" need plural forms). Each language implements them with a `when` over the enum with no `else`, so a
-  template text without a translation does not compile.
+  trackers were found, S136), whose `templates` part has `fun template(key)` and `fun metric(key)`. The units, shared
+  with the trackers, are a `units` part of their own (L9, S201, S202): `fun amount(key, count: Int)` gives the whole
+  counted text ("3 puffs"), as units such as "puffs" need plural forms, and `fun name(key)` the unit for several,
+  which a metric made from a template keeps. Each language implements them with a `when` over the enum with no
+  `else`, so a template text without a translation does not compile.
 - The template list shows names in the current language. When the user creates an illness from a template, the names
   are copied in the language of that moment and become the user's own data, editable like any other (S25); they do
   not change with a later language switch.

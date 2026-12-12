@@ -1,5 +1,6 @@
 package com.raddware.flaremap.core.data.trackers
 
+import com.raddware.flaremap.core.data.UnitKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -10,7 +11,7 @@ import kotlin.time.Instant
 
 class TrackerRulesTest {
     private val now = Instant.parse("2026-12-06T12:00:00Z")
-    private val water = TrackerDefinition("water", InputStyle.Counter, "glasses")
+    private val water = TrackerDefinition(TrackerKey.Water, InputStyle.Counter, UnitKey.Glasses)
 
     private fun details(time: Instant = now, zone: String = "UTC", amount: Int = 1, key: String = "water") =
         TrackerEntryDetails(key, time, zone, amount)

@@ -9,7 +9,10 @@ internal class FailingFoodTagDao(private val failure: () -> Nothing) : FoodTagDa
 
     override suspend fun get(id: String): FoodTagEntity? = failure()
 
-    override suspend fun findByKey(nameKey: String): FoodTagEntity? = failure()
+    override suspend fun findHolder(nameKey: String, starterKeys: List<String>, exceptId: String): FoodTagEntity? =
+        failure()
+
+    override suspend fun typedNameKeys(): List<String> = failure()
 
     override suspend fun mealCount(tagId: String): Int = failure()
 
