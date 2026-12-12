@@ -95,11 +95,12 @@ public fun LetterAppListRow(
 }
 
 /** What a row says. */
-private class ListRowText(val title: String, val line: String?)
+internal class ListRowText(val title: String, val line: String?)
 
+/** The row every list row variant draws, led by [leading] when it has a mark. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ListRow(
+internal fun ListRow(
     text: ListRowText,
     selected: Boolean,
     onClick: () -> Unit,
