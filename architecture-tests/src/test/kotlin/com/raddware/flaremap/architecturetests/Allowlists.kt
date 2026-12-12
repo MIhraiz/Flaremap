@@ -192,8 +192,6 @@ internal val ALLOWED_CATCH_ALL = listOf(
  * from this file, so keep each entry a plain string on its own line.
  */
 internal val NOT_YET_LOCALIZED = listOf(
-    "composeApp",
-    "core/toast",
     "feature/demo/impl",
     "feature/demodetail/impl",
 )

@@ -1,12 +1,11 @@
 package com.raddware.flaremap
 
+import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.toast.PlainToastTimeout
 import com.raddware.flaremap.core.toast.Toast
 import com.raddware.flaremap.core.toast.ToastHandle
 import com.raddware.flaremap.core.toast.ToastStatus
 import com.raddware.flaremap.core.toast.Toaster
-import flaremap.composeapp.generated.resources.Res
-import flaremap.composeapp.generated.resources.shell_exit_hint
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
@@ -32,7 +31,14 @@ class ToastShellMessagesTest {
 
         ToastShellMessages(toaster).show(ShellMessage.PressBackAgainToExit)
 
-        assertEquals(listOf<Toast>(Toast.Info(Res.string.shell_exit_hint)), toaster.shown)
+        assertEquals(listOf<Toast>(Toast.Info(ShellMessage.PressBackAgainToExit)), toaster.shown)
+    }
+
+    /** The toast carries the message, not its text: the host reads it in the language it draws in (ADR 0011). */
+    @Test
+    fun theExitHintReadsInEachLanguageFromTheShellStrings() {
+        assertEquals(EnglishShellStrings.exitHint, ShellMessage.PressBackAgainToExit.resolve(AppLanguage.English))
+        assertEquals(ArabicShellStrings.exitHint, ShellMessage.PressBackAgainToExit.resolve(AppLanguage.Arabic))
     }
 
     @Test

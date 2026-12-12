@@ -4,8 +4,8 @@ import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.localization.pick
 
 /**
- * The texts of `:composeApp`: the app's name, the shell's navigation and, in its [crash] part, the debug crash
- * overlay (ADR 0012, L10N-02). They are in `commonMain`, so the strings are the same in every build (S12).
+ * The texts of `:composeApp`: the app's name, the shell's navigation and its message and, in its [crash] part, the
+ * debug crash overlay (ADR 0012, L10N-02). They are in `commonMain`, so the strings are the same in every build (S12).
  */
 internal interface ShellStrings {
     /** The app's name, in Latin script in both languages (owner, ADR 0012 Q8); the desktop window's title. */
@@ -25,6 +25,9 @@ internal interface ShellStrings {
 
     /** The quick-log button's short label, on the docked rail. */
     val quickLogShort: String
+
+    /** The toast after a first Back at the root (S15, draft wording). */
+    val exitHint: String
 
     /** The debug crash overlay's texts. */
     val crash: Crash

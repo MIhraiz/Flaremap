@@ -10,6 +10,7 @@ internal object ArabicShellStrings : ShellStrings, ShellStrings.Crash {
     override val navInsights: String = "الرؤى"
     override val quickLog: String = "تسجيل سريع"
     override val quickLogShort: String = "سجّل"
+    override val exitHint: String = "اضغط رجوع مرة أخرى للخروج"
     override val crash: ShellStrings.Crash = this
     override val bannerTitle: String = "حدث عطل"
     override val details: String = "التفاصيل"

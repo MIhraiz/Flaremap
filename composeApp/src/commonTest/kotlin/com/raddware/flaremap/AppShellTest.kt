@@ -42,8 +42,6 @@ import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.today.api.TodayRoute
-import flaremap.composeapp.generated.resources.Res
-import flaremap.composeapp.generated.resources.shell_exit_hint
 import org.koin.core.Koin
 import org.koin.core.context.stopKoin
 import kotlin.test.AfterTest
@@ -376,11 +374,11 @@ class AppShellTest {
                 koin.get<AppNavigator>().switchTo(TodayRoute)
                 untilDestination(TodayRoute)
                 untilRail()
-                koin.get<Toaster>().show(Toast.Info(Res.string.shell_exit_hint))
+                koin.get<Toaster>().show(Toast.Info(ShellMessage.PressBackAgainToExit))
                 waitUntil(timeoutMillis = WAIT_MILLIS) {
-                    onAllNodes(hasText("Press Back again to exit")).fetchSemanticsNodes().isNotEmpty()
+                    onAllNodes(hasText(EnglishShellStrings.exitHint)).fetchSemanticsNodes().isNotEmpty()
                 }
-                left = onNodeWithText("Press Back again to exit").getUnclippedBoundsInRoot().left.value
+                left = onNodeWithText(EnglishShellStrings.exitHint).getUnclippedBoundsInRoot().left.value
             }
             left
         }
@@ -396,13 +394,32 @@ class AppShellTest {
         untilDestination(TodayRoute)
         untilPill()
 
-        koin.get<Toaster>().show(Toast.Info(Res.string.shell_exit_hint))
+        koin.get<Toaster>().show(Toast.Info(ShellMessage.PressBackAgainToExit))
 
         waitUntil(timeoutMillis = WAIT_MILLIS) {
-            onAllNodes(hasText("Press Back again to exit")).fetchSemanticsNodes().isNotEmpty()
+            onAllNodes(hasText(EnglishShellStrings.exitHint)).fetchSemanticsNodes().isNotEmpty()
         }
-        assertEquals(1, onAllNodes(hasText("Press Back again to exit")).fetchSemanticsNodes().size)
-        onNodeWithText("Press Back again to exit").assertIsDisplayed()
+        assertEquals(1, onAllNodes(hasText(EnglishShellStrings.exitHint)).fetchSemanticsNodes().size)
+        onNodeWithText(EnglishShellStrings.exitHint).assertIsDisplayed()
+    }
+
+    /** A toast on screen follows a change of the stored language, as the screen does (ADR 0011 amendment, ADR 0012). */
+    @Test
+    fun aShownToastChangesLanguageWithTheApp() = withApp {
+        koin.get<AppNavigator>().switchTo(TodayRoute)
+        untilDestination(TodayRoute)
+        untilPill()
+        koin.get<Toaster>().show(Toast.Info(ShellMessage.PressBackAgainToExit))
+        waitUntil(timeoutMillis = WAIT_MILLIS) {
+            onAllNodes(hasText(EnglishShellStrings.exitHint)).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        koin.get<SettingsStore>().put(SettingKey.Language, LANGUAGE_ARABIC)
+
+        waitUntil(timeoutMillis = WAIT_MILLIS) {
+            onAllNodes(hasText(ArabicShellStrings.exitHint)).fetchSemanticsNodes().isNotEmpty()
+        }
+        onNodeWithText(EnglishShellStrings.exitHint).assertDoesNotExist()
     }
 
     private companion object {

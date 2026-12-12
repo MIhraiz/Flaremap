@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- The Undo kind's action (toast design 17, HANDOFF section 5). -->
-    <string name="toast_undo">Undo</string>
-    <!-- The close button's spoken name (toast design 17, HANDOFF sections 2.1 and 5). -->
-    <string name="toast_dismiss">Dismiss</string>
-</resources>

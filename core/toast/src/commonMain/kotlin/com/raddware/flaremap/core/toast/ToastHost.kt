@@ -18,15 +18,9 @@ import com.raddware.flaremap.core.designsystem.AppToastHost
 import com.raddware.flaremap.core.designsystem.AppToastKind
 import com.raddware.flaremap.core.designsystem.AppToastPause
 import com.raddware.flaremap.core.designsystem.AppToastSlot
-import flaremap.core.toast.generated.resources.Res
-import flaremap.core.toast.generated.resources.toast_dismiss
-import flaremap.core.toast.generated.resources.toast_kind_error
-import flaremap.core.toast.generated.resources.toast_kind_offline
-import flaremap.core.toast.generated.resources.toast_kind_warning
-import flaremap.core.toast.generated.resources.toast_undo
+import com.raddware.flaremap.core.designsystem.LocalAppLanguage
+import com.raddware.flaremap.core.localization.AppLanguage
 import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -73,14 +67,16 @@ private fun ExpireWhenDue(center: ToastCenter, deadline: Duration?) {
 private fun ToastView(entry: ToastEntry, center: ToastCenter) {
     val toast = entry.toast
     val id = entry.id
-    val message = stringResource(toast.message)
-    val timeout = rememberTimeout(toast, message)
-    // Idempotent: the store ignores it once the toast is shown, so the timer starts once. It waits for the text,
-    // which resources may load after the first frame, because the text's length sets the time.
+    // Resolved on every draw, so a toast on screen follows a language change (ADR 0011 amendment, L10N-05).
+    val language = LocalAppLanguage.current
+    val strings = currentToastStrings()
+    val message = toast.message.resolve(language)
+    val label = toast.actionLabel(language, strings)
+    val timeout = rememberTimeout(toast, message, hasAction = label != null)
+    // Idempotent: the store ignores it once the toast is shown, so the timer starts once and a language change does
+    // not restart it. A toast with no text yet is not counted as shown (S313).
     SideEffect { if (message.isNotEmpty()) center.shown(id, timeout) }
-    val action = toast.actionLabel()?.let { label ->
-        AppToastAction(stringResource(label), toast.actionIcon()?.source()) { center.act(id) }
-    }
+    val action = label?.let { AppToastAction(it, toast.actionIcon()?.source()) { center.act(id) } }
     AppToast(
         content = AppToastContent(
             kind = toast.kind(),
@@ -88,9 +84,9 @@ private fun ToastView(entry: ToastEntry, center: ToastCenter) {
             action = action,
             stays = baseTimeout(toast) == null,
             undoIcon = (toast as? Toast.Undo)?.icon?.source(),
-            spokenKind = toast.spokenKind()?.let { stringResource(it) },
+            spokenKind = toast.spokenKind(strings),
         ),
-        close = AppToastClose(stringResource(Res.string.toast_dismiss)) { center.close(id) },
+        close = AppToastClose(strings.dismiss) { center.close(id) },
         onPause = { pause, active ->
             if (active) center.pause(id, pause.reason()) else center.resume(id, pause.reason())
         },
@@ -99,10 +95,9 @@ private fun ToastView(entry: ToastEntry, center: ToastCenter) {
 
 /** The time on screen: base or platform time, whichever is longer, plus time for a long [message] (17-b4). */
 @Composable
-private fun rememberTimeout(toast: Toast, message: String): Duration? {
+private fun rememberTimeout(toast: Toast, message: String, hasAction: Boolean): Duration? {
     val base = baseTimeout(toast)
     val manager = LocalAccessibilityManager.current
-    val hasAction = toast.actionLabel() != null
     return remember(toast, manager, message) {
         base?.let {
             val recommended = manager?.calculateRecommendedTimeoutMillis(
@@ -116,13 +111,13 @@ private fun rememberTimeout(toast: Toast, message: String): Duration? {
     }
 }
 
-/** The label of the toast's action, which an undo offer always has. */
-private fun Toast.actionLabel(): StringResource? = when (this) {
-    is Toast.Undo -> Res.string.toast_undo
-    is Toast.Info -> action?.label
-    is Toast.Warning -> action?.label
-    is Toast.Error -> action?.label
-    is Toast.Offline -> action?.label
+/** The label of the toast's action in [language], which an undo offer always has. */
+private fun Toast.actionLabel(language: AppLanguage, strings: ToastStrings): String? = when (this) {
+    is Toast.Undo -> strings.undo
+    is Toast.Info -> action?.label?.resolve(language)
+    is Toast.Warning -> action?.label?.resolve(language)
+    is Toast.Error -> action?.label?.resolve(language)
+    is Toast.Offline -> action?.label?.resolve(language)
     is Toast.Confirmation -> null
 }
 
@@ -136,10 +131,10 @@ private fun Toast.kind(): AppToastKind = when (this) {
 }
 
 /** What a screen reader says before the message, for the kinds that have a word (hand-off section 5). */
-private fun Toast.spokenKind(): StringResource? = when (this) {
-    is Toast.Warning -> Res.string.toast_kind_warning
-    is Toast.Error -> Res.string.toast_kind_error
-    is Toast.Offline -> Res.string.toast_kind_offline
+private fun Toast.spokenKind(strings: ToastStrings): String? = when (this) {
+    is Toast.Warning -> strings.attention
+    is Toast.Error -> strings.problem
+    is Toast.Offline -> strings.offline
     is Toast.Confirmation, is Toast.Info, is Toast.Undo -> null
 }
 

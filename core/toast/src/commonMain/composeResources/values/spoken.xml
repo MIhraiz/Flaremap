@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Read before the message by screen readers (toast design 17, HANDOFF section 5). -->
-    <string name="toast_kind_warning">Attention</string>
-    <string name="toast_kind_error">Problem</string>
-    <string name="toast_kind_offline">Offline</string>
-</resources>

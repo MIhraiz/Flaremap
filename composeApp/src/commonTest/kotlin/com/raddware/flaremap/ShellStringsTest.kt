@@ -2,6 +2,7 @@ package com.raddware.flaremap
 
 import com.raddware.flaremap.core.designsystem.designSystemStrings
 import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.core.toast.toastStrings
 import com.raddware.flaremap.core.ui.uiStrings
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,6 +31,7 @@ class ShellStringsTest {
             assertSame(shellStrings(language), strings.shell)
             assertSame(uiStrings(language), strings.ui)
             assertSame(designSystemStrings(language), strings.designSystem)
+            assertSame(toastStrings(language), strings.toast)
         }
         assertSame(EnglishAppStrings, appStrings(AppLanguage.English))
         assertSame(ArabicAppStrings, appStrings(AppLanguage.Arabic))

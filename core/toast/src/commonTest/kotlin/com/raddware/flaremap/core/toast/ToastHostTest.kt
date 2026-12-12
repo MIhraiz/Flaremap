@@ -1,6 +1,9 @@
 package com.raddware.flaremap.core.toast
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.AccessibilityManager
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.test.ComposeUiTest
@@ -14,24 +17,23 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.raddware.flaremap.core.designsystem.AppTheme
-import flaremap.core.toast.generated.resources.Res
-import flaremap.core.toast.generated.resources.toast_kind_offline
-import flaremap.core.toast.generated.resources.toast_kind_warning
+import com.raddware.flaremap.core.localization.AppLanguage
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 
-/** Two messages whose text the tests find: "Attention" and "Offline". */
-private val FIRST = Res.string.toast_kind_warning
-private val SECOND = Res.string.toast_kind_offline
+/** Two senders' texts the tests find on screen, as a message or as an action's label. */
+private val FIRST = TestText("Entry saved", "تم حفظ الإدخال")
+private val SECOND = TestText("Try again", "حاول مجددًا")
 
-private const val FIRST_TEXT = "Attention"
-private const val SECOND_TEXT = "Offline"
-private const val DISMISS = "Dismiss"
-private const val UNDO = "Undo"
+private val FIRST_TEXT = FIRST.english
+private val SECOND_TEXT = SECOND.english
+private val DISMISS = EnglishToastStrings.dismiss
+private val UNDO = EnglishToastStrings.undo
 
 /** The design system's test tag on an action's icon, which is decorative (the label says it) and has no description. */
 private const val ACTION_ICON_TAG = "AppToast.actionIcon"
@@ -56,6 +58,22 @@ class ToastHostTest {
     }
 
     private fun ComposeUiTest.isShown(text: String) = onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+
+    private fun ComposeUiTest.isSaid(text: String) =
+        onAllNodes(hasContentDescription(text)).fetchSemanticsNodes().isNotEmpty()
+
+    /** The message, the action, the close button and the spoken kind of an Error with an action, all in [language]. */
+    private fun ComposeUiTest.assertTexts(language: AppLanguage) {
+        val other = AppLanguage.entries.single { it != language }
+        assertTrue(isShown(FIRST.resolve(language)), "message in $language")
+        assertTrue(isShown(SECOND.resolve(language)), "action in $language")
+        assertTrue(isSaid(toastStrings(language).dismiss), "close button in $language")
+        assertTrue(isSaid(toastStrings(language).problem), "spoken kind in $language")
+        assertTrue(!isShown(FIRST.resolve(other)), "no message in $other")
+        assertTrue(!isShown(SECOND.resolve(other)), "no action in $other")
+        assertTrue(!isSaid(toastStrings(other).dismiss), "no close button in $other")
+        assertTrue(!isSaid(toastStrings(other).problem), "no spoken kind in $other")
+    }
 
     @Test
     fun aPlainToastShowsItsMessageAndLeavesAfterFourSeconds() = runComposeUiTest {
@@ -213,7 +231,64 @@ class ToastHostTest {
         center.show(Toast.Error(SECOND))
         waitForIdle()
 
-        assertTrue(onAllNodes(hasContentDescription("Problem")).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(onAllNodes(hasContentDescription(EnglishToastStrings.problem)).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun theSelectorGivesEachLanguageItsOwnObject() {
+        assertSame(EnglishToastStrings, toastStrings(AppLanguage.English))
+        assertSame(ArabicToastStrings, toastStrings(AppLanguage.Arabic))
+    }
+
+    /** ADR 0011 amendment: the host resolves every text when it draws, so a toast on screen follows the language. */
+    @Test
+    fun aShownToastChangesLanguageWithTheApp() = runComposeUiTest {
+        var language by mutableStateOf(AppLanguage.English)
+        setContent { AppTheme(language = language) { ToastHost(center) } }
+        center.show(Toast.Error(FIRST, ToastAction(SECOND) {}))
+        waitForIdle()
+        assertTexts(AppLanguage.English)
+
+        language = AppLanguage.Arabic
+        waitForIdle()
+        assertTexts(AppLanguage.Arabic)
+
+        language = AppLanguage.English
+        waitForIdle()
+        assertTexts(AppLanguage.English)
+    }
+
+    @Test
+    fun anUndoOfferChangesLanguageWithTheApp() = runComposeUiTest {
+        var language by mutableStateOf(AppLanguage.Arabic)
+        setContent { AppTheme(language = language) { ToastHost(center) } }
+        center.show(Toast.Undo(SECOND, {}))
+        waitForIdle()
+        assertTrue(isShown(ArabicToastStrings.undo) && isShown(SECOND.arabic))
+        assertTrue(!isShown(EnglishToastStrings.undo))
+
+        language = AppLanguage.English
+        waitForIdle()
+
+        assertTrue(isShown(EnglishToastStrings.undo) && isShown(SECOND.english))
+        assertTrue(!isShown(ArabicToastStrings.undo))
+    }
+
+    /** A language change redraws the toast but does not give it a new time on screen. */
+    @Test
+    fun aLanguageChangeKeepsTheToastsTime() = runComposeUiTest {
+        var language by mutableStateOf(AppLanguage.English)
+        setContent { AppTheme(language = language) { ToastHost(center) } }
+        center.show(Toast.Info(FIRST))
+        waitForIdle()
+
+        pass(3.seconds)
+        language = AppLanguage.Arabic
+        waitForIdle()
+        assertTrue(isShown(FIRST.arabic))
+        pass(2.seconds)
+
+        waitUntil { !isShown(FIRST.arabic) }
     }
 
     @Test

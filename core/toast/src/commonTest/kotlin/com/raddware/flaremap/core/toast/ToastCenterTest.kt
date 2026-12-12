@@ -1,15 +1,12 @@
 package com.raddware.flaremap.core.toast
 
-import flaremap.core.toast.generated.resources.Res
-import flaremap.core.toast.generated.resources.toast_dismiss
-import flaremap.core.toast.generated.resources.toast_undo
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 
-private val FIRST = Res.string.toast_undo
-private val SECOND = Res.string.toast_dismiss
+private val FIRST = TestText("Press Back again to exit", "اضغط رجوع مرة أخرى للخروج")
+private val SECOND = TestText("Entry deleted", "حُذف الإدخال")
 
 class ToastCenterTest {
     private val time = TestTimeSource()

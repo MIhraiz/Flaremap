@@ -6,6 +6,8 @@ import com.raddware.flaremap.core.designsystem.DesignSystemStrings
 import com.raddware.flaremap.core.designsystem.designSystemStrings
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.localization.pick
+import com.raddware.flaremap.core.toast.ToastStrings
+import com.raddware.flaremap.core.toast.toastStrings
 import com.raddware.flaremap.core.ui.UiStrings
 import com.raddware.flaremap.core.ui.uiStrings
 
@@ -18,6 +20,7 @@ internal class AppStrings(
     val data: DataStrings,
     val designSystem: DesignSystemStrings,
     val shell: ShellStrings,
+    val toast: ToastStrings,
     val ui: UiStrings,
 )
 
@@ -35,5 +38,6 @@ private fun appStringsOf(language: AppLanguage): AppStrings = AppStrings(
     data = dataStrings(language),
     designSystem = designSystemStrings(language),
     shell = shellStrings(language),
+    toast = toastStrings(language),
     ui = uiStrings(language),
 )

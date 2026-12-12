@@ -15,8 +15,6 @@ import com.raddware.flaremap.core.toast.Toast
 import com.raddware.flaremap.core.toast.ToastCenter
 import com.raddware.flaremap.core.toast.ToastModule
 import com.raddware.flaremap.core.toast.ToastStatus
-import flaremap.composeapp.generated.resources.Res
-import flaremap.composeapp.generated.resources.shell_exit_hint
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -46,14 +44,14 @@ class UndoOfferOnPersonSwitchTest {
         return assertIs<Outcome.Success<Person>>(people.create(details)).value
     }
 
-    private fun undoOffer() = center.show(Toast.Undo(Res.string.shell_exit_hint, {}))
+    private fun undoOffer() = center.show(Toast.Undo(ShellMessage.PressBackAgainToExit, {}))
 
     @Test
     fun switchingThePersonEndsTheOpenUndoOfferButNotAPlainToast() = runTest(UnconfinedTestDispatcher()) {
         person("Ana")
         val second = person("Ben")
         val offer = undoOffer()
-        val plain = center.show(Toast.Info(Res.string.shell_exit_hint))
+        val plain = center.show(Toast.Info(ShellMessage.PressBackAgainToExit))
         backgroundScope.launch { UndoOfferOnPersonSwitch(activePerson, center, logger).follow() }
         assertEquals(ToastStatus.Showing, offer.status, "The first person read changes nothing")
 

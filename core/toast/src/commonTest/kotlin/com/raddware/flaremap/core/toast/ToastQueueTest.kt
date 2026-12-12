@@ -1,18 +1,16 @@
 package com.raddware.flaremap.core.toast
 
-import flaremap.core.toast.generated.resources.Res
-import flaremap.core.toast.generated.resources.toast_dismiss
-import flaremap.core.toast.generated.resources.toast_undo
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/** Two different messages; the queue compares them, never their text. */
-private val SAVED = Res.string.toast_undo
-private val RANGE = Res.string.toast_dismiss
+/** Two different messages; the queue compares them by value, never their text. */
+private val SAVED = TestText("Saved", "تم الحفظ")
+private val RANGE = TestText("Range changed", "تغيّر النطاق")
 
 private val retry = ToastAction(RANGE) {}
 private val t0 = Duration.ZERO
@@ -92,6 +90,30 @@ class ToastQueueTest {
 
         assertEquals(2L, repeated.id)
         assertEquals(listOf(2L), repeated.queue.waitingIds())
+    }
+
+    /** A sender builds its message anew each time; an equal one is the same message (ADR 0011 amendment, L10N-05). */
+    @Test
+    fun `an equal message built apart is a repeat, compared by value`() {
+        val first = TestText("Saved", "تم الحفظ")
+        val again = TestText("Saved", "تم الحفظ")
+        assertNotSame(first, again)
+        val queue = ToastQueue().add(Toast.Info(first)).add(Toast.Warning(RANGE, retry))
+
+        val plain = queue.show(Toast.Info(again), t0)
+        val action = plain.queue.show(Toast.Warning(TestText("Range changed", "تغيّر النطاق"), retry), t0)
+
+        assertEquals(1L, plain.id)
+        assertEquals(2L, action.id)
+        assertEquals(listOf(2L, 1L), action.queue.ids())
+        assertEquals(emptyList<Long>(), action.queue.waitingIds())
+    }
+
+    @Test
+    fun `an equal text in another language is another message`() {
+        val queue = ToastQueue().add(Toast.Info(SAVED)).add(Toast.Info(TestText("Saved", "حُفظ")))
+
+        assertEquals(listOf(2L), queue.waitingIds())
     }
 
     @Test

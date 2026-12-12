@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="toast_undo">تراجع</string>
-    <string name="toast_dismiss">إخفاء</string>
-    <string name="toast_kind_warning">تنبيه</string>
-    <string name="toast_kind_error">مشكلة</string>
-    <string name="toast_kind_offline">غير متصل</string>
-</resources>
