@@ -14,19 +14,11 @@ import com.raddware.flaremap.core.designsystem.AppDensity
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
-import flaremap.feature.demo.impl.generated.resources.Res
-import flaremap.feature.demo.impl.generated.resources.demo_list_did_not_load
-import flaremap.feature.demo.impl.generated.resources.demo_list_empty
-import flaremap.feature.demo.impl.generated.resources.demo_list_pick_an_item
-import flaremap.feature.demo.impl.generated.resources.demo_list_reload
-import flaremap.feature.demo.impl.generated.resources.demo_list_title
-import flaremap.feature.demo.impl.generated.resources.demo_list_try_again
-import flaremap.feature.demo.impl.generated.resources.demo_list_updating
-import org.jetbrains.compose.resources.getString
+import com.raddware.flaremap.feature.demo.impl.EnglishDemoStrings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The list screen draws each phase and sends its intents (L3, L9; UI-06, UI-16); the texts come from the resources. */
+/** The list screen draws each phase and sends its intents (L3, L9; UI-06, UI-16); the texts are the English strings. */
 class DemoListScreenTest {
     private val items = listOf(
         DemoItem(id = "1", title = "Amber sample", line = "A short line"),
@@ -38,9 +30,9 @@ class DemoListScreenTest {
     fun theRowsShowUnderTheTitleAndEachOpensItsItem() = runComposeUiTest {
         show(DemoListState(phase = ScreenPhase.Content(), items = items))
 
-        onNodeWithText(getString(Res.string.demo_list_title)).assertIsDisplayed()
+        onNodeWithText(EnglishDemoStrings.title).assertIsDisplayed()
         onNodeWithText("A short line", substring = true).assertIsDisplayed()
-        onNodeWithText(getString(Res.string.demo_list_updating)).assertDoesNotExist()
+        onNodeWithText(EnglishDemoStrings.updating).assertDoesNotExist()
         onNodeWithText("Dune sample", substring = true).performClick()
         onNodeWithText("Amber sample", substring = true).performClick()
 
@@ -60,15 +52,15 @@ class DemoListScreenTest {
     fun theTitleStaysWhileLoading() = runComposeUiTest {
         show(DemoListState(phase = ScreenPhase.Loading))
 
-        onNodeWithText(getString(Res.string.demo_list_title)).assertIsDisplayed()
-        onNodeWithText(getString(Res.string.demo_list_updating)).assertDoesNotExist()
+        onNodeWithText(EnglishDemoStrings.title).assertIsDisplayed()
+        onNodeWithText(EnglishDemoStrings.updating).assertDoesNotExist()
     }
 
     @Test
     fun aRefreshShowsTheUpdatingPillAndKeepsTheRows() = runComposeUiTest {
         show(DemoListState(phase = ScreenPhase.Content(isRefreshing = true), items = items))
 
-        onNodeWithText(getString(Res.string.demo_list_updating)).assertIsDisplayed()
+        onNodeWithText(EnglishDemoStrings.updating).assertIsDisplayed()
         onNodeWithText("Amber sample", substring = true).assertIsDisplayed()
     }
 
@@ -76,9 +68,9 @@ class DemoListScreenTest {
     fun theEmptyListsReloadIsRetry() = runComposeUiTest {
         show(DemoListState(phase = ScreenPhase.Empty))
 
-        onNodeWithText(getString(Res.string.demo_list_title)).assertIsDisplayed()
-        onNodeWithText(getString(Res.string.demo_list_empty)).assertIsDisplayed()
-        onNodeWithText(getString(Res.string.demo_list_reload)).performClick()
+        onNodeWithText(EnglishDemoStrings.title).assertIsDisplayed()
+        onNodeWithText(EnglishDemoStrings.empty).assertIsDisplayed()
+        onNodeWithText(EnglishDemoStrings.reload).performClick()
 
         assertEquals(listOf<DemoListIntent>(DemoListIntent.Retry), intents)
     }
@@ -88,9 +80,9 @@ class DemoListScreenTest {
     fun theListsOwnFailureIsWordedAndTryAgainIsRetry() = runComposeUiTest {
         show(DemoListState(phase = ScreenPhase.Error(DemoListFailure.DidNotLoad)))
 
-        onNodeWithText(getString(Res.string.demo_list_title)).assertIsDisplayed()
-        onNodeWithText(getString(Res.string.demo_list_did_not_load)).assertIsDisplayed()
-        onNodeWithText(getString(Res.string.demo_list_try_again)).performClick()
+        onNodeWithText(EnglishDemoStrings.title).assertIsDisplayed()
+        onNodeWithText(EnglishDemoStrings.didNotLoad).assertIsDisplayed()
+        onNodeWithText(EnglishDemoStrings.tryAgain).performClick()
 
         assertEquals(listOf<DemoListIntent>(DemoListIntent.Retry), intents)
     }
@@ -100,7 +92,7 @@ class DemoListScreenTest {
     fun anUnknownFailureIsNotWordedAsTheListsOwn() = runComposeUiTest {
         show(DemoListState(phase = ScreenPhase.Error(ScreenError.Unexpected)))
 
-        onNodeWithText(getString(Res.string.demo_list_did_not_load)).assertDoesNotExist()
+        onNodeWithText(EnglishDemoStrings.didNotLoad).assertDoesNotExist()
         onNode(hasClickAction()).performClick()
 
         assertEquals(listOf<DemoListIntent>(DemoListIntent.Retry), intents)
@@ -131,7 +123,7 @@ class DemoListScreenTest {
         for (appDensity in AppDensity.entries) {
             runComposeUiTest {
                 show(DemoListState(phase = ScreenPhase.Content(isRefreshing = true), items = one), appDensity)
-                val pill = onNodeWithText(getString(Res.string.demo_list_updating)).getBoundsInRoot()
+                val pill = onNodeWithText(EnglishDemoStrings.updating).getBoundsInRoot()
                 val row = onNodeWithText("Amber sample", substring = true).getBoundsInRoot()
                 shifts[appDensity] = row.top.value - pill.bottom.value
             }
@@ -147,7 +139,7 @@ class DemoListScreenTest {
         for (appDensity in AppDensity.entries) {
             runComposeUiTest {
                 setContent { AppTheme(darkTheme = false, density = appDensity) { DemoListPlaceholder() } }
-                val text = onNodeWithText(getString(Res.string.demo_list_pick_an_item)).getBoundsInRoot()
+                val text = onNodeWithText(EnglishDemoStrings.pickAnItem).getBoundsInRoot()
                 val window = onRoot().getBoundsInRoot()
                 // The pair is centred: text.top = (H - (96 + gap + textHeight)) / 2 + 96 + gap.
                 val windowHeight = (window.bottom - window.top).value

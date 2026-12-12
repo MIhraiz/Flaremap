@@ -111,6 +111,15 @@ internal val ALLOWED_PUBLIC_IN_IMPL = listOf(
         "$DEMO_DETAIL_MAIN/DemoDetailEntries.kt",
         adr = "0004",
     ),
+    // The strings interfaces and their selectors, which `AppStrings` lists (ADR 0012, L10N-02).
+    Allowed(
+        "feature/demo/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demo/impl/DemoStrings.kt",
+        adr = "0012",
+    ),
+    Allowed(
+        "$DEMO_DETAIL_MAIN/DemoDetailStrings.kt",
+        adr = "0012",
+    ),
     // The P1 features' Koin modules and entry functions (P1 plan, K2).
     Allowed(featureMain("today", "TodayModule"), adr = "0005"),
     Allowed(featureMain("today", "TodayEntries"), adr = "0004"),
@@ -191,9 +200,8 @@ internal val ALLOWED_CATCH_ALL = listOf(
  * takes it off, and the last step deletes the list (PROC-08). `flaremap.checks` and `scripts/check-staged.sh` read it
  * from this file, so keep each entry a plain string on its own line.
  */
-internal val NOT_YET_LOCALIZED = listOf(
-    "feature/demo/impl",
-    "feature/demodetail/impl",
+internal val NOT_YET_LOCALIZED = listOf<String>(
+    // Every module is moved; the last step deletes this list.
 )
 
 /** TEST-01: modules whose tests cannot be common. */

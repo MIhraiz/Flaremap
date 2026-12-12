@@ -1,8 +1,9 @@
 package com.raddware.flaremap.feature.demo.impl.list
 
 import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.localization.LanguageSource
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import org.koin.core.annotation.Single
 
 /** Where the proof slice's list gets its items; a sample until a real repository exists (plan, C34). */
@@ -15,19 +16,11 @@ internal interface DemoItemSource {
 }
 
 /**
- * Five fixed sample items, with the same ids, names and text as `feature:demodetail`'s sample details (REVIEW.md L1).
- * The names start with different letters for the rows' letter circles; Dune sample has no text, so its detail shows
- * the empty state.
+ * The sample items of [sampleDemoItems], in the app language each time it changes (ADR 0012, S138): the stream gives
+ * the list again, in the new language, so the proof list follows the app.
  */
 @Single
-internal class SampleDemoItemSource : DemoItemSource {
-    override fun items(): Flow<Outcome<List<DemoItem>>> = flowOf(Outcome.Success(SAMPLE_ITEMS))
+internal class SampleDemoItemSource(private val languageSource: LanguageSource) : DemoItemSource {
+    override fun items(): Flow<Outcome<List<DemoItem>>> =
+        languageSource.language.map { Outcome.Success(sampleDemoItems(it)) }
 }
-
-private val SAMPLE_ITEMS = listOf(
-    DemoItem(id = "1", title = "Amber sample", line = "A short line of sample text"),
-    DemoItem(id = "2", title = "Birch sample", line = "Bark peels in thin white sheets"),
-    DemoItem(id = "3", title = "Cedar sample", line = "A sharp, dry scent of wood"),
-    DemoItem(id = "4", title = "Dune sample", line = null),
-    DemoItem(id = "5", title = "Ember sample", line = "The last glow after a fire"),
-)

@@ -1,6 +1,7 @@
 package com.raddware.flaremap.feature.demodetail.impl
 
 import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.localization.AppLanguage
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,7 +25,7 @@ class SampleDemoDetailSourceTest {
 
     @Test
     fun holdsTheFiveSampleItemsByTheListsIdsAndText() = runTest {
-        val source = SampleDemoDetailSource()
+        val source = SampleDemoDetailSource(TestLanguageSource())
 
         val details = listOf("1", "2", "3", "4", "5").map { id ->
             assertIs<Outcome.Success<DemoDetail?>>(source.detail(id)).value
@@ -35,7 +36,7 @@ class SampleDemoDetailSourceTest {
 
     @Test
     fun onlyDuneHasNoText() = runTest {
-        val source = SampleDemoDetailSource()
+        val source = SampleDemoDetailSource(TestLanguageSource())
 
         val blank = expected.map { it.id }.filter { id ->
             val detail = assertIs<Outcome.Success<DemoDetail?>>(source.detail(id)).value
@@ -47,9 +48,38 @@ class SampleDemoDetailSourceTest {
 
     @Test
     fun anUnknownIdHasNoDetail() = runTest {
-        val outcome = SampleDemoDetailSource().detail("6")
+        val outcome = SampleDemoDetailSource(TestLanguageSource()).detail("6")
 
         assertTrue(outcome is Outcome.Success)
         assertNull(outcome.value)
+    }
+
+    @Test
+    fun theDetailsAreTheArabicDraftsWhenTheAppSpeaksArabic() = runTest {
+        val source = SampleDemoDetailSource(TestLanguageSource(AppLanguage.Arabic))
+        val samples = ArabicDemoDetailStrings.samples
+
+        val details = listOf("1", "2", "3", "4", "5").map { id ->
+            assertIs<Outcome.Success<DemoDetail?>>(source.detail(id)).value
+        }
+
+        assertEquals(
+            listOf(samples.amberTitle, samples.birchTitle, samples.cedarTitle, samples.duneTitle, samples.emberTitle),
+            details.map { it?.title },
+        )
+        assertEquals(listOf("4"), details.filter { it?.note?.isBlank() == true }.map { it?.id })
+    }
+
+    @Test
+    fun aDetailAskedForAfterALanguageChangeIsInTheNewLanguage() = runTest {
+        val language = TestLanguageSource()
+        val source = SampleDemoDetailSource(language)
+
+        val before = assertIs<Outcome.Success<DemoDetail?>>(source.detail("1")).value
+        language.change(AppLanguage.Arabic)
+        val after = assertIs<Outcome.Success<DemoDetail?>>(source.detail("1")).value
+
+        assertEquals(EnglishDemoDetailStrings.samples.amberTitle, before?.title)
+        assertEquals(ArabicDemoDetailStrings.samples.amberTitle, after?.title)
     }
 }

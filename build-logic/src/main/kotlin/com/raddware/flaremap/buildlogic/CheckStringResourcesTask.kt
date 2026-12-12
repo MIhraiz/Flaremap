@@ -19,7 +19,7 @@ internal const val ALLOWLISTS =
     "architecture-tests/src/test/kotlin/com/raddware/flaremap/architecturetests/Allowlists.kt"
 
 private val NOT_YET_LOCALIZED = Regex(
-    """internal\s+val\s+NOT_YET_LOCALIZED\s*=\s*listOf\((.*?)^\)""",
+    """internal\s+val\s+NOT_YET_LOCALIZED\s*=\s*listOf(?:<String>)?\((.*?)^\)""",
     setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.MULTILINE),
 )
 private val LINE_COMMENT = Regex("""//[^\n]*""")

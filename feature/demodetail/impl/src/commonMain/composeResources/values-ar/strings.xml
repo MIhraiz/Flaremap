@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="demo_detail_back">رجوع</string>
-    <string name="demo_detail_no_text">لا يوجد نص بعد</string>
-    <string name="demo_detail_did_not_load">لم يُحمَّل العنصر</string>
-    <string name="demo_detail_try_again">حاول مرة أخرى</string>
-    <string name="demo_detail_removed">أُزيل هذا العنصر</string>
-    <string name="demo_detail_updating">جارٍ التحديث</string>
-</resources>

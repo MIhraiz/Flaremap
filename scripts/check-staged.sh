@@ -158,7 +158,7 @@ sub allowlist {
 # A list of module directories, such as NOT_YET_LOCALIZED; undef when the list is not in the file.
 sub module_list {
     my ($name) = @_;
-    my ($block) = ($allowlist_text // "") =~ /internal\s+val\s+$name\s*=\s*listOf\((.*?)^\)/ms;
+    my ($block) = ($allowlist_text // "") =~ /internal\s+val\s+$name\s*=\s*listOf(?:<String>)?\((.*?)^\)/ms;
     return undef unless defined $block;
     return { map { $_ => 1 } code_of($block, 1) =~ /"([^"]+)"/g };
 }

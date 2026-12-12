@@ -10,22 +10,20 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
  * the unknown failure (E6) and refreshing.
  */
 internal class DemoDetailPreviewProvider : ThemedPreviewParameterProvider<DemoDetailState>() {
-    override fun parameters(language: AppLanguage): Set<DemoDetailState> = setOf(
-        DemoDetailState(itemId = "1", phase = ScreenPhase.Content(), detail = PREVIEW_DETAIL),
-        DemoDetailState(itemId = "1", phase = ScreenPhase.Loading),
-        DemoDetailState(itemId = "4", phase = ScreenPhase.Empty, detail = PREVIEW_EMPTY),
-        DemoDetailState(itemId = "1", phase = ScreenPhase.Error(DemoDetailFailure.DidNotLoad)),
-        DemoDetailState(itemId = "1", phase = ScreenPhase.Error(DemoDetailFailure.Removed)),
-        DemoDetailState(itemId = "1", phase = ScreenPhase.Error(ScreenError.Unexpected)),
-        DemoDetailState(itemId = "1", phase = ScreenPhase.Content(isRefreshing = true), detail = PREVIEW_DETAIL),
-    )
+    override fun parameters(language: AppLanguage): Set<DemoDetailState> {
+        val samples = sampleDemoDetails(language)
+        val detail = samples.first().copy(note = demoDetailStrings(language).samples.previewNote)
+        return setOf(
+            DemoDetailState(itemId = "1", phase = ScreenPhase.Content(), detail = detail),
+            DemoDetailState(itemId = "1", phase = ScreenPhase.Loading),
+            DemoDetailState(itemId = "4", phase = ScreenPhase.Empty, detail = samples[DUNE_INDEX]),
+            DemoDetailState(itemId = "1", phase = ScreenPhase.Error(DemoDetailFailure.DidNotLoad)),
+            DemoDetailState(itemId = "1", phase = ScreenPhase.Error(DemoDetailFailure.Removed)),
+            DemoDetailState(itemId = "1", phase = ScreenPhase.Error(ScreenError.Unexpected)),
+            DemoDetailState(itemId = "1", phase = ScreenPhase.Content(isRefreshing = true), detail = detail),
+        )
+    }
 }
 
-/** Sample names and text are data, not strings (proof slice review d7). */
-private val PREVIEW_DETAIL = DemoDetail(
-    id = "1",
-    title = "Amber sample",
-    note = "A short line of sample text, long enough here to wrap onto a second line inside the card.",
-)
-
-private val PREVIEW_EMPTY = DemoDetail(id = "4", title = "Dune sample", note = "")
+/** Dune sample, the item with no text, in the sample list. */
+private const val DUNE_INDEX = 3

@@ -11,9 +11,7 @@ import androidx.compose.ui.text.style.TextAlign
 import com.raddware.flaremap.core.designsystem.AppPicturePlaceholder
 import com.raddware.flaremap.core.designsystem.AppText
 import com.raddware.flaremap.core.designsystem.AppTheme
-import flaremap.feature.demo.impl.generated.resources.Res
-import flaremap.feature.demo.impl.generated.resources.demo_list_pick_an_item
-import org.jetbrains.compose.resources.stringResource
+import com.raddware.flaremap.feature.demo.impl.currentDemoStrings
 
 /**
  * What the detail pane shows beside the list while no item is open (`HANDOFF.md` section 2.3; review a3): the picture
@@ -31,7 +29,7 @@ internal fun DemoListPlaceholder(modifier: Modifier = Modifier) {
     ) {
         AppPicturePlaceholder()
         AppText(
-            text = stringResource(Res.string.demo_list_pick_an_item),
+            text = currentDemoStrings().pickAnItem,
             style = AppTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
             color = AppTheme.colors.onSurfaceVariant,
         )

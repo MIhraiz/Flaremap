@@ -33,14 +33,6 @@ import com.raddware.flaremap.core.ui.ErrorStateAction
 import com.raddware.flaremap.core.ui.ScreenStateLayout
 import com.raddware.flaremap.core.ui.ScreenStateSlots
 import com.raddware.flaremap.core.ui.specificErrorSlot
-import flaremap.feature.demodetail.impl.generated.resources.Res
-import flaremap.feature.demodetail.impl.generated.resources.demo_detail_back
-import flaremap.feature.demodetail.impl.generated.resources.demo_detail_did_not_load
-import flaremap.feature.demodetail.impl.generated.resources.demo_detail_no_text
-import flaremap.feature.demodetail.impl.generated.resources.demo_detail_removed
-import flaremap.feature.demodetail.impl.generated.resources.demo_detail_try_again
-import flaremap.feature.demodetail.impl.generated.resources.demo_detail_updating
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * The proof slice's detail (L9; `HANDOFF.md` section 2.2): a top bar with Back, and the item's name once it has loaded
@@ -58,7 +50,8 @@ internal fun DemoDetailScreen(
 ) {
     val back = { onIntent(DemoDetailIntent.Back) }
     val retry = { onIntent(DemoDetailIntent.Retry) }
-    val backLabel = stringResource(Res.string.demo_detail_back)
+    val strings = currentDemoDetailStrings()
+    val backLabel = strings.back
     Column(modifier = modifier.fillMaxSize()) {
         AppTopBar(title = state.detail?.title, back = AppTopBarBack(backLabel, onClick = back))
         ScreenStateLayout(
@@ -68,23 +61,23 @@ internal fun DemoDetailScreen(
             slots = ScreenStateSlots(
                 empty = {
                     EmptyState(
-                        message = stringResource(Res.string.demo_detail_no_text),
+                        message = strings.noText,
                         action = EmptyStateAction(backLabel, onClick = back),
                     )
                 },
                 error = specificErrorSlot<DemoDetailFailure> { failure ->
                     when (failure) {
                         DemoDetailFailure.DidNotLoad -> ErrorState(
-                            message = stringResource(Res.string.demo_detail_did_not_load),
+                            message = strings.didNotLoad,
                             action = ErrorStateAction(
-                                stringResource(Res.string.demo_detail_try_again),
+                                strings.tryAgain,
                                 onClick = retry,
                                 icon = AppIcons.Retry,
                             ),
                         )
 
                         DemoDetailFailure.Removed -> ErrorState(
-                            message = stringResource(Res.string.demo_detail_removed),
+                            message = strings.removed,
                             action = ErrorStateAction(backLabel, onClick = back),
                             icon = AppIcons.Info,
                         )
@@ -121,7 +114,7 @@ private fun DemoDetailContent(detail: DemoDetail?, isRefreshing: Boolean, modifi
     ) {
         if (isRefreshing) {
             AppUpdatingPill(
-                label = stringResource(Res.string.demo_detail_updating),
+                label = currentDemoDetailStrings().updating,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
         }

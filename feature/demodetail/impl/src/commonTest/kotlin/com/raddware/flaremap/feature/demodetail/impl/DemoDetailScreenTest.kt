@@ -16,18 +16,10 @@ import com.raddware.flaremap.core.designsystem.AppDensity
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
-import flaremap.feature.demodetail.impl.generated.resources.Res
-import flaremap.feature.demodetail.impl.generated.resources.demo_detail_back
-import flaremap.feature.demodetail.impl.generated.resources.demo_detail_did_not_load
-import flaremap.feature.demodetail.impl.generated.resources.demo_detail_no_text
-import flaremap.feature.demodetail.impl.generated.resources.demo_detail_removed
-import flaremap.feature.demodetail.impl.generated.resources.demo_detail_try_again
-import flaremap.feature.demodetail.impl.generated.resources.demo_detail_updating
-import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The detail screen draws each phase and sends its intents (L2, L9; UI-06, UI-16); texts come from the resources. */
+/** The detail screen draws each phase and sends its intents (L2, L9; UI-06, UI-16); the texts are English. */
 class DemoDetailScreenTest {
     private val detail = DemoDetail(id = "1", title = "Amber sample", note = "A short line")
     private val intents = mutableListOf<DemoDetailIntent>()
@@ -38,8 +30,8 @@ class DemoDetailScreenTest {
 
         onAllNodes(isHeading() and hasText("Amber sample")).assertCountEquals(1)
         onNodeWithText("A short line").assertIsDisplayed()
-        onNodeWithText(getString(Res.string.demo_detail_updating)).assertDoesNotExist()
-        onNodeWithContentDescription(getString(Res.string.demo_detail_back)).performClick()
+        onNodeWithText(EnglishDemoDetailStrings.updating).assertDoesNotExist()
+        onNodeWithContentDescription(EnglishDemoDetailStrings.back).performClick()
 
         assertEquals(listOf<DemoDetailIntent>(DemoDetailIntent.Back), intents)
     }
@@ -49,7 +41,7 @@ class DemoDetailScreenTest {
     fun whileLoadingTheBarHasBackAndNoName() = runComposeUiTest {
         show(DemoDetailState(itemId = "1", phase = ScreenPhase.Loading))
 
-        onNodeWithContentDescription(getString(Res.string.demo_detail_back)).assertIsDisplayed()
+        onNodeWithContentDescription(EnglishDemoDetailStrings.back).assertIsDisplayed()
         onAllNodes(isHeading()).assertCountEquals(0)
     }
 
@@ -57,7 +49,7 @@ class DemoDetailScreenTest {
     fun aRefreshShowsTheUpdatingPillAndKeepsTheCard() = runComposeUiTest {
         show(DemoDetailState(itemId = "1", phase = ScreenPhase.Content(isRefreshing = true), detail = detail))
 
-        onNodeWithText(getString(Res.string.demo_detail_updating)).assertIsDisplayed()
+        onNodeWithText(EnglishDemoDetailStrings.updating).assertIsDisplayed()
         onNodeWithText("A short line").assertIsDisplayed()
     }
 
@@ -68,8 +60,8 @@ class DemoDetailScreenTest {
         show(DemoDetailState(itemId = "4", phase = ScreenPhase.Empty, detail = empty))
 
         onAllNodes(isHeading() and hasText("Dune sample")).assertCountEquals(1)
-        onNodeWithText(getString(Res.string.demo_detail_no_text)).assertIsDisplayed()
-        onNode(hasText(getString(Res.string.demo_detail_back)) and hasClickAction()).performClick()
+        onNodeWithText(EnglishDemoDetailStrings.noText).assertIsDisplayed()
+        onNode(hasText(EnglishDemoDetailStrings.back) and hasClickAction()).performClick()
 
         assertEquals(listOf<DemoDetailIntent>(DemoDetailIntent.Back), intents)
     }
@@ -79,8 +71,8 @@ class DemoDetailScreenTest {
     fun aDetailThatDidNotLoadIsWordedAndTryAgainIsRetry() = runComposeUiTest {
         show(DemoDetailState(itemId = "1", phase = ScreenPhase.Error(DemoDetailFailure.DidNotLoad)))
 
-        onNodeWithText(getString(Res.string.demo_detail_did_not_load)).assertIsDisplayed()
-        onNodeWithText(getString(Res.string.demo_detail_try_again)).performClick()
+        onNodeWithText(EnglishDemoDetailStrings.didNotLoad).assertIsDisplayed()
+        onNodeWithText(EnglishDemoDetailStrings.tryAgain).performClick()
 
         assertEquals(listOf<DemoDetailIntent>(DemoDetailIntent.Retry), intents)
     }
@@ -90,10 +82,10 @@ class DemoDetailScreenTest {
     fun aRemovedItemIsWordedWithNoNameAndBackLeaves() = runComposeUiTest {
         show(DemoDetailState(itemId = "9", phase = ScreenPhase.Error(DemoDetailFailure.Removed)))
 
-        onNodeWithText(getString(Res.string.demo_detail_removed)).assertIsDisplayed()
+        onNodeWithText(EnglishDemoDetailStrings.removed).assertIsDisplayed()
         onAllNodes(isHeading()).assertCountEquals(0)
-        onNodeWithText(getString(Res.string.demo_detail_try_again)).assertDoesNotExist()
-        onNode(hasText(getString(Res.string.demo_detail_back)) and hasClickAction()).performClick()
+        onNodeWithText(EnglishDemoDetailStrings.tryAgain).assertDoesNotExist()
+        onNode(hasText(EnglishDemoDetailStrings.back) and hasClickAction()).performClick()
 
         assertEquals(listOf<DemoDetailIntent>(DemoDetailIntent.Back), intents)
     }
@@ -103,9 +95,9 @@ class DemoDetailScreenTest {
     fun anUnknownFailureIsNotWordedAsTheDetailsOwn() = runComposeUiTest {
         show(DemoDetailState(itemId = "1", phase = ScreenPhase.Error(ScreenError.Unexpected)))
 
-        onNodeWithText(getString(Res.string.demo_detail_did_not_load)).assertDoesNotExist()
-        onNodeWithText(getString(Res.string.demo_detail_removed)).assertDoesNotExist()
-        onNode(hasClickAction() and !hasContentDescription(getString(Res.string.demo_detail_back))).performClick()
+        onNodeWithText(EnglishDemoDetailStrings.didNotLoad).assertDoesNotExist()
+        onNodeWithText(EnglishDemoDetailStrings.removed).assertDoesNotExist()
+        onNode(hasClickAction() and !hasContentDescription(EnglishDemoDetailStrings.back)).performClick()
 
         assertEquals(listOf<DemoDetailIntent>(DemoDetailIntent.Retry), intents)
     }
@@ -150,7 +142,7 @@ class DemoDetailScreenTest {
         for ((appDensity, padding) in cardPaddings) {
             runComposeUiTest {
                 show(refreshing, appDensity)
-                val pill = onNodeWithText(getString(Res.string.demo_detail_updating)).getBoundsInRoot()
+                val pill = onNodeWithText(EnglishDemoDetailStrings.updating).getBoundsInRoot()
                 val name = onNode(hasText("Amber sample") and !isHeading()).getBoundsInRoot()
                 gaps[appDensity] = name.top.value - pill.bottom.value - padding
             }

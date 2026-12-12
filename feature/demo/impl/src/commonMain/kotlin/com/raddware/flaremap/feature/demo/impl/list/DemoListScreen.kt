@@ -33,14 +33,7 @@ import com.raddware.flaremap.core.ui.ErrorStateAction
 import com.raddware.flaremap.core.ui.ScreenStateLayout
 import com.raddware.flaremap.core.ui.ScreenStateSlots
 import com.raddware.flaremap.core.ui.specificErrorSlot
-import flaremap.feature.demo.impl.generated.resources.Res
-import flaremap.feature.demo.impl.generated.resources.demo_list_did_not_load
-import flaremap.feature.demo.impl.generated.resources.demo_list_empty
-import flaremap.feature.demo.impl.generated.resources.demo_list_reload
-import flaremap.feature.demo.impl.generated.resources.demo_list_title
-import flaremap.feature.demo.impl.generated.resources.demo_list_try_again
-import flaremap.feature.demo.impl.generated.resources.demo_list_updating
-import org.jetbrains.compose.resources.stringResource
+import com.raddware.flaremap.feature.demo.impl.currentDemoStrings
 
 /**
  * The proof slice's list (L9; `HANDOFF.md` section 2.1): the "Sample items" top bar with no Back, then the list's
@@ -52,8 +45,9 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun DemoListScreen(state: DemoListState, onIntent: (DemoListIntent) -> Unit, modifier: Modifier = Modifier) {
     val retry = { onIntent(DemoListIntent.Retry) }
+    val strings = currentDemoStrings()
     Column(modifier = modifier.fillMaxSize()) {
-        AppTopBar(title = stringResource(Res.string.demo_list_title))
+        AppTopBar(title = strings.title)
         ScreenStateLayout(
             phase = state.phase,
             onRetry = retry,
@@ -61,16 +55,16 @@ internal fun DemoListScreen(state: DemoListState, onIntent: (DemoListIntent) -> 
             slots = ScreenStateSlots(
                 empty = {
                     EmptyState(
-                        message = stringResource(Res.string.demo_list_empty),
-                        action = EmptyStateAction(stringResource(Res.string.demo_list_reload), onClick = retry),
+                        message = strings.empty,
+                        action = EmptyStateAction(strings.reload, onClick = retry),
                     )
                 },
                 error = specificErrorSlot<DemoListFailure> { failure ->
                     when (failure) {
                         DemoListFailure.DidNotLoad -> ErrorState(
-                            message = stringResource(Res.string.demo_list_did_not_load),
+                            message = strings.didNotLoad,
                             action = ErrorStateAction(
-                                stringResource(Res.string.demo_list_try_again),
+                                strings.tryAgain,
                                 onClick = retry,
                                 icon = AppIcons.Retry,
                             ),
@@ -102,7 +96,7 @@ private fun DemoListContent(
     Column(modifier = modifier.fillMaxSize().windowInsetsPadding(sideBars)) {
         if (isRefreshing) {
             AppUpdatingPill(
-                label = stringResource(Res.string.demo_list_updating),
+                label = currentDemoStrings().updating,
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = AppTheme.spacing.blockGap),
             )
         }
