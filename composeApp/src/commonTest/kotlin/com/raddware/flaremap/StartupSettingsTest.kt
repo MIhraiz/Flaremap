@@ -6,13 +6,16 @@ import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
 import com.raddware.flaremap.core.designsystem.ThemeMode
 import com.raddware.flaremap.core.localization.AppLanguage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.transformWhile
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -53,6 +56,72 @@ class StartupSettingsTest {
         assertEquals(MotionMode.Reduced, motion.lastMode)
     }
 
+    /** Holding back any one of the three holds the first frame, so no single wait can be dropped. */
+    @Test
+    fun eachSettingHoldsTheFirstFrameUntilItIsRead() = runTest {
+        val reads = mapOf(
+            SettingKey.Language to Outcome.Success(LANGUAGE_ARABIC),
+            SettingKey.ThemeMode to Outcome.Success(THEME_DARK),
+            SettingKey.MotionMode to Outcome.Success(MOTION_REDUCED),
+        )
+        reads.keys.forEach { held ->
+            val store = KeyedSettingsStore()
+            val startup = StartupSettings(
+                LanguageSetting(store, FakeDeviceLanguage("en")),
+                ThemeSetting(store),
+                MotionSetting(store, FakeSystemReducedMotion()),
+                backgroundScope,
+            )
+            startup.start()
+            (reads - held).forEach { (key, read) -> store.arrive(key, read) }
+            runCurrent()
+            assertFalse(startup.isReady.value, "$held held back")
+
+            store.arrive(held, reads.getValue(held))
+            runCurrent()
+            assertTrue(startup.isReady.value, "$held read")
+        }
+    }
+
+    /** As the theme reads again when composed again: a failed read is followed again once the root is shown. */
+    @Test
+    fun aFailedLanguageReadIsFollowedAgainWhenTheRootIsShown() = runTest {
+        val startup = startup()
+        startup.start()
+        store.arrive(SettingKey.Language, Outcome.Failure(AppError.Storage))
+        runCurrent()
+        assertEquals(AppLanguage.English, language.language.value)
+
+        store.arrive(SettingKey.Language, Outcome.Success(LANGUAGE_ARABIC))
+        runCurrent()
+        assertEquals(AppLanguage.English, language.language.value, "Not followed after the failure")
+
+        startup.onRootShown()
+        runCurrent()
+        assertEquals(AppLanguage.Arabic, language.language.value, "Followed again")
+
+        startup.onRootShown()
+        store.arrive(SettingKey.Language, Outcome.Success(LANGUAGE_ENGLISH))
+        runCurrent()
+        assertEquals(AppLanguage.English, language.language.value, "Still followed, by one follower")
+    }
+
+    @Test
+    fun stoppingEndsTheFollowing() = runTest {
+        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+        val startup = StartupSettings(language, theme, motion, scope)
+        startup.start()
+        store.arrive(SettingKey.Language, Outcome.Success(LANGUAGE_SYSTEM))
+        runCurrent()
+
+        startup.stop()
+        store.arrive(SettingKey.Language, Outcome.Success(LANGUAGE_ARABIC))
+        runCurrent()
+
+        assertEquals(AppLanguage.English, language.language.value)
+        assertFalse(scope.isActive)
+    }
+
     @Test
     fun failedReadsCountAsReadAndLeaveSystem() = runTest {
         val startup = startup()
@@ -75,7 +144,7 @@ class StartupSettingsTest {
         startup.start()
         store.arrive(SettingKey.Language, Outcome.Success(LANGUAGE_ARABIC))
         store.arrive(SettingKey.ThemeMode, Outcome.Success(THEME_DARK))
-        advanceUntilIdle()
+        runCurrent()
 
         assertFalse(startup.isReady.value)
     }
@@ -89,15 +158,18 @@ class StartupSettingsTest {
             override suspend fun put(key: SettingKey, value: String?): Outcome<Unit> = Outcome.Success(Unit)
         }
         val startup = StartupSettings(language, ThemeSetting(broken), motion, backgroundScope)
+        backgroundScope.launch { language.follow() }
+        store.arrive(SettingKey.Language, Outcome.Success(LANGUAGE_ARABIC))
+        store.arrive(SettingKey.MotionMode, Outcome.Success(MOTION_FULL))
 
-        assertFailsWith<IllegalStateException> { startup.follow() }
+        assertFailsWith<IllegalStateException> { startup.awaitFirstReads() }
         assertTrue(startup.isReady.value)
     }
 
     @Test
     fun theLanguageFollowsTheStoredChoiceWithNoScreen() = runTest {
         val startup = startup()
-        backgroundScope.launch { startup.follow() }
+        startup.start()
         store.arrive(SettingKey.Language, Outcome.Success(LANGUAGE_SYSTEM))
         runCurrent()
         assertEquals(AppLanguage.English, language.language.value)

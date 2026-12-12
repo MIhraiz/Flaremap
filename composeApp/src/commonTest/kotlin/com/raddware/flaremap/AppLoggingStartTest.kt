@@ -18,7 +18,6 @@ import com.raddware.flaremap.core.logging.LogTag
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import org.koin.core.Koin
-import org.koin.core.context.stopKoin
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +34,7 @@ private enum class StartTestEvent : LogEvent { AfterTheChoice }
 class AppLoggingStartTest {
     @AfterTest
     fun stop() {
-        stopKoin()
+        stopTestApp()
     }
 
     @Test

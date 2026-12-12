@@ -5,7 +5,7 @@
   `material3` 1.12.0-alpha03, vector drawables only. Accepted on 2026-11-25: a System, Light, Dark theme
   setting in P1, default System (D6); bundled fonts through one typography definition (D11, revised
   by the owner on 2026-11-30: it was "no font files now"); the parameter-provider preview pattern (D15); `@OptIn` at use sites (D9).
-  Themed images provided by the theme, no drawable qualifiers (D13). Accepted on 2026-11-25: the theme starts as System and is updated when the stored setting arrives, with no first-frame hold. Proposed for the rest.
+  Themed images provided by the theme, no drawable qualifiers (D13). Accepted on 2026-11-25: the theme starts as System and is updated when the stored setting arrives, with no first-frame hold; replaced on 2026-12-12 by the owner: the first frame waits for the stored settings, with the logo (see "Amendment: the first frame waits for the stored settings"). Proposed for the rest.
 - Date: 2026-11-25
 - Rules: UI-01 to UI-08, A11Y-01, A11Y-02, A11Y-05, A11Y-06, KMP-02, KT-02.
 
@@ -173,9 +173,10 @@ Dark on a light system would see light illustrations on a dark screen.
 - `:composeApp` depends on `core:designsystem`. `ThemeSetting` (scanned, a single) maps `SettingKey.ThemeMode` to a
   `ThemeMode` and remembers the last mode it gave, in a private `MutableStateFlow` (thread-safe). `FlaremapTheme`
   collects it, starting from that last mode, and passes `mode.isDark(isSystemInDarkTheme())` to `AppTheme` as
-  `darkTheme`; `App()` wraps the navigation host in it. No first-frame hold, as decided. The single outlives an
-  Android activity, so a recreated root (rotation, resize) starts in the mode already shown: the flash the owner
-  accepted happens at cold start only, before the first read.
+  `darkTheme`; `App()` wraps the navigation host in it. No first-frame hold, as decided then (replaced on 2026-12-12,
+  see "Amendment: the first frame waits for the stored settings"). The single outlives an Android activity, so a
+  recreated root (rotation, resize) starts in the mode already shown: the flash the owner accepted then happened at
+  cold start only, before the first read.
 - Tests (`ThemeSettingTest`, `:composeApp` common tests, run on the JVM; the live fake ends after a failure, as the
   real store does): each stored text and its mode; the theme is System before the read, then follows a stored light
   and dark; a failed read at start stays System; a failed read after a mode keeps that mode; a root composed again
@@ -289,10 +290,10 @@ Dark on a light system would see light illustrations on a dark screen.
 
 ## Amendment: the first frame waits for the stored settings (owner, 2026-12-12)
 
-The owner replaced the accepted cold-start flash: "hold the first frame until the stored language, theme and motion
-are read, and show the app logo during the hold, never a blank screen". On the hold's length: "It should wait until
-the load happens we can use flows for that instead of fixed time". Localization plan step L6c; L6c-1 is the common
-part and desktop, L6c-2 Android and L6c-3 iOS.
+The owner replaced the accepted cold-start flash. Asked whether the first frame should wait for the stored settings,
+the owner answered: "Go with 1 but the splash shouldn'tbe blank it should be the logo". On how long it may wait: "It
+should wait until the load happens we can use flows for that instead of fixed time". Localization plan step L6c;
+L6c-1 is the common part and desktop, L6c-2 Android and L6c-3 iOS.
 
 - `StartupSettings` in `:composeApp` starts at application start (`startFlaremap`, every platform), on its own
   supervised scope on the injected default dispatcher (KT-05). It follows the stored language from then on, so text
@@ -300,16 +301,42 @@ part and desktop, L6c-2 Android and L6c-3 iOS.
   when all three have given their first read, and stays true for the process.
 - A failed read counts as read and leaves that setting on `System`, so a failing store never holds the logo. There is
   no time limit: a read that never answers, rather than one that fails, holds the logo. An error other than a
-  storage error ends the hold too, and is not caught (KT-08).
-- Until `isReady`, the root shows `StartupGate`'s logo screen: `AppLogo` centred on `surface`, in the system's light
-  or dark (the stored theme is not known yet) and in the device's language. After it, `FlaremapTheme` starts in the
-  theme and motion read at start-up, and the language is the stored one, so the first screen's first frame is in the
-  stored choices. A recreated Android activity finds `isReady` already true and shows no logo.
+  storage error ends the hold and is not caught: each platform's default handling records it (owner, 2026-12-12:
+  "Keep platform default"; Android records it and closes, desktop records it and shows the debug banner; KT-08).
+- A failed language read ends the language's following, as the store's flow ends after a failure. The root calls
+  `StartupSettings.onRootShown()` after each of its compositions: it reads the device's language again and starts
+  following again if it had ended, as the theme reads its setting again when it is composed again.
+- Until `isReady`, the root shows `StartupGate`'s logo screen: `AppLogo` at `AppLogoDefaults.LaunchSize` (96dp, about
+  the platforms' launch icons; owner, 2026-12-12), centred on `surface`, in the system's light or dark (the stored
+  theme is not known yet) and in the device's language. After it, `FlaremapTheme` starts in the theme and motion read
+  at start-up and the language is the stored one, so the first screen's first frame is in the stored choices. A
+  recreated Android activity finds `isReady` already true and shows no logo.
 - Following the theme and the motion while shown, and their behaviour after a failed read, are unchanged: the theme
   collects them as before, starting from the values read at start-up.
 - Android holds its own launch screen with a pre-draw listener and no new dependency (L6c-2, owner); the iOS launch
   screen waits for a Mac (L6c-3, brand plan question 4). Until then iOS shows the system launch screen, then the
   in-app logo screen.
+
+Design check (PROC-03):
+
+- Patterns: a gate (`StartupGate`, a guard that shows a placeholder until a condition holds) over a readiness signal
+  (`isReady`, an observable latch that turns true once). A combined flow of the three settings that the root would
+  collect was rejected: the root would hold the settings' values and decide readiness itself, every reader of the
+  language outside composition would need the same combination, and the theme would no longer start from the values
+  it already keeps for a recreated root. The latch says one thing, "the first reads are done", and each setting keeps
+  its own state.
+- A separate scope rather than `ApplicationScope`: `ApplicationScope` (`core:common`, public) exists for writes that
+  must finish (MVI-11) and exposes only `finish`, which awaits its work; following a setting never finishes, and
+  giving `ApplicationScope` a `launch` would change a public contract for one caller. The start-up scope lives in
+  `AppModule` beside it, built from the injected dispatchers, and is cancelled by `stop()` (tests call it before
+  `stopKoin`; Koin's annotations have no close callback).
+- SOLID: single responsibility (each setting reads and maps its own key; `StartupSettings` only orders the first
+  reads; the gate only chooses what to draw); dependency inversion (the settings depend on `SettingsStore` and
+  `DeviceLanguage`, both interfaces with fakes in tests); open-closed (a fourth setting joins as one more wait).
+- Clean Architecture: everything stays in the app module, the composition root; `core:designsystem` gains only a size
+  token, and no feature module sees the start-up order. The language writer is single: the stored choice and the
+  device's language reach `LanguageSetting.follow()` as one ordered stream, so a device read on the main thread and a
+  stored change on another thread cannot overwrite each other.
 
 ## Design check
 

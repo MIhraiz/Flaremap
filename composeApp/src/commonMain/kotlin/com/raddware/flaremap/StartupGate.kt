@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.raddware.flaremap.core.designsystem.AppLogo
+import com.raddware.flaremap.core.designsystem.AppLogoDefaults
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.localization.AppLanguage
 
@@ -32,12 +33,12 @@ internal fun StartupGate(
     }
 }
 
-/** The logo at its own default size, centred on the surface colour, filling the window. */
+/** The logo at the launch-icon size (owner, 2026-12-12), centred on the surface colour, filling the window. */
 @Composable
 private fun StartupLogo(language: AppLanguage, modifier: Modifier = Modifier) {
     AppTheme(language = language) {
         Box(modifier.fillMaxSize().background(AppTheme.colors.surface), contentAlignment = Alignment.Center) {
-            AppLogo()
+            AppLogo(size = AppLogoDefaults.LaunchSize)
         }
     }
 }

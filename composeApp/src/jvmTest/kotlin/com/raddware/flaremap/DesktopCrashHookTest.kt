@@ -10,7 +10,6 @@ import com.raddware.flaremap.core.logging.CrashReports
 import com.raddware.flaremap.core.logging.LogControl
 import kotlinx.coroutines.test.runTest
 import org.koin.core.Koin
-import org.koin.core.context.stopKoin
 import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -40,7 +39,7 @@ class DesktopCrashHookTest {
     @AfterTest
     fun restore() {
         Thread.setDefaultUncaughtExceptionHandler(original)
-        stopKoin()
+        stopTestApp()
     }
 
     @Test

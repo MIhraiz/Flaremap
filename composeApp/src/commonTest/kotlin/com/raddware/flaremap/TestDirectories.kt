@@ -26,6 +26,7 @@ import org.koin.core.Koin
 import org.koin.core.annotation.KoinApplication
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
+import org.koin.core.context.stopKoin
 import org.koin.mp.KoinPlatform
 import org.koin.plugin.module.dsl.startKoin
 import kotlin.random.Random
@@ -89,11 +90,21 @@ internal class TestFlaremapKoinApplication
 
 /**
  * Starts the application over test directories, as a platform entry starts the real one, with the start-up read of the
- * settings; stop it with `stopKoin`.
+ * settings; stop it with [stopTestApp].
  */
 internal fun startTestApp(): Koin {
     startKoin<TestFlaremapKoinApplication>()
     val koin = KoinPlatform.getKoin()
     startFollowingSettings(koin)
     return koin
+}
+
+/**
+ * Stops what [startTestApp] started: the start-up read's scope first, so no follower of the settings outlives the test,
+ * then Koin; nothing when no application was started. A definition's close callback exists only in Koin's DSL, which
+ * the project does not use (DI-01).
+ */
+internal fun stopTestApp() {
+    KoinPlatform.getKoinOrNull()?.get<StartupSettings>()?.stop()
+    stopKoin()
 }

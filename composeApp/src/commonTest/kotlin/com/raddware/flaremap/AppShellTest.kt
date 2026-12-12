@@ -43,7 +43,6 @@ import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.today.api.TodayRoute
 import org.koin.core.Koin
-import org.koin.core.context.stopKoin
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -64,7 +63,7 @@ class AppShellTest {
 
     @AfterTest
     fun stop() {
-        stopKoin()
+        stopTestApp()
     }
 
     private val isTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)

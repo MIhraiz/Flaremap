@@ -58,7 +58,7 @@ internal fun AppRoot(entries: EntryProviderScope<NavKey>.() -> Unit, modifier: M
     val ready by startup.isReady.collectAsState()
     LaunchedEffect(loggingSwitch) { loggingSwitch.follow() }
     LaunchedEffect(undoOffers) { undoOffers.follow() }
-    SideEffect { languageSetting.readDevice() }
+    SideEffect { startup.onRootShown() }
     SavedBackStack(navigator, logger)
     ExitOnSecondBack(navigator, systemBack.leavesAppAtRoot, shellMessages)
     StartupGate(ready, languageSetting.language.value, modifier) {

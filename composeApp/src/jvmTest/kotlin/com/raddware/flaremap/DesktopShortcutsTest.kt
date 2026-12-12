@@ -34,7 +34,6 @@ import com.raddware.flaremap.feature.checkin.api.CheckInRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.insights.api.InsightsRoute
 import org.koin.core.Koin
-import org.koin.core.context.stopKoin
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -60,7 +59,7 @@ class DesktopShortcutsTest {
 
     @AfterTest
     fun stop() {
-        stopKoin()
+        stopTestApp()
     }
 
     private fun withApp(block: ComposeUiTest.() -> Unit) = runComposeUiTest {

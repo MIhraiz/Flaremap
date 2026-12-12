@@ -103,7 +103,9 @@ Owner, Q2: an in-app setting, switching without a restart.
   language is read through a platform interface (KMP-02) inside `LanguageSource`, so text outside composition and
   the screens always agree; the plan adds it in L6b, because the demo source is its first user outside composition.
 - `LanguageSource` is implemented in `:composeApp` and is a Koin single. It starts as System and updates when the
-  stored value arrives, with no first-frame hold, as the theme does (ADR 0007).
+  stored value arrives, with no first-frame hold, as the theme does (ADR 0007). Replaced on 2026-12-12: the first
+  frame waits for the stored language, theme and motion, with the logo meanwhile (ADR 0007, "Amendment: the first
+  frame waits for the stored settings").
 - A change of the setting replaces the provided language; every screen recomposes in the new language at once, with
   no restart. State holds no text, so nothing stale survives. Text already resolved outside composition (a posted
   notification) keeps its language until it is rebuilt.
@@ -349,6 +351,8 @@ Added to `docs/UNVERIFIED.md` with the acceptance:
 Logged in `docs/DECISIONS-TO-REVIEW.md` as S130 to S134; the plan's own technical choices are S135 to S138.
 
 - The language starts as System and switches when the stored value arrives, with no first-frame hold (as the theme).
+  Replaced on 2026-12-12: the first frame waits for the stored settings (ADR 0007, "Amendment: the first frame waits
+  for the stored settings").
 - A device language the app does not have shows English.
 - The `Rtl` preview becomes the Arabic preview; no sixth preview config is added.
 - Negative counts use their absolute value for the plural form; a fraction uses "other".

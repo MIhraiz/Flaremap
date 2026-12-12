@@ -18,7 +18,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.koin.core.context.stopKoin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -123,13 +122,41 @@ class LanguageSettingTest {
 
         device.current = "ar"
         setting.readDevice()
+        runCurrent()
         assertEquals(AppLanguage.Arabic, setting.language.value, "System follows the device read again")
 
         store.put(SettingKey.Language, LANGUAGE_ENGLISH)
         runCurrent()
         device.current = "ar-EG"
         setting.readDevice()
+        runCurrent()
         assertEquals(AppLanguage.English, setting.language.value, "A choice stays whatever the device says")
+    }
+
+    /**
+     * A device read and a stored change that arrive together, in either order, end in the language of both: one
+     * writer applies them in the order they came (the threads themselves cannot be interleaved here).
+     */
+    @Test
+    fun aDeviceReadAndAStoredChangeTogetherEndInTheLatestOfBoth() = runTest {
+        val device = FakeDeviceLanguage("en")
+        val store = MemorySettingsStore(LANGUAGE_SYSTEM)
+        val setting = LanguageSetting(store, device)
+        followIn(setting)
+
+        device.current = "ar"
+        setting.readDevice()
+        store.put(SettingKey.Language, LANGUAGE_ENGLISH)
+        runCurrent()
+        assertEquals(AppLanguage.English, setting.language.value, "The choice, whatever the device")
+
+        store.put(SettingKey.Language, LANGUAGE_SYSTEM)
+        device.current = "en-GB"
+        setting.readDevice()
+        device.current = "ar-JO"
+        setting.readDevice()
+        runCurrent()
+        assertEquals(AppLanguage.Arabic, setting.language.value, "System, in the device's latest language")
     }
 
     @Test
@@ -184,7 +211,7 @@ class LanguageSettingTest {
             assertEquals(AppLanguage.Arabic, later.language.first { it == AppLanguage.Arabic })
             assertSame(koin.get<LanguageSetting>(), koin.get<LanguageSource>())
         } finally {
-            stopKoin()
+            stopTestApp()
         }
     }
 

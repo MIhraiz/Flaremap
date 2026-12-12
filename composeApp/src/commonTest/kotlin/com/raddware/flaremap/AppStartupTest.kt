@@ -3,6 +3,8 @@ package com.raddware.flaremap
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
@@ -14,7 +16,6 @@ import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.LocalAppLanguage
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.feature.demo.api.DemoListRoute
-import org.koin.core.context.stopKoin
 import org.koin.mp.KoinPlatform
 import org.koin.plugin.module.dsl.startKoin
 import kotlin.test.AfterTest
@@ -26,7 +27,7 @@ import kotlin.test.assertEquals
 class AppStartupTest {
     @AfterTest
     fun stop() {
-        stopKoin()
+        stopTestApp()
     }
 
     @Test
@@ -59,6 +60,34 @@ class AppStartupTest {
         waitUntil(timeoutMillis = WAIT_MILLIS) { frames.isNotEmpty() }
 
         assertEquals(AppLanguage.Arabic to true, frames.first(), "The first screen's first frame: Arabic and dark")
+    }
+
+    /**
+     * Until the settings are read the root shows the logo and no screen. The read is not started here, as when the
+     * store has not answered, so the hold does not depend on how fast the real store is; then the read starts and the
+     * first screen shows.
+     */
+    @Test
+    fun theRootShowsTheLogoAndNoScreenUntilTheSettingsAreRead() = runComposeUiTest {
+        startKoin<TestFlaremapKoinApplication>()
+        val koin = KoinPlatform.getKoin()
+        val owner = object : ViewModelStoreOwner {
+            override val viewModelStore = ViewModelStore()
+        }
+        var screens = 0
+        setContent {
+            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                AppRoot(entries = { entry<DemoListRoute> { SideEffect { screens++ } } })
+            }
+        }
+        waitForIdle()
+
+        onNodeWithContentDescription(EnglishAppStrings.designSystem.appLogo).assertIsDisplayed()
+        assertEquals(0, screens, "No screen before the read")
+
+        startFollowingSettings(koin)
+        waitUntil(timeoutMillis = WAIT_MILLIS) { screens > 0 }
+        onNodeWithContentDescription(EnglishAppStrings.designSystem.appLogo).assertDoesNotExist()
     }
 
     private companion object {

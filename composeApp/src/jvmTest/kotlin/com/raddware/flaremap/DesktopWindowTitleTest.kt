@@ -1,6 +1,5 @@
 package com.raddware.flaremap
 
-import org.koin.core.context.stopKoin
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -14,7 +13,7 @@ class DesktopWindowTitleTest {
 
     @AfterTest
     fun stop() {
-        stopKoin()
+        stopTestApp()
     }
 
     /** The window's title is the app's name, which is the same in every language (ADR 0012, Q8). */

@@ -11,7 +11,6 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.raddware.flaremap.core.common.AppDirectories
-import org.koin.core.context.stopKoin
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertIs
@@ -24,7 +23,7 @@ import kotlin.test.assertIs
 class DesktopAppTest {
     @AfterTest
     fun stop() {
-        stopKoin()
+        stopTestApp()
     }
 
     @Test

@@ -27,7 +27,6 @@ import com.raddware.flaremap.feature.demo.impl.demoEntries
 import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
 import com.raddware.flaremap.feature.demodetail.impl.demoDetailEntries
 import org.koin.core.Koin
-import org.koin.core.context.stopKoin
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -55,7 +54,7 @@ class DemoListSelectionTest {
 
     @AfterTest
     fun stop() {
-        stopKoin()
+        stopTestApp()
     }
 
     @Test

@@ -16,7 +16,6 @@ import com.raddware.flaremap.core.navigation.Navigator
 import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
 import org.koin.core.Koin
-import org.koin.core.context.stopKoin
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -40,7 +39,7 @@ class DesktopCrashOverlayTest {
 
     @AfterTest
     fun stop() {
-        stopKoin()
+        stopTestApp()
         System.clearProperty(DEBUG_PROPERTY)
     }
 
