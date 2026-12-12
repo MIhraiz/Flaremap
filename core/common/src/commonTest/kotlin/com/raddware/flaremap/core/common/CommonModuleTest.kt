@@ -49,4 +49,14 @@ class CommonModuleTest {
         assertIs<UuidIdGenerator>(generator)
         assertSame(generator, koin.get<IdGenerator>())
     }
+
+    @Test
+    fun startedKoinResolvesTheTimeZoneSourceAsOneSystemSource() {
+        val koin = startKoin<CommonTestApplication>().koin
+
+        val source = koin.get<TimeZoneSource>()
+
+        assertIs<SystemTimeZoneSource>(source)
+        assertSame(source, koin.get<TimeZoneSource>())
+    }
 }
