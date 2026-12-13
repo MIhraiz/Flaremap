@@ -40,4 +40,5 @@ public fun IdentityShape.toAppIdentityShape(): AppIdentityShape = when (this) {
     IdentityShape.Square -> AppIdentityShape.Square
     IdentityShape.Arch -> AppIdentityShape.Arch
     IdentityShape.Pill -> AppIdentityShape.Pill
+    IdentityShape.Diamond -> AppIdentityShape.Diamond
 }

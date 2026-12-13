@@ -16,7 +16,7 @@ class IdentityTest {
     @Test
     fun eachShapeIsItsOwnOutline() {
         assertEquals(
-            listOf(AppIdentityShape.Square, AppIdentityShape.Arch, AppIdentityShape.Pill),
+            listOf(AppIdentityShape.Square, AppIdentityShape.Arch, AppIdentityShape.Pill, AppIdentityShape.Diamond),
             IdentityShape.entries.map { it.toAppIdentityShape() },
         )
     }

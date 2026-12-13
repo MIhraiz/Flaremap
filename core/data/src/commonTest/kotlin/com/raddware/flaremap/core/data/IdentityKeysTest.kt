@@ -17,6 +17,6 @@ class IdentityKeysTest {
 
     @Test
     fun eachShapeKeepsItsStoredKey() {
-        assertEquals(listOf("square", "arch", "pill"), IdentityShape.entries.map { it.storedName })
+        assertEquals(listOf("square", "arch", "pill", "diamond"), IdentityShape.entries.map { it.storedName })
     }
 }

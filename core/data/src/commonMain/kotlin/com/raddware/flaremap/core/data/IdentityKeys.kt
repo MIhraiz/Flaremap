@@ -24,4 +24,5 @@ internal val IdentityShape.storedName: String
         IdentityShape.Square -> "square"
         IdentityShape.Arch -> "arch"
         IdentityShape.Pill -> "pill"
+        IdentityShape.Diamond -> "diamond"
     }

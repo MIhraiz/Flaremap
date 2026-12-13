@@ -41,6 +41,15 @@ class RoomPersonRepositoryTest {
     }
 
     @Test
+    fun aDiamondPersonIsStoredAsTheTextDiamondAndReadBackWithNoSchemaChange() = withRepository { repository, database ->
+        val sam = repository.create(SAM.copy(shape = IdentityShape.Diamond)).value()
+
+        assertEquals(IdentityShape.Diamond, sam.shape)
+        assertEquals(Outcome.Success(sam), repository.observe(sam.id).first())
+        assertEquals(listOf("diamond"), database.storedShapes())
+    }
+
+    @Test
     fun aBlankNameIsInvalidAndNothingIsStored() = withRepository { repository, _ ->
         assertEquals(Outcome.Failure(AppError.Invalid), repository.create(SAM.copy(name = " \t")))
         assertEquals(Outcome.Success(emptyList()), repository.observeVisible().first())
@@ -206,6 +215,12 @@ class RoomPersonRepositoryTest {
 
 private suspend fun AppDatabase.childOwners(): List<String> = useReaderConnection { connection ->
     connection.usePrepared("SELECT person_id FROM child ORDER BY id") { statement ->
+        buildList { while (statement.step()) add(statement.getText(0)) }
+    }
+}
+
+private suspend fun AppDatabase.storedShapes(): List<String> = useReaderConnection { connection ->
+    connection.usePrepared("SELECT shape FROM person ORDER BY position") { statement ->
         buildList { while (statement.step()) add(statement.getText(0)) }
     }
 }
