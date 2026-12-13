@@ -37,7 +37,6 @@ import com.raddware.flaremap.feature.illnessdetail.impl.illnessDetailEntries
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.illnesses.impl.illnessesEntries
 import com.raddware.flaremap.feature.illnesses.impl.illnessesStrings
-import kotlinx.coroutines.runBlocking
 import org.koin.core.Koin
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -57,6 +56,9 @@ class IllnessesListPaneTest {
     private lateinit var koin: Koin
     private val strings = illnessesStrings(AppLanguage.English)
 
+    /** The entries' ViewModels, cleared after each test so no Store, nor the list's day timer, outlives it. */
+    private val viewModels = ViewModelStore()
+
     @BeforeTest
     fun start() {
         koin = startTestApp()
@@ -64,6 +66,7 @@ class IllnessesListPaneTest {
 
     @AfterTest
     fun stop() {
+        viewModels.clear()
         stopTestApp()
     }
 
@@ -98,13 +101,13 @@ class IllnessesListPaneTest {
     }
 
     /** One person, made active, with one illness named [ECZEMA]. */
-    private fun seedEczema(): Illness = runBlocking {
+    private suspend fun seedEczema(): Illness {
         val details = PersonDetails("Sam", Accent.Blue, IdentityShape.Square, Relation.Me)
         val sam = assertIs<Outcome.Success<Person>>(koin.get<PersonRepository>().create(details)).value
         koin.get<ActivePerson>().select(sam.id)
         val illness = koin.get<IllnessRepository>()
             .create(sam.id, IllnessDetails(ECZEMA, Accent.Olive, IdentityShape.Arch))
-        assertIs<Outcome.Success<Illness>>(illness).value
+        return assertIs<Outcome.Success<Illness>>(illness).value
     }
 
     /** The app's host with the illness entries over [stack], in a window [widthDp] wide. */
@@ -112,7 +115,7 @@ class IllnessesListPaneTest {
         val navigator = koin.get<AppNavigator>()
         navigator.restore(NavigationSnapshot(listOf(stack.toList())))
         val owner = object : ViewModelStoreOwner {
-            override val viewModelStore = ViewModelStore()
+            override val viewModelStore = viewModels
         }
         val window = PaneTestWindow(widthDp, density.density)
         setContent {
