@@ -1,12 +1,31 @@
 package com.raddware.flaremap.feature.settings.impl
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.v2.runComposeUiTest
+import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.localization.isolate
+import com.raddware.flaremap.core.mvi.ScreenPhase
+import com.raddware.flaremap.feature.settings.impl.about.AboutScreen
+import com.raddware.flaremap.feature.settings.impl.about.AboutState
+import com.raddware.flaremap.feature.settings.impl.appearance.AppearanceFailure
+import com.raddware.flaremap.feature.settings.impl.appearance.AppearanceScreen
+import com.raddware.flaremap.feature.settings.impl.appearance.AppearanceState
+import com.raddware.flaremap.feature.settings.impl.choice.SettingChange
+import com.raddware.flaremap.feature.settings.impl.choice.ThemeChoice
+import com.raddware.flaremap.feature.settings.impl.list.SettingsListFailure
+import com.raddware.flaremap.feature.settings.impl.list.SettingsListScreen
+import com.raddware.flaremap.feature.settings.impl.list.SettingsListState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
-/** The module's texts in each language (ADR 0012, L10N-02, L10N-04). */
+/** The screens' texts in each language (ADR 0012, L10N-02). */
 class SettingsStringsTest {
     private val english = EnglishSettingsStrings
     private val arabic = ArabicSettingsStrings
@@ -18,9 +37,13 @@ class SettingsStringsTest {
     }
 
     @Test
-    fun theFailureTextNamesTheSettingAndTheValue() {
+    fun theFailureTextNamesTheSettingAndTheValueInBothLanguages() {
         assertEquals("Theme did not change to Dark", english.didNotChange(english.theme, english.themeDark))
         assertEquals("Version 1.2.3", english.version("1.2.3"))
+        assertEquals(
+            arabic.didNotChange(arabic.theme, arabic.themeDark),
+            SettingDidNotChange(SettingChange.Theme(ThemeChoice.Dark)).resolve(AppLanguage.Arabic),
+        )
     }
 
     /** L10N-04: a value the app did not write sits inside bidirectional isolates in the Arabic text. */
@@ -32,5 +55,60 @@ class SettingsStringsTest {
         assertEquals(true, failure.contains(isolate(arabic.theme)))
         assertEquals(true, arabic.aboutLine.startsWith(isolate("Flaremap")))
         assertEquals(isolate("Flaremap"), arabic.appName)
+    }
+
+    @Test
+    fun theListSpeaksArabicWhenTheThemeIsArabic() = runComposeUiTest {
+        var state by mutableStateOf(SettingsListState(phase = ScreenPhase.Content(), hapticsAvailable = true))
+        setContent {
+            AppTheme(darkTheme = false, language = AppLanguage.Arabic) { SettingsListScreen(state, onIntent = {}) }
+        }
+
+        assertShown(arabic.title, instead = english.title)
+        assertShown(arabic.appearance, instead = english.appearance)
+        assertShown(arabic.haptics, instead = english.haptics)
+        assertShown(arabic.about, instead = english.about)
+        onNodeWithContentDescription(arabic.back).assertExists()
+
+        state = SettingsListState(phase = ScreenPhase.Error(SettingsListFailure.DidNotLoad))
+        assertShown(arabic.didNotLoad, instead = english.didNotLoad)
+        assertShown(arabic.tryAgain, instead = english.tryAgain)
+    }
+
+    @Test
+    fun appearanceSpeaksArabicWhenTheThemeIsArabic() = runComposeUiTest {
+        var state by mutableStateOf(AppearanceState(phase = ScreenPhase.Content()))
+        setContent {
+            AppTheme(darkTheme = false, language = AppLanguage.Arabic) { AppearanceScreen(state, onIntent = {}) }
+        }
+
+        assertShown(arabic.appearance, instead = english.appearance)
+        assertShown(arabic.theme, instead = english.theme)
+        assertShown(arabic.language, instead = english.language)
+        assertShown(arabic.displaySizeAutomaticLine, instead = english.displaySizeAutomaticLine)
+        assertShown(arabic.motionHelper, instead = english.motionHelper)
+
+        state = AppearanceState(phase = ScreenPhase.Error(AppearanceFailure.DidNotLoad))
+        assertShown(arabic.didNotLoad, instead = english.didNotLoad)
+    }
+
+    @Test
+    fun aboutSpeaksArabicWhenTheThemeIsArabic() = runComposeUiTest {
+        setContent {
+            AppTheme(darkTheme = false, language = AppLanguage.Arabic) {
+                AboutScreen(AboutState(ScreenPhase.Content(), "1.2.3"), onIntent = {})
+            }
+        }
+
+        assertShown(arabic.about, instead = english.about)
+        assertShown(arabic.version("1.2.3"), instead = english.version("1.2.3"))
+        assertShown(arabic.aboutLine, instead = english.aboutLine)
+        assertShown(arabic.licences, instead = english.licences)
+    }
+
+    private fun ComposeUiTest.assertShown(text: String, instead: String) {
+        waitForIdle()
+        onNodeWithText(text).assertExists()
+        onNodeWithText(instead).assertDoesNotExist()
     }
 }

@@ -60,6 +60,7 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/IllnessesListPaneTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/PersonEditorNavigationTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/PersonEditorBackTest.kt", adr = "0005"),
+    Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/SettingsScreensTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/LanguageSettingTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonDebugToolsTest/kotlin/com/raddware/flaremap/CrashFeedTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonDebugToolsTest/kotlin/com/raddware/flaremap/CrashBannerStoreTest.kt", adr = "0005"),
@@ -90,6 +91,8 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
     Allowed(featureMain("people", "PeopleEntries"), adr = "0005"),
     // The Illnesses list's entry wrapper.
     Allowed(featureMain("illnesses", "IllnessesEntries"), adr = "0005"),
+    // The settings feature's entry wrappers.
+    Allowed(featureMain("settings", "SettingsEntries"), adr = "0005"),
 )
 
 /** KMP-02. */

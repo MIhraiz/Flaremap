@@ -1,8 +1,11 @@
 package com.raddware.flaremap.feature.settings.impl
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.raddware.flaremap.core.designsystem.AppPaneRole
 import com.raddware.flaremap.core.designsystem.AppScaffold
 import com.raddware.flaremap.feature.settings.api.AboutRoute
 import com.raddware.flaremap.feature.settings.api.AppearanceRoute
@@ -12,21 +15,71 @@ import com.raddware.flaremap.feature.settings.api.LogsRoute
 import com.raddware.flaremap.feature.settings.api.PrivacyRoute
 import com.raddware.flaremap.feature.settings.api.SettingsRoute
 import com.raddware.flaremap.feature.settings.api.TrackersRoute
+import com.raddware.flaremap.feature.settings.impl.about.AboutScreen
+import com.raddware.flaremap.feature.settings.impl.about.AboutViewModel
+import com.raddware.flaremap.feature.settings.impl.about.LicencesScreen
+import com.raddware.flaremap.feature.settings.impl.appearance.AppearanceScreen
+import com.raddware.flaremap.feature.settings.impl.appearance.AppearanceViewModel
+import com.raddware.flaremap.feature.settings.impl.appearance.SendAppearanceNotices
+import com.raddware.flaremap.feature.settings.impl.list.SendSettingsListNotices
+import com.raddware.flaremap.feature.settings.impl.list.SettingsListScreen
+import com.raddware.flaremap.feature.settings.impl.list.SettingsListViewModel
+import org.koin.compose.viewmodel.koinViewModel
 
 /** Adds this feature's entries; the `:composeApp` host calls it (ADR 0004). */
 public fun EntryProviderScope<NavKey>.settingsEntries() {
-    entry<SettingsRoute> { SettingsPlaceholder() }
-    entry<AppearanceRoute> { SettingsPlaceholder() }
+    entry<SettingsRoute>(metadata = AppPaneRole.list { SettingsDetailPlaceholder() }) { SettingsListEntry() }
+    entry<AppearanceRoute>(metadata = AppPaneRole.detail()) { AppearanceEntry() }
     entry<TrackersRoute> { SettingsPlaceholder() }
     entry<PrivacyRoute> { SettingsPlaceholder() }
     entry<DataRoute> { SettingsPlaceholder() }
     entry<LogsRoute> { SettingsPlaceholder() }
-    entry<AboutRoute> { SettingsPlaceholder() }
-    entry<LicencesRoute> { SettingsPlaceholder() }
+    entry<AboutRoute>(metadata = AppPaneRole.detail()) { AboutEntry() }
+    entry<LicencesRoute>(metadata = AppPaneRole.detail()) { LicencesEntry() }
 }
 
-/** Blank until the feature's screens land; no route reaches it from the UI yet (owner, 2026-12-05). */
+/** The Settings list's entry wrapper (DI-02, MVI-14): it owns the ViewModel, shows the screen and sends the notice. */
+@Composable
+private fun SettingsListEntry() {
+    val viewModel = koinViewModel<SettingsListViewModel>()
+    val state by viewModel.state.collectAsState()
+    SendSettingsListNotices(state.notices, viewModel.toasts, viewModel::dispatch)
+    SettingsListScreen(state = state, onIntent = viewModel::dispatch)
+}
+
+/** Appearance's entry wrapper: the same, with its own notices. */
+@Composable
+private fun AppearanceEntry() {
+    val viewModel = koinViewModel<AppearanceViewModel>()
+    val state by viewModel.state.collectAsState()
+    SendAppearanceNotices(state.notices, viewModel.toasts, viewModel::dispatch)
+    AppearanceScreen(state = state, onIntent = viewModel::dispatch)
+}
+
+/** About's entry wrapper: the same, with no notices. */
+@Composable
+private fun AboutEntry() {
+    val viewModel = koinViewModel<AboutViewModel>()
+    val state by viewModel.state.collectAsState()
+    AboutScreen(state = state, onIntent = viewModel::dispatch)
+}
+
+/** The licences placeholder's entry wrapper: About's ViewModel, whose licences Back leaves the licences. */
+@Composable
+private fun LicencesEntry() {
+    val viewModel = koinViewModel<AboutViewModel>()
+    val state by viewModel.state.collectAsState()
+    LicencesScreen(state = state, onIntent = viewModel::dispatch)
+}
+
+/** Blank until the licences screen lands; the About button opens it (owner, 2026-12-13). The other routes too. */
 @Composable
 private fun SettingsPlaceholder() {
+    AppScaffold {}
+}
+
+/** What the detail pane shows beside the list while no section is open: blank, as the other lists' placeholders. */
+@Composable
+private fun SettingsDetailPlaceholder() {
     AppScaffold {}
 }

@@ -1,0 +1,118 @@
+package com.raddware.flaremap.feature.settings.impl.list
+
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
+import com.raddware.flaremap.core.designsystem.AppTheme
+import com.raddware.flaremap.core.mvi.ScreenError
+import com.raddware.flaremap.core.mvi.ScreenPhase
+import com.raddware.flaremap.feature.settings.impl.EnglishSettingsStrings
+import com.raddware.flaremap.feature.settings.impl.choice.ThemeChoice
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The list draws each phase and sends its intents (UI-06, UI-16); the texts are the English strings. */
+class SettingsListScreenTest {
+    private val strings = EnglishSettingsStrings
+    private val content = SettingsListState(phase = ScreenPhase.Content(), hapticsAvailable = true)
+    private val intents = mutableListOf<SettingsListIntent>()
+
+    /** Only the built rows are shown (owner, 2026-12-13): Appearance with the theme as its value, Haptics, About. */
+    @Test
+    fun theBuiltRowsAreShownAndNoOther() = runComposeUiTest {
+        show(content.copy(theme = ThemeChoice.Dark))
+
+        onNodeWithText(strings.title).assertIsDisplayed()
+        onNodeWithText(strings.appearance).assertIsDisplayed()
+        onNodeWithText(strings.themeDark).assertIsDisplayed()
+        onNodeWithText(strings.haptics).assertIsDisplayed()
+        onNodeWithText(strings.about).assertIsDisplayed()
+        // Back, Appearance, the Haptics switch row, About.
+        onAllNodes(hasClickAction()).assertCountEquals(4)
+    }
+
+    @Test
+    fun theRowsAndBackSendTheirIntents() = runComposeUiTest {
+        show(content)
+
+        onNodeWithText(strings.appearance).performClick()
+        onNodeWithText(strings.about).performClick()
+        onNodeWithContentDescription(strings.back).performClick()
+
+        assertEquals(
+            listOf(SettingsListIntent.OpenAppearance, SettingsListIntent.OpenAbout, SettingsListIntent.Back),
+            intents.toList(),
+        )
+    }
+
+    @Test
+    fun theSwitchShowsTheStoredPositionAndSendsTheOppositeOnATap() = runComposeUiTest {
+        show(content.copy(haptics = true))
+
+        onNodeWithText(strings.haptics).assertIsOn()
+        onNodeWithText(strings.haptics).performClick()
+
+        assertEquals(listOf<SettingsListIntent>(SettingsListIntent.SetHaptics(on = false)), intents.toList())
+    }
+
+    /** S520: while the failure toast is open the switch keeps the position the user chose. */
+    @Test
+    fun aKeptPositionIsShownInsteadOfTheStoredOne() = runComposeUiTest {
+        show(content.copy(haptics = true, keptHaptics = false))
+
+        onNodeWithText(strings.haptics).assertIsOff()
+    }
+
+    /** A device without haptics has no switch (SPEC; ARCH-02). */
+    @Test
+    fun noHapticsOnTheDeviceMeansNoSwitch() = runComposeUiTest {
+        show(content.copy(hapticsAvailable = false))
+
+        onNodeWithText(strings.haptics).assertDoesNotExist()
+        onNodeWithText(strings.appearance).assertIsDisplayed()
+        onNodeWithText(strings.about).assertIsDisplayed()
+    }
+
+    @Test
+    fun whileLoadingTheBarStaysAndNoRowShows() = runComposeUiTest {
+        show(SettingsListState(phase = ScreenPhase.Loading, hapticsAvailable = true))
+
+        onNodeWithText(strings.title).assertIsDisplayed()
+        onNodeWithText(strings.appearance).assertDoesNotExist()
+    }
+
+    /** The list's own failure has its own message, and "Try again" is Retry (UI-16). */
+    @Test
+    fun theListsOwnFailureIsWordedAndTryAgainIsRetry() = runComposeUiTest {
+        show(SettingsListState(phase = ScreenPhase.Error(SettingsListFailure.DidNotLoad)))
+
+        onNodeWithText(strings.didNotLoad).assertIsDisplayed()
+        onNodeWithText(strings.appearance).assertDoesNotExist()
+        onNodeWithText(strings.tryAgain).performClick()
+
+        assertEquals(listOf<SettingsListIntent>(SettingsListIntent.Retry), intents.toList())
+    }
+
+    @Test
+    fun anUnknownFailureIsNotWordedAsTheListsOwnAndStillRetries() = runComposeUiTest {
+        show(SettingsListState(phase = ScreenPhase.Error(ScreenError.Unexpected)))
+
+        onNodeWithText(strings.didNotLoad).assertDoesNotExist()
+        // Back and the default slot's retry: the only two buttons.
+        onAllNodes(hasClickAction()).assertCountEquals(2)
+    }
+
+    private fun ComposeUiTest.show(state: SettingsListState) {
+        setContent {
+            AppTheme(darkTheme = false) { SettingsListScreen(state, onIntent = { intents += it }) }
+        }
+        waitForIdle()
+    }
+}
