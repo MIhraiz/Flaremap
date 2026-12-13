@@ -24,6 +24,12 @@ class DesktopBuildInfoTest {
         assertEquals("Desktop", buildInfo.platform)
     }
 
+    /** The display size's Automatic reads the desktop by this text. */
+    @Test
+    fun itsPlatformTextIsTheOneTheDisplaySizeLooksFor() {
+        assertEquals(DESKTOP_PLATFORM, DesktopBuildInfo().platform)
+    }
+
     @Test
     fun withoutTheRunPropertyItIsAReleaseBuildWithNoVersion() {
         val buildInfo = DesktopBuildInfo()

@@ -58,24 +58,31 @@ internal fun themeModeOf(text: String?): ThemeMode = when (text) {
 }
 
 /**
- * [AppTheme] in the mode of [setting]. It starts in [ThemeSetting.lastMode], which [StartupSettings] has read before
- * the app's first frame (owner, 2026-12-12, replacing the accepted flash of 2026-11-25; ADR 0007), and changes when
- * the stored mode changes. After a failed read it keeps its mode and follows no change until it is composed again.
+ * [AppTheme] in the mode of the theme setting in [settings]. It starts in [ThemeSetting.lastMode], which
+ * [StartupSettings] has read before the app's first frame (owner, 2026-12-12, replacing the accepted flash of
+ * 2026-11-25; ADR 0007), and changes when the stored mode changes. After a failed read it keeps its mode and follows
+ * no change until it is composed again.
  *
- * Motion is reduced as [motion]'s mode and the device's preference say (`DESIGN_SYSTEM.md` section 7), the same way:
- * it starts with the stored mode read at start-up and the device's last value, and follows each change of either.
+ * The density is the Display size's, followed the same way; Automatic is the platform's (owner, 2026-12-13).
+ *
+ * Motion is reduced as the motion setting's mode and the device's preference say (`DESIGN_SYSTEM.md` section 7), the
+ * same way: it starts with the stored mode read at start-up and the device's last value, and follows each change of
+ * either.
  *
  * [language] is the app language from [LanguageSetting], which [LocalAppProvider] passes (ADR 0012); the theme sets
  * the direction and fonts from it.
  */
 @Composable
 internal fun FlaremapTheme(
-    setting: ThemeSetting,
-    motion: MotionSetting,
+    settings: AppearanceSettings,
     language: AppLanguage,
     systemIsDark: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
+    val setting = settings.theme
+    val motion = settings.motion
+    val sizes = remember(settings.displaySize) { settings.displaySize.modes() }
+    val sizeMode by sizes.collectAsState(settings.displaySize.lastMode)
     val modes = remember(setting) { setting.modes() }
     val mode by modes.collectAsState(setting.lastMode)
     val motionModes = remember(motion) { motion.modes() }
@@ -85,6 +92,7 @@ internal fun FlaremapTheme(
     AppTheme(
         darkTheme = mode.isDark(systemIsDark),
         reducedMotion = motionMode.isReduced(deviceAsksForReducedMotion),
+        density = settings.displaySize.densityOf(sizeMode),
         language = language,
         content = content,
     )

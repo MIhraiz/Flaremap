@@ -69,8 +69,7 @@ class ThemeSettingTest {
         var dark = false
         setContent {
             FlaremapTheme(
-                ThemeSetting(store),
-                fullMotionSetting(),
+                appearanceOf(ThemeSetting(store), fullMotionSetting()),
                 language = AppLanguage.English,
                 systemIsDark = true,
             ) {
@@ -95,8 +94,7 @@ class ThemeSettingTest {
         var dark = true
         setContent {
             FlaremapTheme(
-                ThemeSetting(store),
-                fullMotionSetting(),
+                appearanceOf(ThemeSetting(store), fullMotionSetting()),
                 language = AppLanguage.English,
                 systemIsDark = false,
             ) {
@@ -117,8 +115,7 @@ class ThemeSettingTest {
         var dark = false
         setContent {
             FlaremapTheme(
-                ThemeSetting(store),
-                fullMotionSetting(),
+                appearanceOf(ThemeSetting(store), fullMotionSetting()),
                 language = AppLanguage.English,
                 systemIsDark = false,
             ) {
@@ -144,7 +141,8 @@ class ThemeSettingTest {
         setContent {
             key(generation) {
                 val shown = generation
-                FlaremapTheme(setting, fullMotionSetting(), language = AppLanguage.English, systemIsDark = false) {
+                val appearance = appearanceOf(setting, fullMotionSetting())
+                FlaremapTheme(appearance, language = AppLanguage.English, systemIsDark = false) {
                     val isDark = AppTheme.isDarkTheme
                     SideEffect {
                         firstFrames.getOrPut(shown) { isDark }

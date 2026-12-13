@@ -14,11 +14,11 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * The settings the first frame waits for (owner, 2026-12-12; ADR 0007): the stored language, theme and motion. Until
- * each has given its first read the app shows its logo ([StartupGate]), so the first frame is in the stored choices,
- * not in System. A failed read counts as read and leaves that setting on System, so a failing store never holds the
- * logo. There is no time limit (owner, 2026-12-12: "It should wait until the load happens"): a read that never answers
- * holds the logo.
+ * The settings the first frame waits for (owner, 2026-12-12; ADR 0007): the stored language, theme, motion and display
+ * size. Until each has given its first read the app shows its logo ([StartupGate]), so the first frame is in the stored
+ * choices, not in System. A failed read counts as read and leaves that setting on System, so a failing store never
+ * holds the logo. There is no time limit (owner, 2026-12-12: "It should wait until the load happens"): a read that
+ * never answers holds the logo.
  *
  * It also starts following the language at application start, before any screen, so text outside composition (SPEC
  * B10's notifications) follows the stored choice (S302). The theme and the motion are only read here: the theme
@@ -31,6 +31,7 @@ internal class StartupSettings(
     private val language: LanguageSetting,
     private val theme: ThemeSetting,
     private val motion: MotionSetting,
+    private val displaySize: DisplaySizeSetting,
     private val scope: CoroutineScope,
 ) {
     private val ready = MutableStateFlow(false)
@@ -39,7 +40,7 @@ internal class StartupSettings(
     // Each time the root is shown; conflated, so a showing during a follow is kept until that follow ends.
     private val rootShowings = Channel<Unit>(Channel.CONFLATED)
 
-    /** Whether the three settings have been read; it turns true once and stays true for the process. */
+    /** Whether the four settings have been read; it turns true once and stays true for the process. */
     val isReady: StateFlow<Boolean> = ready.asStateFlow()
 
     /**
@@ -73,13 +74,14 @@ internal class StartupSettings(
         scope.cancel()
     }
 
-    /** Waits for the first read of the language, the theme and the motion, then marks the app [isReady]. */
+    /** Waits for the first read of the language, theme, motion and display size, then marks the app [isReady]. */
     suspend fun awaitFirstReads() {
         try {
             coroutineScope {
                 // Each waits for its setting's first read; a failed read ends the flow, which counts as read.
                 launch { theme.modes().firstOrNull() }
                 launch { motion.modes().firstOrNull() }
+                launch { displaySize.modes().firstOrNull() }
                 launch { language.isRead.first { it } }
             }
         } finally {

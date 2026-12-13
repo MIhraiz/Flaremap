@@ -24,17 +24,26 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** The first frame waits for the stored language, theme and motion (owner, 2026-12-12), with no time limit. */
+/** The first frame waits for the stored language, theme, motion and display size (owner, 2026-12-12); no limit. */
+private val STARTUP_KEYS = setOf(
+    SettingKey.Language,
+    SettingKey.ThemeMode,
+    SettingKey.MotionMode,
+    SettingKey.DisplaySize,
+)
+
 class StartupSettingsTest {
     private val store = KeyedSettingsStore()
     private val language = LanguageSetting(store, FakeDeviceLanguage("en"))
     private val theme = ThemeSetting(store)
     private val motion = MotionSetting(store, FakeSystemReducedMotion())
+    private val displaySize = DisplaySizeSetting(store, buildInfoOf("Desktop"))
 
-    private fun TestScope.startup(): StartupSettings = StartupSettings(language, theme, motion, backgroundScope)
+    private fun TestScope.startup(): StartupSettings =
+        StartupSettings(language, theme, motion, displaySize, backgroundScope)
 
     @Test
-    fun itIsReadyOnlyOnceAllThreeHaveBeenRead() = runTest {
+    fun itIsReadyOnlyOnceAllFourHaveBeenRead() = runTest {
         val startup = startup()
         startup.start()
         runCurrent()
@@ -50,10 +59,15 @@ class StartupSettingsTest {
 
         store.arrive(SettingKey.MotionMode, Outcome.Success(MOTION_REDUCED))
         runCurrent()
-        assertTrue(startup.isReady.value, "All three")
+        assertFalse(startup.isReady.value, "Not the display size")
+
+        store.arrive(SettingKey.DisplaySize, Outcome.Success(DISPLAY_SIZE_DEFAULT))
+        runCurrent()
+        assertTrue(startup.isReady.value, "All four")
         assertEquals(AppLanguage.Arabic, language.language.value)
         assertEquals(ThemeMode.Dark, theme.lastMode)
         assertEquals(MotionMode.Reduced, motion.lastMode)
+        assertEquals(DisplaySizeMode.Default, displaySize.lastMode)
     }
 
     /** Holding back any one of the three holds the first frame, so no single wait can be dropped. */
@@ -63,6 +77,7 @@ class StartupSettingsTest {
             SettingKey.Language to Outcome.Success(LANGUAGE_ARABIC),
             SettingKey.ThemeMode to Outcome.Success(THEME_DARK),
             SettingKey.MotionMode to Outcome.Success(MOTION_REDUCED),
+            SettingKey.DisplaySize to Outcome.Success(DISPLAY_SIZE_COMPACT),
         )
         reads.keys.forEach { held ->
             val store = KeyedSettingsStore()
@@ -70,6 +85,7 @@ class StartupSettingsTest {
                 LanguageSetting(store, FakeDeviceLanguage("en")),
                 ThemeSetting(store),
                 MotionSetting(store, FakeSystemReducedMotion()),
+                DisplaySizeSetting(store, buildInfoOf("Desktop")),
                 backgroundScope,
             )
             startup.start()
@@ -109,7 +125,7 @@ class StartupSettingsTest {
     @Test
     fun stoppingEndsTheFollowing() = runTest {
         val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
-        val startup = StartupSettings(language, theme, motion, scope)
+        val startup = StartupSettings(language, theme, motion, displaySize, scope)
         startup.start()
         store.arrive(SettingKey.Language, Outcome.Success(LANGUAGE_SYSTEM))
         runCurrent()
@@ -126,7 +142,7 @@ class StartupSettingsTest {
     fun failedReadsCountAsReadAndLeaveSystem() = runTest {
         val startup = startup()
         startup.start()
-        listOf(SettingKey.Language, SettingKey.ThemeMode, SettingKey.MotionMode).forEach { key ->
+        SettingKey.entries.filter { it in STARTUP_KEYS }.forEach { key ->
             store.arrive(key, Outcome.Failure(AppError.Storage))
         }
         runCurrent()
@@ -135,6 +151,7 @@ class StartupSettingsTest {
         assertEquals(AppLanguage.English, language.language.value, "System, the device's language")
         assertEquals(ThemeMode.System, theme.lastMode)
         assertEquals(MotionMode.System, motion.lastMode)
+        assertEquals(DisplaySizeMode.Automatic, displaySize.lastMode)
     }
 
     /** The owner's choice (2026-12-12): no time limit, so a read that never answers holds the logo. */
@@ -157,7 +174,7 @@ class StartupSettingsTest {
 
             override suspend fun put(key: SettingKey, value: String?): Outcome<Unit> = Outcome.Success(Unit)
         }
-        val startup = StartupSettings(language, ThemeSetting(broken), motion, backgroundScope)
+        val startup = StartupSettings(language, ThemeSetting(broken), motion, displaySize, backgroundScope)
         backgroundScope.launch { language.follow() }
         store.arrive(SettingKey.Language, Outcome.Success(LANGUAGE_ARABIC))
         store.arrive(SettingKey.MotionMode, Outcome.Success(MOTION_FULL))

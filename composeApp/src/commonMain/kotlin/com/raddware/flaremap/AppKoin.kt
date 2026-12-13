@@ -61,11 +61,13 @@ internal class AppModule {
         language: LanguageSetting,
         theme: ThemeSetting,
         motion: MotionSetting,
+        displaySize: DisplaySizeSetting,
         dispatchers: AppDispatchers,
     ): StartupSettings = StartupSettings(
         language = language,
         theme = theme,
         motion = motion,
+        displaySize = displaySize,
         scope = CoroutineScope(SupervisorJob() + dispatchers.default),
     )
 

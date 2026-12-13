@@ -23,12 +23,11 @@ internal val LocalAppStrings: ProvidableCompositionLocal<AppStrings> = staticCom
 @Composable
 internal fun LocalAppProvider(
     languageSource: LanguageSource,
-    themeSetting: ThemeSetting,
-    motionSetting: MotionSetting,
+    appearance: AppearanceSettings,
     content: @Composable () -> Unit,
 ) {
     val language by languageSource.language.collectAsState()
-    FlaremapTheme(themeSetting, motionSetting, language = language) {
+    FlaremapTheme(appearance, language = language) {
         ProvideAppStrings(language, content)
     }
 }

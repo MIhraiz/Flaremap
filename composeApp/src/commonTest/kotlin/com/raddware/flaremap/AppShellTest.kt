@@ -31,6 +31,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.raddware.flaremap.core.common.BuildInfo
 import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
 import com.raddware.flaremap.core.designsystem.AppTheme
@@ -49,6 +50,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /** The shell on the whole root: the pill and the quick-log button on a compact window (plan S3). */
@@ -72,9 +74,12 @@ class AppShellTest {
         widthDp: Int = COMPACT_WIDTH,
         language: AppLanguage = AppLanguage.English,
         entries: EntryProviderScope<NavKey>.() -> Unit = appEntries,
+        displaySize: String = DISPLAY_SIZE_DEFAULT,
         block: suspend ComposeUiTest.() -> Unit,
     ) = runComposeUiTest {
         koin.get<SettingsStore>().put(SettingKey.Language, storedTextOf(language))
+        // The sizes these tests expect are the Default density's, whatever the platform's Automatic gives.
+        koin.get<SettingsStore>().put(SettingKey.DisplaySize, displaySize)
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
         }
@@ -335,6 +340,32 @@ class AppShellTest {
 
         waitUntil(timeoutMillis = WAIT_MILLIS) { inset("checkin") == "checkin inset 0.0 start 0.0" }
         assertEquals("checkin inset 0.0 start 0.0", inset("checkin"))
+    }
+
+    /** The density each Display size gives in the app's window, read as the touch target the theme provides. */
+    private val densityProbe: EntryProviderScope<NavKey>.() -> Unit = {
+        entry<DemoListRoute> { BasicText("target ${AppTheme.spacing.minTouchTarget}", Modifier.testTag("density")) }
+    }
+
+    private fun densityOf(displaySize: String): String {
+        var text = ""
+        withApp(displaySize = displaySize, entries = densityProbe) {
+            waitUntil(timeoutMillis = WAIT_MILLIS) { onAllNodesWithTag("density").fetchSemanticsNodes().isNotEmpty() }
+            text = onNodeWithTag("density").fetchSemanticsNode().config[SemanticsProperties.Text]
+                .joinToString { it.text }
+        }
+        return text
+    }
+
+    /** S555: Automatic is Compact on the desktop and Default elsewhere; the two chosen sizes differ from each other. */
+    @Test
+    fun automaticDisplaySizeFollowsThePlatformAndTheChosenSizesDiffer() {
+        val compact = densityOf(DISPLAY_SIZE_COMPACT)
+        val default = densityOf(DISPLAY_SIZE_DEFAULT)
+        val onDesktop = koin.get<BuildInfo>().platform == DESKTOP_PLATFORM
+
+        assertNotEquals(compact, default)
+        assertEquals(if (onDesktop) compact else default, densityOf(DISPLAY_SIZE_AUTOMATIC))
     }
 
     @Test

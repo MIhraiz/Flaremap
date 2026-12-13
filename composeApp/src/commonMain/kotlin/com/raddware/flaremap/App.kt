@@ -45,9 +45,8 @@ internal fun AppRoot(entries: EntryProviderScope<NavKey>.() -> Unit, modifier: M
     val navigator = remember { KoinPlatform.getKoin().get<AppNavigator>() }
     val logger = remember { KoinPlatform.getKoin().get<AppLogger>() }
     val loggingSwitch = remember { KoinPlatform.getKoin().get<LoggingSwitch>() }
-    val themeSetting = remember { KoinPlatform.getKoin().get<ThemeSetting>() }
+    val appearance = remember { KoinPlatform.getKoin().get<AppearanceSettings>() }
     val languageSetting = remember { KoinPlatform.getKoin().get<LanguageSetting>() }
-    val motionSetting = remember { KoinPlatform.getKoin().get<MotionSetting>() }
     val systemBack = remember { KoinPlatform.getKoin().get<SystemBack>() }
     val shellMessages = remember { KoinPlatform.getKoin().get<ShellMessages>() }
     val undoOffers = remember { KoinPlatform.getKoin().get<UndoOfferOnPersonSwitch>() }
@@ -63,7 +62,7 @@ internal fun AppRoot(entries: EntryProviderScope<NavKey>.() -> Unit, modifier: M
     SavedBackStack(navigator, logger)
     ExitOnSecondBack(navigator, systemBack.leavesAppAtRoot, shellMessages)
     StartupGate(ready, shownLanguage, startup::onContentComposed, modifier) {
-        LocalAppProvider(languageSetting, themeSetting, motionSetting) {
+        LocalAppProvider(languageSetting, appearance) {
             val windowSize = currentAppWindowSize()
             val shellState by shell.state.collectAsState()
             val navigation = shellNavigation(shellState, windowSize, isKeyboardVisible())

@@ -78,8 +78,7 @@ class MotionSettingTest {
         var reduced = false
         setContent {
             FlaremapTheme(
-                ThemeSetting(store),
-                MotionSetting(store, device),
+                appearanceOf(ThemeSetting(store), MotionSetting(store, device)),
                 language = AppLanguage.English,
                 systemIsDark = false,
             ) {
@@ -111,8 +110,7 @@ class MotionSettingTest {
         var reduced = true
         setContent {
             FlaremapTheme(
-                ThemeSetting(store),
-                MotionSetting(store, device),
+                appearanceOf(ThemeSetting(store), MotionSetting(store, device)),
                 language = AppLanguage.English,
                 systemIsDark = false,
             ) {
@@ -140,7 +138,7 @@ class MotionSettingTest {
         setContent {
             key(generation) {
                 val shown = generation
-                FlaremapTheme(theme, setting, language = AppLanguage.English, systemIsDark = false) {
+                FlaremapTheme(appearanceOf(theme, setting), language = AppLanguage.English, systemIsDark = false) {
                     val isReduced = AppTheme.motion.isReduced
                     SideEffect {
                         firstFrames.getOrPut(shown) { isReduced }
