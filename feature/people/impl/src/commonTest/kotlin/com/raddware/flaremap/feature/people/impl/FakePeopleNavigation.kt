@@ -16,6 +16,11 @@ internal class FakePeopleNavigation : PeopleNavigation {
 
     val calls: List<Call> get() = recorded.toList()
 
+    /** Forgets every call, for a test that goes round a loop. */
+    fun clear() {
+        recorded.clear()
+    }
+
     override fun openPerson(personId: String) {
         recorded += Call.OpenPerson(personId)
     }
