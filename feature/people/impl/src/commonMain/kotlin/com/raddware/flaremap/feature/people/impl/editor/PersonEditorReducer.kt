@@ -1,0 +1,69 @@
+package com.raddware.flaremap.feature.people.impl.editor
+
+import com.raddware.flaremap.core.data.people.Person
+import com.raddware.flaremap.core.mvi.Reducer
+import com.raddware.flaremap.core.mvi.ScreenPhase
+
+/**
+ * The editor's only State writer (MVI-05). The first load fills the form; any later load, which only keeps the people
+ * count and the person's presence current, never touches what the user typed (MVI-02, UI-12); a load that worked ends
+ * the refresh error. A failure with the form
+ * shown stays in `Content` as the refresh error. The one exception (MVI-02; ADR 0010): a person found removed while
+ * the form is shown replaces it with the removed error and clears the form, unless that person's own Delete is
+ * running, which is about to close the editor.
+ */
+internal object PersonEditorReducer : Reducer<PersonEditorState, PersonEditorPartial> {
+    override fun reduce(state: PersonEditorState, partial: PersonEditorPartial): PersonEditorState = when (partial) {
+        PersonEditorPartial.Loading ->
+            if (state.phase is ScreenPhase.Content) state else state.copy(phase = ScreenPhase.Loading)
+
+        is PersonEditorPartial.Loaded -> loaded(state, partial)
+
+        is PersonEditorPartial.Failed ->
+            if (state.phase is ScreenPhase.Content) {
+                state.copy(error = PersonEditorError.RefreshFailed)
+            } else {
+                state.copy(phase = ScreenPhase.Error(partial.error))
+            }
+
+        PersonEditorPartial.Removed -> when {
+            state.work == PersonEditorWork.Deleting -> state
+            else -> PersonEditorState(phase = ScreenPhase.Error(PersonEditorFailure.Removed), personId = state.personId)
+        }
+
+        is PersonEditorPartial.NameChanged -> state.copy(form = state.form.copy(name = partial.name))
+
+        is PersonEditorPartial.AccentChosen -> state.copy(form = state.form.copy(accent = partial.accent))
+
+        is PersonEditorPartial.ShapeChosen -> state.copy(form = state.form.copy(shape = partial.shape))
+
+        PersonEditorPartial.ErrorDismissed -> state.copy(error = null)
+
+        is PersonEditorPartial.Working -> state.copy(work = partial.work, error = null, confirm = null)
+
+        is PersonEditorPartial.Rejected -> state.copy(work = null, error = partial.error, confirm = null)
+
+        is PersonEditorPartial.Asked -> if (state.isBusy) state else state.copy(confirm = partial.confirm)
+
+        PersonEditorPartial.ConfirmDismissed -> state.copy(confirm = null)
+    }
+
+    private fun loaded(state: PersonEditorState, partial: PersonEditorPartial.Loaded): PersonEditorState {
+        if (state.phase is ScreenPhase.Content) {
+            // A load that worked ends the refresh error; any other is the user's to dismiss or a write's to clear.
+            val error = state.error.takeUnless { it == PersonEditorError.RefreshFailed }
+            return state.copy(peopleCount = partial.peopleCount, error = error)
+        }
+        val form = partial.person?.toForm() ?: PersonForm()
+        return state.copy(
+            phase = ScreenPhase.Content(),
+            form = form,
+            loaded = form,
+            relation = partial.person?.relation ?: state.relation,
+            peopleCount = partial.peopleCount,
+        )
+    }
+}
+
+/** What the form holds for this stored person. */
+private fun Person.toForm(): PersonForm = PersonForm(name = name, accent = accent, shape = shape)

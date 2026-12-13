@@ -1,0 +1,239 @@
+package com.raddware.flaremap.feature.people.impl.editor
+
+import com.raddware.flaremap.core.data.people.Person
+import com.raddware.flaremap.core.data.people.Relation
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
+import com.raddware.flaremap.core.mvi.ScreenError
+import com.raddware.flaremap.core.mvi.ScreenPhase
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Instant
+
+/** Every partial in each phase the editor uses (MVI-06), with and without work, an error and a question. */
+class PersonEditorReducerTest {
+    private val stored =
+        Person("p1", "Sam", Accent.Blue, IdentityShape.Arch, Relation.Me, false, 0, Instant.fromEpochMilliseconds(0))
+    private val storedForm = PersonForm("Sam", Accent.Blue, IdentityShape.Arch)
+    private val typedForm = PersonForm("Sama", Accent.Rose, IdentityShape.Diamond)
+
+    private val loading = PersonEditorState(personId = "p1")
+    private val didNotLoad = loading.copy(phase = ScreenPhase.Error(PersonEditorFailure.DidNotLoad))
+    private val removed = loading.copy(phase = ScreenPhase.Error(PersonEditorFailure.Removed))
+    private val shown = loading.copy(
+        phase = ScreenPhase.Content(),
+        form = typedForm,
+        loaded = storedForm,
+        relation = Relation.Me,
+        peopleCount = 2,
+    )
+    private val nothingShown = listOf(loading, didNotLoad, removed)
+    private val errors = listOf(
+        null,
+        PersonEditorError.SaveFailed,
+        PersonEditorError.NameMissing,
+        PersonEditorError.DeleteFailed,
+        PersonEditorError.LastPerson,
+        PersonEditorError.RefreshFailed,
+    )
+    private val questions = listOf(null, PersonEditorConfirm.DeletePerson, PersonEditorConfirm.DiscardChanges)
+
+    private fun reduce(state: PersonEditorState, partial: PersonEditorPartial) =
+        PersonEditorReducer.reduce(state, partial)
+
+    @Test
+    fun loadingWithNothingShownIsLoadingAndWithTheFormShownChangesNothing() {
+        for (state in nothingShown) assertEquals(loading, reduce(state, PersonEditorPartial.Loading))
+        assertEquals(shown, reduce(shown, PersonEditorPartial.Loading))
+    }
+
+    @Test
+    fun theFirstLoadFillsTheFormFromThePersonAndKeepsTheirRelation() {
+        for (state in nothingShown) {
+            assertEquals(
+                loading.copy(
+                    phase = ScreenPhase.Content(),
+                    form = storedForm,
+                    loaded = storedForm,
+                    relation = Relation.Me,
+                    peopleCount = 3,
+                ),
+                reduce(state, PersonEditorPartial.Loaded(stored, peopleCount = 3)),
+            )
+        }
+    }
+
+    @Test
+    fun aNewPersonStartsWithTheFirstAccentTheFirstShapeAndNoName() {
+        val new = PersonEditorState(personId = null)
+
+        val filled = reduce(new, PersonEditorPartial.Loaded(person = null, peopleCount = 1))
+
+        assertEquals(PersonEditorState(phase = ScreenPhase.Content(), peopleCount = 1), filled)
+        assertEquals(PersonForm("", Accent.Terracotta, IdentityShape.Square), filled.form)
+        assertEquals(Relation.CaredFor, filled.relation)
+    }
+
+    /**
+     * UI-12, MVI-02: a later load keeps what was typed and every other field, and only the count moves; it also ends
+     * the refresh error, which a load that worked has answered, and no other error.
+     */
+    @Test
+    fun aLaterLoadChangesOnlyThePeopleCountAndEndsTheRefreshError() {
+        for (error in errors) {
+            for (question in questions) {
+                val state = shown.copy(error = error, confirm = question, work = PersonEditorWork.Saving)
+
+                val changedElsewhere = stored.copy(name = "Someone else", accent = Accent.Olive)
+                assertEquals(
+                    state.copy(peopleCount = 1, error = error.takeUnless { it == PersonEditorError.RefreshFailed }),
+                    reduce(state, PersonEditorPartial.Loaded(changedElsewhere, peopleCount = 1)),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun aFailureWithNothingShownIsItsOwnErrorAndAnUnknownOneStaysGeneric() {
+        for (state in listOf(loading, didNotLoad)) {
+            for (kind in listOf(PersonEditorFailure.DidNotLoad, ScreenError.Unexpected, ScreenError.Offline)) {
+                assertEquals(
+                    loading.copy(phase = ScreenPhase.Error(kind)),
+                    reduce(state, PersonEditorPartial.Failed(kind)),
+                )
+            }
+        }
+    }
+
+    /** MVI-02: a failure with the form shown keeps the form, as the refresh error. */
+    @Test
+    fun aFailureWithTheFormShownStaysInContentAndKeepsEverything() {
+        for (kind in listOf(PersonEditorFailure.DidNotLoad, ScreenError.Unexpected)) {
+            assertEquals(
+                shown.copy(error = PersonEditorError.RefreshFailed),
+                reduce(shown, PersonEditorPartial.Failed(kind)),
+            )
+        }
+    }
+
+    /** The one MVI-02 exception: removed while shown replaces and clears the form. */
+    @Test
+    fun aPersonRemovedWhileTheFormIsShownReplacesAndClearsIt() {
+        for (error in errors) {
+            for (question in questions) {
+                for (work in listOf(null, PersonEditorWork.Saving)) {
+                    val state = shown.copy(error = error, confirm = question, work = work)
+
+                    assertEquals(removed, reduce(state, PersonEditorPartial.Removed))
+                }
+            }
+        }
+        for (state in nothingShown) assertEquals(removed, reduce(state, PersonEditorPartial.Removed))
+    }
+
+    /** The person's own Delete is about to close the editor, so the removal it causes is not shown. */
+    @Test
+    fun theRemovalCausedByTheEditorsOwnDeleteIsNotShown() {
+        val deleting = shown.copy(work = PersonEditorWork.Deleting)
+
+        assertEquals(deleting, reduce(deleting, PersonEditorPartial.Removed))
+    }
+
+    @Test
+    fun typingAndChoosingChangeOnlyTheirFieldAndKeepEverythingElse() {
+        for (error in errors) {
+            for (question in questions) {
+                val state = shown.copy(error = error, confirm = question)
+
+                assertEquals(
+                    state.copy(form = typedForm.copy(name = "Sa")),
+                    reduce(state, PersonEditorPartial.NameChanged("Sa")),
+                )
+                assertEquals(
+                    state.copy(form = typedForm.copy(accent = Accent.SeaGreen)),
+                    reduce(state, PersonEditorPartial.AccentChosen(Accent.SeaGreen)),
+                )
+                assertEquals(
+                    state.copy(form = typedForm.copy(shape = IdentityShape.Pill)),
+                    reduce(state, PersonEditorPartial.ShapeChosen(IdentityShape.Pill)),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun dismissingTheErrorClearsOnlyTheError() {
+        for (error in errors) {
+            for (question in questions) {
+                val state = shown.copy(error = error, confirm = question)
+
+                assertEquals(state.copy(error = null), reduce(state, PersonEditorPartial.ErrorDismissed))
+            }
+        }
+    }
+
+    /** UI-12: the text is stored as typed, with its spaces. */
+    @Test
+    fun theNameIsStoredUnmodified() {
+        assertEquals("  Sam  ", reduce(shown, PersonEditorPartial.NameChanged("  Sam  ")).form.name)
+    }
+
+    @Test
+    fun aWriteStartingClearsTheErrorAndTheQuestionAndKeepsTheForm() {
+        for (error in errors) {
+            for (question in questions) {
+                for (work in PersonEditorWork.entries) {
+                    assertEquals(
+                        shown.copy(work = work),
+                        reduce(shown.copy(error = error, confirm = question), PersonEditorPartial.Working(work)),
+                    )
+                }
+            }
+        }
+    }
+
+    /** MVI-02, UI-12: a failed write returns to the form as it was, with its error, and closes the question. */
+    @Test
+    fun aFailedWriteKeepsTheFormAndShowsItsOwnError() {
+        for (work in PersonEditorWork.entries) {
+            for (question in questions) {
+                for (error in errors.filterNotNull()) {
+                    assertEquals(
+                        shown.copy(error = error),
+                        reduce(shown.copy(work = work, confirm = question), PersonEditorPartial.Rejected(error)),
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aQuestionIsAskedAndDismissed() {
+        for (question in listOf(PersonEditorConfirm.DeletePerson, PersonEditorConfirm.DiscardChanges)) {
+            assertEquals(shown.copy(confirm = question), reduce(shown, PersonEditorPartial.Asked(question)))
+            assertEquals(shown, reduce(shown.copy(confirm = question), PersonEditorPartial.ConfirmDismissed))
+        }
+    }
+
+    /** A write that is running takes no new question. */
+    @Test
+    fun noQuestionIsAskedWhileAWriteRuns() {
+        for (work in PersonEditorWork.entries) {
+            val busy = shown.copy(work = work)
+
+            assertEquals(busy, reduce(busy, PersonEditorPartial.Asked(PersonEditorConfirm.DeletePerson)))
+        }
+    }
+
+    @Test
+    fun theStateWorksOutWhatChangedWhatCanBeSavedAndWhatCanBeDeleted() {
+        assertEquals(true, shown.isChanged)
+        assertEquals(false, shown.copy(form = storedForm).isChanged)
+        assertEquals(true, shown.isNameValid)
+        assertEquals(false, shown.copy(form = typedForm.copy(name = "  ")).isNameValid)
+        assertEquals(true, shown.canDelete)
+        assertEquals(false, shown.copy(peopleCount = 1).canDelete, "the last person")
+        assertEquals(false, shown.copy(personId = null).canDelete, "a new person")
+        assertEquals(true, shown.copy(work = PersonEditorWork.Saving).isBusy)
+    }
+}
