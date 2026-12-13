@@ -45,4 +45,33 @@ class AppPeopleNavigationTest {
 
         assertEquals(listOf<NavKey>(StartRoute), navigator.backStack)
     }
+
+    /** Save, Delete and Discard in the editor all end in `back()`: the list is what is left, not a second one. */
+    @Test
+    fun backFromTheEditorLeavesTheListItWasOpenedAbove() = runTest {
+        val navigator = navigator()
+        val people = AppPeopleNavigation(navigator)
+        people.openPerson("p2")
+        testScheduler.runCurrent()
+
+        people.back()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(StartRoute, PeopleRoute), navigator.backStack)
+    }
+
+    @Test
+    fun addingThenGoingBackThenAddingAgainOpensAFreshEditor() = runTest {
+        val navigator = navigator()
+        val people = AppPeopleNavigation(navigator)
+
+        people.addPerson()
+        testScheduler.runCurrent()
+        people.back()
+        testScheduler.runCurrent()
+        people.addPerson()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(StartRoute, PeopleRoute, PersonEditorRoute(personId = null)), navigator.backStack)
+    }
 }
