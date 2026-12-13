@@ -373,8 +373,9 @@ project's 2dp grid (4dp until 2026-11-30) and 48dp target rule. Section 14 lists
 | Code block, maximum height | 208: 12 lines of 16 and its 12dp padding, as the frames draw it; it replaces `HANDOFF.md` section 2.5's "at most about half the window height" (owner, 2026-12-05; proof slice `REVIEW.md` d31). Built as `AppCodeBlock` |
 | Large severity shape (check-in) | 144 |
 | Status shape (Illness detail header) | 112 (owner, 2026-11-30; design review 13-b2) |
-| Severity shape in a list or timeline row | 40 (owner, 2026-11-30; design review 04-b8, 13-b2) |
-| Illness list card | 72 minimum height (owner, 2026-11-30; design review 04-b8) |
+| Severity shape in a timeline row | 40 (owner, 2026-11-30; design review 13-b2) |
+| Identity shape in a list row (the illness card's and the avatar's mark) | 40, 28 at Compact density (owner, 2026-12-12, "Identity shape now", replacing the severity shape of design review 04-b8) |
+| Illness list card | 72 minimum height (owner, 2026-11-30; design review 04-b8); 56 at Compact density (S451, integrator's choice, 2026-12-12; for the owner to review) |
 | Settings-style list row (Settings, Reminders) | 64 minimum height; it grows with its content (owner, 2026-11-30; design review 15-b6) |
 | Reorder drag handle | 48 (owner, 2026-11-30; design review 04-b8) |
 | Camera shutter | 72 (owner, 2026-11-30; design review 04-b8) |
@@ -794,6 +795,7 @@ after the fold instead of 400dp, and the screen ends at the hinge (owner, 2026-1
 | Bento card | `surfaceContainer`, `extraLarge` corners, 16dp padding, answers one question, no shadow |
 | Today ring | Track `outlineVariant`, progress `primary`, round caps, value in `headlineMedium` |
 | Illness pulse card | Label, current severity shape in the illness accent, value in `displayMedium`, 7-day sparkline in accent |
+| Illness card (`AppIllnessCard`, the Illnesses list) | Material's clickable `Card`, `extraLarge` corners, `surfaceContainer`; `primaryContainer` and read as selected when its illness is open beside the list. The illness's identity shape in its accent `container` with its initial (as the avatar, owner, 2026-12-12), the name in `titleMedium` and today's line in `bodyMedium` `onSurfaceVariant`, today's value in `titleLarge` read by its spoken form, then `ic_forward`. 72dp minimum height (56 at Compact), growing with larger text; 16dp side padding (12 at Compact), 12dp above and below (8 at Compact) (S451) |
 | Sparkline and charts | 2.5dp stroke, round joins; gaps break the line; baseline is dashed `outlineVariant`; every chart has a text summary. Severity charts add dotted guides at 5 and 10 with their numbers (owner, 2026-11-30; design review 14-b6). Axis labels are text in sp and scale at 200% font; where they do not fit, fewer ticks are shown or the labels move below (owner, 2026-11-30; design review 14-b7) |
 | Heatmap cell | `small` corners, severity fill by value, stroke rule from section 3.4, dashed empty cell for no data |
 | Chip | 32dp high, `full` corners; selected uses `primaryContainer` and adds `ic_check` at 18dp; status dot plus label, never dot alone. Exception: a selected illness chip (check-in) uses the illness's accent container pair, `ic_check` and a 2dp accent outline, always with the name (owner, 2026-11-30; design review 06-b5). Built as `AppChip` and `AppIllnessChip` on Material's `FilterChip` (DS3a; S111 to S114), 32dp high and 28dp at Compact density |
