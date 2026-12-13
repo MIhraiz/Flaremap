@@ -373,6 +373,10 @@ decision.
   compile for iOS here.
 - ADR 0010 (2026-12-03): everything it decides, on iOS: the open-item flow, the debug-tools flag in the framework
   build, the release guard for the Release framework, and the banner.
+| The person editor (people row 2, S580 to S592): every Arabic text is a draft for the owner's review (the title, the labels, the seven colour names, the four shape names, the delete and discard questions, the errors); the Arabic delete question reads "حذف ... وكل بياناته؟" with the name isolated | the owner, an Arabic reader, with the editor in Arabic |
+| The person editor: its look on a device. The Diamond's tips and 1.5dp outline at 40dp and 28dp, the identity chip's 12dp shape mark, the 56dp (40dp at Compact) shape tile with its 3dp ring, the form as a sheet, a dialog and a 400dp pane, and 200% text and RTL, are tested for sizes and state only, not seen; the previews are written, not rendered (DR19 is related) | the owner, on the desktop and Android apps |
+| The person editor: typing a name and tapping Close inside the 300ms pause: the field sends what it holds as it leaves, but the Close question is decided from State, so the last characters may not count as a change. Unit-tested for the field, not through Close | the owner, by typing and closing fast |
+| The person editor on iOS: compiled with the shared code only; the sheet, the keyboard's action and the dialogs have never run there | the owner, on an iPhone |
 
 ## From research, not re-checked by the author
 
