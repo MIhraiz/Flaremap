@@ -651,7 +651,7 @@ below is also listed in `BRIEF-NOTES.txt` for the owner.
 21. **F2, "Copy address".** Decided (owner, 2026-12-13): replaced by the email decision (point 3). If no mail app can open the draft, a banner says so and offers "Copy address" and "Share report" (the system share sheet).
 22. **Radio row at Compact.** Integrator's choice (2026-12-13; for the owner to review): the designer's values as drawn (S538).
 23. **Forms on the desktop.** Integrator's choice (2026-12-13; for the owner to review): as drawn, 400 pane (S538).
-24. **Person editor, "Who is this?".** Decided (owner, 2026-12-13): the "Who is this?" question is dropped from the person editor entirely, so there is no self-or-other choice (S539). Supersedes the "Me" / "Someone I care for" choice in the 07 and 22 results.
+24. **Person editor, "Who is this?".** Decided (owner, 2026-12-13, reversing the same day's earlier answer): the question is restored. The person editor shows the choice "Me" or "Someone I care for", as in the 07 results, and it sets `relation` (S539). It supersedes the answer that dropped it.
 25. **Flare answers at Compact.** Integrator's choice (2026-12-13; for the owner to review): they stay 64, as drawn (S538).
 26. **Avatar contrast in light.** Decided (owner, 2026-12-13): avatars get a 1.5dp accent outline.
 27. **F2, turning the log off.** Decided (owner, 2026-12-13): it keeps the saved log (see point 4).

@@ -118,6 +118,10 @@ Dark on a light system would see light illustrations on a dark screen.
   control on a card (`DESIGN_SYSTEM.md` sections 3.2 and 11); a separate function, because a sixth parameter on
   `AppButton` would fail detekt's `LongParameterList` (BUILD-04). Both share one private implementation; a test reads
   each one's fill.
+  Added with the person editor (P1 people row 2; S589, S593): `PrimaryAppButton` and `DestructiveAppButton`, the filled
+  buttons on Material's `Button` in `primary` and `error`; `AppIdentityShapeOption`, the shape picker's tile; and the
+  back interception (`AppBackInterception`, `ProvideAppBackInterception`, `AppBackInterceptor`), through which a form
+  asks before the host's back pops it.
 - Icons: `AppIcons` exposes drawable resources; the generated resource class stays internal.
   `AppIcon` mirrors directional icons from the layout direction in code, not through `autoMirrored`.
 - Fonts (owner, 2026-11-30, revising D11): the spec's typography holds sizes, weights, line heights, zero

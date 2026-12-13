@@ -118,7 +118,7 @@ Result: the trial passes on Kotlin 2.4.21, AGP 9.3.3 and Gradle 9.5.1, and detek
   KT-02 architecture test); `EmptyCatchBlock` has no name allowance; `InjectDispatcher` excludes exactly the
   files of `ALLOWED_DISPATCHERS`. A KT-05 architecture test compares the two lists, so a change to one fails
   until the other follows; it was seen to fail on a planted extra entry.
-  compose-rules' `CompositionLocalAllowlist` (under `Compose:`) allows fifteen locals by name, fourteen of `core:designsystem`
+  compose-rules' `CompositionLocalAllowlist` (under `Compose:`) allows sixteen locals by name, fifteen of `core:designsystem`
   and one of `:composeApp`:
   the nine theme locals (C18, the window size from C20, the density from C34 step 35, `LocalAppImages` from B04, ADR 0007), because a
   theme cannot provide its tokens without composition locals and the rule flags every new one; and
@@ -138,6 +138,9 @@ Result: the trial passes on Kotlin 2.4.21, AGP 9.3.3 and Gradle 9.5.1, and detek
   texts in the language shown, which `LocalAppProvider` provides together with the theme; the app's own code reads it,
   so a language change reaches every shown text without passing the strings down. Removing it from the list fails
   detekt on its declaration (seen on a plant).
+  `LocalAppBackInterception` (P1 people row 2, decision S593), internal to `core:designsystem`, the host's back
+  interception that the form scenes read and `AppBackInterceptor` registers with; `ProvideAppBackInterception` provides
+  it, because an entry's content takes no parameters from the host.
   It switches nothing off: any other name still fails
   (seen on a plant), and since the list matches names only, a local with one of those names elsewhere
   passes (`UNVERIFIED.md`). `UnusedPrivateFunction` ignores functions annotated `@Preview` (C19), because UI-07

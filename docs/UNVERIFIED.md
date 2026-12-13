@@ -309,6 +309,10 @@ decision.
 | ADR 0012, L6b (S304): the device language each platform reads. `IosDeviceLanguage` (the first of `NSLocale.preferredLanguages`) compiles for the simulator but has never run; Android and desktop read `Locale.getDefault()`, for which the JVM tests use a fake | the owner, with the device in Arabic, then in English with Arabic second, on each platform |
 | ADR 0012, L6b (S303): on Android, a device language change while the app runs recreates the activity, and the shown language follows it when the choice is System | the owner on a device |
 | ADR 0012: every Arabic text is a draft. The moved texts keep their earlier drafts; the localization plan's L9 adds Arabic drafts for the built-in data (77 texts: 5 templates, 21 metric names, 40 starter tags, 5 trackers and 6 units), some of them medical terms, and the tracker names and units are new wording in English too | the owner or an Arabic reader, with the built-in lists' QA review (P1 plan, Q8) |
+| The person editor (people row 2, S580 to S598): every Arabic text is a draft for the owner's review (the title, the labels, the seven colour names, the four shape names, the delete and discard questions, the errors); the Arabic delete question reads "حذف ... وكل بياناته؟" with the name isolated | the owner, an Arabic reader, with the editor in Arabic |
+| The person editor: its look on a device. The Diamond's tips and 1.5dp outline at 40dp and 28dp, the identity chip's 12dp shape mark, the 56dp (40dp at Compact) shape tile with its 3dp ring, the form as a sheet, a dialog and a 400dp pane, and 200% text and RTL, are tested for sizes and state only, not seen; the previews are written, not rendered (DR19 is related) | the owner, on the desktop and Android apps |
+| The person editor on iOS: compiled with the shared code only; the sheet, the keyboard's action and the dialogs have never run there | the owner, on an iPhone |
+| The person editor's back: the sheet refusing to hide while the editor intercepts a back (dragging it down, the scrim, the system Back and its predictive-back gesture on Android and iOS), and a drag asking more than once. Tested on the desktop with the test host only; the predictive-back animation was not seen | the owner, on an Android device and on an iPhone |
 
 ## Needs a Mac; no planned commit proves it
 
@@ -373,10 +377,6 @@ decision.
   compile for iOS here.
 - ADR 0010 (2026-12-03): everything it decides, on iOS: the open-item flow, the debug-tools flag in the framework
   build, the release guard for the Release framework, and the banner.
-| The person editor (people row 2, S580 to S592): every Arabic text is a draft for the owner's review (the title, the labels, the seven colour names, the four shape names, the delete and discard questions, the errors); the Arabic delete question reads "حذف ... وكل بياناته؟" with the name isolated | the owner, an Arabic reader, with the editor in Arabic |
-| The person editor: its look on a device. The Diamond's tips and 1.5dp outline at 40dp and 28dp, the identity chip's 12dp shape mark, the 56dp (40dp at Compact) shape tile with its 3dp ring, the form as a sheet, a dialog and a 400dp pane, and 200% text and RTL, are tested for sizes and state only, not seen; the previews are written, not rendered (DR19 is related) | the owner, on the desktop and Android apps |
-| The person editor: typing a name and tapping Close inside the 300ms pause: the field sends what it holds as it leaves, but the Close question is decided from State, so the last characters may not count as a change. Unit-tested for the field, not through Close | the owner, by typing and closing fast |
-| The person editor on iOS: compiled with the shared code only; the sheet, the keyboard's action and the dialogs have never run there | the owner, on an iPhone |
 
 ## From research, not re-checked by the author
 
