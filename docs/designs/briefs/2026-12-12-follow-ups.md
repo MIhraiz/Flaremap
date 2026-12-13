@@ -581,7 +581,7 @@ below is also listed in `BRIEF-NOTES.txt` for the owner.
 3. **F2, title and address.** The screen and its Settings row need a title (proposal: "Logs and
    reports", or "Problems and logs"), and the copy is approved with the screen. The issue page
    address is not decided; use `[ISSUE PAGE ADDRESS]`.
-   Decided (owner, 2026-12-13): "Report a problem" opens an email draft, with the report attached, addressed to `mohammad.a.ihraiz@gmail.com` (the owner gave this address for this purpose). This replaces the issue page address. The title of the screen and its row is not decided here.
+   Decided (owner, 2026-12-13): "Report a problem" opens an email draft, with the report attached, addressed to `mohammad.a.ihraiz@gmail.com` (the owner gave this address for this purpose). This replaces the issue page address. Decided (owner, 2026-12-13): the screen and its Settings row are called "Logs and reports".
 4. **F2, the log off.** With "Keep a local log" off there may be no log. Proposal: "Report a
    problem" stays and shows "There is no log to share yet." Does the screen also offer "Delete
    log"? It is not decided, so it is not drawn.
@@ -651,13 +651,13 @@ below is also listed in `BRIEF-NOTES.txt` for the owner.
 21. **F2, "Copy address".** Decided (owner, 2026-12-13): replaced by the email decision (point 3). If no mail app can open the draft, a banner says so and offers "Copy address" and "Share report" (the system share sheet).
 22. **Radio row at Compact.** Integrator's choice (2026-12-13; for the owner to review): the designer's values as drawn (S538).
 23. **Forms on the desktop.** Integrator's choice (2026-12-13; for the owner to review): as drawn, 400 pane (S538).
-24. **Person editor, "Who is this?".** Integrator's choice (2026-12-13; for the owner to review): there is no person called "Me", so the "Me" choice is not built (S539).
+24. **Person editor, "Who is this?".** Decided (owner, 2026-12-13): the "Who is this?" question is dropped from the person editor entirely, so there is no self-or-other choice (S539). Supersedes the "Me" / "Someone I care for" choice in the 07 and 22 results.
 25. **Flare answers at Compact.** Integrator's choice (2026-12-13; for the owner to review): they stay 64, as drawn (S538).
 26. **Avatar contrast in light.** Decided (owner, 2026-12-13): avatars get a 1.5dp accent outline.
 27. **F2, turning the log off.** Decided (owner, 2026-12-13): it keeps the saved log (see point 4).
 28. **Confirmation toast border.** Integrator's choice (2026-12-13; for the owner to review): `primary`, as drawn (S538; DS section 11).
-29. **The pill on illness detail.** Still open: not answered.
-30. **Line colour of the due dose row.** Still open: not answered.
+29. **The pill on illness detail.** Decided (owner, 2026-12-13): the Log pill shows on illness detail, and toasts sit 8dp above it (S551).
+30. **Line colour of the due dose row.** Decided (owner, 2026-12-13): `outlineVariant` for its 1dp border, as drawn (S552).
 
 ## Part 10. Deliverables and acceptance
 
