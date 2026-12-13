@@ -9,6 +9,12 @@ public enum class SettingKey(internal val storedName: String) {
     ThemeMode("theme_mode"),
     MotionMode("motion_mode"),
 
+    /** The Display size the user chose: automatic, compact or default (SPEC, desktop density review b1). */
+    DisplaySize("display_size"),
+
+    /** Whether the device's haptic feedback is on: not set or `on`, or `off` (SPEC H4; default on). */
+    Haptics("haptics"),
+
     /** The app language the user chose: the device's, English or Arabic (ADR 0012). */
     Language("app_language"),
 
