@@ -7,12 +7,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import com.raddware.flaremap.core.toast.Toast
 import com.raddware.flaremap.core.toast.ToastAction
 import com.raddware.flaremap.core.toast.ToastActionIcon
-import com.raddware.flaremap.core.toast.Toaster
 
 /**
- * The toast for [notice] (owner, 2026-12-13, "Toast with Try again"): an Error toast "People did not update", which
- * stays until closed, with "Try again", which sends `Retry` through [onIntent]. Once the screen has left, the Store
- * ignores it (NAV-05).
+ * The toast for this notice: "People did not update" with "Try again", which sends `Retry` through [onIntent] (owner,
+ * 2026-12-13, "Toast with Try again"). It is an Error toast, which stays until closed, with the Retry icon (S408,
+ * integrator's choice); [PeopleListToasts] dismisses it when the list's entry leaves the back stack.
  */
 internal fun PeopleListNotice.toast(onIntent: (PeopleListIntent) -> Unit): Toast = when (this) {
     PeopleListNotice.RefreshFailed -> Toast.Error(
@@ -22,16 +21,20 @@ internal fun PeopleListNotice.toast(onIntent: (PeopleListIntent) -> Unit): Toast
 }
 
 /**
- * Sends each [notice] to [toaster] once, then clears it with `DismissNotice`, so the notice stays State until the toast
- * has it (MVI-10). Drawn by the entry wrapper; it shows nothing itself.
+ * Sends each [notice] through [toasts] once, then clears it with `DismissNotice`, so the notice stays State until the
+ * toast has it (MVI-10). Drawn by the entry wrapper; it shows nothing itself.
  */
 @Composable
-internal fun SendPeopleListNotice(notice: PeopleListNotice?, toaster: Toaster, onIntent: (PeopleListIntent) -> Unit) {
-    val currentToaster by rememberUpdatedState(toaster)
+internal fun SendPeopleListNotice(
+    notice: PeopleListNotice?,
+    toasts: PeopleListToasts,
+    onIntent: (PeopleListIntent) -> Unit,
+) {
+    val currentToasts by rememberUpdatedState(toasts)
     val send by rememberUpdatedState(onIntent)
     DisposableEffect(notice) {
         if (notice != null) {
-            currentToaster.show(notice.toast(send))
+            currentToasts.show(notice.toast(send))
             send(PeopleListIntent.DismissNotice)
         }
         onDispose {}
