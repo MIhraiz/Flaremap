@@ -1,8 +1,60 @@
 package com.raddware.flaremap
 
+import androidx.navigation3.runtime.NavKey
+import com.raddware.flaremap.feature.settings.api.AboutRoute
+import com.raddware.flaremap.feature.settings.api.AppearanceRoute
+import com.raddware.flaremap.feature.settings.api.LicencesRoute
 import com.raddware.flaremap.feature.settings.api.SettingsNavigation
+import com.raddware.flaremap.feature.settings.api.SettingsRoute
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.koin.core.annotation.Single
 
-/** Where this feature's wishes lead; Koin binds it to [SettingsNavigation] (NAV-02, ADR 0005). */
+/**
+ * Where this feature's wishes lead; Koin binds it to [SettingsNavigation] (NAV-02, ADR 0005). It reads the shown stack
+ * through [AppNavigator], whose mirror is a `Flow` with no composition (ADR 0010, decision 1).
+ */
 @Single
-internal class AppSettingsNavigation : SettingsNavigation
+internal class AppSettingsNavigation(private val navigator: AppNavigator) : SettingsNavigation {
+    override val appearanceIsOpen: Flow<Boolean> = topIs { it == AppearanceRoute }
+
+    override val aboutIsOpen: Flow<Boolean> = topIs { it == AboutRoute || it == LicencesRoute }
+
+    /** Replaces a section open already, with the licences above it, so Back returns to the list. */
+    override fun openAppearance() {
+        navigator.navigateReplacing(AppearanceRoute, replaceRun = true) { it.isSettingsSection() }
+    }
+
+    override fun openAbout() {
+        navigator.navigateReplacing(AboutRoute, replaceRun = true) { it.isSettingsSection() }
+    }
+
+    /** Licences open above About, so Back returns to About. */
+    override fun openLicences() {
+        navigator.navigate(LicencesRoute)
+    }
+
+    override fun leaveList() {
+        navigator.goBackFrom { it == SettingsRoute }
+    }
+
+    override fun leaveAppearance() {
+        navigator.goBackFrom { it == AppearanceRoute }
+    }
+
+    override fun leaveAbout() {
+        navigator.goBackFrom { it == AboutRoute }
+    }
+
+    override fun leaveLicences() {
+        navigator.goBackFrom { it == LicencesRoute }
+    }
+
+    private fun topIs(matches: (NavKey?) -> Boolean): Flow<Boolean> = navigator.shownStackFlow
+        .map { matches(it.lastOrNull()) }
+        .distinctUntilChanged()
+}
+
+/** Whether this route is one of the sections that open beside the Settings list. */
+private fun NavKey.isSettingsSection(): Boolean = this == AppearanceRoute || this == AboutRoute || this == LicencesRoute

@@ -24,6 +24,7 @@ class SettingsRoutesTest {
         DataRoute to DataRoute.serializer(),
         LogsRoute to LogsRoute.serializer(),
         AboutRoute to AboutRoute.serializer(),
+        LicencesRoute to LicencesRoute.serializer(),
     )
 
     @Test

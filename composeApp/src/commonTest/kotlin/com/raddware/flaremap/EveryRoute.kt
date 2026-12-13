@@ -25,6 +25,7 @@ import com.raddware.flaremap.feature.reminders.api.RemindersRoute
 import com.raddware.flaremap.feature.settings.api.AboutRoute
 import com.raddware.flaremap.feature.settings.api.AppearanceRoute
 import com.raddware.flaremap.feature.settings.api.DataRoute
+import com.raddware.flaremap.feature.settings.api.LicencesRoute
 import com.raddware.flaremap.feature.settings.api.LogsRoute
 import com.raddware.flaremap.feature.settings.api.PrivacyRoute
 import com.raddware.flaremap.feature.settings.api.SettingsRoute
@@ -80,5 +81,6 @@ internal val everyRoute: List<NavKey> = listOf(
     DataRoute,
     LogsRoute,
     AboutRoute,
+    LicencesRoute,
     LockRoute,
 )

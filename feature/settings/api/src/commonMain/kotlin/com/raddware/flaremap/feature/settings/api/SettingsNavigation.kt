@@ -1,4 +1,37 @@
 package com.raddware.flaremap.feature.settings.api
 
-/** Where this feature can go; only `:composeApp` implements it (NAV-02). Its members come with its screens. */
-public interface SettingsNavigation
+import kotlinx.coroutines.flow.Flow
+
+/** Where this feature can go; only `:composeApp` implements it (NAV-02). */
+public interface SettingsNavigation {
+    /**
+     * Whether Appearance is the screen open above the Settings list, derived from the back stack (ADR 0010, decision
+     * 1): the list marks its row as the open one beside the list on a wide window. It gives the current value at once
+     * and each change after.
+     */
+    public val appearanceIsOpen: Flow<Boolean>
+
+    /** Whether About, or the licences opened from it, is the screen open above the list; as [appearanceIsOpen]. */
+    public val aboutIsOpen: Flow<Boolean>
+
+    /** Opens Appearance: the theme, the language, the display size and the motion. */
+    public fun openAppearance()
+
+    /** Opens About: the version and what the app is. */
+    public fun openAbout()
+
+    /** Opens the open-source licences from About. */
+    public fun openLicences()
+
+    /** Leaves the Settings list, and does nothing unless it is the screen on top (NAV-06). */
+    public fun leaveList()
+
+    /** Leaves Appearance, and does nothing unless it is the screen on top (NAV-06). */
+    public fun leaveAppearance()
+
+    /** Leaves About, and does nothing unless it is the screen on top (NAV-06). */
+    public fun leaveAbout()
+
+    /** Leaves the licences, and does nothing unless they are the screen on top (NAV-06). */
+    public fun leaveLicences()
+}

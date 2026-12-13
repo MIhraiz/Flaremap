@@ -1,0 +1,71 @@
+package com.raddware.flaremap.feature.settings.impl
+
+import com.raddware.flaremap.feature.settings.api.SettingsNavigation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.onStart
+
+/** Records every call, in order, and gives the open sections that a test sets (NAV-02). */
+internal class FakeSettingsNavigation : SettingsNavigation {
+    /** Whether the test has Appearance open. */
+    val appearanceOpen = MutableStateFlow(false)
+
+    /** Whether the test has About open. */
+    val aboutOpen = MutableStateFlow(false)
+
+    /** How many times the open sections have been collected. */
+    var subscriptions = 0
+        private set
+
+    override val appearanceIsOpen: Flow<Boolean> = appearanceOpen.onStart { subscriptions++ }
+
+    override val aboutIsOpen: Flow<Boolean> = aboutOpen.onStart { subscriptions++ }
+
+    sealed interface Call {
+        data object OpenAppearance : Call
+
+        data object OpenAbout : Call
+
+        data object OpenLicences : Call
+
+        data object LeaveList : Call
+
+        data object LeaveAppearance : Call
+
+        data object LeaveAbout : Call
+
+        data object LeaveLicences : Call
+    }
+
+    private val recorded = mutableListOf<Call>()
+
+    val calls: List<Call> get() = recorded.toList()
+
+    override fun openAppearance() {
+        recorded += Call.OpenAppearance
+    }
+
+    override fun openAbout() {
+        recorded += Call.OpenAbout
+    }
+
+    override fun openLicences() {
+        recorded += Call.OpenLicences
+    }
+
+    override fun leaveList() {
+        recorded += Call.LeaveList
+    }
+
+    override fun leaveAppearance() {
+        recorded += Call.LeaveAppearance
+    }
+
+    override fun leaveAbout() {
+        recorded += Call.LeaveAbout
+    }
+
+    override fun leaveLicences() {
+        recorded += Call.LeaveLicences
+    }
+}

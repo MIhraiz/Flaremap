@@ -7,6 +7,7 @@ import com.raddware.flaremap.core.designsystem.AppScaffold
 import com.raddware.flaremap.feature.settings.api.AboutRoute
 import com.raddware.flaremap.feature.settings.api.AppearanceRoute
 import com.raddware.flaremap.feature.settings.api.DataRoute
+import com.raddware.flaremap.feature.settings.api.LicencesRoute
 import com.raddware.flaremap.feature.settings.api.LogsRoute
 import com.raddware.flaremap.feature.settings.api.PrivacyRoute
 import com.raddware.flaremap.feature.settings.api.SettingsRoute
@@ -21,6 +22,7 @@ public fun EntryProviderScope<NavKey>.settingsEntries() {
     entry<DataRoute> { SettingsPlaceholder() }
     entry<LogsRoute> { SettingsPlaceholder() }
     entry<AboutRoute> { SettingsPlaceholder() }
+    entry<LicencesRoute> { SettingsPlaceholder() }
 }
 
 /** Blank until the feature's screens land; no route reaches it from the UI yet (owner, 2026-12-05). */

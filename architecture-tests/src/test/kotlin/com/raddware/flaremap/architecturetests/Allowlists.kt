@@ -145,6 +145,7 @@ internal val ALLOWED_PUBLIC_IN_IMPL = listOf(
     Allowed(featureMain("illnesses", "IllnessesModule"), adr = "0005"),
     Allowed(featureMain("illnesses", "IllnessesEntries"), adr = "0004"),
     Allowed(featureMain("illnesses", "IllnessesStrings"), adr = "0012"),
+    Allowed(featureMain("settings", "SettingsStrings"), adr = "0012"),
     Allowed(featureMain("illnessdetail", "IllnessDetailModule"), adr = "0005"),
     Allowed(featureMain("illnessdetail", "IllnessDetailEntries"), adr = "0004"),
     Allowed(featureMain("checkin", "CheckInModule"), adr = "0005"),

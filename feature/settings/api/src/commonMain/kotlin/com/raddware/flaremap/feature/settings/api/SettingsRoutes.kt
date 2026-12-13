@@ -4,7 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.PolymorphicModuleBuilder
 
-// The routes of H4, I3, the trackers switches, logs, About (P1 plan, section 3).
+// The routes of H4, I3, the trackers switches, logs, About and its licences (P1 plan, section 3).
 
 @Serializable
 public data object SettingsRoute : NavKey
@@ -27,6 +27,10 @@ public data object LogsRoute : NavKey
 @Serializable
 public data object AboutRoute : NavKey
 
+/** The open-source licences, opened from About; a blank screen until the licences are listed (owner, 2026-12-13). */
+@Serializable
+public data object LicencesRoute : NavKey
+
 /** Registers every route of this feature for the polymorphic serialization of `NavKey` (ADR 0004). */
 public fun PolymorphicModuleBuilder<NavKey>.settingsRoutes() {
     subclass(SettingsRoute::class, SettingsRoute.serializer())
@@ -36,4 +40,5 @@ public fun PolymorphicModuleBuilder<NavKey>.settingsRoutes() {
     subclass(DataRoute::class, DataRoute.serializer())
     subclass(LogsRoute::class, LogsRoute.serializer())
     subclass(AboutRoute::class, AboutRoute.serializer())
+    subclass(LicencesRoute::class, LicencesRoute.serializer())
 }
