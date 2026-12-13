@@ -86,6 +86,21 @@ class AvatarTest {
     }
 
     @Test
+    fun theDiamondIsASquareOnItsCornerWithSoftTipsFillingTheBox() = runComposeUiTest {
+        val pixels = drawn(AppIdentityShape.Diamond)
+
+        val middle = widthAt(pixels, 0.5f)
+        assertTrue(middle > 0.9f, "Reaches the sides in the middle: $middle")
+        assertTrue(widthAt(pixels, 0.25f) in 0.4f..0.6f, "Half as wide a quarter in: ${widthAt(pixels, 0.25f)}")
+        assertTrue(widthAt(pixels, 0.75f) in 0.4f..0.6f, "Half as wide three quarters in: ${widthAt(pixels, 0.75f)}")
+        assertTrue(widthAt(pixels, 0.05f) < 0.3f && widthAt(pixels, 0.95f) < 0.3f, "Narrow tips")
+        assertTrue(
+            abs(heightAt(pixels, 0.25f) - heightAt(pixels, 0.75f)) <= 0.1f,
+            "Symmetric left to right: ${heightAt(pixels, 0.25f)} and ${heightAt(pixels, 0.75f)}",
+        )
+    }
+
+    @Test
     fun theAvatarIs40AndAtCompact28AndKeepsItsSizeAt200Percent() = runComposeUiTest {
         var profile by mutableStateOf(AppDensity.Default)
         var scale by mutableFloatStateOf(1f)
@@ -147,6 +162,12 @@ class AvatarTest {
         return (0 until pixels.width).count { x -> pixels[x, y].isInk() }.toFloat() / pixels.width
     }
 
+    /** The share of the height that is filled on the line at [fraction] of the width. */
+    private fun heightAt(pixels: PixelMap, fraction: Float): Float {
+        val x = (pixels.width * fraction).toInt().coerceIn(0, pixels.width - 1)
+        return (0 until pixels.height).count { y -> pixels[x, y].isInk() }.toFloat() / pixels.height
+    }
+
     private fun ComposeUiTest.widthOf(tag: String, unmerged: Boolean = false): Dp =
         onNodeWithTag(tag, useUnmergedTree = unmerged).getUnclippedBoundsInRoot().width()
 }
@@ -157,3 +178,5 @@ private fun androidx.compose.ui.unit.DpRect.width(): Dp = right - left
 private fun Color.isInk(): Boolean = red < 0.5f
 
 private fun abs(value: Int): Int = if (value < 0) -value else value
+
+private fun abs(value: Float): Float = if (value < 0f) -value else value

@@ -29,6 +29,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.pill
 
@@ -48,12 +49,33 @@ internal const val PILL_WIDTH = 0.6f
  */
 private val UprightPill: RoundedPolygon by lazy { RoundedPolygon.pill(width = PILL_WIDTH, height = 1f).normalized() }
 
+/** The diamond's tips reach 0.5 plus 0.4142 times [DIAMOND_ROUNDING] in the unit box (F11 hand-off 3.11). */
+private const val DIAMOND_RADIUS = 0.558f
+
+/** The diamond's corner rounding, as a share of its box (F11 hand-off 3.11). */
+private const val DIAMOND_ROUNDING = 0.14f
+
 /**
- * An illness's or a person's identity shape (`DESIGN_SYSTEM.md` section 5.3; owner, 2026-12-10, "Three now"):
- * Material's rounded square and arch (round top, flat base) and an upright pill (S144). None is a circle,
- * which is severity band 1. The outlines await the owner's approval in the avatar preview (UI-13; `UNVERIFIED.md`).
+ * A square standing on its corner with soft tips, filling the box. With four vertices the first one is at 0 degrees,
+ * so the polygon needs no rotation. It is symmetric left to right and top to bottom, so it never mirrors.
  */
-public enum class AppIdentityShape { Square, Arch, Pill }
+private val Diamond: RoundedPolygon by lazy {
+    RoundedPolygon(
+        numVertices = 4,
+        radius = DIAMOND_RADIUS,
+        centerX = 0.5f,
+        centerY = 0.5f,
+        rounding = CornerRounding(DIAMOND_ROUNDING),
+    ).normalized()
+}
+
+/**
+ * An illness's or a person's identity shape (`DESIGN_SYSTEM.md` section 5.3; owner, 2026-12-10, "Three now", and
+ * 2026-12-13, S534): Material's rounded square and arch (round top, flat base), an upright pill (S144) and a diamond.
+ * None is a circle, which is severity band 1. The outlines await the owner's approval in the avatar preview (UI-13;
+ * `UNVERIFIED.md`).
+ */
+public enum class AppIdentityShape { Square, Arch, Pill, Diamond }
 
 /** Who or what an avatar stands for: [name], whose first letter it shows, in [accent] and [shape]. */
 @Immutable
@@ -66,6 +88,7 @@ internal fun AppIdentityShape.outline(): Shape = when (this) {
     AppIdentityShape.Square -> MaterialShapes.Square.toShape()
     AppIdentityShape.Arch -> MaterialShapes.Arch.toShape()
     AppIdentityShape.Pill -> UprightPill.toShape()
+    AppIdentityShape.Diamond -> Diamond.toShape()
 }
 
 /**
@@ -146,7 +169,7 @@ internal fun AvatarMark(
 }
 
 /**
- * The three identity shapes for the owner's approval, each in an accent with a sample initial, then an avatar button.
+ * The four identity shapes for the owner's approval, each in an accent with a sample initial, then an avatar button.
  */
 @Preview
 @Composable
@@ -163,6 +186,7 @@ private fun AppAvatarPreview(@PreviewParameter(PreviewConfigProvider::class) con
             AppIdentity(names[0], accents.terracotta, AppIdentityShape.Square),
             AppIdentity(names[1], accents.violet, AppIdentityShape.Arch),
             AppIdentity(names[2], accents.seaGreen, AppIdentityShape.Pill),
+            AppIdentity(names[0], accents.mustard, AppIdentityShape.Diamond),
         )
         Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)) {
             Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x4)) {
