@@ -35,6 +35,7 @@ import flaremap.core.designsystem.generated.resources.ic_export
 import flaremap.core.designsystem.generated.resources.ic_filter
 import flaremap.core.designsystem.generated.resources.ic_flare
 import flaremap.core.designsystem.generated.resources.ic_forward
+import flaremap.core.designsystem.generated.resources.ic_haptics
 import flaremap.core.designsystem.generated.resources.ic_illnesses
 import flaremap.core.designsystem.generated.resources.ic_illnesses_filled
 import flaremap.core.designsystem.generated.resources.ic_info
@@ -59,6 +60,7 @@ import flaremap.core.designsystem.generated.resources.ic_sleep_quality_3
 import flaremap.core.designsystem.generated.resources.ic_sleep_quality_4
 import flaremap.core.designsystem.generated.resources.ic_sleep_quality_5
 import flaremap.core.designsystem.generated.resources.ic_stress
+import flaremap.core.designsystem.generated.resources.ic_theme
 import flaremap.core.designsystem.generated.resources.ic_today
 import flaremap.core.designsystem.generated.resources.ic_today_filled
 import flaremap.core.designsystem.generated.resources.ic_warning
@@ -140,6 +142,8 @@ public object AppIcons {
     public val Archive: AppIconSource = AppIconSource(Res.drawable.ic_archive, mirrorsInRtl = false)
     public val Camera: AppIconSource = AppIconSource(Res.drawable.ic_camera, mirrorsInRtl = false)
     public val Filter: AppIconSource = AppIconSource(Res.drawable.ic_filter, mirrorsInRtl = false)
+    public val Theme: AppIconSource = AppIconSource(Res.drawable.ic_theme, mirrorsInRtl = false)
+    public val Haptics: AppIconSource = AppIconSource(Res.drawable.ic_haptics, mirrorsInRtl = false)
 
     // Filled variants, for the active navigation item only (`DESIGN_SYSTEM.md` section 8.1).
     public val TodayFilled: AppIconSource = AppIconSource(Res.drawable.ic_today_filled, mirrorsInRtl = false)
@@ -196,6 +200,8 @@ public object AppIcons {
         Archive,
         Camera,
         Filter,
+        Theme,
+        Haptics,
         TodayFilled,
         IllnessesFilled,
         InsightsFilled,

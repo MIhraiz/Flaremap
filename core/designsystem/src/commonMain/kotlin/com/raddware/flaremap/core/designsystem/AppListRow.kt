@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -95,7 +96,7 @@ public fun LetterAppListRow(
 }
 
 /** What a row says. */
-internal class ListRowText(val title: String, val line: String?)
+internal class ListRowText(val title: String, val line: String?, val value: String? = null)
 
 /** The row every list row variant draws, led by [leading] when it has a mark. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -129,7 +130,15 @@ internal fun ListRow(
             { Box(Modifier.padding(end = sizes.besideGap)) { mark() } }
         },
         trailingContent = {
-            Box(Modifier.padding(start = sizes.besideGap)) {
+            Row(Modifier.padding(start = sizes.besideGap), verticalAlignment = Alignment.CenterVertically) {
+                text.value?.let { value ->
+                    AppText(
+                        text = value,
+                        modifier = Modifier.padding(end = AppTheme.spacing.x2),
+                        style = AppTheme.typography.bodyMedium,
+                        color = secondary,
+                    )
+                }
                 AppIcon(AppIcons.Forward, contentDescription = null, Modifier.testTag(FORWARD_TAG), tint = secondary)
             }
         },
