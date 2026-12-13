@@ -105,3 +105,46 @@ exactly one property per module.
   interfaces implemented in `:composeApp` answer it. Interface segregation: one navigation interface per feature.
 - Clean Architecture: boundaries are Gradle modules. No separate domain module: `core:data` exposes
   repository contracts and models, and a use case is added per feature only where its plan justifies it.
+
+## Amendment: `core:model` (owner, 2026-12-13)
+
+Owner, 2026-12-13: "NiA: add core:model". The people and illnesses features need one mapping from a stored accent and
+identity shape to the design system's `AppIdentity`. That mapping belongs in `core:ui`, but `Accent` and
+`IdentityShape` were in `core:data`, and `core:ui` → `core:data` is not an edge of this ADR (a review rejected it).
+Now in Android (NIA in `ARCHITECTURE_REFERENCES.md`) solves the same problem with `core/model`: a plain Kotlin library
+with no project dependencies that holds the model classes used throughout the app; its data layer depends on it, and
+its `core:ui` depends on `core:model` and `core:designsystem` (`api`), never on `core:data`.
+
+One module joins the table of the decision:
+
+| Module | Holds | May depend on |
+|---|---|---|
+| `:core:model` | Plain model types that both the data layer and the UI layer use; no Compose, no storage, no DI | nothing in the project, and no library beyond the standard library |
+
+- Plugin and targets: `flaremap.kmp.library`, like the other pure KMP core modules (`core:common`, `core:mvi`,
+  `core:localization`): android, iosArm64, iosSimulatorArm64 and jvm, explicit API. No Compose, Koin, Room or
+  serialization plugin.
+- Edges: `core:data` → `core:model` (`api`, because its models carry the types); `core:ui` → `core:model` (`api`, for
+  the same reason); a feature `impl` and `:composeApp` may use it under their existing rules. A feature `api` stays at
+  `core:navigation` only; letting contract types use a model needs its own decision.
+- Row changes: the `core:data` row gains `core:model`, keeping `core:common`, `core:logging` from the first repository
+  that logs, and `core:localization` (ADR 0012). The `core:ui` row gains `core:model`, keeping `core:designsystem`,
+  `core:mvi` and `core:localization` (ADR 0012); it never depends on `core:data`. `flaremap.kmp.library` is used by
+  `core:model` too.
+- What moves now: `Accent` and `IdentityShape` only, into package `com.raddware.flaremap.core.model`. Their stored keys
+  stay in `core:data` as internal mappings, because the text in the database is a storage detail. Any other type moves
+  only when a second layer needs it, in the commit that needs it.
+- Enforcement: `checkModuleRules` fails when `core:model` declares any project dependency and when `core:ui` declares
+  `core:data`; the architecture tests fail when a file of `core:model` imports another project package or Compose, and
+  when a file of `core:ui` imports from `core:data` (which would catch a transitive leak the declared edges miss).
+
+Design check:
+
+- Patterns: none needed; the module is a shared kernel of value types. The mapping in `core:ui` is a plain extension
+  function per type (Kotlin idiom over an Adapter class).
+- SOLID: dependency inversion: data and UI both point at the model instead of UI pointing at data; single
+  responsibility: the model knows neither its storage key nor its colours.
+- Clean Architecture: `core:model` is the innermost ring here, with no outward edge; it follows NIA's `core/model`
+  (plain library, no project dependencies, used by data and UI), not a separate domain module (still none, as above).
+
+Consequence: `ARCHITECTURE_REFERENCES.md` lists the core modules and needs `model` added.
