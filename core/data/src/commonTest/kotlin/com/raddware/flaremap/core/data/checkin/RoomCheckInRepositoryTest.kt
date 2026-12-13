@@ -121,8 +121,8 @@ class RoomCheckInRepositoryTest {
             f.sam.id,
             IllnessDetails(
                 "Asthma",
-                com.raddware.flaremap.core.data.Accent.Rose,
-                com.raddware.flaremap.core.data.IdentityShape.Arch,
+                com.raddware.flaremap.core.model.Accent.Rose,
+                com.raddware.flaremap.core.model.IdentityShape.Arch,
             ),
             listOf(ITCH_DETAILS),
         ).value()
@@ -382,8 +382,8 @@ class RoomCheckInRepositoryTest {
                 f.sam.id,
                 IllnessDetails(
                     "Eczema",
-                    com.raddware.flaremap.core.data.Accent.Rose,
-                    com.raddware.flaremap.core.data.IdentityShape.Arch,
+                    com.raddware.flaremap.core.model.Accent.Rose,
+                    com.raddware.flaremap.core.model.IdentityShape.Arch,
                 ),
                 listOf(
                     ITCH_DETAILS,

@@ -2,8 +2,6 @@ package com.raddware.flaremap.core.testing
 
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
-import com.raddware.flaremap.core.data.Accent
-import com.raddware.flaremap.core.data.IdentityShape
 import com.raddware.flaremap.core.data.checkin.BodyRegion
 import com.raddware.flaremap.core.data.checkin.CheckIn
 import com.raddware.flaremap.core.data.checkin.CheckInDetails
@@ -18,6 +16,8 @@ import com.raddware.flaremap.core.data.illnesses.IllnessDetails
 import com.raddware.flaremap.core.data.illnesses.MetricDetails
 import com.raddware.flaremap.core.data.illnesses.MetricDirection
 import com.raddware.flaremap.core.data.illnesses.MetricType
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest

@@ -1,15 +1,15 @@
 package com.raddware.flaremap.core.data.illnesses
 
 import androidx.room3.useReaderConnection
-import com.raddware.flaremap.core.data.Accent
 import com.raddware.flaremap.core.data.AppDatabase
-import com.raddware.flaremap.core.data.IdentityShape
 import com.raddware.flaremap.core.data.people.ALEX
 import com.raddware.flaremap.core.data.people.Person
 import com.raddware.flaremap.core.data.people.RoomPersonRepository
 import com.raddware.flaremap.core.data.people.SAM
 import com.raddware.flaremap.core.data.people.applicationScope
 import com.raddware.flaremap.core.data.people.value
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.testing.SequentialIdGenerator
 import com.raddware.flaremap.core.testing.TestClock
 import kotlinx.coroutines.test.TestScope

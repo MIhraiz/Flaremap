@@ -2,13 +2,13 @@ package com.raddware.flaremap.core.data.illnesses
 
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
-import com.raddware.flaremap.core.data.Accent
-import com.raddware.flaremap.core.data.IdentityShape
 import com.raddware.flaremap.core.data.people.applicationScope
 import com.raddware.flaremap.core.data.people.execute
 import com.raddware.flaremap.core.data.people.sqliteFailure
 import com.raddware.flaremap.core.data.people.value
 import com.raddware.flaremap.core.data.people.withDatabase
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.testing.SequentialIdGenerator
 import com.raddware.flaremap.core.testing.TestClock
 import kotlinx.coroutines.flow.first

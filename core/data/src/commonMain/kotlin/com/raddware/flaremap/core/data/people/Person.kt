@@ -1,7 +1,7 @@
 package com.raddware.flaremap.core.data.people
 
-import com.raddware.flaremap.core.data.Accent
-import com.raddware.flaremap.core.data.IdentityShape
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
 import kotlin.time.Instant
 
 /**

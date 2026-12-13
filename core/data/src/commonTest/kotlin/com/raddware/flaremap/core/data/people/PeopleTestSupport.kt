@@ -5,10 +5,10 @@ import androidx.room3.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.common.Outcome
-import com.raddware.flaremap.core.data.Accent
 import com.raddware.flaremap.core.data.AppDatabase
-import com.raddware.flaremap.core.data.IdentityShape
 import com.raddware.flaremap.core.data.appDatabaseBuilder
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.testing.TestAppDispatchers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob

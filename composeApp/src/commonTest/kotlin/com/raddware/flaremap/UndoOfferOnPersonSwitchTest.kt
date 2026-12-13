@@ -2,12 +2,12 @@ package com.raddware.flaremap
 
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
-import com.raddware.flaremap.core.data.Accent
-import com.raddware.flaremap.core.data.IdentityShape
 import com.raddware.flaremap.core.data.people.Person
 import com.raddware.flaremap.core.data.people.PersonDetails
 import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.logging.LogTag
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.testing.FakeActivePerson
 import com.raddware.flaremap.core.testing.FakePersonRepository
 import com.raddware.flaremap.core.testing.RecordingLogger

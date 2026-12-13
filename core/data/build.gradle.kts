@@ -10,6 +10,8 @@ kotlin {
         commonMain.dependencies {
             api(project(":core:common"))
             api(project(":core:localization"))
+            // `Accent` and `IdentityShape` are in the public models (ADR 0001, core:model).
+            api(project(":core:model"))
             implementation(project(":core:analysis"))
             implementation(libs.kotlinx.datetime)
         }

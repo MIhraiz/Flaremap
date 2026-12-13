@@ -3,8 +3,9 @@ package com.raddware.flaremap.core.data.people
 import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
-import com.raddware.flaremap.core.data.Accent
-import com.raddware.flaremap.core.data.IdentityShape
+import com.raddware.flaremap.core.data.storedName
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
 import kotlin.time.Instant
 
 /**

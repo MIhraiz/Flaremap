@@ -39,6 +39,9 @@ private val SERIALIZATION_USE = Regex("""@\s*Serializable\b|\bkotlinx\s*\.\s*ser
 private val ROOM_USE = Regex("""\bandroidx\s*\.\s*room3?\b""")
 private val FEATURE_API = Regex(":feature:[^:]+:api")
 private val FEATURE_IMPL = Regex(":feature:[^:]+:impl")
+private const val CORE_MODEL = ":core:model"
+private const val CORE_UI = ":core:ui"
+private const val CORE_DATA = ":core:data"
 
 /**
  * MOD-01, MOD-02, DI-01, BUILD-03, BUILD-05, DATA-03 and KMP-04, from project dependencies, applied plugins, Koin
@@ -112,6 +115,12 @@ abstract class CheckModuleRulesTask : DefaultTask() {
 
     private fun mayDependOn(module: String, dependency: String): Boolean = when {
         module == ":composeApp" -> true
+
+        // Plain model types shared by data and UI; the innermost module (ADR 0001, core:model amendment).
+        module == CORE_MODEL -> false
+
+        // The UI layer reads models from core:model, never the data layer (ADR 0001, core:model amendment).
+        module == CORE_UI -> dependency.startsWith(":core:") && dependency != CORE_DATA
 
         module.startsWith(":core:") -> dependency.startsWith(":core:")
 

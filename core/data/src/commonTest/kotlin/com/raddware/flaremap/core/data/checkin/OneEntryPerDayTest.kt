@@ -2,9 +2,7 @@ package com.raddware.flaremap.core.data.checkin
 
 import androidx.room3.useReaderConnection
 import com.raddware.flaremap.core.common.Outcome
-import com.raddware.flaremap.core.data.Accent
 import com.raddware.flaremap.core.data.AppDatabase
-import com.raddware.flaremap.core.data.IdentityShape
 import com.raddware.flaremap.core.data.flare.FlareFixture
 import com.raddware.flaremap.core.data.flare.withFlare
 import com.raddware.flaremap.core.data.illnesses.ITCH
@@ -13,6 +11,8 @@ import com.raddware.flaremap.core.data.illnesses.count
 import com.raddware.flaremap.core.data.people.applicationScope
 import com.raddware.flaremap.core.data.people.execute
 import com.raddware.flaremap.core.data.people.value
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.testing.SequentialIdGenerator
 import kotlinx.coroutines.flow.first
 import kotlin.test.Test

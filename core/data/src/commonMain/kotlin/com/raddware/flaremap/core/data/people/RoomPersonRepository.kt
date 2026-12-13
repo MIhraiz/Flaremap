@@ -5,6 +5,7 @@ import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.common.IdGenerator
 import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.data.storedName
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
