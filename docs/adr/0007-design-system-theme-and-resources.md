@@ -243,7 +243,9 @@ Dark on a light system would see light illustrations on a dark screen.
   components should be the m3 components we build nothing ourselves we only customize them" (UI-17).
 - `AppBottomSheet` wraps `ModalBottomSheet`; `AppDialog` (step 29) wraps Material's dialog. Each is its own layer
   above the window's content, so the banner and toasts sit under an open sheet's or dialog's scrim (proof slice
-  `REVIEW.md` d21). A drawn-in-window sheet with its own host was proposed and set aside by this decision.
+  `REVIEW.md` d21). For toasts the owner changed this on 2026-12-13 (S537): they draw above the scrim, by the
+  modal's own layer (ADR 0011, the layer amendment); the banner stays under it. A drawn-in-window sheet with its
+  own host was proposed and set aside by this decision.
 - Where Material cannot meet a design value, the gap is recorded in `UNVERIFIED.md` or taken to the owner; no
   replacement is written. For the sheet the owner answered both (2026-12-04, proof slice `REVIEW.md` d25, d26):
   with reduced motion it jumps into place (its show motion is the theme's spatial spec, which reduced motion

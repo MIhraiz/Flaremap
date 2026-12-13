@@ -5,9 +5,11 @@
 - Rules: UI-02, UI-03, UI-09, UI-11, UI-17, MVI-03, MVI-10, MOD-01, MOD-03, KT-05, KT-06, A11Y-02, A11Y-03, A11Y-06,
   PROC-01, PROC-02, PROC-03.
 - Amends: ADR 0001 (new module `core:toast`).
-- Amended by: ADR 0012 (the text types of `Toast` and `ToastAction`), below; the two amendments of 2026-12-13, below
-  (`ToastHandle.awaitEnded()` adds to decision 1 and replaces the earlier amendment's "`ToastHandle` does not
-  change"; the toast layer replaces the last sentence of decision 4). Both are proposed and wait for the owner.
+- Amended by: ADR 0012 (the text types of `Toast` and `ToastAction`), below; the three amendments of 2026-12-13,
+  below. `ToastHandle.awaitEnded()` adds to decision 1 and replaces the earlier amendment's "`ToastHandle` does not
+  change". The toast layer replaces the last sentence of decision 4. The stack replaces the queue rules of decision 3
+  (one plain and one action toast, displacement, S17 and S19). The owner decided S537 (above the scrim), S600 (the
+  stack) and S601 (the keyboard over a dialog); how each is built is proposed and waits for the owner and the spike.
 
 ## Context
 
@@ -39,6 +41,8 @@ feature.
    waiting plain toast only; a toast that stays, an undo offer or a toast pushed aside is never dropped), S19 (an undo
    offer pushed aside waits and returns; only a newer undo offer ends it), S21 (a newer undo offer is always a new
    toast with its own handle). A toast that changes place (an action added or removed) is a new toast, not a repeat.
+   (The rules on what is visible are replaced: owner, 2026-12-13, S600; see "Amendment: toasts stack". The queue
+   stays pure.)
 4. **The card is Material 3's `OutlinedCard`** (S20, UI-17), not `Snackbar`, whose fixed 6dp shadow and paddings break
    the reviewed values. It is built in `core:designsystem` (`AppToast`, a host wrapper and a text button) because only
    that module may import Material (UI-02), read the density (UI-09) or write a size (UI-01). `core:toast` owns the
@@ -96,6 +100,7 @@ What the code does today, which the contract below keeps:
 - A repeat (same kind, message and place) is not an end: the toast keeps its id, takes the newer toast's callbacks,
   and both senders hold a handle to that one toast.
 - An action toast pushed aside by a newer one goes back to waiting and returns later. That is not an end either.
+  (The stack amendment below removes this state: a shown toast never goes back to waiting.)
 - Ids are never reused, so "ended" is final.
 
 Decision:
@@ -115,13 +120,12 @@ Decision:
 2. **The end happens once and its answer never changes.** A call made after the end returns at once with the same
    reason, however late. Any number of callers may wait on one handle and all get the same reason. It is safe from
    any thread and throws nothing but `CancellationException`.
-3. **Waiting and being pushed aside are not ends.** The call stays suspended while the toast waits, while it shows,
-   and while it waits again after a newer action toast took its place. A waiting toast can end without having been
-   shown (`Dismissed` or `Removed`).
+3. **Waiting is not an end.** The call stays suspended while the toast waits for a place in the stack and while it
+   shows. A waiting toast can end without having been shown (`Dismissed` or `Removed`).
 4. **A repeat is not an end, and the handles of a repeat share one end.** The first sender and the repeat's sender
    wait on the same toast and get the same reason at the same moment. A repeat takes the newer callbacks (the rule
    since 17-b6), so `Acted` means the newest sender's action ran, not every sender's. Senders whose toasts can
-   repeat each other must therefore share one action; the open point below is the settings case.
+   repeat each other must therefore share one action.
 5. **Cancelling the wait only stops the wait.** The toast stays as it is; a caller that wants it gone calls
    `dismiss()`. The wait can be started again later.
 6. **The reason comes with the end, not from the callback order.** On `Acted` the toast leaves the queue first and
@@ -142,18 +146,15 @@ Decision:
    as the lists already do (S408). For S520: `Acted` changes nothing (the retry is running and reports its own
    result); every other reason shows the stored value.
 
-Open for the owner (PROC-01; not decided here, and returned as questions with this amendment):
+Settled on 2026-12-13, after the questions this amendment first returned:
 
-- An Error toast pushed aside by a newer action toast is not on screen but has not ended. Recommended: the control
-  keeps the user's choice until the toast really ends, because the toast returns with "Try again" still on it; this
-  contract gives exactly that. The other answer, the stored value shown while the toast is pushed aside, needs a
-  second signal on the handle and reopens this amendment.
-- Two settings that fail with equal messages share one toast, and only the newest "Try again" runs (decision 4).
-  With an action per setting, the first setting would get `Acted`, its own retry would never run, and by decision 8
-  its control would keep a choice that is not stored. Recommended: one toast for the settings screen whose "Try
-  again" retries every setting that failed, and every kept choice follows that one end. The other answer, a message
-  that names the setting, gives one toast per setting; they push each other aside (the point above) and each has its
-  own "Try again". The contract works with both.
+- A toast that waits. With the stack amendment below nothing is pushed aside any more; a toast waits only while
+  three are already visible. The settings control keeps the user's choice while its Error toast waits, until the
+  toast really ends, as this contract gives it (integrator's choice, S602; for the owner to review).
+- Two settings failing. Settings messages name the setting and the value ("Theme did not change to Dark"; owner,
+  2026-12-13), so two failing settings are two toasts, each with its own "Try again" and its own end, and both are
+  visible in the stack. Decision 4 is then about one setting failing twice with the same value: one toast, and the
+  newest "Try again", which is the same retry.
 
 Options rejected:
 
@@ -185,7 +186,7 @@ Design check (PROC-03):
 - Clean Architecture: no new type beyond the enum, and no use case. The rule "what to do when the toast ends" is the
   feature's (its Processor and Reducer), not the library's.
 
-## Amendment: toasts draw above a sheet's or dialog's scrim (proposed, 2026-12-13; for the owner to accept)
+## Amendment: toasts draw above a sheet's or dialog's scrim (owner, 2026-12-13, S537 and S601; the mechanism proposed)
 
 Sources: owner decision S537 and `DESIGN_SYSTEM.md` section 11 ("above the scrim of a sheet or dialog (without taking
 its focus)"); the toast hand-off, section 2.3 (`docs/designs/toasts/HANDOFF.md`), accepted as drawn in review
@@ -230,10 +231,11 @@ Decision:
    8dp above the button row (the form's footer, which `AppModalForm` owns), or the inset plus 16dp without one. No
    popup is used. The sheet's own handling of the keyboard and the system bars applies to it.
 3. **Over a dialog, the host is a `Popup` composed inside the dialog's content**, not focusable, as large as the
-   toasts and no larger, at the window's bottom, the inset plus 16dp. The dialog's layer is only as large as the
-   dialog, so the window's bottom is outside it; the popup is the one thing of Compose's that is above the dialog
-   and outside its bounds. The space for the keyboard and the system bars is measured in the dialog's layer and
-   passed to the popup, not read inside it.
+   stack of toasts and no larger, at the window's bottom, the inset plus 16dp, in a medium window too (the hand-off's
+   row for a dialog, not its 24dp for wider windows; integrator's choice, S603). The dialog's layer is only as large
+   as the dialog, so the window's bottom is outside it; the popup is the one thing of Compose's that is above the
+   dialog and outside its bounds. The space for the keyboard and the system bars is measured in the dialog's layer
+   and passed to the popup, not read inside it.
 4. **The toast keeps its state when the host moves.** The queue, the timers and "shown" live in `ToastCenter`
    (decision 2 of this ADR), so a toast open when a modal opens or closes stays open, moves to its new place without
    its entry animation, its timer runs on, and a pause the leaving host reported (hover, press, focus) is released.
@@ -241,10 +243,13 @@ Decision:
    the modal, and it does not reach the sheet's content or the screen behind. Everything outside the toasts stays
    the modal's, the scrim tap included.
 6. **Focus.** A toast never takes focus when it appears or when the host moves (17-b10, DR8), and the card stays a
-   polite live region. Over a sheet the toast is in the sheet's focus order, after the sheet's own controls, so the
+   polite live region. Over a sheet the toasts are in the sheet's focus order, after the sheet's own controls, so the
    keyboard reaches "Undo", "Try again" and Close, and Escape closes the toast while focus is in it, as without a
-   modal. Over a dialog a pointer or a finger can use every control of the toast, but its layer takes no keys; what
-   the keyboard may do there is open for the owner, below.
+   modal. Over a dialog a pointer or a finger can use every control of a toast, but its layer takes no keys: a
+   keyboard-only user cannot Tab to a toast while the dialog is open, and Escape closes the dialog; when it closes,
+   the toasts are in the Tab order as today. The owner accepted this for now (2026-12-13, S601). Undo and Error
+   toasts stay until closed, so they are still there after the dialog; a timed toast with an action can time out
+   unreached. A key that moves focus to the toasts and back was the alternative; it is not built.
 7. **Where the code goes.** `core:designsystem` owns the layer: it knows which modal is on top and gives the window
    one slot for "what is drawn above the modals", which the two containers draw when they are on top.
    `:composeApp` puts `ToastHost` in that slot. `core:designsystem` still does not know `core:toast`, and the public
@@ -270,16 +275,6 @@ If a platform cannot do it this way, the options, none chosen:
 - A sheet and dialog drawn in the window's content, by the project or by a library. The project's own is ruled out
   by the owner (d21, UI-17). A library is a new dependency (PROC-04); none is proposed.
 - Leave toasts under the scrim on that platform, against S537.
-
-Open for the owner (PROC-01; returned as a question with this amendment):
-
-- Keyboard reach over a dialog. With decision 3 a keyboard-only user cannot Tab to "Undo", "Try again" or Close
-  while a dialog is open, and Escape closes the dialog; when it closes, the toast is in the Tab order as today.
-  Dialogs are what a medium window shows for forms, so this is mostly a desktop case. Recommended: accept it for now.
-  Undo and Error toasts stay until closed, so they are still there after the dialog; only a timed toast with an
-  action can time out unreached, and DR8 passes as written. The other answer is a key that moves focus to the toast
-  and back, which makes the popup focusable while it is used; it is unproven on every platform and would be its own
-  spike. A toast that takes focus by itself is against `DESIGN_SYSTEM.md` section 11.
 
 Options rejected:
 
@@ -310,6 +305,115 @@ Design check (PROC-03):
   answers it. Single responsibility: `core:designsystem` owns layers, `core:toast` owns the queue and the timing.
 - Clean Architecture: no domain type or use case. The boundary that matters is the module one (`core:toast` to
   `core:designsystem`, never back), and it holds.
+
+## Amendment: toasts stack (owner, 2026-12-13, S600; the details proposed, for the owner to accept)
+
+Sources: the owner's answer of 2026-12-13 (S600): "Several toasts are shown at once, like an array: the first one
+sits at the bottom and newer ones stack on top of it. At most 3 are visible. A 4th or later toast waits and appears
+when a visible one ends." It replaces the one-at-a-time and pushed-aside behaviour of decision 3 and of 17-b6.
+UI-11 and 17-b3 (the undo offer) are not changed by it. The rest below is the architect's working out; the choices
+in it that the owner has not seen are logged as S602 to S607 in `docs/DECISIONS-TO-REVIEW.md`.
+
+Decision, the queue (it stays pure and total, decision 3; every rule is a row of its table test):
+
+1. **Two lists.** `visible`, at most three, in the order the toasts were shown; and `waiting`, in the order they
+   were sent. The two places (plain and action), a newer action toast taking the place, and the pushed-aside state
+   are gone: a toast that has been shown never goes back to waiting. `ToastSlot` and the step that makes an entry
+   unseen are removed. S17 (an Error takes the action place) and S19 (an undo offer pushed aside waits and returns)
+   no longer apply.
+2. **Sending.** A new toast becomes visible, as the newest, when fewer than three are visible, none waits and the
+   stack has room (decision 9); otherwise it waits. Every kind is treated alike, an undo offer and an Error included
+   (S607).
+3. **Ending.** A toast that ends leaves its list; the others keep their order and close up. The first waiting toast
+   then becomes visible as the newest, at the top, even when the toast that ended was in the middle or at the
+   bottom.
+4. **Timers are per toast.** Each visible toast's time starts when the host has put it on screen (decision 5 of this
+   ADR) and runs, pauses and ends by itself; a press, hover or focus pauses that toast only. A waiting toast has no
+   timer. Error and Undo stay until closed, so three of them hold the stack until the user closes one (S605).
+5. **A repeat stays one toast, in its place.** Same kind, same message and the same "has an action or not": a
+   repeat of a visible toast restarts its timer and takes the newer callbacks without moving it in the stack; a
+   repeat of a waiting toast leaves it where it waits. Both senders hold the one handle (`awaitEnded` decision 4).
+6. **One undo offer, as before** (UI-11, 17-b3, S21). A newer undo offer ends every older one, visible or waiting,
+   with `Removed`; its removal stands. The stack closes up and the new offer is sent by rule 2, so it takes the freed
+   place when the older one was visible.
+7. **Person switch, as before.** `endUndoOffer()` ends the undo offer, visible or waiting, with `Removed`; the
+   other toasts stay and close up.
+8. **The waiting list, as before** (S18). At most three wait. One more drops the oldest waiting toast that has no
+   action and hides by itself, with `Removed`; a toast that stays, an undo offer or a toast with an action is never
+   dropped, so more than three may wait when only those wait. `ToastEnd` keeps its five values and `ToastStatus` its
+   three; `Waiting` now only means "not shown yet".
+9. **Room** (S604). Three is the most, not a promise. The host tells the store whether the stack has room for
+   another toast, as it already tells it when a toast is on screen: there is room while the stack is no taller than
+   half of the height it may use (the window from its bottom edge up to the top inset; over a sheet, the sheet's
+   content above the button row). Without room a new toast waits. One toast always shows, and a visible toast is
+   never sent back when room is lost.
+
+Decision, the layout (`core:designsystem`; `DESIGN_SYSTEM.md` section 11 is updated):
+
+10. **Geometry.** A column that grows upwards. The oldest toast is at the bottom, nearest the pill, the keyboard or
+    the inset, at the place the single toast has today; each newer one is 8dp above the one before (the gap the
+    two toasts had). Every toast keeps its own width rule and its own height. The stack never pushes content.
+11. **200% text on a phone, and Compact density.** No toast gets a fixed height or a cut message (A11Y-05). Large
+    text makes each toast taller, so rule 9 shows two or one instead of three and the rest wait. At Compact density
+    the toasts are 44dp at least and three fit in any window the app supports; every toast has its close button
+    there (owner, 2026-12-07), and the stack is centred beside the rail, 24dp from the bottom.
+12. **Over a sheet and a dialog** (the layer amendment). Over a sheet the bottom toast is 8dp above the button
+    row and the stack grows up inside the sheet; room is measured against the sheet. Over a dialog the popup is as
+    large as the stack, its bottom at the inset plus 16dp; it may cover the lower part of a tall dialog, as one
+    toast already could.
+13. **Motion.** A toast that ends leaves as today (16dp slide and fade); the toasts above it move down to close the
+    gap with the design system's spatial motion; a toast that becomes visible enters at the top as today. With
+    reduced motion the leaving and entering toasts only fade and the others take their new place at once
+    (A11Y-06). All of it goes through the `core:designsystem` motion wrapper.
+14. **Screen readers and focus** (S606). Each toast is its own polite live region and is announced once, when it
+    becomes visible, so toasts are announced in the order they are shown; a waiting toast is silent, and closing up
+    announces nothing. Tab and a screen reader's own order go through the stack as it is drawn, from the top (newest)
+    to the bottom (oldest), and inside a toast as today (the action, then Close). Escape closes the toast that has
+    focus, not the stack. When that toast ends, focus goes to the toast below it, else the one above, else it
+    leaves the stack as today. No toast takes focus by appearing.
+15. **Material 3** (UI-17). Material has no stack of cards; the stack is layout only, a column of the same
+    `AppToast` cards (`OutlinedCard`). Nothing Material provides is rebuilt.
+
+Options rejected:
+
+- The current model, one plain and one action toast with displacement: the owner replaced it (S600). It also needed
+  two places, a step that sends a shown toast back to waiting, and a handle that could show twice.
+- A stack without a limit: on a phone it covers the screen.
+- A newer undo offer stacked beside the older one: against UI-11 ("a newer undoable action replaces it"); it is the
+  owner's rule and S600 does not mention it.
+- Places kept inside the stack (staying toasts below, timed ones above): the owner asked for send order, and a toast
+  that moves when another kind arrives is harder to hit.
+- One timer for the stack, or only the top toast timing: a toast under others would never time out, or the whole
+  stack would leave at once.
+- Three always, whatever the text size: at 200% three toasts with a keyboard open cover the form (rule 9).
+
+Consequences:
+
+- `ToastQueue`, its steps and `ToastQueueTest` are rewritten around the two lists; `ToastCenter`'s functions keep
+  their names and gain the room report. `AppToastHost` draws a list where it had two slots. No feature changes:
+  `Toaster`, `Toast` and `ToastHandle` are as the `awaitEnded` amendment leaves them.
+- A toast that stays can keep later toasts waiting unseen, an undo offer included (S607): it is not lost (UI-11),
+  it shows when a place frees. Whether an undo offer should go to the front is the open point below.
+- The stack's rows in `UNVERIFIED.md` list what a JVM test cannot show.
+
+Open for the owner (PROC-01; returned with this amendment):
+
+- An undo offer or an Error sent while three toasts that stay are visible waits unseen until the user closes one.
+  Recommended, and what is written above: it waits like any other, as the owner's rule says. The other answer: an
+  undo offer goes to the front of the waiting list, so it is the next to show.
+- Rule 9, fewer than three when they do not fit, is the architect's; the owner said "at most 3". Recommended as
+  written. The other answer: always three, whatever their height.
+
+Design check (PROC-03), the stack against the single-toast model:
+
+- Patterns: still State as a pure immutable value changed by steps. The stack is one ordered list with a limit, a
+  plain queue; the old model was two fixed places with displacement, close to a small state machine per place. No
+  Gang of Four pattern is needed, and one fewer state exists (pushed aside).
+- SOLID: single responsibility is under pressure because "does it fit" is a layout fact the queue needs; the host
+  reports it as one event and the rule stays in the pure step, as "shown" already does. Open/closed: a new kind of
+  toast no longer needs a place assigned to it.
+- Clean Architecture: no domain type or use case, as before. The module boundary holds: `core:designsystem` draws a
+  list and measures, `core:toast` decides what is in it.
 
 ## Design check
 
