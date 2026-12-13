@@ -63,7 +63,7 @@ class DemoListSelectionTest {
 
         assertSelected(CEDAR)
         assertDetailShows(CEDAR)
-        assertEquals(DemoDetailRoute(itemId = "3"), navigator.backStack.last())
+        assertEquals(DemoDetailRoute(itemId = "3"), navigator.backStackFlow.value.last())
     }
 
     @Test
@@ -76,7 +76,7 @@ class DemoListSelectionTest {
         waitForIdle()
         assertSelected(BIRCH)
         assertDetailShows(BIRCH)
-        assertEquals(DemoDetailRoute(itemId = "2"), navigator.backStack.last())
+        assertEquals(DemoDetailRoute(itemId = "2"), navigator.backStackFlow.value.last())
 
         onNodeWithText(AMBER, substring = true).performClick()
         waitForIdle()
@@ -112,7 +112,7 @@ class DemoListSelectionTest {
         onNodeWithText(BIRCH, substring = true).performClick()
         repeat(PUSH_FRAMES) { mainClock.advanceTimeByFrame() }
 
-        assertEquals(DemoDetailRoute(itemId = "2"), navigator.backStack.last())
+        assertEquals(DemoDetailRoute(itemId = "2"), navigator.backStackFlow.value.last())
         // The list is still drawn: Birch's row, not the detail's name.
         onNode(hasText(BIRCH, substring = true) and hasClickAction()).assertExists()
         onAllNodes(isSelected()).assertCountEquals(0)

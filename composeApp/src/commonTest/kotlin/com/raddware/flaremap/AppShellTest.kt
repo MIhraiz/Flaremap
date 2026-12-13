@@ -150,9 +150,9 @@ class AppShellTest {
 
         onNodeWithContentDescription(EnglishShellStrings.quickLog).performClick()
 
-        waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStack.lastOrNull() is CheckInRoute }
+        waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStackFlow.value.lastOrNull() is CheckInRoute }
         waitForIdle()
-        assertIs<CheckInRoute>(navigator.backStack.last())
+        assertIs<CheckInRoute>(navigator.backStackFlow.value.last())
         onAllNodes(isTab).assertCountEquals(0)
     }
 
@@ -197,7 +197,7 @@ class AppShellTest {
         untilRail()
         onNodeWithContentDescription(EnglishShellStrings.quickLog).performClick()
 
-        waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStack.lastOrNull() is CheckInRoute }
+        waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStackFlow.value.lastOrNull() is CheckInRoute }
     }
 
     /** The rail is on the leading edge: the left in Latin scripts, the right in Arabic (DS 9.3, UI-05). */
@@ -251,7 +251,7 @@ class AppShellTest {
                 untilDestination(TodayRoute)
                 untilRail()
                 onNodeWithContentDescription(EnglishShellStrings.quickLog).performClick()
-                waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStack.lastOrNull() is CheckInRoute }
+                waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStackFlow.value.lastOrNull() is CheckInRoute }
                 waitForIdle()
 
                 onNodeWithText(EnglishShellStrings.navIllnesses).assertIsDisplayed()
@@ -285,7 +285,7 @@ class AppShellTest {
                 untilDestination(IllnessesRoute)
                 untilRail()
                 navigator.navigate(DemoDetailRoute("a"))
-                waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStack.lastOrNull() is DemoDetailRoute }
+                waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStackFlow.value.lastOrNull() is DemoDetailRoute }
                 waitForIdle()
                 railShown =
                     onAllNodes(hasContentDescription(EnglishShellStrings.quickLog)).fetchSemanticsNodes().isNotEmpty()
@@ -331,7 +331,7 @@ class AppShellTest {
         navigator.switchTo(TodayRoute)
         untilDestination(TodayRoute)
         onNodeWithContentDescription(EnglishShellStrings.quickLog).performClick()
-        waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStack.lastOrNull() is CheckInRoute }
+        waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStackFlow.value.lastOrNull() is CheckInRoute }
 
         waitUntil(timeoutMillis = WAIT_MILLIS) { inset("checkin") == "checkin inset 0.0 start 0.0" }
         assertEquals("checkin inset 0.0 start 0.0", inset("checkin"))

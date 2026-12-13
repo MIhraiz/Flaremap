@@ -200,7 +200,7 @@ class ShellProcessorTest {
         assertEquals(IllnessesRoute, navigator.activeDestination.value)
         val checkIns = navigator.backStack.filterIsInstance<CheckInRoute>()
         assertEquals(listOf(CheckInRoute(), CheckInRoute(opening = 1)), checkIns)
-        assertEquals(CheckInRoute(opening = 1), navigator.backStack.last())
+        assertEquals(CheckInRoute(opening = 1), navigator.backStackFlow.value.last())
     }
 
     @Test
