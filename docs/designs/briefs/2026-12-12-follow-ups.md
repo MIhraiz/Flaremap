@@ -574,57 +574,90 @@ below is also listed in `BRIEF-NOTES.txt` for the owner.
 1. **F1, helper line on desktop.** The row quotes "the phone's reduce-motion setting". Desktop copy
    does not say "your phone" (07-b4). Proposal: "the device's" everywhere, or the phone wording on
    phones only.
+   Decided (owner, 2026-12-13): "the device's" on every platform.
 2. **F1, Display size on phones.** The decision (owner, 2026-12-02) puts it in Appearance without
    a platform. Does the phone show it?
+   Decided (owner, 2026-12-13): the Display size row shows on phones as well as on desktop.
 3. **F2, title and address.** The screen and its Settings row need a title (proposal: "Logs and
    reports", or "Problems and logs"), and the copy is approved with the screen. The issue page
    address is not decided; use `[ISSUE PAGE ADDRESS]`.
+   Decided (owner, 2026-12-13): "Report a problem" opens an email draft, with the report attached, addressed to `mohammad.a.ihraiz@gmail.com` (the owner gave this address for this purpose). This replaces the issue page address. The title of the screen and its row is not decided here.
 4. **F2, the log off.** With "Keep a local log" off there may be no log. Proposal: "Report a
    problem" stays and shows "There is no log to share yet." Does the screen also offer "Delete
    log"? It is not decided, so it is not drawn.
+   Decided (owner, 2026-12-13): turning the log off keeps the saved log (with Q27). A separate "Delete log" row deletes it. The log row's value reads "On" or "Off", not "Log on" or "Log off".
 5. **F2, desktop onboarding step 3.** A short neutral note and no time picker, or skip the step
    (07-b4; the owner has not chosen).
+   Decided (owner, 2026-12-13): step 3 is always shown, with a note when there is nothing to set, so the count stays "3 of 3".
 6. **F2, when the offer shows.** The offer comes at the next start, once the setting is known.
    Over Today, as a dialog or as a sheet? Proposal: a dialog on phone and desktop.
+   Decided (owner, 2026-12-13): accepted as drawn: the lock-on dialog over Today, on both platforms.
 7. **F3, wording and roles.** Does the dialog use the `error` roles, though no data is lost?
    Proposal: a dialog with a filled `primary` confirm "Turn off lock" and "Keep lock on".
+   Decided (owner, 2026-12-13): accepted as drawn: "Turn off lock" and "Keep lock on" with ordinary button roles.
 8. **F3, when nobody is hidden.** Proposal: no dialog, the lock turns off at once.
+   Decided (owner, 2026-12-13): accepted as drawn: no dialog when nobody is hidden.
 9. **F3 and desktop, the lock.** The product spec says the lock is not available on desktop in P1;
    a later owner answer says desktop uses system unlock where possible. Draw F3 on desktop as the
    proposal, and say if it is not needed.
+   Decided (owner, 2026-12-13): the app lock is on desktop in P1, using the OS unlock (Windows Hello or Touch ID where available). Where that is not available, including on Linux, it asks for the OS account password through the OS's own prompt. The app holds no secret of its own.
 10. **F3, authentication.** Does turning the lock off first ask for the device unlock, before or
     after the dialog?
+   Decided (owner, 2026-12-13): turning off the lock asks for the device unlock after "Turn off lock" is pressed in the dialog. If the unlock fails or is cancelled, the lock stays on.
 11. **F4, which illness.** With several illnesses, does "Rough day" start flare mode for all of
     them, for the one the sheet is on, or ask? What happens to a check-in already started in the
     sheet? Is the chip shown while flare mode is on? Does it confirm, or start at once (proposal:
     at once, like "Exit flare mode")?
+   Decided (owner, 2026-12-13): flare mode starts at once for the illness the sheet is on. The entry being filled in is saved as a check-in, and the chip is hidden while flare mode is on.
 12. **F4, the Settings row.** A switch that turns flare mode on and off, or a row that opens a
     screen (per illness, with the threshold link)? Proposal: a row that opens a short screen with
     one switch per illness and a link to its threshold.
+   Decided (owner, 2026-12-13): accepted as drawn: a row opens a per-illness switch screen with a threshold link.
 13. **F5, wording and icon.** Message wording (proposal: "Episode removed") and the Undo icon: the
     action's icon or none. Confirm that Undo also lets detection mark those days again.
+   Decided (owner, 2026-12-13): accepted as drawn: "Episode removed", with Undo restoring detection.
 14. **F6, confirmed without quality.** What the card shows after "Confirm" with no quality, and
     whether a moon can be tapped later to set it. Proposal: the confirmed form with empty moons
     that stay tappable. Also, the size of the card's moons at Compact density.
+   Decided (owner, 2026-12-13): accepted as drawn: "Confirmed · tap a moon to add how it was", with 40dp moons at Compact.
 15. **F7, the input.** Two plain fields (hours, minutes) inline, or the time picker as a sheet or
     dialog? Its limits (largest duration, minute steps), and the error when it is empty or zero.
     The decision says "hours and minutes"; the form is open.
+   Decided (owner, 2026-12-13): custom duration uses two inline number fields: hours 0 to 23 and minutes 0 to 59, at least 1 minute.
 16. **F8, unlinked treatments.** Where does an unlinked treatment show: only in the person-wide
     list, or also on every illness's Treatments tab? Does "Add treatment" from an illness link it
     to that illness? Is a person with no illness shown the "For" row at all? Does the person-wide
     list show the linked illnesses on each row?
+   Decided (owner, 2026-12-13): accepted as drawn: unlinked treatments show only in the person-wide list. "Add treatment" from an illness preselects that illness, the row is hidden when there is no illness, and the list names its illnesses.
 17. **F9, the as-needed card.** The Next treatment rule never lists an as-needed item today, so
     the owner decides when the card shows one: proposal A (only when nothing scheduled remains) or
     B (a row under the scheduled ones). After a use, does the card show it and offer Undo?
+   Decided (owner, 2026-12-13): layout A, with Undo after marking a dose used.
 18. **F10, several doses, Skip and place.** The decision says "one line", and two treatments can be
     due at once (the Today card shows one row each). Proposal: one line per due dose. Is there a
     limit, and does the line offer "Skip" as well as "Taken"? Where does it sit: above the
     questions, or below them?
+   Decided (owner, 2026-12-13): accepted as drawn: one line per due dose, two at most, no Skip, placed above the check-in question.
 19. **F11, the shape.** Its name (proposal: a plain English word), its place in the picker order,
     the person picker as a proposal (the owner decided "user picks", the editor frames had none),
     whether a person and an illness may share a shape as they may share an accent, and the status of
     the owner's approval of the other three outlines (`UNVERIFIED.md`, DR19, is still open although
     the plan records them as approved).
+   Decided (owner, 2026-12-13): the fourth shape is "Diamond", fourth in the picker, and shapes may be shared. The person picker is accepted. DR19 stays open: the screenshot of the three existing outlines is still missing (`UNVERIFIED.md`).
+
+### New questions (the designer's, `HANDOFF.md` section 4)
+
+20. **A failed tap on a setting.** Decided (owner, 2026-12-13): when saving a setting fails, the control keeps the user's choice while the Error toast (with Try again) is open, then shows the stored value.
+21. **F2, "Copy address".** Decided (owner, 2026-12-13): replaced by the email decision (point 3). If no mail app can open the draft, a banner says so and offers "Copy address" and "Share report" (the system share sheet).
+22. **Radio row at Compact.** Integrator's choice (2026-12-13; for the owner to review): the designer's values as drawn (S538).
+23. **Forms on the desktop.** Integrator's choice (2026-12-13; for the owner to review): as drawn, 400 pane (S538).
+24. **Person editor, "Who is this?".** Integrator's choice (2026-12-13; for the owner to review): there is no person called "Me", so the "Me" choice is not built (S539).
+25. **Flare answers at Compact.** Integrator's choice (2026-12-13; for the owner to review): they stay 64, as drawn (S538).
+26. **Avatar contrast in light.** Decided (owner, 2026-12-13): avatars get a 1.5dp accent outline.
+27. **F2, turning the log off.** Decided (owner, 2026-12-13): it keeps the saved log (see point 4).
+28. **Confirmation toast border.** Integrator's choice (2026-12-13; for the owner to review): `primary`, as drawn (S538; DS section 11).
+29. **The pill on illness detail.** Still open: not answered.
+30. **Line colour of the due dose row.** Still open: not answered.
 
 ## Part 10. Deliverables and acceptance
 
