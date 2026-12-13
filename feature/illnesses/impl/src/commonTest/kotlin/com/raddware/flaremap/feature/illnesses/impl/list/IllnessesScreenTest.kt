@@ -133,6 +133,24 @@ class IllnessesScreenTest {
     }
 
     @Test
+    fun aNewDayOpensTheDialogAndItsButtonClosesIt() = runComposeUiTest {
+        val intents = show(content.copy(dayChanged = true))
+
+        onNodeWithText(strings.dayChangedTitle).assertExists()
+        onNodeWithText(strings.dayChangedBody).assertExists()
+        onNodeWithText(strings.dayChangedOk).performClick()
+
+        assertEquals(listOf<IllnessesIntent>(IllnessesIntent.CloseDayChanged), intents)
+    }
+
+    @Test
+    fun withoutANewDayThereIsNoDialog() = runComposeUiTest {
+        show(content)
+
+        onNodeWithText(strings.dayChangedTitle).assertDoesNotExist()
+    }
+
+    @Test
     fun thePlaceholderAsksToPickAnIllness() = runComposeUiTest {
         setContent { AppTheme(darkTheme = false) { IllnessesPlaceholder() } }
 

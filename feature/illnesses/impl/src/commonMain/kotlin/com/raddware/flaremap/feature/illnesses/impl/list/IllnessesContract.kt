@@ -8,9 +8,10 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
 /**
  * The Illnesses list (SPEC A2; illness profiles design, `HANDOFF.md` section 2): the active person's illnesses in
  * their order, each with today's value, then the archived ones under their own heading (04-b4). [notice] is a message
- * shown while the list stays, cleared only by an intent (ADR 0010, decision 2; MVI-10). [openIllnessId] is the illness
- * whose detail is open above the list, observed from navigation; the screen highlights it only beside the detail (ADR
- * 0010, decision 1; UI-09).
+ * shown while the list stays, cleared only by an intent (ADR 0010, decision 2; MVI-10). [openIllnessId] is the
+ * illness whose detail is open above the list, observed from navigation; the screen highlights it only beside the
+ * detail (ADR 0010, decision 1; UI-09). [day] is the local day the rows are for; [dayChanged] is raised when the rows
+ * move to another day while the list stays, and shows the day-changed dialog until it is closed (owner, 2026-12-13).
  */
 internal data class IllnessesState(
     val phase: ScreenPhase = ScreenPhase.Loading,
@@ -18,6 +19,8 @@ internal data class IllnessesState(
     val archived: List<IllnessRow> = emptyList(),
     val notice: IllnessesNotice? = null,
     val openIllnessId: String? = null,
+    val day: Long? = null,
+    val dayChanged: Boolean = false,
 )
 
 /** One illness as the list shows it: its name, accent and identity shape as the user made them, and [today]. */
@@ -88,12 +91,16 @@ internal sealed interface IllnessesIntent {
 
     /** Closes the notice. */
     data object DismissNotice : IllnessesIntent
+
+    /** Closes the day-changed dialog. */
+    data object CloseDayChanged : IllnessesIntent
 }
 
 internal sealed interface IllnessesPartial {
     data object Loading : IllnessesPartial
 
-    data class Loaded(val active: List<IllnessRow>, val archived: List<IllnessRow>) : IllnessesPartial
+    /** The rows for local [day]. */
+    data class Loaded(val active: List<IllnessRow>, val archived: List<IllnessRow>, val day: Long) : IllnessesPartial
 
     /** The load failed; with illnesses shown the Reducer makes it the refresh notice instead (MVI-02). */
     data class Failed(val error: ScreenError) : IllnessesPartial
@@ -104,4 +111,6 @@ internal sealed interface IllnessesPartial {
     data object NoticeCleared : IllnessesPartial
 
     data class OpenIllnessChanged(val id: String?) : IllnessesPartial
+
+    data object DayChangedClosed : IllnessesPartial
 }

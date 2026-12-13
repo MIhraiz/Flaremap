@@ -3,6 +3,7 @@ package com.raddware.flaremap.feature.illnesses.impl.list
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.checkin.CheckInDetails
+import com.raddware.flaremap.core.data.checkin.CheckInRules
 import com.raddware.flaremap.core.data.checkin.EntryDetails
 import com.raddware.flaremap.core.data.checkin.EntrySource
 import com.raddware.flaremap.core.data.checkin.MetricReading
@@ -29,6 +30,8 @@ import com.raddware.flaremap.core.testing.StoreHarness
 import com.raddware.flaremap.core.testing.TestClock
 import com.raddware.flaremap.feature.illnesses.impl.FakeIllnessesNavigation
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -52,7 +55,23 @@ class IllnessesProcessorTest {
     private val metrics = FakeMetricRepository(illnesses)
     private val checkIns = FakeCheckInRepository(illnesses, clock = clock)
     private val navigation = FakeIllnessesNavigation()
-    private val source = RepositoryIllnessRowsSource(activePerson, illnesses, metrics, checkIns, clock, zones)
+
+    /** Today from [clock] in [zones] when first read, then again at each `look()`, as `DeviceLocalToday` looks. */
+    private val today = LookingToday()
+
+    private inner class LookingToday : LocalToday {
+        private val day = MutableStateFlow<Long?>(null)
+
+        fun look() {
+            day.value = CheckInRules.localDay(clock.now, zones.zone)
+        }
+
+        override fun days(): Flow<Long?> = flow {
+            look()
+            emitAll(day)
+        }
+    }
+    private val source = RepositoryIllnessRowsSource(activePerson, illnesses, metrics, checkIns, today)
 
     private fun TestScope.harness(rows: IllnessRowsSource = source) = StoreHarness(
         this,
@@ -95,7 +114,7 @@ class IllnessesProcessorTest {
         val harness = harness()
         advanceUntilIdle()
 
-        assertEquals(IllnessesState(phase = ScreenPhase.Empty), harness.state)
+        assertEquals(IllnessesState(phase = ScreenPhase.Empty, day = DEC_12), harness.state)
     }
 
     @Test
@@ -104,7 +123,7 @@ class IllnessesProcessorTest {
         val harness = harness()
         advanceUntilIdle()
 
-        assertEquals(IllnessesState(phase = ScreenPhase.Empty), harness.state)
+        assertEquals(IllnessesState(phase = ScreenPhase.Empty, day = DEC_12), harness.state)
     }
 
     @Test
@@ -122,6 +141,7 @@ class IllnessesProcessorTest {
                 phase = ScreenPhase.Content(),
                 active = listOf(row(eczema, TodayValue.NoEntry), row(migraine, TodayValue.NoEntry)),
                 archived = listOf(row(asthma, TodayValue.NoEntry)),
+                day = DEC_12,
             ),
             harness.state,
         )
@@ -272,6 +292,67 @@ class IllnessesProcessorTest {
         assertEquals(TodayValue.Level(6), harness.state.active.single().today)
     }
 
+    /** At local midnight the list moves to the new day by itself and raises the day-changed dialog (2026-12-13). */
+    @Test
+    fun atMidnightTheListMovesToTheNewDayAndSaysSo() = runTest {
+        clock.now = Instant.parse("2026-12-12T23:59:30Z")
+        val sam = person()
+        val eczema = illness(sam, "Eczema")
+        checkIn(eczema, listOf(level(eczema, 5.0)))
+        val harness = harness()
+        advanceUntilIdle()
+        assertEquals(TodayValue.Level(5), harness.state.active.single().today)
+        assertEquals(false, harness.state.dayChanged)
+
+        clock.now = Instant.parse("2026-12-13T00:00:30Z")
+        today.look()
+        advanceUntilIdle()
+
+        assertEquals(TodayValue.NoEntry, harness.state.active.single().today)
+        assertEquals(true, harness.state.dayChanged)
+
+        harness.dispatch(IllnessesIntent.CloseDayChanged)
+        today.look()
+        advanceUntilIdle()
+        assertEquals(false, harness.state.dayChanged)
+    }
+
+    /** A move to a zone where it is already tomorrow moves the list too (owner, 2026-12-13). */
+    @Test
+    fun aTimeZoneChangeToAnotherDayMovesTheList() = runTest {
+        clock.now = Instant.parse("2026-12-12T22:00:00Z")
+        val sam = person()
+        val eczema = illness(sam, "Eczema")
+        checkIn(eczema, listOf(level(eczema, 5.0)))
+        val harness = harness()
+        advanceUntilIdle()
+        assertEquals(TodayValue.Level(5), harness.state.active.single().today)
+
+        zones.zone = "Asia/Amman"
+        today.look()
+        advanceUntilIdle()
+
+        assertEquals(TodayValue.NoEntry, harness.state.active.single().today)
+        assertEquals(true, harness.state.dayChanged)
+    }
+
+    /** A zone change that keeps the date changes nothing and raises no dialog. */
+    @Test
+    fun aTimeZoneChangeOnTheSameDayRaisesNoDialog() = runTest {
+        val sam = person()
+        val eczema = illness(sam, "Eczema")
+        checkIn(eczema, listOf(level(eczema, 5.0)))
+        val harness = harness()
+        advanceUntilIdle()
+
+        zones.zone = "Asia/Amman"
+        today.look()
+        advanceUntilIdle()
+
+        assertEquals(TodayValue.Level(5), harness.state.active.single().today)
+        assertEquals(false, harness.state.dayChanged)
+    }
+
     @Test
     fun aCheckInSavedWhileTheListIsShownUpdatesItsRow() = runTest {
         val sam = person()
@@ -347,7 +428,7 @@ class IllnessesProcessorTest {
         advanceUntilIdle()
 
         assertEquals(
-            IllnessesState(ScreenPhase.Content(), active = listOf(row(eczema, TodayValue.NoEntry))),
+            IllnessesState(ScreenPhase.Content(), active = listOf(row(eczema, TodayValue.NoEntry)), day = DEC_12),
             harness.state,
         )
     }
@@ -359,7 +440,8 @@ class IllnessesProcessorTest {
         val eczema = illness(sam, "Eczema")
         val harness = harness()
         advanceUntilIdle()
-        val shown = IllnessesState(ScreenPhase.Content(), active = listOf(row(eczema, TodayValue.NoEntry)))
+        val shown =
+            IllnessesState(ScreenPhase.Content(), active = listOf(row(eczema, TodayValue.NoEntry)), day = DEC_12)
 
         checkIns.failure = AppError.Storage
         harness.dispatch(IllnessesIntent.Retry)
@@ -428,6 +510,7 @@ class IllnessesProcessorTest {
                 ScreenPhase.Content(),
                 active = listOf(row(eczema, TodayValue.NoEntry)),
                 notice = IllnessesNotice.IllnessGone,
+                day = DEC_12,
             ),
             harness.state,
         )
@@ -510,3 +593,6 @@ private fun <T> Outcome<T>.value(): T = when (this) {
     is Outcome.Success -> value
     is Outcome.Failure -> error("expected a success, got $error")
 }
+
+/** 2026-12-12, the test clock's day, in days since 1970-01-01. */
+private const val DEC_12 = 20_799L

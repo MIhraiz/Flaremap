@@ -10,8 +10,8 @@ import com.raddware.flaremap.feature.illnesses.impl.illnessesStrings
 
 /**
  * The list's frames (UI-07): content with an archived illness first, then loading, empty, its own failure, the unknown
- * failure and refreshing. The selected card cannot show here, because a preview is not beside a detail (ADR 0010,
- * decision 1).
+ * failure, refreshing and the day-changed dialog. The selected card cannot show here, because a preview is not beside
+ * a detail (ADR 0010, decision 1).
  */
 internal class IllnessesPreviewProvider : ThemedPreviewParameterProvider<IllnessesState>() {
     override fun parameters(language: AppLanguage): Set<IllnessesState> {
@@ -32,6 +32,7 @@ internal class IllnessesPreviewProvider : ThemedPreviewParameterProvider<Illness
             IllnessesState(phase = ScreenPhase.Error(IllnessesFailure.DidNotLoad)),
             IllnessesState(phase = ScreenPhase.Error(ScreenError.Unexpected)),
             content.copy(phase = ScreenPhase.Content(isRefreshing = true)),
+            content.copy(dayChanged = true),
         )
     }
 }

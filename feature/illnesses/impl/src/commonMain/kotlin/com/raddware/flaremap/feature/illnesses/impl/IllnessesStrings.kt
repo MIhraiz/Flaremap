@@ -50,6 +50,18 @@ public interface IllnessesStrings {
     /** The failure's action: loads again. */
     public val tryAgain: String
 
+    /** The day-changed dialog's title. */
+    public val dayChangedTitle: String
+
+    /** The day-changed dialog's text. */
+    public val dayChangedBody: String
+
+    /** The day-changed dialog's button, which closes it. */
+    public val dayChangedOk: String
+
+    /** The name of the dialog's Close button. */
+    public val close: String
+
     /** Illness names for the previews (L10N-03). */
     public val samples: Samples
 

@@ -19,6 +19,10 @@ internal object EnglishIllnessesStrings : IllnessesStrings, IllnessesStrings.Sam
     override val pickAnIllness: String = "Pick an illness"
     override val didNotLoad: String = "Illnesses did not load"
     override val tryAgain: String = "Try again"
+    override val dayChangedTitle: String = "A new day"
+    override val dayChangedBody: String = "It is a new day, so the list now shows today's values."
+    override val dayChangedOk: String = "OK"
+    override val close: String = "Close"
     override val samples: IllnessesStrings.Samples = this
     override val eczema: String = "Eczema"
     override val migraine: String = "Migraine"

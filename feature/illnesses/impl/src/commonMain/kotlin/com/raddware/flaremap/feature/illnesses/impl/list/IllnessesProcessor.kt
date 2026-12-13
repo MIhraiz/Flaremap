@@ -14,6 +14,7 @@ private const val LOAD_KEY = "load"
 private const val OPEN_KEY = "open"
 private const val ADD_KEY = "add"
 private const val DISMISS_KEY = "dismiss"
+private const val CLOSE_DAY_KEY = "closeDay"
 private const val OPEN_ILLNESS_KEY = "openIllness"
 
 /**
@@ -34,7 +35,12 @@ internal class IllnessesProcessor(private val source: IllnessRowsSource, private
                 emit(Output.Partial(IllnessesPartial.Loading))
                 source.rows().collect { rows ->
                     val partial = when (rows) {
-                        is Outcome.Success -> IllnessesPartial.Loaded(rows.value.active, rows.value.archived)
+                        is Outcome.Success -> IllnessesPartial.Loaded(
+                            rows.value.active,
+                            rows.value.archived,
+                            rows.value.day,
+                        )
+
                         is Outcome.Failure -> IllnessesPartial.Failed(rows.error.toListFailure())
                     }
                     emit(Output.Partial(partial))
@@ -55,6 +61,8 @@ internal class IllnessesProcessor(private val source: IllnessRowsSource, private
 
             IllnessesIntent.DismissNotice -> emit(Output.Partial(IllnessesPartial.NoticeCleared))
 
+            IllnessesIntent.CloseDayChanged -> emit(Output.Partial(IllnessesPartial.DayChangedClosed))
+
             IllnessesIntent.ObserveOpenIllness ->
                 navigation.openIllnessId.collect { emit(Output.Partial(IllnessesPartial.OpenIllnessChanged(it))) }
         }
@@ -68,6 +76,7 @@ internal class IllnessesProcessor(private val source: IllnessRowsSource, private
             is IllnessesIntent.Open,
             IllnessesIntent.Add,
             IllnessesIntent.DismissNotice,
+            IllnessesIntent.CloseDayChanged,
             IllnessesIntent.ObserveOpenIllness,
             -> null
         }
@@ -89,5 +98,6 @@ internal fun illnessesPolicy(intent: IllnessesIntent): IntentPolicy = when (inte
     is IllnessesIntent.Open -> IntentPolicy.Once(OPEN_KEY)
     IllnessesIntent.Add -> IntentPolicy.Once(ADD_KEY)
     IllnessesIntent.DismissNotice -> IntentPolicy.Once(DISMISS_KEY)
+    IllnessesIntent.CloseDayChanged -> IntentPolicy.Once(CLOSE_DAY_KEY)
     IllnessesIntent.ObserveOpenIllness -> IntentPolicy.Once(OPEN_ILLNESS_KEY)
 }

@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import com.raddware.flaremap.core.designsystem.AppButton
+import com.raddware.flaremap.core.designsystem.AppDialog
 import com.raddware.flaremap.core.designsystem.AppIcon
 import com.raddware.flaremap.core.designsystem.AppIcons
 import com.raddware.flaremap.core.designsystem.AppIllnessCard
@@ -51,8 +52,9 @@ import com.raddware.flaremap.feature.illnesses.impl.currentIllnessesStrings
  * "Add illness" (the quick-log button is the destination's one filled action, Q15; UI-10), then the archived ones
  * under their heading (04-b4). Its own failure is worded here (UI-16); a failure with no kind stays the default
  * slot's. The empty state's action is "Add illness"; the error's "Try again" sends `Retry`. The card of
- * [IllnessesState.openIllnessId] is selected only while the list sits beside a detail (ADR 0010, decision 1).
- * Nothing draws [IllnessesState.notice] until the toast library exists (ADR 0010, decision 2).
+ * [IllnessesState.openIllnessId] is selected only while the list sits beside a detail (ADR 0010, decision 1). While
+ * [IllnessesState.dayChanged] is raised the day-changed dialog is open (owner, 2026-12-13). Nothing draws
+ * [IllnessesState.notice] until the toast library exists (ADR 0010, decision 2).
  */
 @Composable
 internal fun IllnessesScreen(
@@ -88,6 +90,29 @@ internal fun IllnessesScreen(
         ) { isRefreshing ->
             IllnessesContent(state, isRefreshing, onIntent)
         }
+    }
+    if (state.dayChanged) DayChangedDialog(onClose = { onIntent(IllnessesIntent.CloseDayChanged) })
+}
+
+/**
+ * The list moved to a new day while it stayed (owner, 2026-12-13): the design system's dialog with a line and one
+ * button; the button, Close, Back and a tap outside all close it (S462).
+ */
+@Composable
+private fun DayChangedDialog(onClose: () -> Unit, modifier: Modifier = Modifier) {
+    val strings = currentIllnessesStrings()
+    AppDialog(
+        title = strings.dayChangedTitle,
+        closeLabel = strings.close,
+        onDismissRequest = onClose,
+        modifier = modifier,
+    ) {
+        AppText(text = strings.dayChangedBody, style = AppTheme.typography.bodyMedium)
+        AppButton(
+            text = strings.dayChangedOk,
+            onClick = onClose,
+            modifier = Modifier.align(Alignment.End).padding(top = AppTheme.spacing.x4),
+        )
     }
 }
 

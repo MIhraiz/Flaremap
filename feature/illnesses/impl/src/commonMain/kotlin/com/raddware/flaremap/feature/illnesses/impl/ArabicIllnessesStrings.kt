@@ -22,6 +22,10 @@ internal object ArabicIllnessesStrings : IllnessesStrings, IllnessesStrings.Samp
     override val pickAnIllness: String = "اختر مرضًا"
     override val didNotLoad: String = "تعذّر تحميل الأمراض"
     override val tryAgain: String = "حاول مرة أخرى"
+    override val dayChangedTitle: String = "يوم جديد"
+    override val dayChangedBody: String = "بدأ يوم جديد، فأصبحت القائمة تعرض قيم اليوم."
+    override val dayChangedOk: String = "حسنًا"
+    override val close: String = "إغلاق"
     override val samples: IllnessesStrings.Samples = this
     override val eczema: String = "الإكزيما"
     override val migraine: String = "الصداع النصفي"

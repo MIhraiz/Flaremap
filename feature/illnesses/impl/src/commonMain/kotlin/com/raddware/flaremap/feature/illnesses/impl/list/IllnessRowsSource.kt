@@ -2,10 +2,8 @@ package com.raddware.flaremap.feature.illnesses.impl.list
 
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
-import com.raddware.flaremap.core.common.TimeZoneSource
 import com.raddware.flaremap.core.data.checkin.CheckIn
 import com.raddware.flaremap.core.data.checkin.CheckInRepository
-import com.raddware.flaremap.core.data.checkin.CheckInRules
 import com.raddware.flaremap.core.data.checkin.ReadingValue
 import com.raddware.flaremap.core.data.illnesses.Illness
 import com.raddware.flaremap.core.data.illnesses.IllnessRepository
@@ -20,25 +18,27 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.koin.core.annotation.Single
-import kotlin.time.Clock
 
-/** The active person's illnesses as the list shows them: active ones in their order, then the archived ones. */
-internal data class IllnessRows(val active: List<IllnessRow>, val archived: List<IllnessRow>)
+/**
+ * The active person's illnesses as the list shows them on local [day] (days since 1970-01-01): active ones in their
+ * order, then the archived ones.
+ */
+internal data class IllnessRows(val active: List<IllnessRow>, val archived: List<IllnessRow>, val day: Long)
 
 /** Where the Illnesses list gets its rows. */
 internal interface IllnessRowsSource {
     /**
-     * The rows, then the rows again each time the person, an illness, a metric or today's entries change (KT-06), so
-     * a check-in saved beside the list shows at once. Nobody active is no illness at all.
+     * The rows, then the rows again each time the day, the person, an illness, a metric or today's entries change
+     * (KT-06), so a check-in saved beside the list shows at once and the list moves to the new day at midnight. Nobody
+     * active is no illness at all.
      */
     fun rows(): Flow<Outcome<IllnessRows>>
 }
 
 /**
- * The rows read from the repositories. Today is the local day of [clock] in the device's zone when the person's
- * illnesses are first read, so it does not move at midnight until the list loads again (`Retry` or reopening it;
- * S452). Today's value is the reading of each illness's first required scale metric that is not retired, in its one
- * entry of the day (D8b; owner, 2026-12-12, "Same as detail").
+ * The rows read from the repositories on the day [today] gives, read again when it changes (owner, 2026-12-13: the list
+ * rolls over at midnight and on a time-zone change). Today's value is the reading of each illness's first required
+ * scale metric that is not retired, in its one entry of the day (D8b; owner, 2026-12-12, "Same as detail").
  */
 @Single
 internal class RepositoryIllnessRowsSource(
@@ -46,21 +46,22 @@ internal class RepositoryIllnessRowsSource(
     private val illnesses: IllnessRepository,
     private val metrics: MetricRepository,
     private val checkIns: CheckInRepository,
-    private val clock: Clock,
-    private val zones: TimeZoneSource,
+    private val today: LocalToday,
 ) : IllnessRowsSource {
-    override fun rows(): Flow<Outcome<IllnessRows>> = activePerson.observe().switchLatest { person ->
+    override fun rows(): Flow<Outcome<IllnessRows>> = today.days().switchLatest { day ->
+        if (day == null) flowOf(Outcome.Failure(AppError.Unexpected)) else dayRows(day)
+    }
+
+    private fun dayRows(day: Long): Flow<Outcome<IllnessRows>> = activePerson.observe().switchLatest { person ->
         when (person) {
             is Outcome.Failure -> flowOf(person)
 
-            is Outcome.Success -> person.value?.let { personRows(it.id) }
-                ?: flowOf(Outcome.Success(IllnessRows(emptyList(), emptyList())))
+            is Outcome.Success -> person.value?.let { personRows(it.id, day) }
+                ?: flowOf(Outcome.Success(IllnessRows(emptyList(), emptyList(), day)))
         }
     }
 
-    private fun personRows(personId: String): Flow<Outcome<IllnessRows>> {
-        val today = CheckInRules.localDay(clock.now(), zones.zoneId())
-            ?: return flowOf(Outcome.Failure(AppError.Unexpected))
+    private fun personRows(personId: String, today: Long): Flow<Outcome<IllnessRows>> {
         val active = illnesses.observeActive(personId)
         val lists = combine(active, illnesses.observeArchived(personId)) { shown, archived -> shown to archived }
         return lists.switchLatest { (active, archived) ->
@@ -91,7 +92,7 @@ internal class RepositoryIllnessRowsSource(
 
                 day is Outcome.Success && levels is Outcome.Success -> {
                     val row = { illness: Illness -> illness.toRow(todayValue(illness.id, day.value, levels.value)) }
-                    Outcome.Success(IllnessRows(active.map(row), archived.map(row)))
+                    Outcome.Success(IllnessRows(active.map(row), archived.map(row), today))
                 }
 
                 else -> Outcome.Failure(AppError.Unexpected)

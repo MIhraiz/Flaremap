@@ -40,21 +40,21 @@ class IllnessesReducerTest {
         }
     }
 
-    /** No phase change clears a notice (MVI-02, ADR 0010); the open illness stays too. */
+    /** No phase change clears a notice (MVI-02, ADR 0010); the open illness stays; the first rows raise no dialog. */
     @Test
     fun loadedWithAnyIllnessIsContentAndWithNoneIsEmptyAndKeepsTheNotice() {
         for (notice in notices) {
             for (state in all) {
                 val before = state.with(notice).copy(openIllnessId = "1")
                 val loads = mapOf(
-                    content to IllnessesPartial.Loaded(active, archived),
-                    onlyActive to IllnessesPartial.Loaded(active, emptyList()),
-                    onlyArchived to IllnessesPartial.Loaded(emptyList(), archived),
-                    empty to IllnessesPartial.Loaded(emptyList(), emptyList()),
+                    content to IllnessesPartial.Loaded(active, archived, DAY),
+                    onlyActive to IllnessesPartial.Loaded(active, emptyList(), DAY),
+                    onlyArchived to IllnessesPartial.Loaded(emptyList(), archived, DAY),
+                    empty to IllnessesPartial.Loaded(emptyList(), emptyList(), DAY),
                 )
                 for ((expected, partial) in loads) {
                     assertEquals(
-                        expected.with(notice).copy(openIllnessId = "1"),
+                        expected.with(notice).copy(openIllnessId = "1", day = DAY),
                         IllnessesReducer.reduce(before, partial),
                     )
                 }
@@ -133,7 +133,37 @@ class IllnessesReducerTest {
         }
     }
 
+    /** Rows for another day than the shown ones raise the dialog; rows for the same day leave it as it is. */
+    @Test
+    fun rowsForAnotherDayRaiseTheDayChangedDialogAndTheSameDayDoesNot() {
+        for (state in all) {
+            for (raised in listOf(false, true)) {
+                val before = state.copy(day = DAY, dayChanged = raised)
+                val sameDay = IllnessesReducer.reduce(before, IllnessesPartial.Loaded(active, archived, DAY))
+                val nextDay = IllnessesReducer.reduce(before, IllnessesPartial.Loaded(active, archived, DAY + 1))
+
+                assertEquals(content.copy(day = DAY, dayChanged = raised), sameDay)
+                assertEquals(content.copy(day = DAY + 1, dayChanged = true), nextDay)
+            }
+        }
+    }
+
+    @Test
+    fun closingTheDayChangedDialogChangesNothingElse() {
+        for (notice in notices) {
+            for (state in all) {
+                val open = state.with(notice).copy(openIllnessId = "1", day = DAY)
+                assertEquals(
+                    open,
+                    IllnessesReducer.reduce(open.copy(dayChanged = true), IllnessesPartial.DayChangedClosed),
+                )
+            }
+        }
+    }
+
     private fun IllnessesState.with(notice: IllnessesNotice?) = copy(notice = notice)
 
     private fun IllnessesState.refreshing() = copy(phase = ScreenPhase.Content(isRefreshing = true))
 }
+
+private const val DAY = 20_434L
