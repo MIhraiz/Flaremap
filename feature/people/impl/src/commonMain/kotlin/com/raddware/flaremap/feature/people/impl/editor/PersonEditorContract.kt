@@ -1,0 +1,167 @@
+package com.raddware.flaremap.feature.people.impl.editor
+
+import com.raddware.flaremap.core.data.people.Person
+import com.raddware.flaremap.core.data.people.PersonRules
+import com.raddware.flaremap.core.data.people.Relation
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
+import com.raddware.flaremap.core.mvi.ScreenError
+import com.raddware.flaremap.core.mvi.ScreenPhase
+
+/**
+ * The person editor (SPEC A1; design 07, `person-new`, `-editing`, `-saving`, `-failed`, `-last`, `-confirm`, and the
+ * F11 shape row): the form for a new person ([personId] null) or an existing one, with its Save, its Delete and the
+ * two confirmations. Everything the user typed stays through a failed save (MVI-02, UI-12): a failure is [error], not
+ * a phase.
+ *
+ * [form] is what the fields hold, stored as typed (UI-12); [loaded] is what they were filled with, so [isChanged]
+ * tells whether Close would drop something. [relation] is kept from the stored person, and a new person is someone
+ * cared for (S580). [peopleCount] is how many people the user can see now, for the last person's Delete.
+ */
+internal data class PersonEditorState(
+    val phase: ScreenPhase = ScreenPhase.Loading,
+    val personId: String? = null,
+    val form: PersonForm = PersonForm(),
+    val loaded: PersonForm = PersonForm(),
+    val relation: Relation = Relation.CaredFor,
+    val peopleCount: Int = 0,
+    val work: PersonEditorWork? = null,
+    val confirm: PersonEditorConfirm? = null,
+    val error: PersonEditorError? = null,
+) {
+    /** Whether the fields differ from what they were filled with. */
+    val isChanged: Boolean get() = form != loaded
+
+    /** Whether the name is something to save: not blank (PersonRules.validName). */
+    val isNameValid: Boolean get() = PersonRules.validName(form.name) != null
+
+    /** Whether a save or a delete is running. */
+    val isBusy: Boolean get() = work != null
+
+    /** Whether Delete is offered at all (an existing person) and allowed: never the last person (07-b9). */
+    val canDelete: Boolean get() = personId != null && PersonRules.canDelete(peopleCount)
+}
+
+/** The three things a person's form holds; a new person starts with the first accent and the first shape (S581). */
+internal data class PersonForm(
+    val name: String = "",
+    val accent: Accent = Accent.entries.first(),
+    val shape: IdentityShape = IdentityShape.entries.first(),
+)
+
+/** The write in flight: it disables Save and Delete and makes Close wait (MVI-02, UI-12). */
+internal enum class PersonEditorWork { Saving, Deleting }
+
+/** A question the user must answer before anything is lost (UI-11, MVI-11). It is State, not an Effect (MVI-10). */
+internal sealed interface PersonEditorConfirm {
+    /** "Delete Sam and all their data?" */
+    data object DeletePerson : PersonEditorConfirm
+
+    /** Close with typed changes: "Discard changes?" */
+    data object DiscardChanges : PersonEditorConfirm
+}
+
+/**
+ * A failure while the form is shown, drawn at the top of the form with its own message (UI-16); it keeps the user's
+ * input
+ * (MVI-02). It ends with the next Save or Delete.
+ */
+internal sealed interface PersonEditorError {
+    /** The person did not save; the form is as the user left it, so Save tries again. */
+    data object SaveFailed : PersonEditorError
+
+    /** Save was asked with no name; Save is disabled then, so this only guards the write. */
+    data object NameMissing : PersonEditorError
+
+    /** The person was not deleted. */
+    data object DeleteFailed : PersonEditorError
+
+    /** Delete was asked of the last person (07-b9); the button is disabled, so this only guards the write. */
+    data object LastPerson : PersonEditorError
+
+    /** The people stopped loading while the form is shown; the form stays (MVI-02). */
+    data object RefreshFailed : PersonEditorError
+}
+
+/**
+ * The editor's own failures when there is nothing to show (UI-16), each worded by its error slot. A failure the code
+ * has no kind for stays `ScreenError.Unexpected`.
+ */
+internal sealed interface PersonEditorFailure : ScreenError.Specific {
+    /** The person did not load ("Couldn't load person", "Try again"). */
+    data object DidNotLoad : PersonEditorFailure
+
+    /**
+     * The person is gone: deleted elsewhere while the editor was open (MVI-02's one exception, ADR 0010; owner,
+     * 2026-12-03). It replaces the form and clears it.
+     */
+    data object Removed : PersonEditorFailure
+}
+
+internal sealed interface PersonEditorIntent {
+    /** A start intent, and "Try again": observes the person and the people. */
+    data object Load : PersonEditorIntent
+
+    /** The name field's text, as typed. */
+    data class NameChanged(val name: String) : PersonEditorIntent
+
+    data class AccentChosen(val accent: Accent) : PersonEditorIntent
+
+    data class ShapeChosen(val shape: IdentityShape) : PersonEditorIntent
+
+    /** "Save": creates or updates the person, then goes back. */
+    data object Save : PersonEditorIntent
+
+    /** "Delete person": asks first. */
+    data object AskDelete : PersonEditorIntent
+
+    /** The dialog's "Delete": deletes the person and everything of theirs, then goes back. */
+    data object ConfirmDelete : PersonEditorIntent
+
+    /** The Close button, Back, Escape and the scrim: goes back, asking first when something typed would be lost. */
+    data object Back : PersonEditorIntent
+
+    /** The discard dialog's "Discard": goes back without saving. */
+    data object ConfirmDiscard : PersonEditorIntent
+
+    /** The failure banner's Dismiss: clears the error. */
+    data object DismissError : PersonEditorIntent
+
+    /** Closes the open question ("Cancel", "Keep editing", Close, Back or a tap outside). */
+    data object DismissConfirm : PersonEditorIntent
+}
+
+internal sealed interface PersonEditorPartial {
+    data object Loading : PersonEditorPartial
+
+    /**
+     * The stored [person] (null for a new person) and how many people there are. The first one fills the form; later
+     * ones only update the count, so typing is never overwritten (UI-12).
+     */
+    data class Loaded(val person: Person?, val peopleCount: Int) : PersonEditorPartial
+
+    /** The person or the people did not load; with the form shown it is the refresh error instead (MVI-02). */
+    data class Failed(val error: ScreenError) : PersonEditorPartial
+
+    /** The person is gone, found while loading, saving or deleting elsewhere (MVI-02's exception). */
+    data object Removed : PersonEditorPartial
+
+    data class NameChanged(val name: String) : PersonEditorPartial
+
+    data class AccentChosen(val accent: Accent) : PersonEditorPartial
+
+    data class ShapeChosen(val shape: IdentityShape) : PersonEditorPartial
+
+    /** The error was dismissed. */
+    data object ErrorDismissed : PersonEditorPartial
+
+    /** A write started; it clears the error and the open question. */
+    data class Working(val work: PersonEditorWork) : PersonEditorPartial
+
+    /** A write failed; the form stays as typed. */
+    data class Rejected(val error: PersonEditorError) : PersonEditorPartial
+
+    data class Asked(val confirm: PersonEditorConfirm) : PersonEditorPartial
+
+    data object ConfirmDismissed : PersonEditorPartial
+}

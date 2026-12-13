@@ -8,6 +8,8 @@ internal object ArabicPeopleStrings : PeopleStrings, PeopleStrings.Samples {
     override val didNotLoad: String = "تعذّر تحميل الأشخاص"
     override val tryAgain: String = "حاول مرة أخرى"
     override val didNotUpdate: String = "لم تُحدَّث قائمة الأشخاص"
+    override val personDidNotLoad: String = "تعذّر تحميل الشخص"
+    override val personRemoved: String = "أُزيل هذا الشخص"
     override val samples: PeopleStrings.Samples = this
     override val firstName: String = "سام"
     override val secondName: String = "نور"

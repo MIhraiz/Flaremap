@@ -29,6 +29,12 @@ public interface PeopleStrings {
     /** The toast when the people stop loading while they are shown, which stay (owner, 2026-12-13). */
     public val didNotUpdate: String
 
+    /** The editor's own failure when the person does not load: nothing is shown. */
+    public val personDidNotLoad: String
+
+    /** The editor's own failure when the person was deleted elsewhere while the editor was open. */
+    public val personRemoved: String
+
     /** Sample names for the previews. */
     public val samples: Samples
 
