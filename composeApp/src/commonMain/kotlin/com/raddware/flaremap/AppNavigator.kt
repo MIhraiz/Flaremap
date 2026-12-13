@@ -62,10 +62,22 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
     /**
      * Pushes [route] onto the shown stack, or puts it in place of the top route when [replaces] accepts that one, in
      * one change on the main dispatcher, so nothing ever sees the stack between the two (L5). The top is judged when
-     * the change runs, after every change queued before it (NAV-04).
+     * the change runs, after every change queued before it (NAV-04). With [replaceRun], every route at the top that
+     * [replaces] accepts goes, not only the last, so Back returns to what was below the whole run.
      */
-    fun navigateReplacing(route: NavKey, replaces: (NavKey) -> Boolean) {
-        change { stacks = stacks.withShown { if (replaces(it.last())) it.dropLast(1) + route else it + route } }
+    fun navigateReplacing(route: NavKey, replaceRun: Boolean = false, replaces: (NavKey) -> Boolean) {
+        change {
+            stacks = stacks.withShown { stack ->
+                when {
+                    !replaces(stack.last()) -> stack + route
+
+                    // A run of screens of one family at the top (a section and the licences above it) goes together.
+                    replaceRun -> stack.dropLastWhile(replaces).ifEmpty { stack.dropLast(1) } + route
+
+                    else -> stack.dropLast(1) + route
+                }
+            }
+        }
     }
 
     /**

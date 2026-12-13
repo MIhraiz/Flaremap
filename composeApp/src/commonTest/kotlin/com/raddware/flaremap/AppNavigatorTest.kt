@@ -175,6 +175,31 @@ class AppNavigatorTest {
     }
 
     @Test
+    fun navigateReplacingARunTakesEveryMatchingRouteAtTheTop() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.navigate(TestDetailRoute(itemId = "1"))
+        navigator.navigate(TestDetailRoute(itemId = "2"))
+
+        navigator.navigateReplacing(TestDetailRoute(itemId = "3"), replaceRun = true) { it is TestDetailRoute }
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "3")), navigator.backStack)
+    }
+
+    @Test
+    fun navigateReplacingARunPushesWhenTheTopDoesNotMatchAndKeepsTheRootWhenEverythingDoes() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+
+        navigator.navigateReplacing(TestDetailRoute(itemId = "1"), replaceRun = true) { it is TestDetailRoute }
+        testScheduler.runCurrent()
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+
+        navigator.navigateReplacing(TestDetailRoute(itemId = "2"), replaceRun = true) { true }
+        testScheduler.runCurrent()
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "2")), navigator.backStack)
+    }
+
+    @Test
     fun goBackAtTheRootDoesNothing() = runTest {
         val navigator = AppNavigator(TestAppDispatchers(testScheduler))
 
