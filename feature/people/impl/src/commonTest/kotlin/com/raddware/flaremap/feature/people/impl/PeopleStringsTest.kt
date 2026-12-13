@@ -7,9 +7,16 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.mvi.ScreenPhase
+import com.raddware.flaremap.feature.people.impl.editor.PersonEditorConfirm
+import com.raddware.flaremap.feature.people.impl.editor.PersonEditorScreen
+import com.raddware.flaremap.feature.people.impl.editor.PersonEditorState
+import com.raddware.flaremap.feature.people.impl.editor.PersonForm
 import com.raddware.flaremap.feature.people.impl.list.PeopleListFailure
 import com.raddware.flaremap.feature.people.impl.list.PeopleListScreen
 import com.raddware.flaremap.feature.people.impl.list.PeopleListState
@@ -40,6 +47,36 @@ class PeopleStringsTest {
         state = PeopleListState(phase = ScreenPhase.Error(PeopleListFailure.DidNotLoad))
         assertShown(arabic.didNotLoad, instead = english.didNotLoad)
         assertShown(arabic.tryAgain, instead = english.tryAgain)
+    }
+
+    @Test
+    fun theEditorSpeaksArabicWhenTheThemeIsArabic() = runComposeUiTest {
+        val (english, arabic) = EnglishPeopleStrings to ArabicPeopleStrings
+        val form = PersonForm("Sam", Accent.Blue, IdentityShape.Arch)
+        var state by mutableStateOf(
+            PersonEditorState(
+                phase = ScreenPhase.Content(),
+                personId = "p1",
+                form = form,
+                loaded = form,
+                relation = Relation.Me,
+                peopleCount = 1,
+            ),
+        )
+        setContent {
+            AppTheme(darkTheme = false, language = AppLanguage.Arabic) { PersonEditorScreen(state, onIntent = {}) }
+        }
+
+        assertShown(arabic.save, instead = english.save)
+        assertShown(arabic.deletePerson, instead = english.deletePerson)
+        assertShown(arabic.lastPersonReason, instead = english.lastPersonReason)
+        assertShown(arabic.colourLabel, instead = english.colourLabel)
+        assertShown(arabic.shapeName(IdentityShape.Diamond), instead = english.shapeName(IdentityShape.Diamond))
+        assertShown(arabic.accentName(Accent.SeaGreen), instead = english.accentName(Accent.SeaGreen))
+
+        state = state.copy(confirm = PersonEditorConfirm.DeletePerson)
+        assertShown(arabic.deleteTitle("Sam"), instead = english.deleteTitle("Sam"))
+        assertShown(arabic.delete, instead = english.delete)
     }
 
     private fun ComposeUiTest.assertShown(text: String, instead: String) {

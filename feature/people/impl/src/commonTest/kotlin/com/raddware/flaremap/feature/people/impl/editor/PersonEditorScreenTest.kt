@@ -1,0 +1,348 @@
+package com.raddware.flaremap.feature.people.impl.editor
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.v2.runComposeUiTest
+import com.raddware.flaremap.core.data.people.Relation
+import com.raddware.flaremap.core.designsystem.AppTheme
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
+import com.raddware.flaremap.core.mvi.ScreenError
+import com.raddware.flaremap.core.mvi.ScreenPhase
+import com.raddware.flaremap.feature.people.impl.ArabicPeopleStrings
+import com.raddware.flaremap.feature.people.impl.EnglishPeopleStrings
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The editor draws each phase and sends its intents (UI-06, UI-11, UI-12, UI-16), in English. */
+class PersonEditorScreenTest {
+    private val strings = EnglishPeopleStrings
+    private val form = PersonForm("Sam", Accent.Blue, IdentityShape.Arch)
+    private val editing = PersonEditorState(
+        phase = ScreenPhase.Content(),
+        personId = "p1",
+        form = form,
+        loaded = form,
+        relation = Relation.Me,
+        peopleCount = 2,
+    )
+    private val adding = PersonEditorState(phase = ScreenPhase.Content(), peopleCount = 1)
+    private val intents = mutableListOf<PersonEditorIntent>()
+
+    /**
+     * Shows [initial] with the form's field intents applied to it, as a Store would, and every intent recorded. The
+     * text field sends only after its pause, so a test moves the clock.
+     */
+    private fun ComposeUiTest.show(initial: PersonEditorState) {
+        var state by mutableStateOf(initial)
+        setContent {
+            AppTheme(darkTheme = false) {
+                PersonEditorScreen(
+                    state = state,
+                    onIntent = { intent ->
+                        intents += intent
+                        state = when (intent) {
+                            is PersonEditorIntent.NameChanged ->
+                                PersonEditorReducer.reduce(state, PersonEditorPartial.NameChanged(intent.name))
+
+                            is PersonEditorIntent.AccentChosen ->
+                                PersonEditorReducer.reduce(state, PersonEditorPartial.AccentChosen(intent.accent))
+
+                            is PersonEditorIntent.ShapeChosen ->
+                                PersonEditorReducer.reduce(state, PersonEditorPartial.ShapeChosen(intent.shape))
+
+                            else -> state
+                        }
+                    },
+                )
+            }
+        }
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.nameField() = onNode(hasSetTextAction())
+
+    private fun selected(text: String) = SemanticsMatcher.expectValue(
+        androidx.compose.ui.semantics.SemanticsProperties.Selected,
+        true,
+    ) and androidx.compose.ui.test.hasText(text)
+
+    /** Done when: Save is disabled while the name is empty, and enabled once typed text reaches State (UI-12). */
+    @Test
+    fun saveIsOffWhileTheNameIsEmptyAndOnOnceTheTypedNameReachesState() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        show(adding)
+
+        onNodeWithText(strings.save).assertIsNotEnabled()
+        nameField().performTextReplacement("Rami")
+        waitForIdle()
+        // Typed but not yet in State: still off, and a tap does nothing.
+        onNodeWithText(strings.save).assertIsNotEnabled()
+        mainClock.advanceTimeBy(400)
+        waitForIdle()
+
+        onNodeWithText(strings.save).assertIsEnabled()
+        onNodeWithText(strings.save).performClick()
+        assertEquals(PersonEditorIntent.NameChanged("Rami"), intents.first())
+        assertEquals(PersonEditorIntent.Save, intents.last())
+    }
+
+    @Test
+    fun saveGoesOffAgainWhenTheNameIsEmptiedOrOnlySpaces() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        show(editing)
+        onNodeWithText(strings.save).assertIsEnabled()
+
+        nameField().performTextReplacement("   ")
+        mainClock.advanceTimeBy(400)
+        waitForIdle()
+
+        onNodeWithText(strings.save).assertIsNotEnabled()
+    }
+
+    @Test
+    fun saveIsOffWhileAWriteRuns() = runComposeUiTest {
+        show(editing.copy(work = PersonEditorWork.Saving))
+
+        onNodeWithText(strings.save).assertIsNotEnabled()
+        onNodeWithText(strings.deletePerson).assertIsNotEnabled()
+    }
+
+    @Test
+    fun aNewPersonIsTitledAddPersonAndHasNoDelete() = runComposeUiTest {
+        show(adding)
+
+        onNodeWithText(strings.newPersonTitle).assertIsDisplayed()
+        onNodeWithText(strings.deletePerson).assertDoesNotExist()
+        onNodeWithText("Who is this?").assertDoesNotExist()
+    }
+
+    @Test
+    fun anExistingPersonIsTitledWithTheirNameAndFillsTheField() = runComposeUiTest {
+        show(editing)
+
+        onNodeWithText(strings.newPersonTitle).assertDoesNotExist()
+        nameField().assertTextContains("Sam")
+        onNodeWithText(strings.deletePerson).assertIsEnabled()
+    }
+
+    /** Done when: the last person's Delete is disabled with its reason. */
+    @Test
+    fun theLastPersonsDeleteIsOffAndSaysWhy() = runComposeUiTest {
+        show(editing.copy(peopleCount = 1))
+
+        onNodeWithText(strings.deletePerson).assertIsNotEnabled()
+        onNodeWithText(strings.lastPersonReason).assertIsDisplayed()
+    }
+
+    @Test
+    fun whenThereAreOthersTheReasonIsNotShown() = runComposeUiTest {
+        show(editing)
+
+        onNodeWithText(strings.lastPersonReason).assertDoesNotExist()
+    }
+
+    /** UI-11: Delete asks first, the question names the person and what goes, and each answer is its intent. */
+    @Test
+    fun deleteAsksFirstAndEachAnswerSendsItsIntent() = runComposeUiTest {
+        show(editing)
+        onNodeWithText(strings.deletePerson).performClick()
+        assertEquals(listOf<PersonEditorIntent>(PersonEditorIntent.AskDelete), intents.toList())
+
+        intents.clear()
+        show(editing.copy(confirm = PersonEditorConfirm.DeletePerson))
+
+        onNodeWithText(strings.deleteTitle("Sam")).assertIsDisplayed()
+        onNodeWithText(strings.deleteBody("Sam")).assertIsDisplayed()
+        onNodeWithText(strings.cancel).performClick()
+        onNodeWithText(strings.delete).performClick()
+
+        assertEquals(
+            listOf<PersonEditorIntent>(PersonEditorIntent.DismissConfirm, PersonEditorIntent.ConfirmDelete),
+            intents.toList(),
+        )
+    }
+
+    @Test
+    fun theDeleteQuestionNamesTheStoredPersonNotTheTypedName() = runComposeUiTest {
+        show(editing.copy(form = form.copy(name = "Sama"), confirm = PersonEditorConfirm.DeletePerson))
+
+        onNodeWithText(strings.deleteTitle("Sam")).assertIsDisplayed()
+    }
+
+    @Test
+    fun theDiscardQuestionKeepsEditingOrDiscards() = runComposeUiTest {
+        show(editing.copy(form = form.copy(name = "Sama"), confirm = PersonEditorConfirm.DiscardChanges))
+
+        onNodeWithText(strings.discardTitle).assertIsDisplayed()
+        onNodeWithText(strings.discardBody).assertIsDisplayed()
+        onNodeWithText(strings.keepEditing).performClick()
+        onNodeWithText(strings.discard).performClick()
+
+        assertEquals(
+            listOf<PersonEditorIntent>(PersonEditorIntent.DismissConfirm, PersonEditorIntent.ConfirmDiscard),
+            intents.toList(),
+        )
+    }
+
+    @Test
+    fun closeSendsBack() = runComposeUiTest {
+        show(editing)
+
+        onNodeWithContentDescription(strings.close).performClick()
+
+        assertEquals(listOf<PersonEditorIntent>(PersonEditorIntent.Back), intents.toList())
+    }
+
+    @Test
+    fun theColourChipsAndTheShapeOptionsAreAllShownWithTheChosenOnesSelected() = runComposeUiTest {
+        show(editing)
+
+        Accent.entries.forEach { onNodeWithText(strings.accentName(it)).assertIsDisplayed() }
+        IdentityShape.entries.forEach { onNodeWithText(strings.shapeName(it)).assertIsDisplayed() }
+        onNode(selected(strings.accentName(Accent.Blue))).assertExists()
+        onNode(selected(strings.shapeName(IdentityShape.Arch))).assertExists()
+        onNode(selected(strings.accentName(Accent.Rose))).assertDoesNotExist()
+        onNode(selected(strings.shapeName(IdentityShape.Diamond))).assertDoesNotExist()
+    }
+
+    @Test
+    fun choosingAColourAndAShapeSendsThemAndMovesTheSelection() = runComposeUiTest {
+        show(editing)
+
+        onNodeWithText(strings.accentName(Accent.Rose)).performClick()
+        onNodeWithText(strings.shapeName(IdentityShape.Diamond)).performClick()
+
+        assertEquals(
+            listOf<PersonEditorIntent>(
+                PersonEditorIntent.AccentChosen(Accent.Rose),
+                PersonEditorIntent.ShapeChosen(IdentityShape.Diamond),
+            ),
+            intents.toList(),
+        )
+        onNode(selected(strings.accentName(Accent.Rose))).assertExists()
+        onNode(selected(strings.shapeName(IdentityShape.Diamond))).assertExists()
+        onNode(selected(strings.accentName(Accent.Blue))).assertDoesNotExist()
+    }
+
+    /** MVI-02, UI-12, UI-16: a failed save leaves what was typed in the field and says what went wrong. */
+    @Test
+    fun aFailedSaveShowsItsOwnErrorAndKeepsTheTypedName() = runComposeUiTest {
+        show(adding.copy(form = PersonForm("Rami"), error = PersonEditorError.SaveFailed))
+
+        onNodeWithText(strings.saveFailed).assertIsDisplayed()
+        nameField().assertTextContains("Rami")
+        onNodeWithText(strings.save).assertIsEnabled()
+    }
+
+    @Test
+    fun eachInlineErrorHasItsOwnWords() = runComposeUiTest {
+        val words = mapOf(
+            PersonEditorError.SaveFailed to strings.saveFailed,
+            PersonEditorError.NameMissing to strings.nameMissing,
+            PersonEditorError.DeleteFailed to strings.deleteFailed,
+            PersonEditorError.LastPerson to strings.lastPersonReason,
+            PersonEditorError.RefreshFailed to strings.didNotUpdate,
+        )
+        var shown by mutableStateOf<PersonEditorError?>(null)
+        setContent {
+            AppTheme(darkTheme = false) { PersonEditorScreen(editing.copy(error = shown), onIntent = {}) }
+        }
+        for ((error, text) in words) {
+            shown = error
+            waitForIdle()
+            onNodeWithText(text).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun theEditorsOwnFailuresAreWordedAndTheirActionsSendTheirIntents() = runComposeUiTest {
+        show(PersonEditorState(phase = ScreenPhase.Error(PersonEditorFailure.DidNotLoad), personId = "p1"))
+        onNodeWithText(strings.personDidNotLoad).assertIsDisplayed()
+        onNodeWithText(strings.save).assertDoesNotExist()
+        onNodeWithText(strings.tryAgain).performClick()
+        assertEquals(listOf<PersonEditorIntent>(PersonEditorIntent.Load), intents.toList())
+    }
+
+    @Test
+    fun aRemovedPersonIsWordedAndItsActionGoesBack() = runComposeUiTest {
+        show(PersonEditorState(phase = ScreenPhase.Error(PersonEditorFailure.Removed), personId = "p1"))
+
+        onNodeWithText(strings.personRemoved).assertIsDisplayed()
+        onNodeWithText(strings.back).performClick()
+
+        assertEquals(listOf<PersonEditorIntent>(PersonEditorIntent.Back), intents.toList())
+    }
+
+    @Test
+    fun anUnknownFailureIsNotWordedAsTheEditorsOwn() = runComposeUiTest {
+        show(PersonEditorState(phase = ScreenPhase.Error(ScreenError.Unexpected), personId = "p1"))
+
+        onNodeWithText(strings.personDidNotLoad).assertDoesNotExist()
+        onNodeWithText(strings.personRemoved).assertDoesNotExist()
+        onNodeWithText(strings.save).assertDoesNotExist()
+    }
+
+    @Test
+    fun whileLoadingNoFormShows() = runComposeUiTest {
+        show(PersonEditorState(personId = "p1"))
+
+        onNodeWithText(strings.save).assertDoesNotExist()
+    }
+
+    /** A mouse user can always leave: the title row and Close show while loading and after a failure. */
+    @Test
+    fun theTitleRowAndCloseShowInEveryPhase() = runComposeUiTest {
+        val phases = listOf(
+            ScreenPhase.Loading,
+            ScreenPhase.Error(PersonEditorFailure.DidNotLoad),
+            ScreenPhase.Error(PersonEditorFailure.Removed),
+            ScreenPhase.Error(ScreenError.Unexpected),
+        )
+        var phase by mutableStateOf<ScreenPhase>(phases.first())
+        setContent {
+            AppTheme(darkTheme = false) {
+                PersonEditorScreen(PersonEditorState(phase = phase, personId = "p1"), onIntent = { intents += it })
+            }
+        }
+        for (each in phases) {
+            phase = each
+            waitForIdle()
+            onNodeWithText(strings.editPersonTitle).assertIsDisplayed()
+            onNodeWithContentDescription(strings.close).performClick()
+        }
+
+        assertEquals(phases.size, intents.count { it is PersonEditorIntent.Back })
+    }
+
+    /** UI-13: a failed write is the failed-save banner at the top, and its Dismiss clears it. */
+    @Test
+    fun aFailedSaveIsTheBannerAndItsDismissSendsDismissError() = runComposeUiTest {
+        show(editing.copy(error = PersonEditorError.SaveFailed))
+
+        onNodeWithText(strings.saveFailed).assertIsDisplayed()
+        onNodeWithContentDescription(strings.dismiss).performClick()
+
+        assertEquals(listOf<PersonEditorIntent>(PersonEditorIntent.DismissError), intents.toList())
+    }
+
+    /** UI-14: the failed-save message is one sentence. */
+    @Test
+    fun theFailedSaveMessageIsOneSentence() {
+        for (text in listOf(EnglishPeopleStrings.saveFailed, ArabicPeopleStrings.saveFailed)) {
+            assertEquals(false, text.trimEnd('.').contains(". "), text)
+        }
+    }
+}

@@ -1,5 +1,9 @@
 package com.raddware.flaremap.feature.people.impl
 
+import com.raddware.flaremap.core.localization.isolate
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
+
 /** [PeopleStrings] in English. */
 internal object EnglishPeopleStrings : PeopleStrings, PeopleStrings.Samples {
     override val title: String = "People"
@@ -10,6 +14,50 @@ internal object EnglishPeopleStrings : PeopleStrings, PeopleStrings.Samples {
     override val didNotUpdate: String = "People did not update"
     override val personDidNotLoad: String = "Couldn't load person"
     override val personRemoved: String = "This person was removed"
+    override val newPersonTitle: String = "Add person"
+    override val editPersonTitle: String = "Edit person"
+    override val dismiss: String = "Dismiss"
+    override val close: String = "Close"
+    override val nameLabel: String = "Name"
+    override val colourLabel: String = "Colour"
+    override val shapeLabel: String = "Shape"
+
+    override fun accentName(accent: Accent): String = when (accent) {
+        Accent.Terracotta -> "Terracotta"
+        Accent.Olive -> "Olive"
+        Accent.Violet -> "Violet"
+        Accent.Blue -> "Blue"
+        Accent.Rose -> "Rose"
+        Accent.Mustard -> "Mustard"
+        Accent.SeaGreen -> "Sea green"
+    }
+
+    override fun shapeName(shape: IdentityShape): String = when (shape) {
+        IdentityShape.Square -> "Square"
+        IdentityShape.Arch -> "Arch"
+        IdentityShape.Pill -> "Pill"
+        IdentityShape.Diamond -> "Diamond"
+    }
+
+    override val save: String = "Save"
+    override val deletePerson: String = "Delete person"
+    override val lastPersonReason: String = "Flaremap needs at least one person."
+    override val saveFailed: String = "Couldn't save, but your changes are still here."
+    override val nameMissing: String = "Enter a name."
+    override val deleteFailed: String = "Couldn't delete this person."
+
+    override fun deleteTitle(name: String): String = "Delete ${isolate(name)} and all their data?"
+
+    override fun deleteBody(name: String): String =
+        "This removes ${isolate(name)}'s illnesses, entries and photos from this device. It can't be undone."
+
+    override val cancel: String = "Cancel"
+    override val delete: String = "Delete"
+    override val discardTitle: String = "Discard changes?"
+    override val discardBody: String = "Your changes to this person won't be saved."
+    override val keepEditing: String = "Keep editing"
+    override val discard: String = "Discard"
+
     override val samples: PeopleStrings.Samples = this
     override val firstName: String = "Sam"
     override val secondName: String = "Noor"
