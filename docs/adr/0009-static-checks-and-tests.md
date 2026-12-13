@@ -464,6 +464,18 @@ parameter must also be a `val` with no default, so a module left out does not co
 each planted alone and restored. It cannot see
 a strings interface outside the scanned source sets.
 
+## Amendment: `core:model` edges (ADR 0001 `core:model` amendment, 2026-12-13)
+
+MOD-01 gains two `checkModuleRules` branches and two Konsist tests in `ModuleRulesTest`. Each was planted, seen to fail
+with a message naming the plant, and reverted:
+
+| Rule | What is read | Planted and seen to fail | What it cannot see |
+|---|---|---|---|
+| MOD-01 (M) | The project dependencies `:core:model` declares in any configuration: none is allowed | `implementation(project(":core:common"))` in `core/model/build.gradle.kts` (`MOD-01: :core:model must not depend on :core:common`) | Libraries: a library dependency passes; the Konsist test below catches an imported library use in code |
+| MOD-01 (M) | The project dependencies `:core:ui` declares in any configuration: any `core:*` but `:core:data` | `implementation(project(":core:data"))` in `core/ui/build.gradle.kts` (`MOD-01: :core:ui must not depend on :core:data`) | `core:data` reached through another module's `api`; the Konsist test below catches its use in code |
+| MOD-01 (K) | Every Kotlin file of `core/model`, tests included: each import starts with `kotlin.` or `com.raddware.flaremap.core.model.`, and every qualified name under `com.raddware.flaremap` (any spacing, comments and strings blanked) is in `core.model` | A file importing `kotlinx.coroutines.flow.Flow` and naming `com.raddware.flaremap.core.common.Outcome` (two failures) | A library type named by its full name without an import (`kotlinx.coroutines.flow.Flow<Int>`), types used without being named (inferred from a call), class names in strings or reflection, generated sources under `build`, and anything in build scripts or resources |
+| MOD-01 (K) | Every Kotlin file of `core/ui`, tests included: no qualified name under `com.raddware.flaremap.core.data` (imports, star imports and qualified uses, any spacing) | A property typed `com . raddware.flaremap.core.data.people.Person` | Types of `core:data` used without being named (inferred from a call or through a type alias declared elsewhere), class names in strings or reflection, and generated sources under `build` |
+
 ## Design check
 
 - Patterns: none needed. Each check is a task with declared inputs; a shared "rule engine" was

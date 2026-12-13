@@ -92,7 +92,7 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 
 | ID | Rule | Check | Src |
 |---|---|---|---|
-| MOD-01 | A feature `impl` depends only on its own `api` and `core:*`; only app modules depend on `impl`; `core:*` never depends on a feature; any exception needs an ADR. | M: build fails on a forbidden project dependency. | A3, TB2 |
+| MOD-01 | A feature `impl` depends only on its own `api` and `core:*`; only app modules depend on `impl`; `core:*` never depends on a feature; any exception needs an ADR. | M: build fails on a forbidden project dependency; K: `core:model` uses only the standard library and its own package, and `core:ui` names nothing in `core:data` (ADR 0001 `core:model` amendment; ADR 0009). | A3, TB2 |
 | MOD-02 | An `api` module holds only routes, the navigation interface and contract types: no Compose UI, DI definitions or repositories, so it stays cheap to depend on. | M: the `api` convention plugin applies no Compose or DI plugin. | TB2 |
 | MOD-03 | Library modules use explicit API mode and `impl` declarations are `internal` unless DI or the app module needs them, to keep the public surface small. | C: explicit API mode; K: public declarations in `impl` are on an allowlist. | A3 |
 
