@@ -459,6 +459,30 @@ class IllnessesProcessorTest {
         assertEquals(listOf<FakeIllnessesNavigation.Call>(FakeIllnessesNavigation.Call.AddIllness), navigation.calls)
     }
 
+    /** Each wish joins only the taps of one event: a later tap navigates again. */
+    @Test
+    fun aLaterTapNavigatesAgain() = runTest {
+        val eczema = illness(person(), "Eczema")
+        val harness = harness()
+        advanceUntilIdle()
+
+        harness.dispatch(IllnessesIntent.Open(eczema.id))
+        advanceUntilIdle()
+        harness.dispatch(IllnessesIntent.Add)
+        advanceUntilIdle()
+        harness.dispatch(IllnessesIntent.Open(eczema.id))
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(
+                FakeIllnessesNavigation.Call.OpenIllness(eczema.id),
+                FakeIllnessesNavigation.Call.AddIllness,
+                FakeIllnessesNavigation.Call.OpenIllness(eczema.id),
+            ),
+            navigation.calls,
+        )
+    }
+
     /** The highlight follows the detail navigation has open, and its closing (ADR 0010, decision 1). */
     @Test
     fun theOpenIllnessFollowsNavigationAndIsObservedOnce() = runTest {

@@ -60,6 +60,7 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
     Allowed("composeApp/src/jvmTest/kotlin/com/raddware/flaremap/DesktopBuildInfoTest.kt", adr = "0005"),
     Allowed("composeApp/src/jvmTest/kotlin/com/raddware/flaremap/DesktopAppTest.kt", adr = "0005"),
     Allowed("composeApp/src/jvmTest/kotlin/com/raddware/flaremap/DesktopShortcutsTest.kt", adr = "0005"),
+    Allowed("composeApp/src/jvmTest/kotlin/com/raddware/flaremap/IllnessesListPaneTest.kt", adr = "0005"),
     Allowed("composeApp/src/iosTest/kotlin/com/raddware/flaremap/IosBuildInfoTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/LoggingSwitchTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/AppLoggingStartTest.kt", adr = "0005"),
