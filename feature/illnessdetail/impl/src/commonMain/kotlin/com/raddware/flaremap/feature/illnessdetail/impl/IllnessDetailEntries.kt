@@ -17,7 +17,10 @@ public fun EntryProviderScope<NavKey>.illnessDetailEntries() {
     entry<PhotoRoute> { IllnessDetailPlaceholder() }
 }
 
-/** Blank until the feature's screens land; no route reaches it from the UI yet (owner, 2026-12-05). */
+/**
+ * Blank until the feature's screens land. The Illnesses list opens it for an active illness, and the owner keeps it
+ * reachable until then (2026-12-13).
+ */
 @Composable
 private fun IllnessDetailPlaceholder() {
     AppScaffold {}

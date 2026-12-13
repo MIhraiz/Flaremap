@@ -38,7 +38,10 @@ private fun IllnessesEntry() {
     IllnessesScreen(state = state, onIntent = viewModel::dispatch)
 }
 
-/** Blank until the feature's other screens land (P1 plan, section 7.7, `illnesses` rows 2 to 4). */
+/**
+ * Blank until the feature's other screens land (P1 plan, section 7.7, `illnesses` rows 2 to 4). "Add illness" and an
+ * archived illness open it, and the owner keeps it reachable until then (2026-12-13).
+ */
 @Composable
 private fun NotBuiltYet() {
     AppScaffold {}

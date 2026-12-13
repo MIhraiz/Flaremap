@@ -122,7 +122,7 @@ private fun List<Metric>.levelMetricId(): String? =
 /** [illnessId]'s value in [day]'s sheets, with [levels] naming each illness's level metric. */
 private fun todayValue(illnessId: String, day: List<CheckIn>, levels: Map<String, String?>): TodayValue {
     val entry = day.flatMap { it.entries }.firstOrNull { it.illnessId == illnessId } ?: return TodayValue.NoEntry
-    val metricId = levels[illnessId] ?: return TodayValue.NoValue
+    val metricId = levels[illnessId]
     val number = entry.readings.firstOrNull { it.metricId == metricId }?.value as? ReadingValue.Number
     return when {
         number == null -> TodayValue.NoValue

@@ -49,8 +49,9 @@ import com.raddware.flaremap.feature.illnesses.impl.currentIllnessesStrings
  * The Illnesses list (illness profiles design, `HANDOFF.md` section 2; SPEC A2): the "Illnesses" top bar with no Back,
  * then the list's phase through `ScreenStateLayout` (UI-06). Content is one illness card per active illness, the tonal
  * "Add illness" (the quick-log button is the destination's one filled action, Q15; UI-10), then the archived ones
- * under their heading (04-b4). Its own failure is worded here (UI-16); a failure with no kind stays the default slot's. The empty state's action is "Add illness"; the error's "Try again" sends `Retry`. The
- * card of [IllnessesState.openIllnessId] is selected only while the list sits beside a detail (ADR 0010, decision 1).
+ * under their heading (04-b4). Its own failure is worded here (UI-16); a failure with no kind stays the default
+ * slot's. The empty state's action is "Add illness"; the error's "Try again" sends `Retry`. The card of
+ * [IllnessesState.openIllnessId] is selected only while the list sits beside a detail (ADR 0010, decision 1).
  * Nothing draws [IllnessesState.notice] until the toast library exists (ADR 0010, decision 2).
  */
 @Composable

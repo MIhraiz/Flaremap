@@ -1,6 +1,7 @@
 package com.raddware.flaremap.feature.illnesses.impl.list
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.SemanticsMatcher
@@ -161,6 +162,7 @@ class IllnessesScreenTest {
 }
 
 @Composable
+@NonRestartableComposable
 private fun Themed(language: AppLanguage, content: @Composable () -> Unit) {
     AppTheme(darkTheme = false, language = language, content = content)
 }

@@ -8,19 +8,19 @@ internal object ArabicIllnessesStrings : IllnessesStrings, IllnessesStrings.Samp
     override val addIllness: String = "إضافة مرض"
     override val archived: String = "المؤرشفة"
     override val today: String = "اليوم"
-    override val noEntryYet: String = "لا إدخال بعد"
+    override val noEntryYet: String = "لا يوجد إدخال بعد"
     override val noValue: String = "–"
     override val noValueSpoken: String = "لا قيمة"
 
     /** Isolated, so the band keeps its low-to-high order inside right-to-left text (S457). */
     override fun band(lower: Int, upper: Int): String = isolate("$lower–$upper")
 
-    override fun bandSpoken(lower: Int, upper: Int): String = "$lower إلى $upper"
+    override fun bandSpoken(lower: Int, upper: Int): String = "من $lower إلى $upper"
 
     override val empty: String = "لا أمراض بعد"
     override val updating: String = "جارٍ التحديث"
     override val pickAnIllness: String = "اختر مرضًا"
-    override val didNotLoad: String = "لم تُحمَّل الأمراض"
+    override val didNotLoad: String = "تعذّر تحميل الأمراض"
     override val tryAgain: String = "حاول مرة أخرى"
     override val samples: IllnessesStrings.Samples = this
     override val eczema: String = "الإكزيما"
