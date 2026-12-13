@@ -2,6 +2,7 @@ package com.raddware.flaremap.core.designsystem
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,7 @@ import kotlin.test.assertTrue
 private const val NAME = "Ada"
 private const val PEOPLE = "People, Ada"
 private const val FRAME = "frame"
+private const val PLAIN = "plain"
 private val Accent = LightAccents.violet
 private val IsButton = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
 
@@ -52,6 +54,24 @@ class AvatarTest {
                 onNodeWithText("A").assertDoesNotExist()
             }
         }
+    }
+
+    @Test
+    fun theAvatarIsOutlinedInTheAccentColourAndTheListRowsLetterMarkIsNot() = runComposeUiTest {
+        val colors = AccentColors(Color.Red, Color.Green, Color.Blue)
+        setContent {
+            Themed {
+                Row(Modifier.background(Color.White)) {
+                    AvatarMark(AppIdentity("", colors, AppIdentityShape.Square))
+                    AvatarMark(AppIdentity("", colors, AppIdentityShape.Square), tag = PLAIN, outlined = false)
+                }
+            }
+        }
+
+        val outlined = onNodeWithTag(AVATAR_TAG).captureToImage().toPixelMap().count(Color.Red)
+        val plain = onNodeWithTag(PLAIN).captureToImage().toPixelMap().count(Color.Red)
+        assertTrue(outlined >= 100, "A 1.5dp outline in the accent colour round the edge: $outlined pixels")
+        assertEquals(0, plain, "No outline on the letter mark")
     }
 
     @Test
@@ -144,12 +164,16 @@ class AvatarTest {
         assertEquals(28.dp, widthOf(AVATAR_TAG, unmerged = true), "Compact avatar")
     }
 
+    private fun PixelMap.count(colour: Color): Int =
+        (0 until width).sumOf { x -> (0 until height).count { y -> this[x, y].isNear(colour, FILL_TOLERANCE) } }
+
     /** [shape] in black on white, 40dp, with no initial. */
     private fun ComposeUiTest.drawn(shape: AppIdentityShape): PixelMap {
         setContent {
             Themed {
                 Box(Modifier.background(Color.White)) {
-                    AvatarMark("", shape, AccentColors(Color.Black, Color.Black, Color.Black))
+                    val black = AccentColors(Color.Black, Color.Black, Color.Black)
+                    AvatarMark(AppIdentity("", black, shape), outlined = false)
                 }
             }
         }

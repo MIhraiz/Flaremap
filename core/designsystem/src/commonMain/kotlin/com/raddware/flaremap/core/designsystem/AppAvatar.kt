@@ -1,5 +1,6 @@
 package com.raddware.flaremap.core.designsystem
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +16,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -39,6 +41,9 @@ internal const val AVATAR_TAG = "AppAvatar"
 /** An avatar's size at Default and at Compact density (`DESIGN_SYSTEM.md` section 6.1; owner, 2026-12-10). */
 internal val AvatarSize = 40.dp
 internal val CompactAvatarSize = 28.dp
+
+/** The width of an avatar's outline in its accent (owner, 2026-12-13, S535). */
+internal val AvatarOutlineWidth = 1.5.dp
 
 /** The upright pill's width as a share of its height (S144). */
 internal const val PILL_WIDTH = 0.6f
@@ -99,8 +104,9 @@ internal fun AppIdentityShape.outline(): Shape = when (this) {
  * that is read.
  */
 @Composable
+@NonRestartableComposable
 public fun AppAvatar(identity: AppIdentity, modifier: Modifier = Modifier) {
-    AvatarMark(identity.name.firstLetter(), identity.shape, identity.accent, modifier)
+    AvatarMark(identity, modifier)
 }
 
 /**
@@ -142,28 +148,33 @@ public fun AppAvatarButton(
 }
 
 /**
- * The mark itself, on Material's `Surface` (UI-17): [initial] centred in [colors]' `onContainer` on its `container`,
- * in [shape], tagged [tag] for tests. Also the list row's letter mark, which passes neutral colours (S142).
+ * The mark itself, on Material's `Surface` (UI-17): the first letter of the [identity]'s name centred in its accent's
+ * `onContainer` on its `container`, in its shape, outlined 1.5dp in the accent's `color` when [outlined], so it holds
+ * against the light theme's surface (owner, 2026-12-13, S535), tagged [tag] for tests. Also the list row's letter
+ * mark, which is not an avatar: it passes neutral colours and no outline (S142).
  */
 @Composable
 internal fun AvatarMark(
-    initial: String,
-    shape: AppIdentityShape,
-    colors: AccentColors,
+    identity: AppIdentity,
     modifier: Modifier = Modifier,
     tag: String = AVATAR_TAG,
+    outlined: Boolean = true,
 ) {
     Surface(
         modifier = modifier
             .testTag(tag)
             .size(if (AppTheme.density == AppDensity.Compact) CompactAvatarSize else AvatarSize)
             .clearAndSetSemantics {},
-        shape = shape.outline(),
-        color = colors.container,
-        contentColor = colors.onContainer,
+        shape = identity.shape.outline(),
+        color = identity.accent.container,
+        contentColor = identity.accent.onContainer,
+        border = if (outlined) BorderStroke(AvatarOutlineWidth, identity.accent.color) else null,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            AppText(text = initial, style = AppTheme.typography.titleMedium.copy(textAlign = TextAlign.Center))
+            AppText(
+                text = identity.name.firstLetter(),
+                style = AppTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
+            )
         }
     }
 }

@@ -194,7 +194,7 @@ private fun LetterMark(letter: String, selected: Boolean) {
     } else {
         AccentColors(colors.onSurfaceVariant, colors.surfaceContainerHigh, colors.onSurfaceVariant)
     }
-    AvatarMark(letter, LetterMarkShape, neutral, tag = LETTER_MARK_TAG)
+    AvatarMark(AppIdentity(letter, neutral, LetterMarkShape), tag = LETTER_MARK_TAG, outlined = false)
 }
 
 /** The first character of the title as a capital, whole even outside the Basic Multilingual Plane; empty if none. */

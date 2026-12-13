@@ -98,12 +98,7 @@ public fun AppIllnessCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(if (compact) AppTheme.spacing.x3 else AppTheme.spacing.x4),
         ) {
-            AvatarMark(
-                initial = identity.name.firstLetter(),
-                shape = identity.shape,
-                colors = identity.accent,
-                tag = ILLNESS_CARD_MARK_TAG,
-            )
+            AvatarMark(identity, tag = ILLNESS_CARD_MARK_TAG)
             Column(Modifier.weight(1f)) {
                 AppText(text = identity.name, style = AppTheme.typography.titleMedium, color = content)
                 AppText(text = text.line, style = AppTheme.typography.bodyMedium, color = secondary)
