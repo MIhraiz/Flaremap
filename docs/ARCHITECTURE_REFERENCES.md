@@ -202,8 +202,8 @@ flowchart TD
   share live in `core:*`. Any exception needs an ADR.
 - `core:mvi` holds `Store`, `Processor`, `Reducer`. Other `core:*` modules: common (dispatchers,
   platform value interfaces, the sealed result), designsystem, ui (the shared screen-state
-  composable), navigation, logging, data, testing. `core:network` is deferred until a feature
-  needs the network.
+  composable), navigation, logging, data, model (plain model types shared by data and UI; ADR 0001),
+  testing. `core:network` is deferred until a feature needs the network.
 - "The app module" is `:composeApp`, the multiplatform composition root. `:androidApp`, `:desktopApp` and
   the Xcode project are thin entry points that depend on it (ADR 0001).
 - Shared Gradle configuration lives in convention plugins under `build-logic`.

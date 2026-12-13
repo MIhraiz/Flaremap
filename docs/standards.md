@@ -215,7 +215,7 @@ excused some of them is deleted. The hook checks are written in that plan's step
 |---|---|---|
 | Kotlin compiler, Gradle | In use | MVI-01, MVI-04, MOD-03, UI-06, BUILD-02, L10N-02, L10N-04, L10N-06 |
 | Module-dependency check (`build-logic`) | Approved | ARCH-01, MOD-01, MOD-02, DI-01, KT-02, KMP-03, KMP-04, DATA-03, UI-04, TEST-01, BUILD-01, BUILD-03, BUILD-04, BUILD-05, SEC-02, L10N-01 |
-| Konsist tests (JVM test module) | Approved: `com.lemonappdev:konsist:0.18.1` | MVI-01, MVI-04 to MVI-07, MVI-09, MVI-12, MVI-14, NAV-01 to NAV-03, MOD-03, DI-02, DI-03, KT-01 to KT-03, KT-05 to KT-08, KMP-01, KMP-02, DATA-01 to DATA-04, UI-01 to UI-03, UI-05 to UI-07, UI-16, TEST-01, SEC-01, L10N-01 to L10N-03, L10N-05 |
+| Konsist tests (JVM test module) | Approved: `com.lemonappdev:konsist:0.18.1` | MVI-01, MVI-04 to MVI-07, MVI-09, MVI-12, MVI-14, NAV-01 to NAV-03, MOD-01, MOD-03, DI-02, DI-03, KT-01 to KT-03, KT-05 to KT-08, KMP-01, KMP-02, DATA-01 to DATA-04, UI-01 to UI-03, UI-05 to UI-07, UI-16, TEST-01, SEC-01, L10N-01 to L10N-03, L10N-05 |
 | detekt with compose-rules | Approved: `dev.detekt` 2.0.0-alpha.6 and `io.nlopez.compose.rules:detekt:0.6.8`. In use from C12: `detektAll`, settings in `build-logic/detekt.yml` (ADR 0009); iOS-only source sets run without type resolution | KT-01, KT-02, KT-04, KT-05, KT-08, MVI-14, UI-01, UI-08 (each has a Konsist or reviewer gate meanwhile) |
 | ktlint | Approved: `io.github.ktlint.core:ktlint-cli:2.0.0-ALPHA-5`, run by a `build-logic` task | formatting |
 | Tests (`commonTest`, harness in `core:mvi`) | In use | ARCH-02 to ARCH-04, MVI-02, MVI-03, MVI-06 to MVI-08, MVI-10 to MVI-13, NAV-04, NAV-05, KMP-04, UI-11, UI-12, UI-16, A11Y-01 to A11Y-03, A11Y-06, L10N-04, L10N-06 |
