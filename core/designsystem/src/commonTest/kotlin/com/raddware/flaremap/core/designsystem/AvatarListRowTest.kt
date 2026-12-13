@@ -107,6 +107,17 @@ class AvatarListRowTest {
         onNodeWithTag("off").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
     }
 
+    /** On the selected row's pill the avatar keeps its accent container, so a neutral or tinted mark fails. */
+    @Test
+    fun theAvatarInASelectedRowKeepsItsAccentContainer() = runComposeUiTest {
+        setContent { OnSurface { AvatarAppListRow(Identity, {}, Tagged, selected = true) } }
+        waitForIdle()
+
+        val pixels = onNodeWithTag(AVATAR_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
+        val fill = pixels[pixels.width / 2, pixels.height * 17 / 20]
+        assertTrue(fill.isNear(Identity.accent.container, FILL_TOLERANCE), "the accent container: $fill")
+    }
+
     @Test
     fun theRowGrowsWithItsTextAtTwiceTheFontSize() = runComposeUiTest {
         setContent {
