@@ -12,6 +12,8 @@ kotlin {
             implementation(project(":core:mvi"))
             implementation(project(":core:designsystem"))
             implementation(project(":core:ui"))
+            // The list's notices are toasts (owner, 2026-12-13).
+            implementation(project(":core:toast"))
             implementation(libs.kotlinx.coroutinesCore)
         }
         commonTest.dependencies {

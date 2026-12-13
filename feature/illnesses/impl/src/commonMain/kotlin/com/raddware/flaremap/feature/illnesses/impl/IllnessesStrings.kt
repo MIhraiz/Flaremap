@@ -47,8 +47,17 @@ public interface IllnessesStrings {
     /** The list's own failure: nothing could be shown. */
     public val didNotLoad: String
 
-    /** The failure's action: loads again. */
+    /** The failure's action, and the refresh toast's: loads again. */
     public val tryAgain: String
+
+    /** The toast when loading again failed while illnesses are shown. */
+    public val didNotUpdate: String
+
+    /** The toast when a tapped illness is no longer in the list. */
+    public val illnessRemoved: String
+
+    /** That toast's action: loads the list again. */
+    public val reload: String
 
     /** The day-changed dialog's title. */
     public val dayChangedTitle: String

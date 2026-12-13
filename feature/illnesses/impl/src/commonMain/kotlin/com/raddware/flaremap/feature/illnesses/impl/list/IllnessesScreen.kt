@@ -53,8 +53,8 @@ import com.raddware.flaremap.feature.illnesses.impl.currentIllnessesStrings
  * under their heading (04-b4). Its own failure is worded here (UI-16); a failure with no kind stays the default
  * slot's. The empty state's action is "Add illness"; the error's "Try again" sends `Retry`. The card of
  * [IllnessesState.openIllnessId] is selected only while the list sits beside a detail (ADR 0010, decision 1). While
- * [IllnessesState.dayChanged] is raised the day-changed dialog is open (owner, 2026-12-13). Nothing draws
- * [IllnessesState.notice] until the toast library exists (ADR 0010, decision 2).
+ * [IllnessesState.dayChanged] is raised the day-changed dialog is open (owner, 2026-12-13). The notices are toasts the
+ * entry sends, not drawn here (ADR 0010, decision 2).
  */
 @Composable
 internal fun IllnessesScreen(

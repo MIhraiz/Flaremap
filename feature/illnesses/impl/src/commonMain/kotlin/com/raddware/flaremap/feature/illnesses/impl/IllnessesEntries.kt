@@ -14,6 +14,7 @@ import com.raddware.flaremap.feature.illnesses.api.MetricEditorRoute
 import com.raddware.flaremap.feature.illnesses.impl.list.IllnessesPlaceholder
 import com.raddware.flaremap.feature.illnesses.impl.list.IllnessesScreen
 import com.raddware.flaremap.feature.illnesses.impl.list.IllnessesViewModel
+import com.raddware.flaremap.feature.illnesses.impl.list.SendIllnessesNotice
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -28,13 +29,14 @@ public fun EntryProviderScope<NavKey>.illnessesEntries() {
 }
 
 /**
- * The list's entry wrapper (DI-02, MVI-14): it owns the ViewModel and shows the screen with its State. The list has no
- * Effect type; its notices are State (MVI-10), which the toast library draws once it exists.
+ * The list's entry wrapper (DI-02, MVI-14): it owns the ViewModel, shows the screen with its State and sends the list's
+ * notice as a toast. The list has no Effect type; its notices are State until sent (MVI-10).
  */
 @Composable
 private fun IllnessesEntry() {
     val viewModel = koinViewModel<IllnessesViewModel>()
     val state by viewModel.state.collectAsState()
+    SendIllnessesNotice(state.notice, viewModel.toasts, viewModel::dispatch)
     IllnessesScreen(state = state, onIntent = viewModel::dispatch)
 }
 
