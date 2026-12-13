@@ -51,8 +51,8 @@ public fun OnCardAppButton(
     TonalButton(ButtonLabel(text, leadingIcon), onClick, AppTheme.colors.surface, modifier, enabled)
 }
 
-/** What a tonal button shows. */
-private class ButtonLabel(val text: String, val leadingIcon: AppIconSource?)
+/** What a button shows; the filled buttons of `AppActionButtons.kt` share it. */
+internal class ButtonLabel(val text: String, val leadingIcon: AppIconSource?)
 
 @Composable
 private fun TonalButton(

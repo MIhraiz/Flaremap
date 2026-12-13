@@ -1,0 +1,106 @@
+package com.raddware.flaremap.core.designsystem
+
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+
+/**
+ * The screen's one primary action (UI-10, `DESIGN_SYSTEM.md` section 11): Material's filled `Button` (UI-17) in
+ * `primary` with `onPrimary` text and `full` corners, at least 48dp high and growing with its label (A11Y-01, UI-15).
+ * A [leadingIcon] only decorates, because the label says what the button does. Keyboard focus draws the focus ring.
+ * Disabled, it keeps Material's 12% container and 38% label, as [AppButton] does.
+ */
+@Composable
+public fun PrimaryAppButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leadingIcon: AppIconSource? = null,
+) {
+    val colors = AppTheme.colors
+    FilledAction(ButtonLabel(text, leadingIcon), onClick, colors.primary to colors.onPrimary, modifier, enabled)
+}
+
+/**
+ * The button that confirms a destructive action (UI-11; `DESIGN_SYSTEM.md` section 11, the delete dialog): Material's
+ * filled `Button` in `error` with `onError` text. It is a separate function from [PrimaryAppButton], so a screen's
+ * one primary action stays the only one in `primary` (UI-10). Otherwise it is the same: 48dp at least, growing with
+ * its label, the focus ring, and Material's disabled colours.
+ */
+@Composable
+public fun DestructiveAppButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leadingIcon: AppIconSource? = null,
+) {
+    val colors = AppTheme.colors
+    FilledAction(ButtonLabel(text, leadingIcon), onClick, colors.error to colors.onError, modifier, enabled)
+}
+
+@Composable
+private fun FilledAction(
+    label: ButtonLabel,
+    onClick: () -> Unit,
+    colors: Pair<Color, Color>,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val leadingIcon = label.leadingIcon
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val shape = AppTheme.shapes.full
+    Button(
+        onClick = onClick,
+        modifier = modifier
+            .focusRing(visible = focused, shape = shape, color = AppTheme.colors.onSurface)
+            .heightIn(min = AppTheme.spacing.minTouchTarget),
+        enabled = enabled,
+        shape = shape,
+        colors = ButtonDefaults.buttonColors(containerColor = colors.first, contentColor = colors.second),
+        contentPadding = if (leadingIcon == null) {
+            ButtonDefaults.ContentPadding
+        } else {
+            ButtonDefaults.ButtonWithIconContentPadding
+        },
+        interactionSource = interaction,
+    ) {
+        if (leadingIcon != null) {
+            AppIcon(leadingIcon, contentDescription = null, modifier = Modifier.testTag(BUTTON_ICON_TAG))
+            Spacer(Modifier.width(AppTheme.spacing.x2))
+        }
+        AppText(text = label.text, style = AppTheme.typography.labelLarge.copy(textAlign = TextAlign.Center))
+    }
+}
+
+/** The primary and the destructive button, each enabled and disabled. */
+@Preview
+@Composable
+private fun AppActionButtonsPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
+    AppPreview(config) {
+        val strings = currentDesignSystemStrings()
+        Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)) {
+            PrimaryAppButton(strings.sampleAction, onClick = {})
+            PrimaryAppButton(strings.sampleAction, onClick = {}, enabled = false)
+            DestructiveAppButton(strings.sampleAction, onClick = {}, leadingIcon = AppIcons.Delete)
+            DestructiveAppButton(strings.sampleAction, onClick = {}, enabled = false)
+        }
+    }
+}
