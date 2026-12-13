@@ -209,9 +209,9 @@ class ChipTest {
     }
 
     @Test
-    fun aSelectedIllnessChipHasTheAccentPairTheCheckAndAnAccentOutline() = runComposeUiTest {
+    fun aSelectedIdentityChipHasTheAccentPairTheCheckAndAnAccentOutline() = runComposeUiTest {
         val accent = LightAccents.terracotta
-        setContent { Themed { AppIllnessChip(LABEL, accent, selected = true, onClick = {}) } }
+        setContent { Themed { AppIdentityChip(identity(accent), selected = true, onClick = {}) } }
 
         onNode(IsCheckbox and hasText(LABEL)).assertIsSelected()
         assertEquals(18.dp, iconSize(CHIP_CHECK_TAG))
@@ -221,15 +221,37 @@ class ChipTest {
     }
 
     @Test
-    fun anUnselectedIllnessChipIsOnTheSheetsContainerWithAnAccentDot() = runComposeUiTest {
+    fun anUnselectedIdentityChipIsOnTheSheetsContainerWithItsShapeInTheAccent() = runComposeUiTest {
         val accent = LightAccents.blue
-        setContent { Themed { AppIllnessChip(LABEL, accent, selected = false, onClick = {}) } }
+        setContent { Themed { AppIdentityChip(identity(accent), selected = false, onClick = {}) } }
 
         chip().assertIsNotSelected()
-        assertEquals(IllnessChipDotSize, iconSize())
+        assertEquals(IdentityChipMarkSize, iconSize())
         assertTrue(fill().isNear(LightColors.surfaceContainerHigh, FILL_TOLERANCE), "Sheet container")
         val pixels = chip().captureToImage().toPixelMap()
         assertFalse(pixels[pixels.width / 2, 1].isNear(accent.color, EDGE_TOLERANCE), "No outline")
+    }
+
+    @Test
+    fun theIdentityChipMarkIsItsShapeNotADot() = runComposeUiTest {
+        val accent = LightAccents.blue
+        var shape by mutableStateOf(AppIdentityShape.Diamond)
+        setContent { Themed { AppIdentityChip(identity(accent, shape), selected = false, onClick = {}) } }
+
+        fun mark() = onNodeWithTag(CHIP_LEADING_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
+
+        val diamond = mark()
+        val centre = diamond[diamond.width / 2, diamond.height / 2]
+        assertTrue(centre.isNear(accent.color, FILL_TOLERANCE), "Diamond centre")
+        val inset = diamond.width / 5
+        val corner = diamond[inset, inset]
+        assertFalse(corner.isNear(accent.color, EDGE_TOLERANCE), "A diamond has no corner, a circle would")
+
+        shape = AppIdentityShape.Square
+        waitForIdle()
+        val square = mark()
+        assertTrue(square[1, square.height / 2].isNear(accent.color, EDGE_TOLERANCE), "A square reaches its sides")
+        assertTrue(square[square.width / 2, 1].isNear(accent.color, EDGE_TOLERANCE), "A square reaches its top")
     }
 
     @Test
@@ -290,3 +312,6 @@ class ChipTest {
         return pixels[(4 * density.density).toInt(), pixels.height / 2]
     }
 }
+
+private fun identity(accent: AccentColors, shape: AppIdentityShape = AppIdentityShape.Arch) =
+    AppIdentity(LABEL, accent, shape)

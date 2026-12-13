@@ -49,7 +49,7 @@ public data class AppChipOptions(
     val placement: AppChipPlacement = AppChipPlacement.Screen,
 )
 
-/** Test tag on a chip's own leading icon, or an illness chip's dot. */
+/** Test tag on a chip's own leading icon, or an identity chip's shape mark. */
 internal const val CHIP_LEADING_TAG = "chip-leading"
 
 /** Test tag on a selected chip's check. */
@@ -59,10 +59,10 @@ internal const val CHIP_CHECK_TAG = "chip-check"
 internal val ChipHeight = 32.dp
 internal val CompactChipHeight = 28.dp
 
-/** The accent dot of an unselected illness chip (S113). */
-internal val IllnessChipDotSize = 8.dp
+/** The identity shape, in the accent, that marks an unselected identity chip: it replaces the 8dp dot (S113, S536). */
+internal val IdentityChipMarkSize = 12.dp
 
-/** The accent outline of a selected illness chip (`DESIGN_SYSTEM.md` section 11; design review 06-b5). */
+/** The accent outline of a selected identity chip (`DESIGN_SYSTEM.md` section 11; design review 06-b5). */
 internal val IllnessChipOutline = 2.dp
 
 /**
@@ -110,23 +110,24 @@ public fun AppChip(
 }
 
 /**
- * An illness's chip (check-in; `DESIGN_SYSTEM.md` section 11, the owner's exception of design review 06-b5): the
- * same chip, always with the illness [name]. Unselected it is `surfaceContainerHigh`, as it sits in the check-in
- * sheet, with an 8dp dot in the accent (S113); selected it is the [accent] container pair with `ic_check` and a 2dp
- * outline in the accent, so neither the accent nor the selection is colour alone (A11Y-04). Several can be selected.
+ * An identity's chip (check-in's illnesses and the person editor's colours; `DESIGN_SYSTEM.md` section 11, the owner's
+ * exception of design review 06-b5): the same chip, always with the [identity]'s name. Unselected it is
+ * `surfaceContainerHigh`, as it sits in a sheet, with the identity's shape at 12dp in its accent where the dot was
+ * (owner, 2026-12-13, S536); selected it is the accent's container pair with `ic_check` and a 2dp outline in the
+ * accent, so neither the accent nor the selection is colour alone (A11Y-04). Several can be selected.
  */
 @Composable
-public fun AppIllnessChip(
-    name: String,
-    accent: AccentColors,
+public fun AppIdentityChip(
+    identity: AppIdentity,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.colors
+    val accent = identity.accent
     ChipFrame(
         chip = ChipSpec(
-            label = name,
+            label = identity.name,
             selected = selected,
             enabled = true,
             look = ChipLook(
@@ -137,7 +138,7 @@ public fun AppIllnessChip(
             leading = if (selected) {
                 checkIcon()
             } else {
-                { AccentDot(accent.color) }
+                { IdentityMark(accent.color, identity.shape) }
             },
         ),
         onClick = onClick,
@@ -213,8 +214,8 @@ private fun ChipIcon(icon: AppIconSource, tag: String) {
 }
 
 @Composable
-private fun AccentDot(color: Color) {
-    Box(Modifier.testTag(CHIP_LEADING_TAG).size(IllnessChipDotSize).background(color, AppTheme.shapes.full))
+private fun IdentityMark(color: Color, shape: AppIdentityShape) {
+    Box(Modifier.testTag(CHIP_LEADING_TAG).size(IdentityChipMarkSize).background(color, shape.outline()))
 }
 
 @Composable
@@ -225,7 +226,7 @@ private fun AppChipPlacement.container(): Color = when (this) {
     AppChipPlacement.Sheet -> AppTheme.colors.surfaceContainerHigh
 }
 
-/** Chips unselected and selected, with an icon, disabled, and illness chips in two accents. */
+/** Chips unselected and selected, with an icon, disabled, and identity chips in two accents and shapes. */
 @Preview
 @Composable
 private fun AppChipPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
@@ -242,9 +243,10 @@ private fun AppChipPreview(@PreviewParameter(PreviewConfigProvider::class) confi
                 AppChip(first, selected = false, onClick = {}, options = AppChipOptions(enabled = false))
             }
             FlowRow {
-                AppIllnessChip(first, accents.terracotta, selected = false, onClick = {})
-                AppIllnessChip(first, accents.terracotta, selected = true, onClick = {})
-                AppIllnessChip(second, accents.blue, selected = true, onClick = {})
+                AppIdentityChip(AppIdentity(first, accents.terracotta, AppIdentityShape.Arch), false, onClick = {})
+                AppIdentityChip(AppIdentity(first, accents.terracotta, AppIdentityShape.Arch), true, onClick = {})
+                AppIdentityChip(AppIdentity(second, accents.blue, AppIdentityShape.Diamond), false, onClick = {})
+                AppIdentityChip(AppIdentity(second, accents.blue, AppIdentityShape.Diamond), true, onClick = {})
             }
         }
     }
