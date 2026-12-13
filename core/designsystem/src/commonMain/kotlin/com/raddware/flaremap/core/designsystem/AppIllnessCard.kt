@@ -12,6 +12,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -132,6 +133,7 @@ private fun cardMinHeight(compact: Boolean): Dp = if (compact) CompactIllnessCar
  * minimum and the card only grows past it with larger text (S451).
  */
 @Composable
+@ReadOnlyComposable
 private fun verticalPadding(compact: Boolean): Dp = if (compact) AppTheme.spacing.x2 else AppTheme.spacing.x3
 
 /** Two illness cards, one selected with a value and one with a dash, in every preview variant. */

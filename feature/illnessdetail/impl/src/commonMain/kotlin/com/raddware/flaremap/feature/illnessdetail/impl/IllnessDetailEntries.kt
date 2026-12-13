@@ -9,8 +9,8 @@ import com.raddware.flaremap.feature.illnessdetail.api.IllnessDetailRoute
 import com.raddware.flaremap.feature.illnessdetail.api.PhotoRoute
 
 /**
- * Adds this feature's entries; the `:composeApp` host calls it (ADR 0004). An illness's detail is the detail pane beside
- * the Illnesses list on a wide window (P1 plan, section 7.7, `illnesses` row 1).
+ * Adds this feature's entries; the `:composeApp` host calls it (ADR 0004). An illness's detail is the detail pane
+ * beside the Illnesses list on a wide window (P1 plan, section 7.7, `illnesses` row 1).
  */
 public fun EntryProviderScope<NavKey>.illnessDetailEntries() {
     entry<IllnessDetailRoute>(metadata = AppPaneRole.detail()) { IllnessDetailPlaceholder() }

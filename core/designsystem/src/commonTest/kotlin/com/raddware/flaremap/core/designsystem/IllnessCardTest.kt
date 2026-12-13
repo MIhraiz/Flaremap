@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
@@ -168,6 +169,7 @@ class IllnessCardTest {
 private val Tagged = Modifier.testTag(CARD).width(CardWidth)
 
 @Composable
+@ReadOnlyComposable
 private fun identity() = AppIdentity(NAME, AppTheme.accents.terracotta, AppIdentityShape.Arch)
 
 @Composable
