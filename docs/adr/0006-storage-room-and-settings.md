@@ -5,7 +5,7 @@
   module shape. Accepted by the owner on 2026-11-25: key-value storage in a Room table (plan, D1)
   and the test helper `expect` (plan, D5). Accepted by the owner on 2026-11-26: the builder `expect` (below,
   "Amended in C13").
-- Date: 2026-11-25; amended 2026-11-26
+- Date: 2026-11-25; amended 2026-11-26; amendment proposed 2026-12-14 (at most one "Me", `saveAsMe`)
 - Rules: DATA-01 to DATA-04, KMP-02, KT-02, TEST-01, ARCH-03, MVI-11.
 
 ## Context
@@ -79,6 +79,72 @@ module metadata):
   in-memory connection) inside a fake DAO.
 - `DataModule` (`@Module @ComponentScan`) provides the database and the DAO; `:composeApp` lists it from C15, when
   `AppDirectories` has its platform classes. A `core:data` test application stands in for them.
+
+## Amendment, 2026-12-14: at most one "Me" and `saveAsMe` (design note; proposed)
+
+- Status: Proposed, for the owner to accept. It is written after the code: `PersonRepository.saveAsMe` and
+  `PersonEditDao` were added with S611 and no design note (PROC-02, PROC-03). The rule itself is the owner's (S580,
+  2026-12-13), and so is the hidden constraint below (2026-12-14). What is built matches this note except where
+  "Not built" says so.
+- Rules: DATA-02, DATA-03, ARCH-03, MVI-11, MOD-03, TEST-01.
+
+Invariant: at most one row of `person` has the relation "Me". None is allowed (the "Me" person may be deleted or
+changed to "Someone I care for").
+
+Where it is kept: in `core:data`, not only in the editor, so no caller can break it.
+
+- `create` and `update` never make a second "Me": with another person already "Me" they return `AppError.Invalid`
+  and change nothing.
+- `saveAsMe(personId or null, details)` is the one way to take "Me" over. It saves the person as "Me" whatever
+  `details.relation` says, for an existing person or a new one, and moves any other "Me" to "Someone I care for".
+  Errors are those of `create` and `update`: `Invalid` for a blank name, `NotFound` for an unknown id, `Storage`.
+- Each of the three is one Room `@Transaction` in `PersonEditDao` (check, demotion, write), so two writes at the same
+  time cannot leave two "Me" people, and a failure leaves the old "Me" as it was. They run on the application scope
+  as every write does (MVI-11). `PersonEditDao` is a second DAO only because `PersonDao` was at detekt's function
+  limit; both stay internal.
+- No table, column or index changes, so no schema change (DATA-03).
+- `FakePersonRepository` keeps the same rule, so feature tests cannot pass on a state the database refuses.
+
+Why a separate function: taking "Me" from someone is a second, confirmed step in the editor (S610). With its own
+function the plain save cannot demote anyone by accident, and the confirmed step is one call and one transaction.
+
+"Me" is never hidden (owner, 2026-12-14): hiding is only for people the user cares for. This binds the hide feature
+(SPEC I1), which is not built:
+
+- `setHidden(personId, true)` for the "Me" person is refused with `AppError.Invalid` and changes nothing, checked in
+  the same transaction as the write, in the DAO, as the one-"Me" rule is. The screen also does not offer it, but the
+  data is the guard.
+- Every write that makes a person "Me" must leave that person not hidden. Today `update`, `saveAsMe` and their DAO
+  write do not touch `hidden`, so saving a hidden person as "Me" would break the rule. What that save does (unhide in
+  the same transaction, or refuse) is the owner's to decide with the hide feature; it cannot happen before then,
+  because nothing sets `hidden` yet.
+- The person `saveAsMe` demotes becomes "Someone I care for" and so can be hidden afterwards; the demotion itself
+  never hides anyone.
+- It closes a gap of S611: there a hidden person could be "Me", and once the lock leaves hidden people out of what
+  the editor sees, its question could not name them. With "Me" never hidden, the other "Me" is always one the editor
+  can see.
+
+Not built: the `setHidden` guard. `setHidden` is public and unguarded today and has no caller outside `core:data`
+and the fake. The guard, with its repository and fake tests, belongs to the implementation of this note; the
+hidden-person-saved-as-"Me" case waits for the owner's answer.
+
+Tests the guard must have (repository and fake, common): hiding "Me" is `Invalid` and changes nothing; hiding someone
+else works; hiding the person `saveAsMe` just demoted works; a hide and a `saveAsMe` of the same person at the same
+time never leave a hidden "Me". Plants: the check removed; the check outside the transaction.
+
+Options rejected: a unique partial index on the relation (Room has no annotation for it, so it would be raw SQL the
+exported schema and `checkRoomSchema` do not see, and it could only fail a write, not demote); the check only in the
+editor (any other caller, an import or a restore for one, could store two); a `takeMe` flag on the public `update`
+and `create` (one forgotten default away from a silent demotion).
+
+Design check:
+
+- Patterns: Room's transaction as the unit of work, not wrapped, as this ADR already says; none added. A
+  specification or validator object was rejected: two rules on one table do not earn one.
+- SOLID: single responsibility, the invariant lives with the writes that can break it and nowhere else; interface
+  segregation, the public interface gains one intent-named function and the flag stays internal.
+- Clean Architecture: no domain type or use case. The rule is a storage invariant and the repository is the boundary
+  every caller already crosses; a use case would be a second place to forget it.
 
 ## Options rejected
 

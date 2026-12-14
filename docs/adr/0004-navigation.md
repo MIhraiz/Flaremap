@@ -2,6 +2,7 @@
 
 - Status: Accepted for Navigation 3, one DI-provided `Navigator`, routes as classes, navigation only
   from the Processor through `<Feature>Navigation`. Proposed for the contract and the adaptive wiring. Back stack restore through saved state is accepted (plan, D3).
+  Proposed, 2026-12-14: a back belongs to one entry (the amendment of that date; it replaces the shape of S593).
 - Date: 2026-11-25
 - Rules: NAV-01 to NAV-05, MVI-14, UI-02, UI-09, MOD-02, BUILD-05.
 
@@ -488,7 +489,261 @@ Design check:
 - Clean Architecture: presentation only; no Material or adaptive type leaves `core:designsystem` (UI-02), and the role
   stays a metadata map at the edge.
 
+## Amendment, 2026-12-14: a back belongs to one entry (proposed; replaces the shape of S593)
+
+- Status: Proposed, for the owner to accept. Nothing here is built. It is written after the code it judges: the person
+  editor lane added `AppBackInterception`, `ProvideAppBackInterception` and `AppBackInterceptor` to `core:designsystem`
+  and wired `AppNavHost` and the form scenes to them (S593) with no approved design first (PROC-02, PROC-03). This is
+  that design, and it changes the shape. Until it is accepted and built, the S593 code stands as it is.
+- Rules: PROC-02, PROC-03, NAV-02 to NAV-05, MVI-11, MVI-14, UI-11, UI-12, MOD-03, TEST-01.
+- Sources: the review of S593; `AppBackInterception.kt`, `AppModalSceneStrategy.kt`, `AppNavHost.kt`,
+  `AppNavigator.kt`, `AppPeopleNavigation.kt`, `PersonEditorProcessor.kt` at `af2f37d`; the sources of
+  `navigation3-runtime` 1.2.2 and `navigationevent` 1.1.1. The sources of `navigation3-ui` were not at hand, so what
+  `NavDisplay` does inside is not asserted here (see "Not verified").
+
+### What is wrong with S593
+
+1. The interceptors are one app-wide list and the latest registered is asked; the sheet reads one app-wide
+   `isIntercepting`. Neither names the entry the back would pop. A screen under a form that registers later takes the
+   form's back, and the DS2 amendment says a leaving entry keeps composing until its exit ends, so a form on its way
+   out can take the next back.
+2. A sheet drag asks on every settle. On an unchanged form each ask becomes `navigation.back()`, and
+   `AppNavigator.goBack()` pops whatever is on top when its change runs, so two asks can pop the editor and then the
+   list under it. `IntentPolicy.Once` does not prevent this: it ignores an intent only while one with its key runs, and
+   the first back has finished by then.
+3. No test shows that an interceptor that left the composition stops taking backs.
+4. The interceptor is always on, so the navigation event system cannot know before a gesture ends whether the form
+   will ask. A predictive back gesture would preview a pop that then does not happen.
+
+### What the libraries give (read in their sources)
+
+- `NavEntry.key` is private. A `NavEntryDecorator` and a scene see `contentKey` and `metadata` only; `contentKey` is
+  what the saveable-state and ViewModel-store decorators already scope by. `defaultContentKey` is internal, so the
+  host cannot work a content key out of a route by itself, but the entry provider returns a `NavEntry` whose
+  `contentKey` is public.
+- `NavEntryDecorator(onPop, decorate)`: `decorate` wraps an entry's content, `onPop` is called with the content key of
+  an entry that left the stack, once it is also out of the composition.
+- Navigation event handlers are asked last added first, among the enabled ones; setting `isBackEnabled` does not
+  move a handler. The compose `NavigationBackHandler` is to be called unconditionally with `isBackEnabled`, and its
+  documentation warns that a gesture can arrive in the frame before a changed `isBackEnabled` is seen.
+
+### Decision
+
+Every back names the entry it leaves, and a pop happens only if that entry is still on top when the pop runs.
+
+**1. Identity.** An entry is named by its content key wherever Compose is (decorator, scenes, interceptor), and by its
+route and its place in the list wherever the navigator is. The host is the one place that has both: it reads the top
+route from `navigator.backStack` and gets its content key from the entry provider (`provider(top).contentKey`; nothing
+is composed by that call). It reads them when a back happens, not only when it composes, so a back never acts on a
+top that a finished pop has already replaced.
+
+**2. The public surface of `core:designsystem`** (two declarations, replacing the three of S593):
+
+```kotlin
+/**
+ * Host side: wraps `NavDisplay`. [topContentKey] gives the content key of the entry a back would pop, read at each
+ * back; [pop] pops that entry. [content] gets the decorator for `entryDecorators` and the `onBack` for `NavDisplay`.
+ */
+@Composable
+public fun <T : Any> AppBackInterceptionHost(
+    topContentKey: () -> Any,
+    pop: () -> Unit,
+    content: @Composable (entryDecorator: NavEntryDecorator<T>, onBack: () -> Unit) -> Unit,
+)
+
+/** Screen side: while [enabled], a back that would pop this screen's entry calls [onBack] instead. */
+@Composable
+public fun AppBackInterceptor(enabled: Boolean, onBack: () -> Unit)
+```
+
+- `AppBackInterception` becomes internal: a registry from content key to the one interceptor of that entry, held in
+  snapshot state so that "does the top entry intercept" can be read in composition. `ProvideAppBackInterception` and
+  the public `back(pop)` are removed.
+- `LocalAppBackInterception` stays the only composition local (same name, so ADR 0009's allowlist entry keeps its
+  name and count). Its value becomes the registry plus the content key of the entry it is read in: the host provides
+  it with no key, for the scenes; the decorator provides it again around each entry's content with `entry.contentKey`.
+  The screen cannot be handed a key (MVI-14, NAV-03), so the binding has to be ambient, and the decorator is how
+  Navigation 3 scopes things to an entry.
+- `AppBackInterceptor` registers under the key it finds and removes itself when it leaves the composition; the
+  decorator's `onPop` removes whatever is left for a popped key. With no key (a preview, a host without the
+  decorator) it registers nothing and nothing fails.
+- `enabled` has no default: each screen says when it would not simply leave. The person editor passes one pure
+  function of its State and the pending input, the same function its Processor uses to decide, so the two cannot
+  drift: true while a write runs (the back is swallowed, MVI-11) or while something typed would be lost (UI-12).
+  The Processor stays the authority; `enabled` only tells the host and the sheet in advance.
+
+**3. One keyed back.** Inside the registry there is one function every back ends in, `back(contentKey)`:
+
+1. `contentKey` is not `topContentKey()` now: nothing happens. The back was for an entry that is no longer on top.
+2. That entry has an enabled interceptor: it is asked, and nothing is popped.
+3. Otherwise `pop()`.
+
+Resolution is always by key, never by who is composed.
+
+| Back | Path | Key it names |
+|---|---|---|
+| System Back, a completed back gesture, Escape (already sent as a navigation event by `rememberBackOnEscape`) | `NavDisplay`'s own handler calls the `onBack` the host was handed, which is `back(topContentKey())`. | the top, read then |
+| Scrim tap, tap outside the dialog, the container's own dismissal | The form scenes' `onDismissRequest` calls `back(form.contentKey)`, not the scene's `onBack`. | the scene's own form |
+| Sheet drag | `confirmValueChange(Hidden)` refuses, and calls `back(form.contentKey)`, only while the form is not leaving and its interceptor is enabled; otherwise the sheet hides and its dismissal is the row above. The app-wide `isIntercepting` is removed. | the scene's own form |
+
+So a screen under a form, beside it in a pane, or still composing while it leaves is never asked for a back that is not
+its own, and a dismissal that arrives after its form was popped (a sheet still hiding, a second settle) pops nothing,
+whatever Material's count of dismissals is. A clean form (not enabled) is dismissed by its container as any sheet is.
+An enabled form may be asked more than once in one drag; asking twice shows one question.
+
+The ask lives in `back`, so it does not depend on the order of navigation event handlers. A second piece does, and
+only for what a gesture shows: see 5.
+
+**4. A pop is idempotent per entry.** On `AppNavigator`, class only, as `navigateReplacing` and `openCheckIn` are:
+
+```kotlin
+/** Pops the shown stack only if, when this change runs, the host's list has [size] entries and ends in [route]. */
+fun goBackFrom(route: NavKey, size: Int)
+
+/** Pops the shown stack only if [leaving] accepts its top when this change runs. */
+fun goBackFrom(leaving: (NavKey) -> Boolean)
+```
+
+- Both judge inside the queued change, after every change queued before it (NAV-04), never when called: two callers
+  can both pass a call-time check before either pop runs. Otherwise they behave as `goBack()` does, including Back at
+  another destination's root.
+- The host's `pop` calls the first with the last route and the size of `navigator.backStack` (every kept stack, the
+  shown one last), both read in the event, so two equal routes one above the other are still two entries. Two backs
+  for one entry give one pop. This is the second guard behind `back(contentKey)`: it covers a pop that is queued and
+  has not run yet, which the content key cannot see.
+- Each `<Feature>Navigation` method that leaves a screen is implemented with the second, with that screen's route
+  type: `AppPeopleNavigation`, `AppDemoNavigation`, `AppDemoDetailNavigation`. NAV-02 keeps routes out of the feature
+  interface, so the app module supplies the predicate. One method cannot serve two screens: `PeopleNavigation.back()`
+  is called by the list and by the editor today, so the editor gets its own `closeEditor()` and `back()` stays the
+  list's.
+- `Navigator.goBack()` stays on the interface, unconditional, for the contract and its fakes. Nothing in `:composeApp`
+  outside `AppNavigator` calls it after this.
+- Proposed rule, to be added to `docs/standards.md` when this is accepted: "NAV-06. A back names the entry it leaves
+  and pops only if that entry is on top when the change runs: the host names the top it read, a scene its own entry,
+  and a `<Feature>Navigation` method that leaves a screen is implemented as a pop of that screen's route only. One
+  such method per screen. T: two leaves of one entry queued before the main dispatcher runs give one pop; R: no
+  `goBack()` call in `:composeApp` outside `AppNavigator`."
+- Assumed, not solved here: equal routes are never both in the list. They share one content key, so they would
+  share one interceptor here as they already share saved state and a ViewModel, and two leaves by route type would
+  close both (two `PersonEditorRoute()` after a double tap on "Add person"). Opening such a route should ignore the
+  tap when one is on top, as `openCheckIn` does; that is a behaviour of opening, to be put to the owner with the fix
+  (`UNVERIFIED.md`).
+
+**5. Predictive back** (proposed; the visible part is the owner's to confirm, see the question returned with this
+amendment).
+
+- `AppBackInterceptionHost` composes one `NavigationBackHandler` after `content`, so it is newer than `NavDisplay`'s
+  own, enabled only while the entry of `topContentKey()` has an enabled interceptor. It draws nothing; on completion
+  it calls `back(topContentKey())`; cancelled, it does nothing. Its only job is to keep the gesture away from
+  `NavDisplay` so that no pop is previewed that will not happen. If it ever is not the one asked (the order, or the
+  stale frame the library warns of), `NavDisplay` previews the pop and its `onBack` still asks: the question is never
+  skipped.
+- Top entry not intercepting: nothing changes. `NavDisplay`'s handler gets the gesture and previews the pop as today.
+- Top entry intercepting, in the pane or a plain screen: the screen stays still during the gesture and is asked when
+  it completes.
+- Sheet and dialog: where the platform gives the container its own window and back (Material's sheet and dialog), the
+  gesture ends in the container's dismissal, which is the scene path of 3; elsewhere it is the host path. Either way
+  it ends in `back` with the form's key.
+- Rejected: leaving `NavDisplay` to preview and asking on completion (a preview of a pop that is then refused).
+
+### Tests the implementation must have
+
+Common tests, fakes only (TEST-01). Each names the plant that must fail it.
+
+`BackInterceptionTest` (`core:designsystem`, the test host with `AppBackInterceptionHost` and its decorator):
+
+- The existing cases keep passing: Back and Escape ask in the sheet, the dialog and the pane; the scrim and the tap
+  outside ask; a form leaving its own way still slides the sheet away.
+- A disposed interceptor stops taking backs: the interceptor leaves the composition while its entry stays, then Back
+  pops and nobody is asked; the same with `enabled = false`; and a form that was popped and is still composing in its
+  exit is not asked for the next Back, which goes to the entry now on top. Plants: no removal on dispose; `enabled`
+  ignored; resolving by the latest registered instead of the top key.
+- A dismissal from a scene whose form is already popped pops nothing: with the stack at `[screen, form]`, the form
+  is popped and then the sheet's and the dialog's `onDismissRequest` run again; the stack stays `[screen]` and the
+  pop ran once. Plant: the scene calling its `onBack` instead of `back(form.contentKey)`.
+- A screen composed under a form does not steal its back, at Compact, Medium and Expanded, with the screen's
+  interceptor registering after the form's: Back, Escape, the scrim and a drag go to the form (asked, or popped when
+  it has no interceptor) and the screen is never asked. The other way round: with the form gone, the screen is asked.
+  Plants: the sheet reading any interceptor; `back` asking any enabled interceptor instead of the top's.
+- A drag of a clean form (not enabled) asks nobody and calls the pop exactly once. A drag of an enabled form keeps
+  the sheet where it is. Plant: the veto not checking `enabled`.
+- A back gesture (started, progressed, completed through `DirectNavigationEventInput`) on an intercepting top entry
+  leaves both screens in place while in progress and asks once on completion; cancelled, it asks nobody; on a top
+  entry that does not intercept, the pop is previewed as before. Plant: the host handler never enabled.
+- With that handler taken out of the test host, Back on an intercepting form still asks, because `onBack` asks.
+  Plant: `onBack` popping without `back`.
+
+`AppNavigatorTest`:
+
+- Two `goBackFrom` for one entry, queued before the main dispatcher runs, give one pop; by route and size and by
+  predicate; with equal routes one above the other the route-and-size form pops one. A `goBackFrom` whose entry is no
+  longer on top changes nothing. At another destination's root it returns to the start destination once. Plants: the
+  guard judged at call time; the guard removed.
+
+`PersonEditorBackTest` (`:composeApp`, the real `AppNavigator`, `AppNavHost`, people entries, fake repository):
+
+- Dragging an unchanged editor down leaves exactly `[..., PeopleRoute]`. Also with an editor whose interceptor is
+  forced on and that leaves on every ask: the stack is still exactly `[..., PeopleRoute]`, which is the case that
+  fails without the guard. Plants: `closeEditor()` calling `goBack()`; the host popping without naming its top.
+- The existing cases keep passing with `enabled`: a changed editor asks on Back, Escape, scrim and drag; an unchanged
+  one closes. Added: a back while a write runs does nothing, by each of the four.
+
+`PersonEditorProcessorTest` and the screen test: the Processor and the screen's `enabled` use one function, so a
+table of State and pending input gives the same answer to both. Plant: `enabled` true only for changes, not while a
+write runs.
+
+### What the implementer changes
+
+`AppBackInterception.kt`, `AppModalSceneStrategy.kt` and their tests; `AppNavHost.kt`, `AppNavigator.kt` and the three
+`App*Navigation` classes; `PeopleNavigation` (`closeEditor()`), its fake and the editor's Processor, State function
+and screen; the hosts in `PersonEditorScreenTest` and `PersonEditorBackTest`; the MOD-03 allowlist if a name on it
+changes. Then the as-built lines: ADR 0007's component list (the back interception's names), ADR 0009's
+`LocalAppBackInterception` entry (what it carries), `docs/UNVERIFIED.md`, and NAV-06 in `docs/standards.md` once the
+owner accepts. No dependency is added: `navigationevent-compose` is already used by `core:designsystem`
+(`rememberBackOnEscape`).
+
+### Not verified
+
+- `navigation3-ui` 1.2.0 was not read for this amendment: that `NavDisplay` registers its back handler once, so a
+  handler composed after it stays newer; that it calls `onBack` once per completed back for the project's scenes
+  (each has `previousEntries = entries.dropLast(1)`); and how it draws a gesture in progress. Only the preview rests
+  on the first and the third; asking and popping do not. The tests above are the proof; if the order does not hold,
+  the fallback is to give the host handler the overlay priority, to be raised before it is used.
+- The back of Material's sheet and dialog windows on Android and iOS, and any predictive back on a device.
+
+### Design check
+
+- Patterns: a keyed Registry instead of a stack of listeners, with one function every back ends in. Chain of
+  Responsibility is what the navigation event dispatcher already is; it is used only to keep a gesture from being
+  previewed, not to decide who is asked. A
+  Mediator between scenes and screens was not needed: the key is the whole contract. Kotlin idiom: a guard evaluated
+  in the queued change, as `navigateReplacing` does.
+- SOLID: single responsibility was under pressure, because S593 let any composed screen answer any back; now the
+  registry decides by key who is asked, a scene speaks only for its own form, and the navigator alone decides whether
+  a pop still applies. Interface segregation: `Navigator` does not widen, the guarded pops are on the app's class, and
+  features see only an intent-named method.
+- Clean Architecture: presentation only, no domain type or use case. The boundaries hold: routes stay out of
+  `core:designsystem` (content keys only), content keys stay out of the navigator (routes only), and the host is the
+  one place that maps one to the other.
+
 ## Options rejected
+
+- Back interception (2026-12-14), keeping S593's list where the latest registered is asked: not tied to the entry a
+  back would pop (amendment above, "What is wrong").
+- Back interception, a callback on the form entry's metadata: metadata is made when the entry is, outside the
+  screen's composition, so it cannot reach the screen's State or its pending input without a holder of its own.
+- Back interception, a navigation event handler in each screen, or the host's handler as the only place that asks:
+  the newest enabled handler wins, not the top entry's, a changed `isBackEnabled` can be a frame late, and a scrim tap
+  and a sheet drag never reach the dispatcher.
+- Back interception, the scenes wrapping each entry's content instead of a decorator: the library's dialog scene
+  would be left out, and every new scene would have to remember it.
+- Back interception, naming the top by route alone or by content key alone: the decorator cannot see the route
+  (`NavEntry.key` is private) and the navigator has no content keys.
+- Idempotent pop, changing `Navigator.goBack()` itself to take the entry: it widens the core contract and its fakes
+  for a rule only the app module applies.
+- Idempotent pop, asking once per drag in the sheet: Material settles a drag more than once, so the count would rest
+  on its internals; the guarded pop holds whatever the count.
+- Predictive back, previewing the pop and asking when the gesture ends: it shows a pop that is then refused.
 
 - Form scenes (DS2), the project's single-pane scene only at Expanded and larger: a plain screen crossing 840dp
   would slide its whole width (spike above).
