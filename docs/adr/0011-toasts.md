@@ -332,12 +332,14 @@ Decision, the queue (it stays pure and total, decision 3; every rule is a row of
    visible toast out. "Every other toast" includes an Info, Warning or Offline toast with an action: the owner named
    undo offers and Errors.
 3. **Coming forward: one rule, run after every step.** After every change of the queue (a toast sent, a repeat, an
-   end of any kind, a person switch, the host's report on room), the toast at the front of the waiting list becomes
-   visible, as the newest, at the top, and this repeats while fewer than three are visible and the stack has room
-   (rule 10); when none is visible, one comes forward even without room. Nothing else makes a toast visible. "Room
-   returned" from the host, such as the keyboard closing, is a step like any other, so the same rule runs. Within
-   one step the order is: the change, then coming forward, then the waiting list's limit (rule 9), so a toast that
-   can show at once is never counted as waiting.
+   end of any kind, a person switch, the host's report on room): while fewer than three are visible and the stack
+   has room (rule 10), or while none is visible, the toast at the front of the waiting list comes forward, as the
+   newest, at the top. Nothing else makes a toast visible. A toast that comes forward makes room unknown until the
+   host reports again, and unknown is not room, so a step brings at most one toast forward: the stack is measured
+   with the new toast before the next one may come. An empty stack always admits one, whatever is known about room.
+   The host's report, such as "room returned" when the keyboard closes, is a step like any other, so the same rule
+   runs and the next waiting toast follows. Within one step the order is: the change, then coming forward, then the
+   waiting list's limit (rule 9), so a toast that can show at once is never counted as waiting.
 4. **Ending.** A toast that ends leaves its list; the others keep their order and close up, wherever in the stack
    it was. In the stack the order is the order shown, so a toast that waited at the front can sit above toasts sent
    after it.
@@ -348,12 +350,14 @@ Decision, the queue (it stays pure and total, decision 3; every rule is a row of
 6. **A repeat stays one toast, in its place.** Same kind, same message and the same "has an action or not": a
    repeat of a visible toast restarts its timer and takes the newer callbacks without moving it in the stack; a
    repeat of a waiting toast leaves it where it waits. Both senders hold the one handle (`awaitEnded` decision 4).
-7. **One undo offer, as before; the newer takes the older one's place in one step** (UI-11, 17-b3, S21; the place
-   is an integrator's choice, S609). A newer undo offer ends the older one with `Removed`; its removal stands. In the
-   same step the new offer, a new toast with its own handle, stands where the older one was: at the same position
-   in the stack when the older one was visible, at the same position in the waiting list when it waited. No waiting
-   toast comes forward between the two, because the place is never free. With no older offer, rule 2 applies. At
-   most one undo offer exists, so there is never more than one to replace.
+7. **One undo offer, as before; replacing it is one step** (UI-11, 17-b3, S21; the step is an integrator's choice,
+   S609). A newer undo offer ends the older one, visible or waiting, with `Removed`; its removal stands, and the
+   stack closes up. In the same step the new offer, a new toast with its own handle, enters as any new undo offer
+   does (rule 2): it joins the back of the waiting list's first group, and rule 3 then runs once, for the whole step.
+   So it goes on top of the stack when there is a place, room and no undo offer or Error waiting before it (S600:
+   newer toasts on top), and otherwise it waits behind them (S608: send order in the group). Nothing comes forward
+   between the older offer's end and the new one's entry. At most one undo offer exists, so there is never more
+   than one to replace.
 8. **Person switch, as before.** `endUndoOffer()` ends the undo offer, visible or waiting, with `Removed`; the
    other toasts stay and close up, and rule 3 runs.
 9. **The waiting list's limit** (S18, with what the stack changes). At most three wait. When a step leaves more
@@ -365,11 +369,17 @@ Decision, the queue (it stays pure and total, decision 3; every rule is a row of
    `Removed` without having been shown, and its handle says `Ended`. The front group is never dropped from, because
    an undo offer and an Error stay until closed. `ToastEnd` keeps its five values and `ToastStatus` its three;
    `Waiting` now only means "not shown yet".
-10. **Room** (integrator's choice, S604; open for the owner, below). Three is the most, not a promise. The host
-    tells the store whether the stack has room for another toast, as it already tells it when a toast is on screen:
-    there is room while the stack is no taller than half of the height it may use (the window from its bottom edge
-    up to the top inset; over a sheet, the sheet's content above the button row). Without room no toast comes
-    forward, except the one rule 3 always shows; a visible toast is never sent back when room is lost.
+10. **Room** (integrator's choice, S604; open for the owner, below). Three is the most, not a promise. Room is one
+    of three values in the queue: yes, no, or unknown, which it is at the start and after every toast that comes
+    forward (rule 3). The host reports yes or no each time it has laid the stack out after a change, as it already
+    tells the store when a toast is on screen: there is room while the stack is no taller than half of the height
+    it may use (the window from its bottom edge up to the top inset; over a sheet, the sheet's content above the
+    button row). Only yes lets a toast come forward beside others. The stack can therefore pass half by one toast,
+    the one let in on the last yes, and never by more; a visible toast is never sent back when room is lost.
+    Rows for `ToastQueueTest`: an empty stack admits one with room unknown and with no room; a second toast does not
+    come forward until the host reports yes; one report of yes brings one toast forward, not two; an end while room
+    is no brings nothing forward beside others until the next report; a report of yes with nothing waiting changes
+    nothing but the value.
 
 Decision, the layout (`core:designsystem`; `DESIGN_SYSTEM.md` section 11 is updated):
 
