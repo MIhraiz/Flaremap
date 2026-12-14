@@ -234,6 +234,19 @@ class ToastHostTest {
         onNodeWithTag(control(OLDEST)).assertIsFocused()
     }
 
+    /** Stack rule 15: "below" is the nearest toast below, not the oldest. */
+    @Test
+    fun whenTheFocusedTopToastEndsFocusGoesToTheNearestBelow() = runComposeUiTest {
+        var blocks by mutableStateOf(threeBlocks(focusable = true))
+        setContent { Themed { Window(AppWindowSize.Compact, blocks) } }
+        onNodeWithTag(control(NEWEST)).requestFocus()
+
+        blocks = blocks.filterNot { it.tag == NEWEST }
+        waitForIdle()
+
+        onNodeWithTag(control(MIDDLE)).assertIsFocused()
+    }
+
     /** Stack rule 15: with no toast below that can take focus, it goes to the one above. */
     @Test
     fun withNoToastBelowThatTakesFocusItGoesToTheOneAbove() = runComposeUiTest {
@@ -247,6 +260,36 @@ class ToastHostTest {
         waitForIdle()
 
         onNodeWithTag(control(NEWEST)).assertIsFocused()
+    }
+
+    /** Toasts already visible when the host is first drawn (app start, a recreated window) do not enter again. */
+    @Test
+    fun toastsAlreadyVisibleWhenTheHostIsFirstDrawnAreInPlace() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        setContent { Themed { Window(AppWindowSize.Compact, threeBlocks()) } }
+        waitForIdle()
+        val first = boundsOf(NEWEST)
+
+        mainClock.advanceTimeBy(SETTLE_MILLIS)
+
+        assertEquals(boundsOf(NEWEST), first)
+        assertEquals(640.dp - 16.dp, boundsOf(OLDEST).bottom)
+    }
+
+    /** A toast that becomes visible later slides up into place (hand-off section 2.5). */
+    @Test
+    fun aToastThatBecomesVisibleSlidesUpIntoPlace() = runComposeUiTest {
+        var blocks by mutableStateOf(listOf(Block(1, OLDEST)))
+        setContent { Themed { Window(AppWindowSize.Compact, blocks) } }
+        waitForIdle()
+        mainClock.autoAdvance = false
+
+        blocks = blocks + Block(2, NEWEST)
+        mainClock.advanceTimeByFrame()
+        val entering = boundsOf(NEWEST)
+        mainClock.advanceTimeBy(SETTLE_MILLIS)
+
+        assertTrue(entering.top > boundsOf(NEWEST).top, "it starts below its place: $entering")
     }
 
     /** No toast takes focus by appearing (17-b10, DR8). */

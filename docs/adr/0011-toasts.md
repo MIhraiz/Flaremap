@@ -470,14 +470,20 @@ Design check (PROC-03), the stack against the single-toast model:
 Built in lane `toast`, 2026-12-14, all but rule 13 (over a sheet or dialog), which waits for the layer amendment. The
 queue's count of the visible list is `ToastQueue.stack`; `AppToastStack` carries the list and that count to
 `AppToastHost`, which gives the count back with each report (it replaces `AppToastSlot`). The integrator's choices made
-while building it are S620 to S624. Planted and reverted, each caught by a test: in the queue, the limit run before
+while building it are S620 to S626. Planted and reverted, each caught by a test: in the queue, the limit run before
 coming forward, room ignored, a report for an old stack taken, undo offers and Errors waiting at the back, a step
 between the older offer's end and the new one's entry, an end that leaves room known, toasts with an action dropped,
-a repeat that ignores the action, and a newer offer that leaves a waiting older one (`ToastQueueTest`); in the host, no
-room report, a room test without the half, the leaving toast not closing its height, a shrink under reduced motion,
-focus not handed on, focus handed above first, the stack drawn oldest on top, toasts without their keys, and (after
-the owner's answer on S604) room that leaves the bottom inset and the keyboard out (`ToastHostTest` in
-`core:designsystem` and `core:toast`).
+a repeat that ignores the action, a newer offer that leaves a waiting older one, an empty stack that admits nothing,
+four visible, and a toast coming forward that leaves room known (`ToastQueueTest`); in the host, no room report, a
+room test without the half, the leaving toast not closing its height, a shrink under reduced motion, focus not handed
+on, focus handed above first, focus handed to the oldest instead of the nearest below, the stack drawn oldest on top,
+toasts without their keys, toasts already visible entering again when the host is first drawn, (after the owner's
+answer on S604) room that leaves the bottom inset and the keyboard out, and (after review) an entering toast that
+slides under reduced motion, room that always fits (caught by the 200% text row), the close button left out at
+Compact density, and Escape closing every toast in the stack (`ToastHostTest` in `core:designsystem` and
+`core:toast`). The stack's own list of toasts is kept only once a composition is applied, so a composition that is
+thrown away leaves it as it was; no test throws a composition away. Most plants ran one at a time; some ran in batches of two to four that each
+failed different named tests.
 
 ## Design check
 

@@ -27,8 +27,10 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -193,10 +195,13 @@ internal fun toastBottomOffset(
 @Composable
 private fun <T : Any> ToastStack(toasts: List<T>, keyOf: (T) -> Long, gap: Dp, toast: @Composable (T) -> Unit) {
     val state = remember { ToastStackState<T>() }
-    val items = state.update(toasts, keyOf)
+    val items = state.next(toasts, keyOf)
     val enter = stackEnter()
     val exit = stackExit()
-    SideEffect { state.handOffFocus() }
+    SideEffect {
+        state.commit(items)
+        state.handOffFocus()
+    }
     items.asReversed().forEach { item ->
         key(item.key) {
             AnimatedVisibility(visibleState = item.visibility, enter = enter, exit = exit) {
@@ -240,9 +245,12 @@ private fun stackExit(): ExitTransition {
     }
 }
 
-/** One toast in the stack, kept while it leaves. */
-private class StackItem<T>(val key: Long, var value: T) {
-    val visibility = MutableTransitionState(false).apply { targetState = true }
+/** One toast in the stack, kept while it leaves; it enters unless it was already there when the host was composed. */
+private class StackItem<T>(val key: Long, value: T, entering: Boolean) {
+    /** The toast's latest value; snapshot state, so a discarded composition leaves it as it was. */
+    var value by mutableStateOf(value)
+
+    val visibility = MutableTransitionState(!entering).apply { targetState = true }
     val focus = FocusRequester()
 
     /** Whether focus is inside this toast; written by its focus modifier. */
@@ -257,11 +265,18 @@ private class StackItem<T>(val key: Long, var value: T) {
 /**
  * The toasts the stack draws, the oldest first: the visible ones and those still leaving, each in its place. A toast
  * never moves in the stack (stack rule 4), so a new one is always added on top.
+ *
+ * The list is worked out during composition by [next] and kept only by [commit], which runs once the composition is
+ * applied, so a composition that is thrown away changes nothing here.
  */
 private class ToastStackState<T : Any> {
     private var items: List<StackItem<T>> = emptyList()
 
-    fun update(toasts: List<T>, keyOf: (T) -> Long): List<StackItem<T>> {
+    /** False until the first commit: toasts already visible then are drawn in place, without entering (S625). */
+    private var started = false
+
+    /** The items for [toasts]: those kept, with their values and visibility brought up to date, then the new ones. */
+    fun next(toasts: List<T>, keyOf: (T) -> Long): List<StackItem<T>> {
         val current = toasts.associateBy(keyOf)
         val kept = items.filter { it.key in current || !it.gone }
         kept.forEach { item ->
@@ -270,8 +285,14 @@ private class ToastStackState<T : Any> {
             item.visibility.targetState = value != null
         }
         val known = kept.mapTo(HashSet()) { it.key }
-        items = kept + toasts.filter { keyOf(it) !in known }.map { StackItem(keyOf(it), it) }
-        return items
+        val added = toasts.filter { keyOf(it) !in known }
+        return kept + added.map { StackItem(keyOf(it), it, entering = started) }
+    }
+
+    /** Keeps [applied], the items of a composition that was applied. */
+    fun commit(applied: List<StackItem<T>>) {
+        items = applied
+        started = true
     }
 
     /** Moves focus out of a leaving toast: to the nearest toast below that takes it, else the nearest above. */
