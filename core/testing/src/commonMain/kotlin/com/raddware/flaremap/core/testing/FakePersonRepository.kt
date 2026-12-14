@@ -7,6 +7,7 @@ import com.raddware.flaremap.core.data.people.Person
 import com.raddware.flaremap.core.data.people.PersonDetails
 import com.raddware.flaremap.core.data.people.PersonRepository
 import com.raddware.flaremap.core.data.people.PersonRules
+import com.raddware.flaremap.core.data.people.Relation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,7 +15,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 import kotlin.time.Clock
 
 /**
@@ -44,39 +44,33 @@ public class FakePersonRepository(
             .map { Outcome.Success(it) },
     )
 
-    override suspend fun create(details: PersonDetails): Outcome<Person> = unlessFailing {
-        when (val name = PersonRules.validName(details.name)) {
-            null -> Outcome.Failure(AppError.Invalid)
-
-            else -> {
-                val person = Person(
-                    id = ids.next(),
-                    name = name,
-                    accent = details.accent,
-                    shape = details.shape,
-                    relation = details.relation,
-                    hidden = false,
-                    position = (stored.value.maxOfOrNull { it.position } ?: -1) + 1,
-                    created = clock.now(),
-                )
-                stored.update { it + person }
-                Outcome.Success(person)
-            }
-        }
-    }
+    override suspend fun create(details: PersonDetails): Outcome<Person> =
+        unlessFailing { add(details, takeMe = false) }
 
     override suspend fun update(personId: String, details: PersonDetails): Outcome<Unit> = unlessFailing {
-        when (val name = PersonRules.validName(details.name)) {
-            null -> Outcome.Failure(AppError.Invalid)
+        replace(personId, details, takeMe = false)
+    }
 
-            else -> change(personId) {
-                it.copy(name = name, accent = details.accent, shape = details.shape, relation = details.relation)
+    override suspend fun saveAsMe(personId: String?, details: PersonDetails): Outcome<Unit> = unlessFailing {
+        val asMe = details.copy(relation = Relation.Me)
+        if (personId != null) {
+            replace(personId, asMe, takeMe = true)
+        } else {
+            when (val added = add(asMe, takeMe = true)) {
+                is Outcome.Success -> Outcome.Success(Unit)
+                is Outcome.Failure -> added
             }
         }
     }
 
     override suspend fun setHidden(personId: String, hidden: Boolean): Outcome<Unit> = unlessFailing {
-        change(personId) { it.copy(hidden = hidden) }
+        val people = stored.value
+        if (people.none { it.id == personId }) {
+            Outcome.Failure(AppError.NotFound)
+        } else {
+            stored.value = people.map { if (it.id == personId) it.copy(hidden = hidden) else it }
+            Outcome.Success(Unit)
+        }
     }
 
     override suspend fun delete(personId: String): Outcome<Unit> = unlessFailing {
@@ -93,11 +87,51 @@ public class FakePersonRepository(
         }
     }
 
-    private fun change(personId: String, edit: (Person) -> Person): Outcome<Unit> {
+    private fun add(details: PersonDetails, takeMe: Boolean): Outcome<Person> {
+        val name = PersonRules.validName(details.name)
+        val others = name?.let { stored.value.takingMe(null, details.relation, takeMe) }
+        if (name == null || others == null) return Outcome.Failure(AppError.Invalid)
+        val person = Person(
+            id = ids.next(),
+            name = name,
+            accent = details.accent,
+            shape = details.shape,
+            relation = details.relation,
+            hidden = false,
+            position = (others.maxOfOrNull { it.position } ?: -1) + 1,
+            created = clock.now(),
+        )
+        stored.value = others + person
+        return Outcome.Success(person)
+    }
+
+    private fun replace(personId: String, details: PersonDetails, takeMe: Boolean): Outcome<Unit> {
+        val name = PersonRules.validName(details.name)
         val people = stored.value
-        if (people.none { it.id == personId }) return Outcome.Failure(AppError.NotFound)
-        stored.value = people.map { if (it.id == personId) edit(it) else it }
-        return Outcome.Success(Unit)
+        val taken = people.takingMe(personId, details.relation, takeMe)
+        return when {
+            name == null -> Outcome.Failure(AppError.Invalid)
+
+            people.none { it.id == personId } -> Outcome.Failure(AppError.NotFound)
+
+            taken == null -> Outcome.Failure(AppError.Invalid)
+
+            else -> {
+                stored.value = taken.map {
+                    if (it.id == personId) {
+                        it.copy(
+                            name = name,
+                            accent = details.accent,
+                            shape = details.shape,
+                            relation = details.relation,
+                        )
+                    } else {
+                        it
+                    }
+                }
+                Outcome.Success(Unit)
+            }
+        }
     }
 
     /** The set [failure], else what [work] returns. */
@@ -107,5 +141,18 @@ public class FakePersonRepository(
     private fun <T> orFailure(values: Flow<Outcome<T>>): Flow<Outcome<T>> = flow {
         val error = failure
         if (error != null) emit(Outcome.Failure(error)) else emitAll(values)
+    }
+}
+
+/**
+ * These people ready for [id] (`null`: a new person) to get [relation]: unchanged, or with another "Me" made "Someone
+ * I care for" when [takeMe]; `null` when another is "Me" and may not be replaced.
+ */
+private fun List<Person>.takingMe(id: String?, relation: Relation, takeMe: Boolean): List<Person>? {
+    val others = filter { it.relation == Relation.Me && it.id != id }
+    return when {
+        relation != Relation.Me || others.isEmpty() -> this
+        !takeMe -> null
+        else -> map { if (it in others) it.copy(relation = Relation.CaredFor) else it }
     }
 }

@@ -57,7 +57,7 @@ class RoomActivePersonTest {
     fun deletingTheActivePersonMakesTheFirstRemainingOneActive() = withPeople { people, active, _ ->
         people.create(SAM)
         val alex = people.create(ALEX).value()
-        val kim = people.create(SAM.copy(name = "Kim")).value()
+        val kim = people.create(ALEX.copy(name = "Kim")).value()
         active.select(kim.id)
         val seen = mutableListOf<Outcome<Person?>>()
         val observer = launch { active.observe().collect { seen += it } }
@@ -84,7 +84,14 @@ class RoomActivePersonTest {
     private fun withPeople(block: suspend TestScope.(PersonRepository, ActivePerson, AppDatabase) -> Unit) =
         withDatabase { database ->
             val scope = applicationScope()
-            val people = RoomPersonRepository(database.personDao(), SequentialIdGenerator("p"), TestClock(), scope)
+            val people =
+                RoomPersonRepository(
+                    database.personDao(),
+                    database.personEditDao(),
+                    SequentialIdGenerator("p"),
+                    TestClock(),
+                    scope,
+                )
             block(people, RoomActivePerson(database.personDao(), database.settingDao(), scope), database)
         }
 }

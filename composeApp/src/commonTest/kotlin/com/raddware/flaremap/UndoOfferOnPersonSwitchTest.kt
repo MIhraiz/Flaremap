@@ -40,7 +40,7 @@ class UndoOfferOnPersonSwitchTest {
 
     private suspend fun person(name: String): Person {
         val accent = Accent.entries.first()
-        val details = PersonDetails(name, accent, IdentityShape.entries.first(), Relation.entries.first())
+        val details = PersonDetails(name, accent, IdentityShape.entries.first(), Relation.CaredFor)
         return assertIs<Outcome.Success<Person>>(people.create(details)).value
     }
 

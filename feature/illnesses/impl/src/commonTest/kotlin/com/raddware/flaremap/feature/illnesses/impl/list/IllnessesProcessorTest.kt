@@ -80,8 +80,11 @@ class IllnessesProcessorTest {
         startIntents = listOf(IllnessesIntent.Load, IllnessesIntent.ObserveOpenIllness),
     )
 
+    /** At most one person is "Me": Sam is, the others are cared for. */
+    private fun relation(name: String) = if (name == "Sam") Relation.Me else Relation.CaredFor
+
     private suspend fun person(name: String = "Sam"): String =
-        people.create(PersonDetails(name, Accent.Blue, IdentityShape.Square, Relation.Me)).value().id
+        people.create(PersonDetails(name, Accent.Blue, IdentityShape.Square, relation(name))).value().id
 
     private suspend fun illness(
         personId: String,

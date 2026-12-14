@@ -7,6 +7,7 @@ import com.raddware.flaremap.core.data.meals.FoodTagDao
 import com.raddware.flaremap.core.data.meals.MealDao
 import com.raddware.flaremap.core.data.meals.UsualMealDao
 import com.raddware.flaremap.core.data.people.PersonDao
+import com.raddware.flaremap.core.data.people.PersonEditDao
 import com.raddware.flaremap.core.data.trackers.TrackerDao
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
@@ -19,6 +20,9 @@ public class DataDaoModule {
 
     @Single
     internal fun personDao(database: AppDatabase): PersonDao = database.personDao()
+
+    @Single
+    internal fun personEditDao(database: AppDatabase): PersonEditDao = database.personEditDao()
 
     @Single
     internal fun illnessDao(database: AppDatabase): IllnessDao = database.illnessDao()

@@ -35,7 +35,8 @@ internal class IllnessFixture(
 internal suspend fun TestScope.fixture(database: AppDatabase): IllnessFixture {
     val clock = TestClock(START)
     val scope = applicationScope()
-    val people = RoomPersonRepository(database.personDao(), SequentialIdGenerator("p"), clock, scope)
+    val people =
+        RoomPersonRepository(database.personDao(), database.personEditDao(), SequentialIdGenerator("p"), clock, scope)
     val ids = SequentialIdGenerator("i")
     return IllnessFixture(
         clock = clock,

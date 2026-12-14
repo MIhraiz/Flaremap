@@ -21,6 +21,7 @@ import kotlin.time.Clock
 @Single
 internal class RoomPersonRepository(
     private val dao: PersonDao,
+    private val edits: PersonEditDao,
     private val ids: IdGenerator,
     private val clock: Clock,
     private val applicationScope: ApplicationScope,
@@ -38,34 +39,29 @@ internal class RoomPersonRepository(
         }
         .storageFailures()
 
-    override suspend fun create(details: PersonDetails): Outcome<Person> {
+    override suspend fun create(details: PersonDetails): Outcome<Person> = create(details, takeMe = false)
+
+    private suspend fun create(details: PersonDetails, takeMe: Boolean): Outcome<Person> {
         val name = PersonRules.validName(details.name) ?: return Outcome.Failure(AppError.Invalid)
-        val row = PersonEntity(
-            id = ids.next(),
-            name = name,
-            accent = details.accent.storedName,
-            shape = details.shape.storedName,
-            relation = details.relation.storedName,
-            hidden = false,
-            position = 0,
-            createdAt = clock.now().toEpochMilliseconds(),
-        )
+        val row = newRow(ids.next(), name, details)
         return write {
-            dao.insertLast(row).toPersonOrNull()?.let { Outcome.Success(it) } ?: Outcome.Failure(AppError.Storage)
+            val placed = edits.insertLast(row, takeMe) ?: return@write Outcome.Failure(AppError.Invalid)
+            placed.toPersonOrNull()?.let { Outcome.Success(it) } ?: Outcome.Failure(AppError.Storage)
         }
     }
 
-    override suspend fun update(personId: String, details: PersonDetails): Outcome<Unit> {
-        val name = PersonRules.validName(details.name) ?: return Outcome.Failure(AppError.Invalid)
-        return write {
-            val changed = dao.updateDetails(
-                personId,
-                name,
-                details.accent.storedName,
-                details.shape.storedName,
-                details.relation.storedName,
-            )
-            changed.toOutcome()
+    override suspend fun update(personId: String, details: PersonDetails): Outcome<Unit> =
+        change(personId, details, takeMe = false)
+
+    override suspend fun saveAsMe(personId: String?, details: PersonDetails): Outcome<Unit> {
+        val asMe = details.copy(relation = Relation.Me)
+        return if (personId != null) {
+            change(personId, asMe, takeMe = true)
+        } else {
+            when (val created = create(asMe, takeMe = true)) {
+                is Outcome.Success -> Outcome.Success(Unit)
+                is Outcome.Failure -> created
+            }
         }
     }
 
@@ -79,6 +75,29 @@ internal class RoomPersonRepository(
             PersonDeletion.LastPerson -> Outcome.Failure(AppError.Invalid)
         }
     }
+
+    private suspend fun change(personId: String, details: PersonDetails, takeMe: Boolean): Outcome<Unit> {
+        val name = PersonRules.validName(details.name) ?: return Outcome.Failure(AppError.Invalid)
+        val row = newRow(personId, name, details)
+        return write {
+            when (edits.updateDetailsChecked(row, takeMe)) {
+                PersonUpdate.Updated -> Outcome.Success(Unit)
+                PersonUpdate.NotFound -> Outcome.Failure(AppError.NotFound)
+                PersonUpdate.AnotherMe -> Outcome.Failure(AppError.Invalid)
+            }
+        }
+    }
+
+    private fun newRow(id: String, name: String, details: PersonDetails) = PersonEntity(
+        id = id,
+        name = name,
+        accent = details.accent.storedName,
+        shape = details.shape.storedName,
+        relation = details.relation.storedName,
+        hidden = false,
+        position = 0,
+        createdAt = clock.now().toEpochMilliseconds(),
+    )
 
     private suspend fun <T> write(work: suspend () -> Outcome<T>): Outcome<T> = applicationScope.finish {
         try {

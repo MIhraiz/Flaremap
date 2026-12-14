@@ -168,7 +168,7 @@ class RoomPersonRepositoryTest {
 
     @Test
     fun aStorageFailureIsAStorageError() = runTest {
-        val repository = repository(FailingPersonDao { sqliteFailure() })
+        val repository = repository(FailingPersonDao { sqliteFailure() }, FailingPersonEditDao { sqliteFailure() })
 
         assertEquals(STORAGE, repository.create(SAM))
         assertEquals(STORAGE, repository.update("p1", SAM))
@@ -180,7 +180,10 @@ class RoomPersonRepositoryTest {
 
     @Test
     fun aFailureOtherThanSqliteIsNotCaught() = runTest {
-        val repository = repository(FailingPersonDao { throw IllegalStateException("not storage") })
+        val repository = repository(
+            FailingPersonDao { throw IllegalStateException("not storage") },
+            FailingPersonEditDao { throw IllegalStateException("not storage") },
+        )
 
         assertFailsWith<IllegalStateException> { repository.create(SAM) }
         assertFailsWith<IllegalStateException> { repository.delete("p1") }
@@ -189,8 +192,8 @@ class RoomPersonRepositoryTest {
 
     @Test
     fun aCreationFinishesWhenItsCallerIsCancelled() = runTest {
-        val dao = SlowPersonDao(100.milliseconds)
-        val repository = repository(dao)
+        val dao = SlowPersonEditDao(100.milliseconds)
+        val repository = repository(FailingPersonDao { sqliteFailure() }, dao)
         val caller = foreground().launch { repository.create(SAM) }
         runCurrent()
 
@@ -201,11 +204,97 @@ class RoomPersonRepositoryTest {
         assertEquals(listOf("Sam"), dao.inserted.map { it.name })
     }
 
-    private fun TestScope.repository(dao: PersonDao) =
-        RoomPersonRepository(dao, SequentialIdGenerator("p"), clock, applicationScope())
+    @Test
+    fun aSecondMeIsInvalidWhetherCreatedOrUpdatedAndNothingChanges() = withRepository { repository, _ ->
+        val sam = repository.create(SAM).value()
+        val alex = repository.create(ALEX).value()
+
+        val secondMe = ALEX.copy(name = "Kim", relation = Relation.Me)
+        assertEquals(Outcome.Failure(AppError.Invalid), repository.create(secondMe))
+        assertEquals(Outcome.Failure(AppError.Invalid), repository.update(alex.id, ALEX.copy(relation = Relation.Me)))
+
+        assertEquals(Outcome.Success(listOf(sam, alex)), repository.observeVisible().first())
+    }
+
+    @Test
+    fun theOnlyMeCanBeSavedAgainAsMe() = withRepository { repository, _ ->
+        val sam = repository.create(SAM).value()
+
+        assertEquals(Outcome.Success(Unit), repository.update(sam.id, SAM.copy(name = "Sam B")))
+
+        assertEquals(Outcome.Success(sam.copy(name = "Sam B")), repository.observe(sam.id).first())
+    }
+
+    @Test
+    fun savingAsMeMakesTheOldMeSomeoneICareForInTheSameStep() = withRepository { repository, _ ->
+        val sam = repository.create(SAM).value()
+        val alex = repository.create(ALEX).value()
+        val seen = mutableListOf<List<Relation>>()
+        val observer = launch {
+            repository.observeVisible().collect { seen += (it as Outcome.Success).value.map { p -> p.relation } }
+        }
+        advanceUntilIdle()
+
+        assertEquals(Outcome.Success(Unit), repository.saveAsMe(alex.id, ALEX.copy(name = "Alex B")))
+        advanceUntilIdle()
+        observer.cancel()
+
+        val expected = listOf(
+            sam.copy(relation = Relation.CaredFor),
+            alex.copy(name = "Alex B", relation = Relation.Me),
+        )
+        assertEquals(Outcome.Success(expected), repository.observeVisible().first())
+        assertTrue(seen.all { relations -> relations.count { it == Relation.Me } <= 1 }, "two Me seen: $seen")
+        assertEquals(listOf(Relation.Me, Relation.CaredFor), seen.first())
+        assertEquals(listOf(Relation.CaredFor, Relation.Me), seen.last())
+    }
+
+    @Test
+    fun aNewPersonCanTakeOverMe() = withRepository { repository, _ ->
+        val sam = repository.create(SAM).value()
+
+        assertEquals(Outcome.Success(Unit), repository.saveAsMe(null, ALEX))
+
+        val people = (repository.observeVisible().first() as Outcome.Success).value
+        assertEquals(listOf("Sam" to Relation.CaredFor, "Alex" to Relation.Me), people.map { it.name to it.relation })
+        assertEquals(listOf(sam.id, "p2"), people.map { it.id })
+    }
+
+    @Test
+    fun savingAsMeFailsWithoutChangingAnyoneForABlankNameOrAnUnknownId() = withRepository { repository, _ ->
+        val sam = repository.create(SAM).value()
+        val alex = repository.create(ALEX).value()
+
+        assertEquals(Outcome.Failure(AppError.Invalid), repository.saveAsMe(alex.id, ALEX.copy(name = " ")))
+        assertEquals(Outcome.Failure(AppError.Invalid), repository.saveAsMe(null, ALEX.copy(name = " ")))
+        assertEquals(Outcome.Failure(AppError.NotFound), repository.saveAsMe("nobody", ALEX))
+
+        assertEquals(Outcome.Success(listOf(sam, alex)), repository.observeVisible().first())
+    }
+
+    @Test
+    fun concurrentWritesNeverLeaveTwoMe() = withRepository { repository, database ->
+        val people = List(6) { repository.create(ALEX.copy(name = "P$it")).value() }
+        val writers = foreground()
+
+        val jobs = people.flatMap { person ->
+            listOf(
+                writers.launch { repository.saveAsMe(person.id, ALEX.copy(name = person.name)) },
+                writers.launch { repository.update(person.id, ALEX.copy(name = person.name, relation = Relation.Me)) },
+                writers.launch { repository.saveAsMe(null, ALEX.copy(name = "New ${person.name}")) },
+            )
+        }
+        jobs.forEach { it.join() }
+        advanceUntilIdle()
+
+        assertEquals(1, database.storedRelations().count { it == "me" })
+    }
+
+    private fun TestScope.repository(dao: PersonDao, edits: PersonEditDao) =
+        RoomPersonRepository(dao, edits, SequentialIdGenerator("p"), clock, applicationScope())
 
     private fun withRepository(block: suspend TestScope.(PersonRepository, AppDatabase) -> Unit) =
-        withDatabase { database -> block(repository(database.personDao()), database) }
+        withDatabase { database -> block(repository(database.personDao(), database.personEditDao()), database) }
 
     private companion object {
         val START: Instant = Instant.fromEpochMilliseconds(1_000)
@@ -215,6 +304,12 @@ class RoomPersonRepositoryTest {
 
 private suspend fun AppDatabase.childOwners(): List<String> = useReaderConnection { connection ->
     connection.usePrepared("SELECT person_id FROM child ORDER BY id") { statement ->
+        buildList { while (statement.step()) add(statement.getText(0)) }
+    }
+}
+
+private suspend fun AppDatabase.storedRelations(): List<String> = useReaderConnection { connection ->
+    connection.usePrepared("SELECT relation FROM person ORDER BY position") { statement ->
         buildList { while (statement.step()) add(statement.getText(0)) }
     }
 }

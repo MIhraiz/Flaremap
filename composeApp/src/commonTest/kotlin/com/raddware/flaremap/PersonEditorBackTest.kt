@@ -245,7 +245,7 @@ class PersonEditorBackTest {
         assertIs<Outcome.Success<List<Person>>>(koin.get<PersonRepository>().observeVisible().first()).value
 
     private suspend fun seed(name: String): Person {
-        val details = PersonDetails(name, Accent.Blue, IdentityShape.Square, Relation.Me)
+        val details = PersonDetails(name, Accent.Blue, IdentityShape.Square, Relation.CaredFor)
         return assertIs<Outcome.Success<Person>>(koin.get<PersonRepository>().create(details)).value
     }
 

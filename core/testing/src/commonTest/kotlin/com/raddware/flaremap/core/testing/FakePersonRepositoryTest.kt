@@ -109,6 +109,7 @@ class FakePersonRepositoryTest {
 
         assertEquals(storage, repository.create(ALEX))
         assertEquals(storage, repository.update(sam.id, ALEX))
+        assertEquals(storage, repository.saveAsMe(sam.id, ALEX))
         assertEquals(storage, repository.setHidden(sam.id, true))
         assertEquals(storage, repository.delete(sam.id))
         assertEquals(listOf<Outcome<List<Person>>>(storage), repository.observeVisible().toList())
@@ -117,6 +118,57 @@ class FakePersonRepositoryTest {
 
         repository.failure = null
         assertEquals(Outcome.Success(listOf(sam)), repository.observeVisible().first())
+    }
+
+    @Test
+    fun aSecondMeIsInvalidWhetherCreatedOrUpdatedAndNothingChanges() = runTest {
+        val sam = created(SAM)
+        val alex = created(ALEX)
+
+        assertEquals(
+            Outcome.Failure(AppError.Invalid),
+            repository.create(ALEX.copy(name = "Kim", relation = Relation.Me)),
+        )
+        assertEquals(Outcome.Failure(AppError.Invalid), repository.update(alex.id, ALEX.copy(relation = Relation.Me)))
+
+        assertEquals(listOf(sam, alex), repository.people)
+    }
+
+    @Test
+    fun savingAsMeMakesTheOldMeSomeoneICareForInOneChange() = runTest {
+        val sam = created(SAM)
+        val alex = created(ALEX)
+        val seen = mutableListOf<List<Relation>>()
+        val observer = launch {
+            repository.observeVisible().collect { seen += (it as Outcome.Success).value.map { p -> p.relation } }
+        }
+        advanceUntilIdle()
+
+        assertEquals(Outcome.Success(Unit), repository.saveAsMe(alex.id, ALEX.copy(name = "Alex B")))
+        advanceUntilIdle()
+        observer.cancel()
+
+        assertEquals(
+            listOf(sam.copy(relation = Relation.CaredFor), alex.copy(name = "Alex B", relation = Relation.Me)),
+            repository.people,
+        )
+        assertEquals(listOf(listOf(Relation.Me, Relation.CaredFor), listOf(Relation.CaredFor, Relation.Me)), seen)
+    }
+
+    @Test
+    fun aNewPersonCanTakeOverMeAndAnInvalidSaveChangesNothing() = runTest {
+        val sam = created(SAM)
+
+        assertEquals(Outcome.Failure(AppError.Invalid), repository.saveAsMe(null, ALEX.copy(name = " ")))
+        assertEquals(Outcome.Failure(AppError.NotFound), repository.saveAsMe("nobody", ALEX))
+        assertEquals(listOf(sam), repository.people)
+
+        assertEquals(Outcome.Success(Unit), repository.saveAsMe(null, ALEX))
+
+        assertEquals(
+            listOf("Sam" to Relation.CaredFor, "Alex" to Relation.Me),
+            repository.people.map { it.name to it.relation },
+        )
     }
 
     private suspend fun created(details: PersonDetails): Person = (repository.create(details) as Outcome.Success).value

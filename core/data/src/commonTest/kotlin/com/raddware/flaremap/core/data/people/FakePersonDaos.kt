@@ -15,6 +15,15 @@ internal class FailingPersonDao(private val failure: () -> Nothing) : PersonDao 
 
     override suspend fun count(): Int = failure()
 
+    override suspend fun setHidden(id: String, hidden: Boolean): Int = failure()
+
+    override suspend fun delete(id: String) = failure()
+}
+
+/** As [FailingPersonDao], for the writes of details. */
+internal class FailingPersonEditDao(private val failure: () -> Nothing) : PersonEditDao {
+    override suspend fun exists(id: String): Boolean = failure()
+
     override suspend fun nextPosition(): Int = failure()
 
     override suspend fun insert(person: PersonEntity) = failure()
@@ -22,22 +31,16 @@ internal class FailingPersonDao(private val failure: () -> Nothing) : PersonDao 
     override suspend fun updateDetails(id: String, name: String, accent: String, shape: String, relation: String): Int =
         failure()
 
-    override suspend fun setHidden(id: String, hidden: Boolean): Int = failure()
+    override suspend fun countWithRelationExcept(relation: String, exceptId: String): Int = failure()
 
-    override suspend fun delete(id: String) = failure()
+    override suspend fun moveRelationExcept(from: String, to: String, exceptId: String) = failure()
 }
 
 /** Keeps people in memory and takes [writeTime] for each insert, so a test can cancel its caller meanwhile. */
-internal class SlowPersonDao(private val writeTime: Duration) : PersonDao {
+internal class SlowPersonEditDao(private val writeTime: Duration) : PersonEditDao {
     val inserted = mutableListOf<PersonEntity>()
 
-    override fun observeAll(): Flow<List<PersonEntity>> = flow { emit(inserted.toList()) }
-
-    override fun observe(id: String): Flow<PersonEntity?> = flow { emit(inserted.firstOrNull { it.id == id }) }
-
     override suspend fun exists(id: String): Boolean = inserted.any { it.id == id }
-
-    override suspend fun count(): Int = inserted.size
 
     override suspend fun nextPosition(): Int = inserted.size
 
@@ -49,9 +52,10 @@ internal class SlowPersonDao(private val writeTime: Duration) : PersonDao {
     override suspend fun updateDetails(id: String, name: String, accent: String, shape: String, relation: String): Int =
         0
 
-    override suspend fun setHidden(id: String, hidden: Boolean): Int = 0
+    override suspend fun countWithRelationExcept(relation: String, exceptId: String): Int =
+        inserted.count { it.relation == relation && it.id != exceptId }
 
-    override suspend fun delete(id: String) {
-        inserted.removeAll { it.id == id }
+    override suspend fun moveRelationExcept(from: String, to: String, exceptId: String) {
+        inserted.replaceAll { if (it.relation == from && it.id != exceptId) it.copy(relation = to) else it }
     }
 }
