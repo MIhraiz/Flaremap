@@ -9,8 +9,9 @@
   below. `ToastHandle.awaitEnded()` adds to decision 1 and replaces the earlier amendment's "`ToastHandle` does not
   change". The toast layer replaces the last sentence of decision 4. The stack replaces the queue rules of decision 3
   (one plain and one action toast, displacement, S17 and S19). The owner decided S537 (above the scrim), S600 (the
-  stack), S601 (the keyboard over a dialog) and S608 (undo offers and Errors wait at the front); how each is built is
-  proposed and waits for the owner and the spike.
+  stack), S601 (the keyboard over a dialog), S608 (undo offers and Errors wait at the front) and S604 (room, with the
+  keyboard counted; 2026-12-14). The `awaitEnded` and stack amendments are accepted (owner, 2026-12-13/14); how the
+  layer is built is proposed, and its spike is pending.
 
 ## Context
 
@@ -26,7 +27,7 @@ feature.
 
 1. **Module `core:toast`** (`flaremap.kmp.compose`, `flaremap.koin`), which may depend on `core:designsystem`. Its
    public contract is `Toast` (a sealed type, one subtype per kind), `ToastAction`, `UndoIcon`, `Toaster`, `ToastHandle`,
-   `ToastStatus`, `PlainToastTimeout` (the time of a plain toast, which the app's exit window shares), the
+   `ToastStatus`, `ToastEnd` (added by the `awaitEnded` amendment), `PlainToastTimeout` (the time of a plain toast, which the app's exit window shares), the
    `ToastModule` and the host composable. The queue (`ToastQueue` and its steps), the store
    (`ToastCenter`'s host-facing functions `shown`, `pause`, `resume`, `expire`, `close`, `act`) and `ToastPause` are
    `internal` (MOD-03). A feature sees only `Toaster`.
@@ -74,14 +75,14 @@ feature.
   Owner, Q10: the sender passes a `LocalizedText` and the host resolves it when it draws, with the language the app
   shows, so a toast on screen follows a language change.
 - A sender declares its messages as an object, an enum or data classes that resolve through its own module's
-  strings (L10N-05). The repeat rule (same kind, message and place) therefore keeps working by value equality; a
-  lambda would break it.
+  strings (L10N-05). The repeat rule (same kind, message and place; superseded by stack rule 6, S626) therefore
+  keeps working by value equality; a lambda would break it.
 - The module's own five texts (Undo, Dismiss and the three spoken kinds) are `ToastStrings`, an English and an
   Arabic object.
 - `Toaster`, `ToastHandle`, the queue and the timing do not change. `core:toast` may depend on `core:localization`.
   (True of this amendment only: the next one adds a member to `ToastHandle`.)
 
-## Amendment: `ToastHandle` tells when its toast has ended (proposed, 2026-12-13; for the owner to accept)
+## Amendment: `ToastHandle` tells when its toast has ended (accepted, owner, 2026-12-13/14)
 
 Sources: owner decision S520 (`docs/DECISIONS-TO-REVIEW.md`); `core/toast` as it is at `192a19a`; ADR 0003 (the
 intent policies); KT-06, MVI-10.
@@ -189,7 +190,13 @@ Design check (PROC-03):
 - Clean Architecture: no new type beyond the enum, and no use case. The rule "what to do when the toast ends" is the
   feature's (its Processor and Reducer), not the library's.
 
-## Amendment: toasts draw above a sheet's or dialog's scrim (owner, 2026-12-13, S537 and S601; the mechanism proposed)
+Built in lane `toast`, 2026-12-14. Every step that removes a toast goes through one removal that records the reason
+and ignores an id that is not in the queue, so the first reason stands. Planted and reverted, each caught by
+`ToastQueueTest` or `ToastCenterTest`: a timed-out toast recorded as closed, `dismiss()` recorded as closed, a toast
+dropped from a full queue with no reason, a later end overwriting the first reason, and `awaitEnded()` answering at once
+instead of waiting.
+
+## Amendment: toasts draw above a sheet's or dialog's scrim (owner, 2026-12-13, S537 and S601; the mechanism proposed, spike pending)
 
 Sources: owner decision S537 and `DESIGN_SYSTEM.md` section 11 ("above the scrim of a sheet or dialog (without taking
 its focus)"); the toast hand-off, section 2.3 (`docs/designs/toasts/HANDOFF.md`), accepted as drawn in review
@@ -309,13 +316,13 @@ Design check (PROC-03):
 - Clean Architecture: no domain type or use case. The boundary that matters is the module one (`core:toast` to
   `core:designsystem`, never back), and it holds.
 
-## Amendment: toasts stack (owner, 2026-12-13, S600; the details proposed, for the owner to accept)
+## Amendment: toasts stack (owner, 2026-12-13, S600; accepted, owner, 2026-12-13/14)
 
 Sources: the owner's answer of 2026-12-13 (S600): "Several toasts are shown at once, like an array: the first one
 sits at the bottom and newer ones stack on top of it. At most 3 are visible. A 4th or later toast waits and appears
 when a visible one ends." It replaces the one-at-a-time and pushed-aside behaviour of decision 3 and of 17-b6.
-UI-11 and 17-b3 (the undo offer) are not changed by it. The rest below is the architect's working out; the choices
-in it that the owner has not seen are logged as S602 to S606 and S609 in `docs/DECISIONS-TO-REVIEW.md`; S608 is the
+UI-11 and 17-b3 (the undo offer) are not changed by it. The rest below is the architect's working out; S602, S603,
+S605, S606, S609 and S626 are logged for the owner's review in `docs/DECISIONS-TO-REVIEW.md`; S604 and S608 are the
 owner's.
 
 Decision, the queue (it stays pure and total, decision 3; every rule is a row of its table test):
@@ -351,6 +358,9 @@ Decision, the queue (it stays pure and total, decision 3; every rule is a row of
 6. **A repeat stays one toast, in its place.** Same kind, same message and the same "has an action or not": a
    repeat of a visible toast restarts its timer and takes the newer callbacks without moving it in the stack; a
    repeat of a waiting toast leaves it where it waits. Both senders hold the one handle (`awaitEnded` decision 4).
+   With no places left, "has an action or not" replaces "place", and that is a change (integrator's choice, S626):
+   under S17 an Error without an action took the action place, so `Error(msg)` then `Error(msg, retry)` was one
+   toast; now it is two.
 7. **One undo offer, as before; replacing it is one step** (UI-11, 17-b3, S21; the step is an integrator's choice,
    S609). A newer undo offer ends the older one, visible or waiting, with `Removed`; its removal stands, and the
    stack closes up. In the same step the new offer, a new toast with its own handle, enters as any new undo offer
@@ -370,14 +380,16 @@ Decision, the queue (it stays pure and total, decision 3; every rule is a row of
    `Removed` without having been shown, and its handle says `Ended`. The front group is never dropped from, because
    an undo offer and an Error stay until closed. `ToastEnd` keeps its five values and `ToastStatus` its three;
    `Waiting` now only means "not shown yet".
-10. **Room** (integrator's choice, S604; open for the owner, below). Three is the most, not a promise. Room is one
+10. **Room** (owner, 2026-12-14, S604). Three is the most, not a promise. Room is one
     of three values in the queue: yes, no or unknown. It is known only for the stack it was measured on. The queue
     keeps a counter that goes up on every change of the visible list (a toast comes forward, a toast ends), and
     every such change makes room unknown. The host reports yes or no each time it has laid the stack out, with the
     counter of the stack it measured, as it already tells the store when a toast is on screen; a report whose
     counter is not the queue's current one is for an old stack and is ignored. There is room while the stack is no
-    taller than half of the height it may use (the window from its bottom edge up to the top inset; over a sheet,
-    the sheet's content above the button row). Only yes lets a toast come forward beside others, and that yes was
+    taller than half of the space left once the top inset and the bottom inset are taken away; the bottom inset
+    includes the open keyboard (owner, 2026-12-14). Over a sheet it is the sheet's content above the button row.
+    When the keyboard opens or closes, the host reports again, with the counter as before, so a toast that waited
+    for the keyboard to close comes forward. Only yes lets a toast come forward beside others, and that yes was
     measured with every visible toast in it. The stack can therefore pass half by one toast, the one let in on that
     yes, and never by more; a visible toast is never sent back when room is lost.
     Rows for `ToastQueueTest`: an empty stack admits one with room unknown and with no room; a second toast does not
@@ -440,9 +452,9 @@ send order (S607).
 
 Open for the owner (PROC-01):
 
-- Rule 10, fewer than three when they do not fit, is the architect's; the owner said "at most 3" and has not
-  answered this yet. Recommended as written (integrator's choice, S604). The other answer: always three, whatever
-  their height.
+- None left on the stack. Rule 10 was answered by the owner on 2026-12-14 (S604): yes to the half-height rule, and
+  the keyboard counts, as rule 10 now says. Before that answer the measure left the keyboard out (S620's first
+  version).
 
 Design check (PROC-03), the stack against the single-toast model:
 
@@ -454,6 +466,18 @@ Design check (PROC-03), the stack against the single-toast model:
   toast no longer needs a place assigned to it.
 - Clean Architecture: no domain type or use case, as before. The module boundary holds: `core:designsystem` draws a
   list and measures, `core:toast` decides what is in it.
+
+Built in lane `toast`, 2026-12-14, all but rule 13 (over a sheet or dialog), which waits for the layer amendment. The
+queue's count of the visible list is `ToastQueue.stack`; `AppToastStack` carries the list and that count to
+`AppToastHost`, which gives the count back with each report (it replaces `AppToastSlot`). The integrator's choices made
+while building it are S620 to S624. Planted and reverted, each caught by a test: in the queue, the limit run before
+coming forward, room ignored, a report for an old stack taken, undo offers and Errors waiting at the back, a step
+between the older offer's end and the new one's entry, an end that leaves room known, toasts with an action dropped,
+a repeat that ignores the action, and a newer offer that leaves a waiting older one (`ToastQueueTest`); in the host, no
+room report, a room test without the half, the leaving toast not closing its height, a shrink under reduced motion,
+focus not handed on, focus handed above first, the stack drawn oldest on top, toasts without their keys, and (after
+the owner's answer on S604) room that leaves the bottom inset and the keyboard out (`ToastHostTest` in
+`core:designsystem` and `core:toast`).
 
 ## Design check
 
