@@ -8,7 +8,7 @@ package com.raddware.flaremap.core.toast
 public interface Toaster {
     /**
      * Queues [toast] and returns its handle. A repeat of a toast that is showing or waiting (same kind, message and
-     * place, never an undo offer) makes no second toast: the handle is the existing one's.
+     * "has an action or not", never an undo offer) makes no second toast: the handle is the existing one's.
      */
     public fun show(toast: Toast): ToastHandle
 }
@@ -52,12 +52,12 @@ public enum class ToastEnd {
 
 /** Where a sent toast is. */
 public enum class ToastStatus {
-    /** Queued behind others; not on screen yet. */
+    /** Not shown yet: waiting for a place in the stack. */
     Waiting,
 
     /** On screen, or about to be. */
     Showing,
 
-    /** Gone: timed out, closed, acted on, replaced or dropped from a full queue. */
+    /** Gone: timed out, closed, acted on, dismissed, replaced or dropped from a full waiting list. */
     Ended,
 }

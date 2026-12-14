@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -17,7 +18,6 @@ import com.raddware.flaremap.core.designsystem.AppToastContent
 import com.raddware.flaremap.core.designsystem.AppToastHost
 import com.raddware.flaremap.core.designsystem.AppToastKind
 import com.raddware.flaremap.core.designsystem.AppToastPause
-import com.raddware.flaremap.core.designsystem.AppToastSlot
 import com.raddware.flaremap.core.designsystem.LocalAppLanguage
 import com.raddware.flaremap.core.localization.AppLanguage
 import kotlinx.coroutines.delay
@@ -45,8 +45,8 @@ public fun ToastHost(
     val queue by center.queue.collectAsState()
     ExpireWhenDue(center, queue.nextDeadline())
     AppToastHost(modifier, clearance, startInset) {
-        AppToastSlot(queue.plain, key = { it.id }) { ToastView(it, center) }
-        AppToastSlot(queue.action, key = { it.id }) { ToastView(it, center) }
+        // The newest on top (ADR 0011, stack rule 11); the stack's motion and room report come with its layout.
+        queue.visible.asReversed().forEach { entry -> key(entry.id) { ToastView(entry, center) } }
     }
 }
 

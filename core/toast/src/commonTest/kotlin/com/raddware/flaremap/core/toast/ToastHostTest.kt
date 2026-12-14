@@ -291,16 +291,21 @@ class ToastHostTest {
         waitUntil { !isShown(FIRST.arabic) }
     }
 
+    /** ADR 0011, stack rule 11. The host does not report room yet, so the test reports it for the stack as drawn. */
     @Test
-    fun aPlainToastShowsAboveAnOpenActionToast() = runComposeUiTest {
+    fun aNewerToastShowsAboveTheOlderOnceTheStackHasRoom() = runComposeUiTest {
         host()
         center.show(Toast.Error(FIRST))
-        center.show(Toast.Confirmation(SECOND))
+        val newer = center.show(Toast.Confirmation(SECOND))
+        waitForIdle()
+        assertEquals(ToastStatus.Waiting, newer.status)
+
+        center.room(center.queue.value.stack, fits = true)
         waitForIdle()
 
-        val plain = onNodeWithText(SECOND_TEXT).getBoundsInRoot()
-        val action = onNodeWithText(FIRST_TEXT).getBoundsInRoot()
-        assertTrue(plain.bottom <= action.top, "plain $plain is above action $action")
+        val top = onNodeWithText(SECOND_TEXT).getBoundsInRoot()
+        val bottom = onNodeWithText(FIRST_TEXT).getBoundsInRoot()
+        assertTrue(top.bottom <= bottom.top, "newer $top is above older $bottom")
     }
 
     @Test

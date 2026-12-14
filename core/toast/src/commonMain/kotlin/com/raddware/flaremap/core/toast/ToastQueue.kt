@@ -3,7 +3,10 @@ package com.raddware.flaremap.core.toast
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/** How many toasts wait at most (17-b6). */
+/** How many toasts are visible at most (owner, 2026-12-13, S600). */
+internal const val MAX_VISIBLE = 3
+
+/** How many toasts wait at most, unless only toasts that cannot be dropped wait (S18; ADR 0011, stack rule 9). */
 internal const val MAX_WAITING = 3
 
 /**
@@ -30,19 +33,27 @@ internal fun baseTimeout(toast: Toast): Duration? = when (toast) {
 private fun ToastAction?.timeout(): Duration = if (this == null) PlainToastTimeout else ACTION_TIMEOUT
 
 /**
- * The two places a toast can show (17-b6): a plain toast may show above an action toast, so at most two are visible.
- * A toast that has an action or stays until closed takes [Action].
+ * Whether the toast has an action: an undo offer always has one. With the kind and the message it makes a repeat
+ * (ADR 0011, stack rule 6), so a toast that gains or loses its action is a new toast.
  */
-internal enum class ToastSlot { Plain, Action }
-
-internal val Toast.slot: ToastSlot
+internal val Toast.hasAction: Boolean
     get() = when (this) {
-        is Toast.Confirmation -> ToastSlot.Plain
-        is Toast.Info -> if (action == null) ToastSlot.Plain else ToastSlot.Action
-        is Toast.Warning -> if (action == null) ToastSlot.Plain else ToastSlot.Action
-        is Toast.Offline -> if (action == null) ToastSlot.Plain else ToastSlot.Action
-        is Toast.Error, is Toast.Undo -> ToastSlot.Action
+        is Toast.Confirmation -> false
+        is Toast.Info -> action != null
+        is Toast.Warning -> action != null
+        is Toast.Error -> action != null
+        is Toast.Offline -> action != null
+        is Toast.Undo -> true
     }
+
+/** Undo offers and Errors wait at the front, ahead of every other toast (owner, 2026-12-13, S608; stack rule 2). */
+internal val Toast.waitsAtFront: Boolean get() = this is Toast.Undo || this is Toast.Error
+
+/**
+ * Whether a full waiting list may drop the toast: it has no action and hides by itself (S18; stack rule 9). Never an
+ * undo offer or an Error, so never one at the front.
+ */
+internal val Toast.droppable: Boolean get() = !hasAction && baseTimeout(this) != null
 
 /** Why a toast's timer is paused (17-b4); it runs only while none applies. */
 internal enum class ToastPause { Press, Hover, Focus, ScreenReader }
@@ -72,46 +83,59 @@ internal data class ToastEntry(
     val shown: Boolean = false,
     val timer: ToastTimer? = null,
     val pauses: Set<ToastPause> = emptySet(),
-) {
-    /** Back to unseen, for a toast that leaves the screen to wait again. */
-    fun unseen(): ToastEntry = copy(shown = false, timer = null, pauses = emptySet())
-}
+)
+
+/**
+ * What the host last measured of the stack (ADR 0011, stack rule 10; S604): whether a toast may come forward beside
+ * the visible ones. It is known only for the stack it was measured on; every change of the visible list makes it
+ * [Unknown] again.
+ */
+internal enum class StackRoom { Yes, No, Unknown }
 
 /** What [ToastQueue.show] did: the new queue and the id of the toast the sender now holds. */
 internal data class ShownTo(val queue: ToastQueue, val id: Long)
 
 /**
- * The toast queue (17-b6, with 17-b3 for undo offers): pure, immutable and total, so every rule is tested without a
- * screen or a clock.
+ * The toast queue (ADR 0011, "toasts stack", rules 1 to 10; 17-b3 for undo offers): pure, immutable and total, so
+ * every rule is tested without a screen or a clock.
  *
- * - One plain toast shows at a time, and one toast with an action or that stays; at most [MAX_WAITING] wait.
- * - A repeat (same kind, message and place) of a toast that is showing restarts its timer; a repeat of a waiting one
- *   is left out. A toast that changes place is a new toast.
- * - A newer action toast takes the action place and the older waits at the front of the queue to return later.
- * - A newer undo offer is always a new toast and ends the older one: its removal stands, so it never returns (S21).
- * - When the queue is full, the oldest waiting plain toast is dropped; nothing else is (S18).
+ * - [visible] holds at most [MAX_VISIBLE] toasts in the order they were shown, the oldest first; [waiting] holds the
+ *   rest, undo offers and Errors first, every other toast after them, each group in send order (S608). A toast that
+ *   has been shown never goes back to waiting.
+ * - After every change the front of the waiting list comes forward, on top, while fewer than [MAX_VISIBLE] are
+ *   visible and the host has reported [room] for the current stack, or while none is visible; at most one per step.
+ *   Then at most [MAX_WAITING] wait: the oldest waiting toast that has no action and hides by itself is dropped (S18).
+ * - Each visible toast has its own timer (S605). A repeat (same kind, message and "has an action or not") stays one
+ *   toast in its place.
+ * - A newer undo offer ends the older one, which never returns, and enters as any new offer does, in the same step
+ *   (S21, S609).
+ * - [stack] counts the changes of the visible list; the host reports room with the count of the stack it measured, and
+ *   a report for an older stack is ignored.
  * - Every toast that leaves has its reason in [ends], recorded by the step that removes it and kept for the life of
- *   the process, so a late [ToastHandle.awaitEnded] still gets it (ADR 0011, the `awaitEnded` amendment, 7).
+ *   the process, so a late [ToastHandle.awaitEnded] still gets it (the `awaitEnded` amendment, 7).
  */
 internal data class ToastQueue(
-    val plain: ToastEntry? = null,
-    val action: ToastEntry? = null,
+    val visible: List<ToastEntry> = emptyList(),
     val waiting: List<ToastEntry> = emptyList(),
     val ends: Map<Long, ToastEnd> = emptyMap(),
+    val room: StackRoom = StackRoom.Unknown,
+    val stack: Long = 0,
     val nextId: Long = 1,
 ) {
-    /** The toasts on screen, in drawing order: the action toast first, the plain one above it. */
-    val visible: List<ToastEntry> get() = listOfNotNull(action, plain)
-
     fun status(id: Long): ToastStatus = when {
         visible.any { it.id == id } -> ToastStatus.Showing
         waiting.any { it.id == id } -> ToastStatus.Waiting
         else -> ToastStatus.Ended
     }
 
+    /**
+     * Sends [toast]. A repeat keeps its place and the older id; an undo offer is never a repeat and ends the older
+     * offer in the same step. Anything else joins the waiting list and comes forward at once when it can.
+     */
     fun show(toast: Toast, now: Duration): ShownTo {
-        val withoutOlderUndo = if (toast is Toast.Undo) endOlderUndo() else this
-        return withoutOlderUndo.repeatOf(toast, now) ?: withoutOlderUndo.added(toast)
+        val repeat = if (toast is Toast.Undo) null else repeatOf(toast, now)
+        val sent = repeat ?: (if (toast is Toast.Undo) endUndo() else this).added(toast)
+        return sent.copy(queue = sent.queue.settled())
     }
 
     /** The host put [id] on screen: its timer starts, unless it stays or something pauses it. */
@@ -136,23 +160,27 @@ internal data class ToastQueue(
     /** When the next visible toast times out, or null when none is running. */
     fun nextDeadline(): Duration? = visible.mapNotNull { it.timer?.deadline() }.minOrNull()
 
-    /** Ends every visible toast whose time is up at [now], then fills the places once. */
+    /** Ends every visible toast whose time is up at [now], in one step. */
     fun expired(now: Duration): ToastQueue = visible
         .filter { entry -> entry.timer?.deadline()?.let { it <= now } == true }
         .fold(this) { queue, entry -> queue.removed(entry.id, ToastEnd.TimedOut) }
-        .promoted()
+        .settled()
 
     /**
-     * Ends [id], showing or waiting, for [reason], and fills its place from the queue. Unknown and ended ids change
-     * nothing, so the first reason stands.
+     * Ends [id], showing or waiting, for [reason]; the others keep their order and close up. Unknown and ended ids
+     * change nothing, so the first reason stands.
      */
-    fun ended(id: Long, reason: ToastEnd): ToastQueue = removed(id, reason).promoted()
+    fun ended(id: Long, reason: ToastEnd): ToastQueue = removed(id, reason).settled()
 
-    /** Ends the undo offer, showing or waiting; its removal stands (a person switch, UI-11). */
-    fun withoutUndo(): ToastQueue = endOlderUndo().promoted()
+    /** Ends the undo offer, showing or waiting; its removal stands (a person switch, UI-11; stack rule 8). */
+    fun withoutUndo(): ToastQueue = endUndo().settled()
 
-    /** Why [id] ended, or null while it is showing or waiting. */
-    fun end(id: Long): ToastEnd? = ends[id]
+    /**
+     * The host laid out the stack counted [stack] and found room beside it, or not ([fits]). A report for an older
+     * stack is ignored (stack rule 10).
+     */
+    fun roomReported(stack: Long, fits: Boolean): ToastQueue =
+        if (stack != this.stack) this else copy(room = if (fits) StackRoom.Yes else StackRoom.No).settled()
 
-    fun entry(id: Long): ToastEntry? = (visible + waiting).firstOrNull { it.id == id }
+    fun entry(id: Long): ToastEntry? = visible.firstOrNull { it.id == id } ?: waiting.firstOrNull { it.id == id }
 }

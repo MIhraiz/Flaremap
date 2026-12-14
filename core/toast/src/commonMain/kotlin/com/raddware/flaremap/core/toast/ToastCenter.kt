@@ -67,6 +67,14 @@ public class ToastCenter internal constructor(private val origin: TimeMark) : To
         }
     }
 
+    /**
+     * The host laid out the stack counted [stack] (the queue's count when it drew it) and it [fits]: no taller than
+     * half of the height it may use (ADR 0011, stack rule 10). A report for an older stack is ignored.
+     */
+    internal fun room(stack: Long, fits: Boolean) {
+        mutableQueue.update { it.roomReported(stack, fits) }
+    }
+
     /** Ends the undo offer; its removal stands. For a person switch (UI-11), which the app module reports. */
     public fun endUndoOffer() {
         mutableQueue.update { it.withoutUndo() }
