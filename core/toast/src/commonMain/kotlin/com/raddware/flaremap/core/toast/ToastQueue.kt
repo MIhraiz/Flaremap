@@ -90,11 +90,14 @@ internal data class ShownTo(val queue: ToastQueue, val id: Long)
  * - A newer action toast takes the action place and the older waits at the front of the queue to return later.
  * - A newer undo offer is always a new toast and ends the older one: its removal stands, so it never returns (S21).
  * - When the queue is full, the oldest waiting plain toast is dropped; nothing else is (S18).
+ * - Every toast that leaves has its reason in [ends], recorded by the step that removes it and kept for the life of
+ *   the process, so a late [ToastHandle.awaitEnded] still gets it (ADR 0011, the `awaitEnded` amendment, 7).
  */
 internal data class ToastQueue(
     val plain: ToastEntry? = null,
     val action: ToastEntry? = null,
     val waiting: List<ToastEntry> = emptyList(),
+    val ends: Map<Long, ToastEnd> = emptyMap(),
     val nextId: Long = 1,
 ) {
     /** The toasts on screen, in drawing order: the action toast first, the plain one above it. */
@@ -133,23 +136,23 @@ internal data class ToastQueue(
     /** When the next visible toast times out, or null when none is running. */
     fun nextDeadline(): Duration? = visible.mapNotNull { it.timer?.deadline() }.minOrNull()
 
-    /** Ends every visible toast whose time is up at [now]. */
+    /** Ends every visible toast whose time is up at [now], then fills the places once. */
     fun expired(now: Duration): ToastQueue = visible
         .filter { entry -> entry.timer?.deadline()?.let { it <= now } == true }
-        .fold(this) { queue, entry -> queue.closed(entry.id) }
+        .fold(this) { queue, entry -> queue.removed(entry.id, ToastEnd.TimedOut) }
+        .promoted()
 
-    /** Takes [id] away, showing or waiting, and fills its place from the queue. Unknown ids change nothing. */
-    fun closed(id: Long): ToastQueue = copy(
-        plain = plain?.takeUnless { it.id == id },
-        action = action?.takeUnless { it.id == id },
-        waiting = waiting.filterNot { it.id == id },
-    ).promoted()
+    /**
+     * Ends [id], showing or waiting, for [reason], and fills its place from the queue. Unknown and ended ids change
+     * nothing, so the first reason stands.
+     */
+    fun ended(id: Long, reason: ToastEnd): ToastQueue = removed(id, reason).promoted()
 
     /** Ends the undo offer, showing or waiting; its removal stands (a person switch, UI-11). */
-    fun withoutUndo(): ToastQueue = copy(
-        action = action?.takeUnless { it.toast is Toast.Undo },
-        waiting = waiting.filterNot { it.toast is Toast.Undo },
-    ).promoted()
+    fun withoutUndo(): ToastQueue = endOlderUndo().promoted()
+
+    /** Why [id] ended, or null while it is showing or waiting. */
+    fun end(id: Long): ToastEnd? = ends[id]
 
     fun entry(id: Long): ToastEntry? = (visible + waiting).firstOrNull { it.id == id }
 }

@@ -20,6 +20,34 @@ public interface ToastHandle {
 
     /** Takes the toast away, showing or waiting, without running its action. Does nothing once it has ended. */
     public fun dismiss()
+
+    /**
+     * Returns when the toast has ended, with the reason (ADR 0011, the `awaitEnded` amendment). The end happens once
+     * and its reason never changes: a call made after it returns at once with the same reason, and any number of
+     * callers may wait. Waiting for a place is not an end, nor is a repeat: the handles of a repeat share one end.
+     * Cancelling the wait only stops the wait; the toast stays. On [ToastEnd.Acted] the toast ends before its action
+     * runs, so a caller decides from the reason, never from which came first. Safe from any thread; throws nothing
+     * but `CancellationException`.
+     */
+    public suspend fun awaitEnded(): ToastEnd
+}
+
+/** Why a toast ended. */
+public enum class ToastEnd {
+    /** Its action or Undo was pressed. */
+    Acted,
+
+    /** The user closed it: the close button, Escape or a swipe. */
+    Closed,
+
+    /** Its time on screen was up. */
+    TimedOut,
+
+    /** A holder of its handle called [ToastHandle.dismiss]. */
+    Dismissed,
+
+    /** The library took it away: a newer undo offer, a person switch, or a full queue (which drops it unseen). */
+    Removed,
 }
 
 /** Where a sent toast is. */

@@ -138,7 +138,7 @@ class ToastQueueTest {
         assertEquals(listOf(3L, 2L), queue.ids())
         assertEquals(listOf(1L), queue.waitingIds())
 
-        val after = queue.closed(3)
+        val after = queue.ended(3, ToastEnd.Closed)
 
         assertEquals(listOf(1L, 2L), after.ids())
         assertEquals(false, after.action?.shown)
@@ -150,7 +150,7 @@ class ToastQueueTest {
 
         assertEquals(listOf(2L), queue.ids())
         assertEquals(ToastStatus.Ended, queue.status(1))
-        assertEquals(emptyList(), queue.closed(2).ids())
+        assertEquals(emptyList(), queue.ended(2, ToastEnd.Closed).ids())
     }
 
     @Test
@@ -167,7 +167,7 @@ class ToastQueueTest {
         val queue = ToastQueue().add(Toast.Undo(SAVED, {})).add(Toast.Error(RANGE, retry))
 
         assertEquals(ToastStatus.Waiting, queue.status(1))
-        assertEquals(ToastStatus.Showing, queue.closed(2).status(1))
+        assertEquals(ToastStatus.Showing, queue.ended(2, ToastEnd.Closed).status(1))
     }
 
     @Test
@@ -239,7 +239,7 @@ class ToastQueueTest {
         assertEquals(ToastStatus.Waiting, after.status(1))
         assertEquals(ToastStatus.Ended, after.status(3))
         assertEquals(listOf(1L, 4L, 5L), after.waitingIds())
-        assertEquals(ToastStatus.Showing, after.closed(6).status(1))
+        assertEquals(ToastStatus.Showing, after.ended(6, ToastEnd.Closed).status(1))
     }
 
     @Test
@@ -320,15 +320,92 @@ class ToastQueueTest {
     fun `closing an unknown or ended toast changes nothing`() {
         val queue = ToastQueue().add(Toast.Info(SAVED))
 
-        assertEquals(queue, queue.closed(42))
-        assertEquals(queue.closed(1), queue.closed(1).closed(1))
+        assertEquals(queue, queue.ended(42, ToastEnd.Closed))
+        assertEquals(queue.ended(1, ToastEnd.Closed), queue.ended(1, ToastEnd.Closed).ended(1, ToastEnd.Closed))
     }
 
     @Test
     fun `closing a waiting toast takes it out of the queue`() {
-        val queue = ToastQueue().add(Toast.Info(SAVED)).add(Toast.Info(RANGE)).closed(2)
+        val queue = ToastQueue().add(Toast.Info(SAVED)).add(Toast.Info(RANGE)).ended(2, ToastEnd.Closed)
 
         assertEquals(emptyList(), queue.waitingIds())
         assertEquals(listOf(1L), queue.ids())
+    }
+
+    // The `awaitEnded` amendment (ADR 0011): each step that removes a toast records why, in the same change.
+
+    @Test
+    fun `a toast whose time is up ends TimedOut`() {
+        val queue = ToastQueue().add(Toast.Info(SAVED)).shown(1, 4.seconds, t0).expired(4.seconds)
+
+        assertEquals(ToastEnd.TimedOut, queue.end(1))
+    }
+
+    @Test
+    fun `the close button and dismiss are two reasons`() {
+        val queue = ToastQueue().add(Toast.Info(SAVED)).add(Toast.Error(SAVED))
+
+        assertEquals(ToastEnd.Closed, queue.ended(1, ToastEnd.Closed).end(1))
+        assertEquals(ToastEnd.Dismissed, queue.ended(1, ToastEnd.Dismissed).end(1))
+        assertEquals(ToastEnd.Acted, queue.ended(2, ToastEnd.Acted).end(2))
+    }
+
+    @Test
+    fun `a newer undo offer and a person switch end the offer Removed`() {
+        val replaced = ToastQueue().add(Toast.Undo(SAVED, {})).add(Toast.Undo(RANGE, {}))
+        val switched = ToastQueue().add(Toast.Undo(SAVED, {})).withoutUndo()
+
+        assertEquals(ToastEnd.Removed, replaced.end(1))
+        assertNull(replaced.end(2))
+        assertEquals(ToastEnd.Removed, switched.end(1))
+    }
+
+    @Test
+    fun `a toast dropped from a full queue ends Removed without having been shown`() {
+        val queue = ToastQueue().add(Toast.Info(SAVED)).add(Toast.Info(RANGE)).add(Toast.Confirmation(SAVED))
+            .add(Toast.Confirmation(RANGE)).add(Toast.Warning(SAVED))
+
+        assertEquals(ToastEnd.Removed, queue.end(2))
+    }
+
+    @Test
+    fun `the first reason stands and a later end changes nothing`() {
+        val queue = ToastQueue().add(Toast.Info(SAVED)).ended(1, ToastEnd.Dismissed)
+
+        assertEquals(queue, queue.ended(1, ToastEnd.Closed))
+        assertEquals(queue, queue.withoutUndo())
+        assertEquals(ToastEnd.Dismissed, queue.end(1))
+    }
+
+    @Test
+    fun `waiting and being pushed aside are not ends`() {
+        val queue = ToastQueue().add(Toast.Info(SAVED)).add(Toast.Info(RANGE))
+            .add(Toast.Undo(SAVED, {})).add(Toast.Error(RANGE, retry))
+
+        assertNull(queue.end(2), "waiting")
+        assertNull(queue.end(3), "pushed aside")
+        assertEquals(emptyMap(), queue.ends)
+    }
+
+    @Test
+    fun `a repeat is not an end and shares its toast's end`() {
+        val queue = ToastQueue().add(Toast.Info(SAVED)).shown(1, 4.seconds, t0)
+        val repeated = queue.show(Toast.Info(SAVED), 1.seconds)
+
+        assertNull(repeated.queue.end(1))
+        assertEquals(ToastEnd.TimedOut, repeated.queue.expired(5.seconds).end(repeated.id))
+    }
+
+    @Test
+    fun `two toasts that time out together end in one step and the waiting ones fill both places`() {
+        val queue = ToastQueue().add(Toast.Info(SAVED)).add(Toast.Error(SAVED, retry)).add(Toast.Info(RANGE))
+            .add(Toast.Warning(RANGE, retry)).shown(1, 4.seconds, t0)
+            .ended(2, ToastEnd.Closed).shown(4, 4.seconds, t0)
+
+        val after = queue.expired(4.seconds)
+
+        assertEquals(ToastEnd.TimedOut, after.end(1))
+        assertEquals(ToastEnd.TimedOut, after.end(4))
+        assertEquals(listOf(3L), after.ids())
     }
 }

@@ -3,7 +3,9 @@ package com.raddware.flaremap.core.toast
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 import kotlin.time.Duration
 import kotlin.time.TimeMark
@@ -49,12 +51,12 @@ public class ToastCenter internal constructor(private val origin: TimeMark) : To
 
     /** The close button, Escape or a swipe: the toast ends and its action does not run. */
     internal fun close(id: Long) {
-        mutableQueue.update { it.closed(id) }
+        mutableQueue.update { it.ended(id, ToastEnd.Closed) }
     }
 
     /** The toast's action or Undo: the toast ends, then its action runs once. A toast already gone runs nothing. */
     internal fun act(id: Long) {
-        val before = mutableQueue.getAndUpdate { it.closed(id) }
+        val before = mutableQueue.getAndUpdate { it.ended(id, ToastEnd.Acted) }
         when (val toast = before.entry(id)?.toast) {
             is Toast.Undo -> toast.onUndo()
             is Toast.Info -> toast.action?.onAction?.invoke()
@@ -75,6 +77,11 @@ public class ToastCenter internal constructor(private val origin: TimeMark) : To
     private inner class CenterHandle(private val id: Long) : ToastHandle {
         override val status: ToastStatus get() = mutableQueue.value.status(id)
 
-        override fun dismiss() = close(id)
+        override fun dismiss() {
+            mutableQueue.update { it.ended(id, ToastEnd.Dismissed) }
+        }
+
+        // The reason is part of the queue's value and an end is final, so a skipped value loses nothing (amendment, 7).
+        override suspend fun awaitEnded(): ToastEnd = queue.mapNotNull { it.end(id) }.first()
     }
 }

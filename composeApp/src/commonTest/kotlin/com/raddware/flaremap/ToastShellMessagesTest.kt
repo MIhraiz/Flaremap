@@ -3,9 +3,11 @@ package com.raddware.flaremap
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.toast.PlainToastTimeout
 import com.raddware.flaremap.core.toast.Toast
+import com.raddware.flaremap.core.toast.ToastEnd
 import com.raddware.flaremap.core.toast.ToastHandle
 import com.raddware.flaremap.core.toast.ToastStatus
 import com.raddware.flaremap.core.toast.Toaster
+import kotlinx.coroutines.awaitCancellation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
@@ -19,6 +21,9 @@ private class RecordingToaster : Toaster {
             override val status: ToastStatus = ToastStatus.Showing
 
             override fun dismiss() = Unit
+
+            /** The toast never ends here: it is always showing. */
+            override suspend fun awaitEnded(): ToastEnd = awaitCancellation()
         }
     }
 }

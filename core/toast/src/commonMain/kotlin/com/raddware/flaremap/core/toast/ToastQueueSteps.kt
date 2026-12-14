@@ -10,9 +10,28 @@ import kotlin.time.Duration
 internal fun Toast.repeats(other: Toast): Boolean =
     this::class == other::class && message == other.message && slot == other.slot
 
-/** Ends every undo offer, showing or waiting: the newer offer replaces them and their removals stand (S21). */
-internal fun ToastQueue.endOlderUndo(): ToastQueue =
-    (visible + waiting).filter { it.toast is Toast.Undo }.fold(this) { queue, entry -> queue.closed(entry.id) }
+/**
+ * Ends every undo offer, showing or waiting, with [ToastEnd.Removed]: a newer offer or a person switch, whose removal
+ * stands (S21, UI-11). Nothing fills the place here; the caller's step does.
+ */
+internal fun ToastQueue.endOlderUndo(): ToastQueue = (visible + waiting)
+    .filter { it.toast is Toast.Undo }
+    .fold(this) { queue, entry -> queue.removed(entry.id, ToastEnd.Removed) }
+
+/**
+ * Takes [id] out of the queue and records [reason], without filling its place; every step that ends a toast goes
+ * through it. An id that is not in the queue (unknown or ended) changes nothing, so an end is final.
+ */
+internal fun ToastQueue.removed(id: Long, reason: ToastEnd): ToastQueue = if (entry(id) == null) {
+    this
+} else {
+    copy(
+        plain = plain?.takeUnless { it.id == id },
+        action = action?.takeUnless { it.id == id },
+        waiting = waiting.filterNot { it.id == id },
+        ends = ends + (id to reason),
+    )
+}
 
 /** A repeat takes the newer toast (its callbacks are the current ones) and keeps the older id; null if none. */
 internal fun ToastQueue.repeatOf(toast: Toast, now: Duration): ShownTo? {
@@ -50,7 +69,11 @@ internal fun ToastQueue.added(toast: Toast): ShownTo {
  */
 internal fun ToastQueue.trimmed(): ToastQueue {
     val dropped = waiting.filter { it.toast.slot == ToastSlot.Plain }.minByOrNull { it.id }
-    return if (waiting.size <= MAX_WAITING || dropped == null) this else copy(waiting = waiting - dropped).trimmed()
+    return if (waiting.size <= MAX_WAITING || dropped == null) {
+        this
+    } else {
+        removed(dropped.id, ToastEnd.Removed).trimmed()
+    }
 }
 
 /** Fills each empty place with the first waiting toast that belongs there. */
