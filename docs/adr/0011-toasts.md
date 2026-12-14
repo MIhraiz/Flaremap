@@ -9,7 +9,8 @@
   below. `ToastHandle.awaitEnded()` adds to decision 1 and replaces the earlier amendment's "`ToastHandle` does not
   change". The toast layer replaces the last sentence of decision 4. The stack replaces the queue rules of decision 3
   (one plain and one action toast, displacement, S17 and S19). The owner decided S537 (above the scrim), S600 (the
-  stack) and S601 (the keyboard over a dialog); how each is built is proposed and waits for the owner and the spike.
+  stack), S601 (the keyboard over a dialog) and S608 (undo offers and Errors wait at the front); how each is built is
+  proposed and waits for the owner and the spike.
 
 ## Context
 
@@ -151,8 +152,10 @@ Settled on 2026-12-13, after the questions this amendment first returned:
 - A toast that waits. With the stack amendment below nothing is pushed aside any more; a toast waits only while
   three are already visible. The settings control keeps the user's choice while its Error toast waits, until the
   toast really ends, as this contract gives it (integrator's choice, S602; for the owner to review).
-- Two settings failing. Settings messages name the setting and the value ("Theme did not change to Dark"; owner,
-  2026-12-13), so two failing settings are two toasts, each with its own "Try again" and its own end, and both are
+- Two settings failing. Settings messages name the setting and the value ("Motion did not change to Reduced":
+  `docs/designs/follow-ups/HANDOFF.md`, the failures table, row F1; the owner confirmed it on 2026-12-13 with "Theme
+  did not change to Dark"), so two failing settings are two toasts, each with its own "Try again" and its own end,
+  and both are
   visible in the stack. Decision 4 is then about one setting failing twice with the same value: one toast, and the
   newest "Try again", which is the same retry.
 
@@ -292,8 +295,8 @@ Consequences:
   placements. `App.kt` moves `ToastHost` into the slot. Their comments, which say "under the scrim", change with
   them.
 - ADR 0007 (step 28: "the banner and toasts sit under an open sheet's or dialog's scrim") and the P1 plan's toast
-  row ("under the scrim (proof slice d21 replaces 17-b10)") still state the old rule for toasts; this amendment and
-  S537 replace it for toasts only.
+  row ("under the scrim (proof slice d21 replaces 17-b10)") stated the old rule for toasts. Both were updated in
+  this lane with this amendment: toasts are above the scrim (S537), and the banner stays under it.
 - DR8 can now be run as written. New rows in `UNVERIFIED.md` list what only a device or a window can show.
 
 Design check (PROC-03):
@@ -312,7 +315,8 @@ Sources: the owner's answer of 2026-12-13 (S600): "Several toasts are shown at o
 sits at the bottom and newer ones stack on top of it. At most 3 are visible. A 4th or later toast waits and appears
 when a visible one ends." It replaces the one-at-a-time and pushed-aside behaviour of decision 3 and of 17-b6.
 UI-11 and 17-b3 (the undo offer) are not changed by it. The rest below is the architect's working out; the choices
-in it that the owner has not seen are logged as S602 to S606 in `docs/DECISIONS-TO-REVIEW.md`; S608 is the owner's.
+in it that the owner has not seen are logged as S602 to S606 and S609 in `docs/DECISIONS-TO-REVIEW.md`; S608 is the
+owner's.
 
 Decision, the queue (it stays pure and total, decision 3; every rule is a row of its table test):
 
@@ -321,64 +325,77 @@ Decision, the queue (it stays pure and total, decision 3; every rule is a row of
    are gone: a toast that has been shown never goes back to waiting. `ToastSlot` and the step that makes an entry
    unseen are removed. S17 (an Error takes the action place) and S19 (an undo offer pushed aside waits and returns)
    no longer apply.
-2. **Sending, and the order of waiting** (owner, 2026-12-13, S608, replacing S607). A new toast becomes visible, as
-   the newest, when fewer than three are visible, none waits and the stack has room (decision 9); otherwise it
-   waits. The waiting list has two groups: undo offers and Error toasts first, every other toast after them, each
-   group in send order. So an undo offer or an Error sent while the stack is full is the next to show, after any
-   undo offer or Error already waiting. It does not push a visible toast out. "Every other toast" includes an Info,
-   Warning or Offline toast with an action: the owner named undo offers and Errors.
-3. **Ending.** A toast that ends leaves its list; the others keep their order and close up. The toast at the front
-   of the waiting list then becomes visible as the newest, at the top, even when the toast that ended was in the
-   middle or at the bottom. In the stack the order is the order shown, so a toast that waited at the front can sit
-   above toasts sent after it.
-4. **Timers are per toast.** Each visible toast's time starts when the host has put it on screen (decision 5 of this
-   ADR) and runs, pauses and ends by itself; a press, hover or focus pauses that toast only. A waiting toast has no
-   timer. Error and Undo stay until closed, so three of them hold the stack until the user closes one (S605).
-5. **A repeat stays one toast, in its place.** Same kind, same message and the same "has an action or not": a
+2. **Sending, and the order of waiting** (owner, 2026-12-13, S608, replacing S607). A new toast joins the waiting
+   list, and rule 3 then brings it forward at once when it can show. The waiting list has two groups: undo offers
+   and Error toasts first, every other toast after them, each group in send order. So an undo offer or an Error sent
+   while the stack is full is the next to show, after any undo offer or Error already waiting. It does not push a
+   visible toast out. "Every other toast" includes an Info, Warning or Offline toast with an action: the owner named
+   undo offers and Errors.
+3. **Coming forward: one rule, run after every step.** After every change of the queue (a toast sent, a repeat, an
+   end of any kind, a person switch, the host's report on room), the toast at the front of the waiting list becomes
+   visible, as the newest, at the top, and this repeats while fewer than three are visible and the stack has room
+   (rule 10); when none is visible, one comes forward even without room. Nothing else makes a toast visible. "Room
+   returned" from the host, such as the keyboard closing, is a step like any other, so the same rule runs. Within
+   one step the order is: the change, then coming forward, then the waiting list's limit (rule 9), so a toast that
+   can show at once is never counted as waiting.
+4. **Ending.** A toast that ends leaves its list; the others keep their order and close up, wherever in the stack
+   it was. In the stack the order is the order shown, so a toast that waited at the front can sit above toasts sent
+   after it.
+5. **Timers are per toast** (integrator's choice, S605). Each visible toast's time starts when the host has put it
+   on screen (decision 5 of this ADR) and runs, pauses and ends by itself; a press, hover or focus pauses that toast
+   only. A waiting toast has no timer. Error and Undo stay until closed, so three of them hold the stack until the
+   user closes one.
+6. **A repeat stays one toast, in its place.** Same kind, same message and the same "has an action or not": a
    repeat of a visible toast restarts its timer and takes the newer callbacks without moving it in the stack; a
    repeat of a waiting toast leaves it where it waits. Both senders hold the one handle (`awaitEnded` decision 4).
-6. **One undo offer, as before** (UI-11, 17-b3, S21). A newer undo offer ends every older one, visible or waiting,
-   with `Removed`; its removal stands. The stack closes up and the new offer is sent by rule 2, so it takes the freed
-   place when the older one was visible.
-7. **Person switch, as before.** `endUndoOffer()` ends the undo offer, visible or waiting, with `Removed`; the
-   other toasts stay and close up.
-8. **The waiting list's limit, as before** (S18). At most three wait. One more drops the oldest waiting toast that
-   has no action and hides by itself, with `Removed`; a toast that stays, an undo offer or a toast with an action is
-   never dropped, so more than three may wait when only those wait. The two rules do not meet: an undo offer and an
-   Error stay until closed, so the front group is never dropped from, and a toast that can be dropped is always in
-   the second group, where "oldest" is still by send order. An undo offer or an Error that joins the front can
-   therefore drop a plain toast that was sent before it. `ToastEnd` keeps its five values and `ToastStatus` its
-   three; `Waiting` now only means "not shown yet".
-9. **Room** (S604). Three is the most, not a promise. The host tells the store whether the stack has room for
-   another toast, as it already tells it when a toast is on screen: there is room while the stack is no taller than
-   half of the height it may use (the window from its bottom edge up to the top inset; over a sheet, the sheet's
-   content above the button row). Without room a new toast waits. One toast always shows, and a visible toast is
-   never sent back when room is lost.
+7. **One undo offer, as before; the newer takes the older one's place in one step** (UI-11, 17-b3, S21; the place
+   is an integrator's choice, S609). A newer undo offer ends the older one with `Removed`; its removal stands. In the
+   same step the new offer, a new toast with its own handle, stands where the older one was: at the same position
+   in the stack when the older one was visible, at the same position in the waiting list when it waited. No waiting
+   toast comes forward between the two, because the place is never free. With no older offer, rule 2 applies. At
+   most one undo offer exists, so there is never more than one to replace.
+8. **Person switch, as before.** `endUndoOffer()` ends the undo offer, visible or waiting, with `Removed`; the
+   other toasts stay and close up, and rule 3 runs.
+9. **The waiting list's limit** (S18, with what the stack changes). At most three wait. When a step leaves more
+   than three waiting, the oldest waiting toast, by send order, that has no action and hides by itself is dropped
+   with `Removed`, and again until three wait or none of that kind is left. A toast that stays, an undo offer or a
+   toast with an action is never dropped, so more than three may wait when only those wait. Any new toast can cause
+   the drop, whatever its kind: an undo offer or an Error that joins the front can drop a plain toast sent before
+   it. The new toast can also be the one dropped, when it is the only waiting toast that can be: it then ends
+   `Removed` without having been shown, and its handle says `Ended`. The front group is never dropped from, because
+   an undo offer and an Error stay until closed. `ToastEnd` keeps its five values and `ToastStatus` its three;
+   `Waiting` now only means "not shown yet".
+10. **Room** (integrator's choice, S604; open for the owner, below). Three is the most, not a promise. The host
+    tells the store whether the stack has room for another toast, as it already tells it when a toast is on screen:
+    there is room while the stack is no taller than half of the height it may use (the window from its bottom edge
+    up to the top inset; over a sheet, the sheet's content above the button row). Without room no toast comes
+    forward, except the one rule 3 always shows; a visible toast is never sent back when room is lost.
 
 Decision, the layout (`core:designsystem`; `DESIGN_SYSTEM.md` section 11 is updated):
 
-10. **Geometry.** A column that grows upwards. The oldest toast is at the bottom, nearest the pill, the keyboard or
+11. **Geometry.** A column that grows upwards. The oldest toast is at the bottom, nearest the pill, the keyboard or
     the inset, at the place the single toast has today; each newer one is 8dp above the one before (the gap the
     two toasts had). Every toast keeps its own width rule and its own height. The stack never pushes content.
-11. **200% text on a phone, and Compact density.** No toast gets a fixed height or a cut message (A11Y-05). Large
-    text makes each toast taller, so rule 9 shows two or one instead of three and the rest wait. At Compact density
+12. **200% text on a phone, and Compact density.** No toast gets a fixed height or a cut message (A11Y-05). Large
+    text makes each toast taller, so rule 10 shows two or one instead of three and the rest wait. At Compact density
     the toasts are 44dp at least and three fit in any window the app supports; every toast has its close button
     there (owner, 2026-12-07), and the stack is centred beside the rail, 24dp from the bottom.
-12. **Over a sheet and a dialog** (the layer amendment). Over a sheet the bottom toast is 8dp above the button
+13. **Over a sheet and a dialog** (the layer amendment). Over a sheet the bottom toast is 8dp above the button
     row and the stack grows up inside the sheet; room is measured against the sheet. Over a dialog the popup is as
     large as the stack, its bottom at the inset plus 16dp; it may cover the lower part of a tall dialog, as one
     toast already could.
-13. **Motion.** A toast that ends leaves as today (16dp slide and fade); the toasts above it move down to close the
+14. **Motion.** A toast that ends leaves as today (16dp slide and fade); the toasts above it move down to close the
     gap with the design system's spatial motion; a toast that becomes visible enters at the top as today. With
     reduced motion the leaving and entering toasts only fade and the others take their new place at once
     (A11Y-06). All of it goes through the `core:designsystem` motion wrapper.
-14. **Screen readers and focus** (S606). Each toast is its own polite live region and is announced once, when it
+15. **Screen readers and focus** (integrator's choice, S606). Each toast is its own polite live region and is
+    announced once, when it
     becomes visible, so toasts are announced in the order they are shown; a waiting toast is silent, and closing up
     announces nothing. Tab and a screen reader's own order go through the stack as it is drawn, from the top (newest)
     to the bottom (oldest), and inside a toast as today (the action, then Close). Escape closes the toast that has
     focus, not the stack. When that toast ends, focus goes to the toast below it, else the one above, else it
     leaves the stack as today. No toast takes focus by appearing.
-15. **Material 3** (UI-17). Material has no stack of cards; the stack is layout only, a column of the same
+16. **Material 3** (UI-17). Material has no stack of cards; the stack is layout only, a column of the same
     `AppToast` cards (`OutlinedCard`). Nothing Material provides is rebuilt.
 
 Options rejected:
@@ -392,7 +409,7 @@ Options rejected:
   that moves when another kind arrives is harder to hit.
 - One timer for the stack, or only the top toast timing: a toast under others would never time out, or the whole
   stack would leave at once.
-- Three always, whatever the text size: at 200% three toasts with a keyboard open cover the form (rule 9).
+- Three always, whatever the text size: at 200% three toasts with a keyboard open cover the form (rule 10).
 
 Consequences:
 
@@ -408,7 +425,7 @@ send order (S607).
 
 Open for the owner (PROC-01):
 
-- Rule 9, fewer than three when they do not fit, is the architect's; the owner said "at most 3" and has not
+- Rule 10, fewer than three when they do not fit, is the architect's; the owner said "at most 3" and has not
   answered this yet. Recommended as written (integrator's choice, S604). The other answer: always three, whatever
   their height.
 
