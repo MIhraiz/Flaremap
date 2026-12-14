@@ -5,7 +5,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -18,6 +17,7 @@ import com.raddware.flaremap.core.designsystem.AppToastContent
 import com.raddware.flaremap.core.designsystem.AppToastHost
 import com.raddware.flaremap.core.designsystem.AppToastKind
 import com.raddware.flaremap.core.designsystem.AppToastPause
+import com.raddware.flaremap.core.designsystem.AppToastStack
 import com.raddware.flaremap.core.designsystem.LocalAppLanguage
 import com.raddware.flaremap.core.localization.AppLanguage
 import kotlinx.coroutines.delay
@@ -29,11 +29,13 @@ private val MIN_TICK = 50.milliseconds
 
 /**
  * The window's toasts: one per window, drawn in the window's own content so a sheet or dialog covers it with its scrim
- * (proof slice d21). It draws what [center] holds, a plain toast above an action toast, and drives the rest: it tells
- * the store when a toast is on screen, so its timer starts then (17-b4), reports pauses, and ends toasts when their
- * time is up. [clearance] is the space from the system bar to the top of the shell's floating navigation pill, or null
- * when there is none (`DESIGN_SYSTEM.md` section 11); [startInset] is the space the shell's rail takes at the start of
- * a wider window, beside which the toasts are centred (17-b10).
+ * (proof slice d21; ADR 0011's layer amendment is not built yet). It draws the stack [center] holds, the newest on top
+ * (ADR 0011, "toasts stack"), and drives the rest: it tells the store when a toast is on screen, so its timer starts
+ * then (17-b4), reports pauses, ends toasts when their time is up, and reports after every layout whether the stack it
+ * drew has room for one more, with the stack's count, so a waiting toast comes forward as soon as it can.
+ * [clearance] is the space from the system bar to the top of the shell's floating navigation pill, or null when there
+ * is none (`DESIGN_SYSTEM.md` section 11); [startInset] is the space the shell's rail takes at the start of a wider
+ * window, beside which the toasts are centred (17-b10).
  */
 @Composable
 public fun ToastHost(
@@ -44,9 +46,13 @@ public fun ToastHost(
 ) {
     val queue by center.queue.collectAsState()
     ExpireWhenDue(center, queue.nextDeadline())
-    AppToastHost(modifier, clearance, startInset) {
-        // The newest on top (ADR 0011, stack rule 11); the stack's motion and room report come with its layout.
-        queue.visible.asReversed().forEach { entry -> key(entry.id) { ToastView(entry, center) } }
+    AppToastHost(
+        stack = AppToastStack(queue.visible, key = { it.id }, count = queue.stack, onRoom = center::room),
+        modifier = modifier,
+        clearance = clearance,
+        startInset = startInset,
+    ) { entry ->
+        ToastView(entry, center)
     }
 }
 

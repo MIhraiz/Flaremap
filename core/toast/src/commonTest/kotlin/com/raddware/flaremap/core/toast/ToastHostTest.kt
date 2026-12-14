@@ -4,17 +4,25 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.AccessibilityManager
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.filterToOne
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.localization.AppLanguage
@@ -29,6 +37,14 @@ import kotlin.time.TestTimeSource
 /** Two senders' texts the tests find on screen, as a message or as an action's label. */
 private val FIRST = TestText("Entry saved", "تم حفظ الإدخال")
 private val SECOND = TestText("Try again", "حاول مجددًا")
+
+/** Four messages for a full stack and one waiting, the oldest first. */
+private val STACK = listOf(
+    TestText("Entry saved", "تم حفظ الإدخال"),
+    TestText("Entry moved", "نُقل الإدخال"),
+    TestText("Entry copied", "نُسخ الإدخال"),
+    TestText("Entry shared", "شورك الإدخال"),
+)
 
 private val FIRST_TEXT = FIRST.english
 private val SECOND_TEXT = SECOND.english
@@ -291,35 +307,101 @@ class ToastHostTest {
         waitUntil { !isShown(FIRST.arabic) }
     }
 
-    /** ADR 0011, stack rule 11. The host does not report room yet, so the test reports it for the stack as drawn. */
+    // ADR 0011, "toasts stack": the host draws the stack and reports room after every layout (rules 10 to 15).
+
+    /** Rules 10 and 11: the host reports room after each layout, so three show, the newest on top, and a 4th waits. */
     @Test
-    fun aNewerToastShowsAboveTheOlderOnceTheStackHasRoom() = runComposeUiTest {
+    fun threeToastsStackWithTheNewestOnTopAndAFourthWaits() = runComposeUiTest {
         host()
-        center.show(Toast.Error(FIRST))
-        val newer = center.show(Toast.Confirmation(SECOND))
-        waitForIdle()
-        assertEquals(ToastStatus.Waiting, newer.status)
-
-        center.room(center.queue.value.stack, fits = true)
+        val handles = STACK.map { center.show(Toast.Error(it)) }
         waitForIdle()
 
-        val top = onNodeWithText(SECOND_TEXT).getBoundsInRoot()
-        val bottom = onNodeWithText(FIRST_TEXT).getBoundsInRoot()
-        assertTrue(top.bottom <= bottom.top, "newer $top is above older $bottom")
+        assertEquals(List(3) { ToastStatus.Showing } + ToastStatus.Waiting, handles.map { it.status })
+        val tops = STACK.take(3).map { onNodeWithText(it.english).getBoundsInRoot() }
+        assertTrue(tops[2].bottom < tops[1].top && tops[1].bottom < tops[0].top, "newest on top: $tops")
+        assertTrue(!isShown(STACK[3].english), "a waiting toast is not on screen")
+    }
+
+    /** Rules 3 and 10: when one ends, the host's report on the new stack brings the waiting toast forward, on top. */
+    @Test
+    fun aWaitingToastComesForwardOnTopWhenOneEnds() = runComposeUiTest {
+        host()
+        val handles = STACK.map { center.show(Toast.Error(it)) }
+        waitForIdle()
+
+        handles[1].dismiss()
+        waitForIdle()
+
+        assertEquals(ToastStatus.Showing, handles[3].status)
+        val newest = onNodeWithText(STACK[3].english).getBoundsInRoot()
+        val previous = onNodeWithText(STACK[2].english).getBoundsInRoot()
+        assertTrue(newest.bottom < previous.top, "the toast that came forward is on top")
+    }
+
+    /** Rule 15: each toast is its own polite live region; closing up keeps the others' nodes, so none is read again. */
+    @Test
+    fun eachToastIsItsOwnLiveRegionAndClosingUpKeepsTheOthers() = runComposeUiTest {
+        host()
+        val handles = STACK.take(3).map { center.show(Toast.Error(it)) }
+        waitForIdle()
+        val liveRegions = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
+        assertEquals(3, liveRegions.fetchSemanticsNodes().size)
+        val others = listOf(STACK[0], STACK[2])
+        val nodes = others.map { onNodeWithText(it.english).fetchSemanticsNode().id }
+
+        handles[1].dismiss()
+        waitForIdle()
+
+        assertEquals(nodes, others.map { onNodeWithText(it.english).fetchSemanticsNode().id })
+    }
+
+    /** Escape in a stack: it closes the toast whose control has focus, and only that one. */
+    @Test
+    fun escapeOnTheMiddleToastsControlEndsThatToastOnly() = runComposeUiTest {
+        host()
+        val handles = STACK.take(3).map { center.show(Toast.Error(it)) }
+        waitForIdle()
+        val closes = onAllNodesWithContentDescription(DISMISS)
+        val middle = closes.fetchSemanticsNodes().sortedBy { it.boundsInRoot.top }[1].id
+        val middleClose = closes.filterToOne(SemanticsMatcher("node $middle") { it.id == middle })
+
+        middleClose.requestFocus().performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+
+        assertEquals(ToastStatus.Showing, handles[0].status)
+        assertEquals(ToastStatus.Ended, handles[1].status)
+        assertEquals(ToastStatus.Showing, handles[2].status)
+        assertTrue(!isShown(STACK[1].english))
+    }
+
+    /** Rule 5 (S605): hovering one toast pauses its timer only; the one under it still times out. */
+    @Test
+    fun hoveringOneToastPausesItsTimerOnly() = runComposeUiTest {
+        host()
+        val older = center.show(Toast.Info(FIRST))
+        val newer = center.show(Toast.Info(SECOND))
+        waitForIdle()
+        assertEquals(ToastStatus.Showing, newer.status)
+
+        onNodeWithText(SECOND_TEXT, useUnmergedTree = true).performMouseInput { moveTo(center) }
+        waitForIdle()
+        pass(5.seconds)
+
+        assertEquals(ToastStatus.Ended, older.status)
+        assertEquals(ToastStatus.Showing, newer.status)
     }
 
     @Test
-    fun theNextToastShowsWhenTheFirstEnds() = runComposeUiTest {
+    fun aFourthToastShowsWhenTheFirstTimesOut() = runComposeUiTest {
         host()
-        center.show(Toast.Info(FIRST))
-        val second = center.show(Toast.Info(SECOND))
+        val handles = STACK.map { center.show(Toast.Info(it)) }
         waitForIdle()
-        assertEquals(ToastStatus.Waiting, second.status)
+        assertEquals(ToastStatus.Waiting, handles[3].status)
 
         pass(5.seconds)
-        waitUntil { isShown(SECOND_TEXT) }
+        waitUntil { isShown(STACK[3].english) }
 
-        assertEquals(ToastStatus.Showing, second.status)
+        assertEquals(ToastStatus.Showing, handles[3].status)
     }
 }
 
