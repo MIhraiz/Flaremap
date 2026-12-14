@@ -334,9 +334,10 @@ Decision, the queue (it stays pure and total, decision 3; every rule is a row of
 3. **Coming forward: one rule, run after every step.** After every change of the queue (a toast sent, a repeat, an
    end of any kind, a person switch, the host's report on room): while fewer than three are visible and the stack
    has room (rule 10), or while none is visible, the toast at the front of the waiting list comes forward, as the
-   newest, at the top. Nothing else makes a toast visible. A toast that comes forward makes room unknown until the
-   host reports again, and unknown is not room, so a step brings at most one toast forward: the stack is measured
-   with the new toast before the next one may come. An empty stack always admits one, whatever is known about room.
+   newest, at the top. Nothing else makes a toast visible. A toast that comes forward changes the stack, which makes
+   room unknown until the host reports on that stack (rule 10), and unknown is not room, so a step brings at most
+   one toast forward: the stack is measured with the new toast before the next one may come. An empty stack always
+   admits one, whatever is known about room.
    The host's report, such as "room returned" when the keyboard closes, is a step like any other, so the same rule
    runs and the next waiting toast follows. Within one step the order is: the change, then coming forward, then the
    waiting list's limit (rule 9), so a toast that can show at once is never counted as waiting.
@@ -370,16 +371,20 @@ Decision, the queue (it stays pure and total, decision 3; every rule is a row of
    an undo offer and an Error stay until closed. `ToastEnd` keeps its five values and `ToastStatus` its three;
    `Waiting` now only means "not shown yet".
 10. **Room** (integrator's choice, S604; open for the owner, below). Three is the most, not a promise. Room is one
-    of three values in the queue: yes, no, or unknown, which it is at the start and after every toast that comes
-    forward (rule 3). The host reports yes or no each time it has laid the stack out after a change, as it already
-    tells the store when a toast is on screen: there is room while the stack is no taller than half of the height
-    it may use (the window from its bottom edge up to the top inset; over a sheet, the sheet's content above the
-    button row). Only yes lets a toast come forward beside others. The stack can therefore pass half by one toast,
-    the one let in on the last yes, and never by more; a visible toast is never sent back when room is lost.
+    of three values in the queue: yes, no or unknown. It is known only for the stack it was measured on. The queue
+    keeps a counter that goes up on every change of the visible list (a toast comes forward, a toast ends), and
+    every such change makes room unknown. The host reports yes or no each time it has laid the stack out, with the
+    counter of the stack it measured, as it already tells the store when a toast is on screen; a report whose
+    counter is not the queue's current one is for an old stack and is ignored. There is room while the stack is no
+    taller than half of the height it may use (the window from its bottom edge up to the top inset; over a sheet,
+    the sheet's content above the button row). Only yes lets a toast come forward beside others, and that yes was
+    measured with every visible toast in it. The stack can therefore pass half by one toast, the one let in on that
+    yes, and never by more; a visible toast is never sent back when room is lost.
     Rows for `ToastQueueTest`: an empty stack admits one with room unknown and with no room; a second toast does not
-    come forward until the host reports yes; one report of yes brings one toast forward, not two; an end while room
-    is no brings nothing forward beside others until the next report; a report of yes with nothing waiting changes
-    nothing but the value.
+    come forward until the host reports yes for the current stack; one report of yes brings one toast forward, not
+    two; a report for an old stack is ignored (yes for two toasts, arriving after a third came forward, brings no
+    fourth); an end makes room unknown, and nothing comes forward beside others until the report for the new
+    stack; a report of yes with nothing waiting changes nothing but the value.
 
 Decision, the layout (`core:designsystem`; `DESIGN_SYSTEM.md` section 11 is updated):
 
