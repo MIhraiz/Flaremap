@@ -16,7 +16,8 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
  *
  * [form] is what the fields hold, stored as typed (UI-12); [loaded] is what they were filled with, so [isChanged]
  * tells whether Close would drop something. [peopleCount] is how many people the user can see now, for the last
- * person's Delete.
+ * person's Delete. [otherMe] is the name of the other person who is "Me", if any: at most one is (S580), so saving
+ * this person as "Me" asks first ([PersonEditorConfirm.ReplaceMe]).
  */
 internal data class PersonEditorState(
     val phase: ScreenPhase = ScreenPhase.Loading,
@@ -24,6 +25,7 @@ internal data class PersonEditorState(
     val form: PersonForm = PersonForm(),
     val loaded: PersonForm = PersonForm(),
     val peopleCount: Int = 0,
+    val otherMe: String? = null,
     val work: PersonEditorWork? = null,
     val confirm: PersonEditorConfirm? = null,
     val error: PersonEditorError? = null,
@@ -82,6 +84,12 @@ internal sealed interface PersonEditorConfirm {
 
     /** Close with typed changes: "Discard changes?" */
     data object DiscardChanges : PersonEditorConfirm
+
+    /**
+     * Save as "Me" while another person is: "[otherMe] will become Someone I care for." The name is the one known when
+     * the question was asked, so the question does not change while it is open.
+     */
+    data class ReplaceMe(val otherMe: String) : PersonEditorConfirm
 }
 
 /**
@@ -138,6 +146,9 @@ internal sealed interface PersonEditorIntent {
     /** "Save": creates or updates the person, then goes back. */
     data object Save : PersonEditorIntent
 
+    /** The replace dialog's "Make me the Me": saves this person as "Me" and the old "Me" as "Someone I care for". */
+    data object ConfirmReplaceMe : PersonEditorIntent
+
     /** "Delete person": asks first. */
     data object AskDelete : PersonEditorIntent
 
@@ -166,10 +177,10 @@ internal sealed interface PersonEditorPartial {
     data object Loading : PersonEditorPartial
 
     /**
-     * The stored [person] (null for a new person) and how many people there are. The first one fills the form; later
-     * ones only update the count, so typing is never overwritten (UI-12).
+     * The stored [person] (null for a new person), how many people there are and who else is "Me". The first one
+     * fills the form; later ones only update those two, so typing is never overwritten (UI-12).
      */
-    data class Loaded(val person: Person?, val peopleCount: Int) : PersonEditorPartial
+    data class Loaded(val person: Person?, val peopleCount: Int, val otherMe: String? = null) : PersonEditorPartial
 
     /** The person or the people did not load; with the form shown it is the refresh error instead (MVI-02). */
     data class Failed(val error: ScreenError) : PersonEditorPartial
@@ -193,6 +204,12 @@ internal sealed interface PersonEditorPartial {
 
     /** A write failed; the form stays as typed. */
     data class Rejected(val error: PersonEditorError) : PersonEditorPartial
+
+    /**
+     * A save was refused because another person became "Me" after the form last heard: the write ends and the question
+     * is asked again, naming who is "Me" now (UI-16).
+     */
+    data class AskedAgain(val confirm: PersonEditorConfirm) : PersonEditorPartial
 
     data class Asked(val confirm: PersonEditorConfirm) : PersonEditorPartial
 

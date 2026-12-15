@@ -86,7 +86,7 @@ class PersonEditorProcessorTest {
         advanceUntilIdle()
 
         assertEquals(
-            PersonEditorState(phase = ScreenPhase.Content(), peopleCount = 1),
+            PersonEditorState(phase = ScreenPhase.Content(), peopleCount = 1, otherMe = "Sam"),
             harness.state,
         )
     }
@@ -308,7 +308,7 @@ class PersonEditorProcessorTest {
             AppError.Unexpected to ScreenPhase.Content(),
         )
         val errors = mapOf(
-            AppError.Invalid to PersonEditorError.NameMissing,
+            AppError.Invalid to PersonEditorError.SaveFailed,
             AppError.Storage to PersonEditorError.SaveFailed,
             AppError.NotAvailable to PersonEditorError.SaveFailed,
             AppError.Unexpected to PersonEditorError.SaveFailed,

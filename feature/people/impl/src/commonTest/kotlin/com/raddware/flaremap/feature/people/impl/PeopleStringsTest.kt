@@ -76,6 +76,11 @@ class PeopleStringsTest {
         state = state.copy(confirm = PersonEditorConfirm.DeletePerson)
         assertShown(arabic.deleteTitle("Sam"), instead = english.deleteTitle("Sam"))
         assertShown(arabic.delete, instead = english.delete)
+
+        state = state.copy(otherMe = "Noor", confirm = PersonEditorConfirm.ReplaceMe("Noor"))
+        assertShown(arabic.replaceMeTitle, instead = english.replaceMeTitle)
+        assertShown(arabic.replaceMeBody("Noor"), instead = english.replaceMeBody("Noor"))
+        assertShown(arabic.replaceMe, instead = english.replaceMe)
     }
 
     private fun ComposeUiTest.assertShown(text: String, instead: String) {

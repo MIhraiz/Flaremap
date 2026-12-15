@@ -2,8 +2,10 @@ package com.raddware.flaremap.feature.people.impl.editor
 
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.data.people.Person
 import com.raddware.flaremap.core.data.people.PersonDetails
 import com.raddware.flaremap.core.data.people.PersonRepository
+import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.mvi.IntentPolicy
 import com.raddware.flaremap.core.mvi.Output
 import com.raddware.flaremap.core.mvi.Processor
@@ -13,6 +15,7 @@ import com.raddware.flaremap.feature.people.api.PeopleNavigation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -47,6 +50,7 @@ internal class PersonEditorProcessor(
             is PersonEditorIntent.RelationChosen -> emit(PersonEditorPartial.RelationChosen(intent.relation))
             PersonEditorIntent.DismissError -> emit(PersonEditorPartial.ErrorDismissed)
             PersonEditorIntent.Save -> save(state())
+            PersonEditorIntent.ConfirmReplaceMe -> saveAsMe(state())
             PersonEditorIntent.AskDelete -> askDelete(state())
             PersonEditorIntent.ConfirmDelete -> delete(state())
             is PersonEditorIntent.Back -> back(intent, state())
@@ -59,7 +63,9 @@ internal class PersonEditorProcessor(
         when (intent) {
             PersonEditorIntent.Load -> Output.Partial(PersonEditorPartial.Failed(ScreenError.Unexpected))
 
-            PersonEditorIntent.Save -> Output.Partial(PersonEditorPartial.Rejected(PersonEditorError.SaveFailed))
+            PersonEditorIntent.Save, PersonEditorIntent.ConfirmReplaceMe -> Output.Partial(
+                PersonEditorPartial.Rejected(PersonEditorError.SaveFailed),
+            )
 
             PersonEditorIntent.ConfirmDelete -> Output.Partial(
                 PersonEditorPartial.Rejected(PersonEditorError.DeleteFailed),
@@ -94,7 +100,7 @@ internal class PersonEditorProcessor(
                         if (personId != null && one.value == null) {
                             emit(PersonEditorPartial.Removed)
                         } else {
-                            emit(PersonEditorPartial.Loaded(one.value, all.value.size))
+                            emit(PersonEditorPartial.Loaded(one.value, all.value.size, all.value.otherMe(personId)))
                         }
                 }
             }
@@ -103,24 +109,49 @@ internal class PersonEditorProcessor(
 
     private suspend fun Emit.save(current: PersonEditorState) {
         if (current.phase !is ScreenPhase.Content || current.isBusy) return
-        if (!current.isNameValid) {
-            emit(PersonEditorPartial.Rejected(PersonEditorError.NameMissing))
-            return
+        val form = current.form
+        when {
+            !current.isNameValid -> emit(PersonEditorPartial.Rejected(PersonEditorError.NameMissing))
+
+            // At most one "Me": ask before the other one becomes "Someone I care for" (S580).
+            form.relation == Relation.Me && current.otherMe != null ->
+                emit(PersonEditorPartial.Asked(PersonEditorConfirm.ReplaceMe(current.otherMe)))
+
+            else -> {
+                emit(PersonEditorPartial.Working(PersonEditorWork.Saving))
+                val details = PersonDetails(form.name, form.accent, form.shape, form.relation)
+                val result = if (personId == null) {
+                    when (val created = people.create(details)) {
+                        is Outcome.Success -> Outcome.Success(Unit)
+                        is Outcome.Failure -> created
+                    }
+                } else {
+                    people.update(personId, details)
+                }
+                finishSave(result, form)
+            }
         }
+    }
+
+    /** The answered question: one repository transaction saves this person as "Me" and moves the old "Me". */
+    private suspend fun Emit.saveAsMe(current: PersonEditorState) {
+        val answered = current.phase is ScreenPhase.Content && !current.isBusy &&
+            current.confirm is PersonEditorConfirm.ReplaceMe
+        if (!answered || !current.isNameValid) return
         emit(PersonEditorPartial.Working(PersonEditorWork.Saving))
         val form = current.form
-        val details = PersonDetails(form.name, form.accent, form.shape, form.relation)
-        val result = if (personId == null) {
-            when (val created = people.create(details)) {
-                is Outcome.Success -> Outcome.Success(Unit)
-                is Outcome.Failure -> created
-            }
-        } else {
-            people.update(personId, details)
-        }
+        val result = people.saveAsMe(personId, PersonDetails(form.name, form.accent, form.shape, form.relation))
+        finishSave(result, form.copy(relation = Relation.Me))
+    }
+
+    private suspend fun Emit.finishSave(result: Outcome<Unit>, form: PersonForm) {
         when (result) {
             is Outcome.Success -> navigation.closeEditor()
-            is Outcome.Failure -> emit(result.error.toSavePartial())
+
+            is Outcome.Failure -> {
+                val refused = result.error == AppError.Invalid
+                emit(if (refused) people.refusal(personId, form) else result.error.toSavePartial())
+            }
         }
     }
 
@@ -172,6 +203,10 @@ internal class PersonEditorProcessor(
     }
 }
 
+/** The name of the person who is "Me" besides this editor's own person, if any. */
+private fun List<Person>.otherMe(personId: String?): String? =
+    firstOrNull { it.relation == Relation.Me && it.id != personId }?.name
+
 /** Every repository error while loading; a new error kind must be placed here (UI-16). */
 private fun AppError.toLoadPartial(): PersonEditorPartial = when (this) {
     AppError.NotFound -> PersonEditorPartial.Removed
@@ -184,9 +219,8 @@ private fun AppError.toLoadPartial(): PersonEditorPartial = when (this) {
 private fun AppError.toSavePartial(): PersonEditorPartial = when (this) {
     AppError.NotFound -> PersonEditorPartial.Removed
 
-    AppError.Invalid -> PersonEditorPartial.Rejected(PersonEditorError.NameMissing)
-
-    AppError.Storage, AppError.NotAvailable, AppError.Unexpected ->
+    // `Invalid` is placed by `refused` before this, which reads why the people refused the save.
+    AppError.Invalid, AppError.Storage, AppError.NotAvailable, AppError.Unexpected ->
         PersonEditorPartial.Rejected(PersonEditorError.SaveFailed)
 }
 
@@ -204,7 +238,10 @@ internal fun personEditorPolicy(intent: PersonEditorIntent): IntentPolicy = when
     is PersonEditorIntent.RelationChosen,
     -> IntentPolicy.Ordered(FORM_KEY)
 
-    PersonEditorIntent.Save, PersonEditorIntent.ConfirmDelete -> IntentPolicy.Once(WRITE_KEY)
+    PersonEditorIntent.Save,
+    PersonEditorIntent.ConfirmReplaceMe,
+    PersonEditorIntent.ConfirmDelete,
+    -> IntentPolicy.Once(WRITE_KEY)
 
     PersonEditorIntent.AskDelete,
     PersonEditorIntent.DismissConfirm,
@@ -212,4 +249,16 @@ internal fun personEditorPolicy(intent: PersonEditorIntent): IntentPolicy = when
     -> IntentPolicy.Ordered(CONFIRM_KEY)
 
     is PersonEditorIntent.Back, PersonEditorIntent.ConfirmDiscard -> IntentPolicy.Once(LEAVE_KEY)
+}
+
+/**
+ * Why a save of [form] was refused with `Invalid` (UI-16). The name was checked before the write, so for "Me" it means
+ * another person became "Me" after the form last heard, and then the question is asked again with who that is now.
+ * Read fresh, because the form's own view may lag the write.
+ */
+private suspend fun PersonRepository.refusal(personId: String?, form: PersonForm): PersonEditorPartial {
+    val saveFailed = PersonEditorPartial.Rejected(PersonEditorError.SaveFailed)
+    if (form.relation != Relation.Me) return saveFailed
+    val otherMe = (observeVisible().first() as? Outcome.Success)?.value?.otherMe(personId)
+    return if (otherMe != null) PersonEditorPartial.AskedAgain(PersonEditorConfirm.ReplaceMe(otherMe)) else saveFailed
 }

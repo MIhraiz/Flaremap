@@ -11,12 +11,13 @@ import com.raddware.flaremap.feature.people.impl.peopleStrings
 
 /**
  * The editor's frames (UI-07): a person being edited first (the primary state), a new person, the last person (Delete
- * off), a failed save with the typed input kept (the banner), the delete question, the discard question, loading, its
- * own failures and the unknown failure.
+ * off), a failed save with the typed input kept (the banner), the delete question, the discard question, the
+ * replace-Me question naming the other "Me", loading, its own failures and the unknown failure.
  */
 internal class PersonEditorPreviewProvider : ThemedPreviewParameterProvider<PersonEditorState>() {
     override fun parameters(language: AppLanguage): Set<PersonEditorState> {
         val name = peopleStrings(language).samples.firstName
+        val other = peopleStrings(language).samples.secondName
         val form = PersonForm(name, Accent.Blue, IdentityShape.Arch, Relation.Me)
         val editing = PersonEditorState(
             phase = ScreenPhase.Content(),
@@ -33,6 +34,7 @@ internal class PersonEditorPreviewProvider : ThemedPreviewParameterProvider<Pers
             editing.copy(error = PersonEditorError.LastPerson, peopleCount = 1),
             editing.copy(confirm = PersonEditorConfirm.DeletePerson),
             editing.copy(form = form.copy(name = "$name+"), confirm = PersonEditorConfirm.DiscardChanges),
+            editing.copy(otherMe = other, confirm = PersonEditorConfirm.ReplaceMe(other)),
             PersonEditorState(personId = "p1"),
             PersonEditorState(phase = ScreenPhase.Error(PersonEditorFailure.DidNotLoad), personId = "p1"),
             PersonEditorState(phase = ScreenPhase.Error(PersonEditorFailure.Removed), personId = "p1"),

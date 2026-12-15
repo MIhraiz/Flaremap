@@ -66,6 +66,13 @@ internal object EnglishPeopleStrings : PeopleStrings, PeopleStrings.Samples {
     override val keepEditing: String = "Keep editing"
     override val discard: String = "Discard"
 
+    override val replaceMeTitle: String = "Change who is Me?"
+
+    override fun replaceMeBody(name: String): String =
+        "${isolate(name)} will become Someone I care for, as only one person can be Me."
+
+    override val replaceMe: String = "Change"
+
     override val samples: PeopleStrings.Samples = this
     override val firstName: String = "Sam"
     override val secondName: String = "Noor"

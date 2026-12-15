@@ -19,7 +19,7 @@ import com.raddware.flaremap.feature.people.impl.currentPeopleStrings
 internal fun PersonEditorDialogs(state: PersonEditorState, onIntent: (PersonEditorIntent) -> Unit) {
     val strings = currentPeopleStrings()
     val dismiss = { onIntent(PersonEditorIntent.DismissConfirm) }
-    when (state.confirm) {
+    when (val confirm = state.confirm) {
         null -> Unit
 
         PersonEditorConfirm.DeletePerson -> AppDialog(
@@ -31,6 +31,19 @@ internal fun PersonEditorDialogs(state: PersonEditorState, onIntent: (PersonEdit
             Answers(
                 keep = strings.cancel to dismiss,
                 go = strings.delete to { onIntent(PersonEditorIntent.ConfirmDelete) },
+            )
+        }
+
+        is PersonEditorConfirm.ReplaceMe -> AppDialog(
+            title = strings.replaceMeTitle,
+            closeLabel = strings.close,
+            onDismissRequest = dismiss,
+        ) {
+            // The name known when the question was asked, so it never changes or goes blank while the dialog is open.
+            AppText(strings.replaceMeBody(confirm.otherMe))
+            Answers(
+                keep = strings.cancel to dismiss,
+                go = strings.replaceMe to { onIntent(PersonEditorIntent.ConfirmReplaceMe) },
             )
         }
 

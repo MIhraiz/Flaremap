@@ -47,6 +47,8 @@ internal object PersonEditorReducer : Reducer<PersonEditorState, PersonEditorPar
 
         is PersonEditorPartial.Asked -> if (state.isBusy) state else state.copy(confirm = partial.confirm)
 
+        is PersonEditorPartial.AskedAgain -> state.copy(work = null, error = null, confirm = partial.confirm)
+
         PersonEditorPartial.ConfirmDismissed -> state.copy(confirm = null)
     }
 
@@ -54,7 +56,11 @@ internal object PersonEditorReducer : Reducer<PersonEditorState, PersonEditorPar
         if (state.phase is ScreenPhase.Content) {
             // A load that worked ends the refresh error; any other is the user's to dismiss or a write's to clear.
             val error = state.error.takeUnless { it == PersonEditorError.RefreshFailed }
-            return state.copy(peopleCount = partial.peopleCount, error = error)
+            return state.copy(
+                peopleCount = partial.peopleCount,
+                otherMe = partial.otherMe,
+                error = error,
+            )
         }
         val form = partial.person?.toForm() ?: PersonForm()
         return state.copy(
@@ -62,6 +68,7 @@ internal object PersonEditorReducer : Reducer<PersonEditorState, PersonEditorPar
             form = form,
             loaded = form,
             peopleCount = partial.peopleCount,
+            otherMe = partial.otherMe,
         )
     }
 }

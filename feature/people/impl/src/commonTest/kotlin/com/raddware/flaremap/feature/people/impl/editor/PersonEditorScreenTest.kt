@@ -202,6 +202,27 @@ class PersonEditorScreenTest {
     }
 
     @Test
+    fun theReplaceMeQuestionNamesTheOtherMeAndAsksToChangeOrCancel() = runComposeUiTest {
+        show(
+            editing.copy(
+                form = form.copy(relation = Relation.Me),
+                otherMe = "Noor",
+                confirm = PersonEditorConfirm.ReplaceMe("Noor"),
+            ),
+        )
+
+        onNodeWithText(strings.replaceMeTitle).assertIsDisplayed()
+        onNodeWithText(strings.replaceMeBody("Noor")).assertIsDisplayed()
+        onNodeWithText(strings.cancel).performClick()
+        onNodeWithText(strings.replaceMe).performClick()
+
+        assertEquals(
+            listOf<PersonEditorIntent>(PersonEditorIntent.DismissConfirm, PersonEditorIntent.ConfirmReplaceMe),
+            intents.toList(),
+        )
+    }
+
+    @Test
     fun closeSendsBack() = runComposeUiTest {
         show(editing)
 
@@ -427,12 +448,23 @@ class PersonEditorScreenTest {
         assertEquals(listOf<PersonEditorIntent>(PersonEditorIntent.DismissError), intents.toList())
     }
 
-    /** UI-14: the failed-save message is one sentence. */
+    /** UI-14: the failed-save message and the replace-Me question's text are one sentence each. */
     @Test
     fun theFailedSaveMessageIsOneSentence() {
-        for (text in listOf(EnglishPeopleStrings.saveFailed, ArabicPeopleStrings.saveFailed)) {
+        val texts = listOf(EnglishPeopleStrings, ArabicPeopleStrings).flatMap {
+            listOf(it.saveFailed, it.replaceMeBody("Noor"))
+        }
+        for (text in texts) {
             assertEquals(false, text.trimEnd('.').contains(". "), text)
         }
+    }
+
+    /** The question names who was "Me" when it was asked, even if the State's name changes or goes. */
+    @Test
+    fun theReplaceMeQuestionKeepsTheNameItWasAskedWith() = runComposeUiTest {
+        show(editing.copy(otherMe = null, confirm = PersonEditorConfirm.ReplaceMe("Noor")))
+
+        onNodeWithText(strings.replaceMeBody("Noor")).assertIsDisplayed()
     }
 }
 

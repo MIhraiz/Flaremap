@@ -113,6 +113,15 @@ public interface PeopleStrings {
     /** The discard question's answer that drops the changes. */
     public val discard: String
 
+    /** The replace-Me question's title: only one person can be "Me". */
+    public val replaceMeTitle: String
+
+    /** The replace-Me question's one sentence (UI-14): [name], the current "Me", will become "Someone I care for". */
+    public fun replaceMeBody(name: String): String
+
+    /** The replace-Me question's answer that goes ahead. */
+    public val replaceMe: String
+
     /** Sample names for the previews. */
     public val samples: Samples
 

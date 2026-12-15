@@ -35,7 +35,12 @@ class PersonEditorReducerTest {
         PersonEditorError.LastPerson,
         PersonEditorError.RefreshFailed,
     )
-    private val questions = listOf(null, PersonEditorConfirm.DeletePerson, PersonEditorConfirm.DiscardChanges)
+    private val questions = listOf(
+        null,
+        PersonEditorConfirm.DeletePerson,
+        PersonEditorConfirm.DiscardChanges,
+        PersonEditorConfirm.ReplaceMe("Noor"),
+    )
 
     private fun reduce(state: PersonEditorState, partial: PersonEditorPartial) =
         PersonEditorReducer.reduce(state, partial)
@@ -88,6 +93,20 @@ class PersonEditorReducerTest {
                 )
             }
         }
+    }
+
+    /** At most one "Me": who the other one is comes with the first load and every later one, never from typing. */
+    @Test
+    fun everyLoadKeepsTheNameOfTheOtherMeCurrentAndTheFormUntouched() {
+        for (state in nothingShown) {
+            val first = reduce(state, PersonEditorPartial.Loaded(stored, peopleCount = 3, otherMe = "Noor"))
+            assertEquals("Noor", first.otherMe)
+        }
+
+        val later =
+            reduce(shown.copy(otherMe = "Noor"), PersonEditorPartial.Loaded(stored, peopleCount = 2, otherMe = "Kim"))
+        assertEquals(shown.copy(otherMe = "Kim"), later)
+        assertEquals(shown, reduce(shown.copy(otherMe = "Noor"), PersonEditorPartial.Loaded(stored, peopleCount = 2)))
     }
 
     @Test
@@ -210,9 +229,25 @@ class PersonEditorReducerTest {
 
     @Test
     fun aQuestionIsAskedAndDismissed() {
-        for (question in listOf(PersonEditorConfirm.DeletePerson, PersonEditorConfirm.DiscardChanges)) {
+        for (question in questions.filterNotNull()) {
             assertEquals(shown.copy(confirm = question), reduce(shown, PersonEditorPartial.Asked(question)))
             assertEquals(shown, reduce(shown.copy(confirm = question), PersonEditorPartial.ConfirmDismissed))
+        }
+    }
+
+    /** A save refused because another "Me" appeared ends the write and asks again, whatever was open (UI-16). */
+    @Test
+    fun aRefusedSaveAsksAgainAndEndsTheWrite() {
+        val again = PersonEditorConfirm.ReplaceMe("Kim")
+        for (error in errors) {
+            for (question in questions) {
+                val state = shown.copy(error = error, confirm = question, work = PersonEditorWork.Saving)
+
+                assertEquals(
+                    shown.copy(confirm = again),
+                    reduce(state, PersonEditorPartial.AskedAgain(again)),
+                )
+            }
         }
     }
 

@@ -65,6 +65,13 @@ internal object ArabicPeopleStrings : PeopleStrings, PeopleStrings.Samples {
     override val keepEditing: String = "متابعة التحرير"
     override val discard: String = "تجاهل"
 
+    override val replaceMeTitle: String = "تغيير من هو «أنا»؟"
+
+    override fun replaceMeBody(name: String): String =
+        "سيصبح ${isolate(name)} «شخصًا أرعاه»، لأن شخصًا واحدًا فقط يمكن أن يكون «أنا»."
+
+    override val replaceMe: String = "تغيير"
+
     override val samples: PeopleStrings.Samples = this
     override val firstName: String = "سام"
     override val secondName: String = "نور"
