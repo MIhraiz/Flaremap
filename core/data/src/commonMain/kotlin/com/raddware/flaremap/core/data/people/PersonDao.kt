@@ -22,10 +22,6 @@ internal interface PersonDao {
     @Query("SELECT COUNT(*) FROM person")
     suspend fun count(): Int
 
-    /** The number of rows changed: 0 for an unknown id. */
-    @Query("UPDATE person SET hidden = :hidden WHERE id = :id")
-    suspend fun setHidden(id: String, hidden: Boolean): Int
-
     @Query("DELETE FROM person WHERE id = :id")
     suspend fun delete(id: String)
 

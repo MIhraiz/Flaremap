@@ -15,14 +15,14 @@ internal class FailingPersonDao(private val failure: () -> Nothing) : PersonDao 
 
     override suspend fun count(): Int = failure()
 
-    override suspend fun setHidden(id: String, hidden: Boolean): Int = failure()
-
     override suspend fun delete(id: String) = failure()
 }
 
 /** As [FailingPersonDao], for the writes of details. */
 internal class FailingPersonEditDao(private val failure: () -> Nothing) : PersonEditDao {
-    override suspend fun exists(id: String): Boolean = failure()
+    override suspend fun flags(id: String): PersonFlags? = failure()
+
+    override suspend fun setHidden(id: String, hidden: Boolean): Int = failure()
 
     override suspend fun nextPosition(): Int = failure()
 
@@ -40,7 +40,10 @@ internal class FailingPersonEditDao(private val failure: () -> Nothing) : Person
 internal class SlowPersonEditDao(private val writeTime: Duration) : PersonEditDao {
     val inserted = mutableListOf<PersonEntity>()
 
-    override suspend fun exists(id: String): Boolean = inserted.any { it.id == id }
+    override suspend fun flags(id: String): PersonFlags? =
+        inserted.firstOrNull { it.id == id }?.let { PersonFlags(it.relation, it.hidden) }
+
+    override suspend fun setHidden(id: String, hidden: Boolean): Int = 0
 
     override suspend fun nextPosition(): Int = inserted.size
 

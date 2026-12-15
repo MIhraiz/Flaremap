@@ -65,8 +65,13 @@ internal class RoomPersonRepository(
         }
     }
 
-    override suspend fun setHidden(personId: String, hidden: Boolean): Outcome<Unit> =
-        write { dao.setHidden(personId, hidden).toOutcome() }
+    override suspend fun setHidden(personId: String, hidden: Boolean): Outcome<Unit> = write {
+        when (edits.setHiddenChecked(personId, hidden)) {
+            PersonHide.Done -> Outcome.Success(Unit)
+            PersonHide.NotFound -> Outcome.Failure(AppError.NotFound)
+            PersonHide.Me -> Outcome.Failure(AppError.Invalid)
+        }
+    }
 
     override suspend fun delete(personId: String): Outcome<Unit> = write {
         when (dao.deleteUnlessLast(personId)) {
@@ -83,7 +88,7 @@ internal class RoomPersonRepository(
             when (edits.updateDetailsChecked(row, takeMe)) {
                 PersonUpdate.Updated -> Outcome.Success(Unit)
                 PersonUpdate.NotFound -> Outcome.Failure(AppError.NotFound)
-                PersonUpdate.AnotherMe -> Outcome.Failure(AppError.Invalid)
+                PersonUpdate.AnotherMe, PersonUpdate.HiddenPerson -> Outcome.Failure(AppError.Invalid)
             }
         }
     }
@@ -125,6 +130,3 @@ internal fun <T> Flow<Outcome<T>>.storageFailures(): Flow<Outcome<T>> = transfor
     if (error !is SQLiteException) throw error
     emit(Outcome.Failure(AppError.Storage))
 }
-
-private fun Int.toOutcome(): Outcome<Unit> =
-    if (this == 0) Outcome.Failure(AppError.NotFound) else Outcome.Success(Unit)

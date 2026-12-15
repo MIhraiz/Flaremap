@@ -66,7 +66,7 @@ class FakePersonRepositoryTest {
 
     @Test
     fun hiddenIsStoredAndHiddenPeopleStayVisibleUntilTheLockExists() = runTest {
-        val sam = created(SAM)
+        val sam = created(SAM.copy(relation = Relation.CaredFor))
 
         assertEquals(Outcome.Success(Unit), repository.setHidden(sam.id, true))
 
@@ -90,7 +90,7 @@ class FakePersonRepositoryTest {
         val observer = launch { repository.observeVisible().collect { seen += it } }
         advanceUntilIdle()
 
-        val sam = created(SAM)
+        val sam = created(SAM.copy(relation = Relation.CaredFor))
         advanceUntilIdle()
         repository.setHidden(sam.id, true)
         advanceUntilIdle()
@@ -169,6 +169,58 @@ class FakePersonRepositoryTest {
             listOf("Sam" to Relation.CaredFor, "Alex" to Relation.Me),
             repository.people.map { it.name to it.relation },
         )
+    }
+
+    @Test
+    fun hidingMeIsInvalidAndChangesNothingWhileAnyoneElseAndUnhidingWork() = runTest {
+        val sam = created(SAM)
+        val alex = created(ALEX)
+
+        assertEquals(Outcome.Failure(AppError.Invalid), repository.setHidden(sam.id, true))
+        assertEquals(Outcome.Success(Unit), repository.setHidden(sam.id, false))
+        assertEquals(listOf(sam, alex), repository.people)
+
+        assertEquals(Outcome.Success(Unit), repository.setHidden(alex.id, true))
+        assertEquals(listOf(sam, alex.copy(hidden = true)), repository.people)
+        assertEquals(Outcome.Success(Unit), repository.setHidden(alex.id, false))
+        assertEquals(listOf(sam, alex), repository.people)
+    }
+
+    @Test
+    fun theOldMeSavedAsMeAwayCanBeHidden() = runTest {
+        val sam = created(SAM)
+        val alex = created(ALEX)
+        repository.saveAsMe(alex.id, ALEX)
+
+        assertEquals(Outcome.Success(Unit), repository.setHidden(sam.id, true))
+
+        val oldMe = sam.copy(relation = Relation.CaredFor, hidden = true)
+        assertEquals(listOf(oldMe, alex.copy(relation = Relation.Me)), repository.people)
+    }
+
+    @Test
+    fun aHiddenPersonCannotBecomeMeAndTheOldMeStays() = runTest {
+        val sam = created(SAM)
+        val alex = created(ALEX)
+        repository.setHidden(alex.id, true)
+        val hiddenAlex = alex.copy(hidden = true)
+
+        val asMe = ALEX.copy(name = "B", relation = Relation.Me)
+        assertEquals(Outcome.Failure(AppError.Invalid), repository.update(alex.id, asMe))
+        assertEquals(Outcome.Failure(AppError.Invalid), repository.saveAsMe(alex.id, asMe))
+
+        assertEquals(listOf(sam, hiddenAlex), repository.people)
+    }
+
+    @Test
+    fun aHiddenPersonCanBeSavedAsSomeoneICareForAndStaysHidden() = runTest {
+        val sam = created(SAM)
+        val alex = created(ALEX)
+        repository.setHidden(alex.id, true)
+
+        assertEquals(Outcome.Success(Unit), repository.update(alex.id, ALEX.copy(name = "Alex B")))
+
+        assertEquals(listOf(sam, alex.copy(name = "Alex B", hidden = true)), repository.people)
     }
 
     private suspend fun created(details: PersonDetails): Person = (repository.create(details) as Outcome.Success).value

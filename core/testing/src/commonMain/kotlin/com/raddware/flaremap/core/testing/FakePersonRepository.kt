@@ -18,9 +18,10 @@ import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 
 /**
- * A [PersonRepository] in memory for feature tests, applying the same [PersonRules] as the real one. Everyone is
- * visible: the lock's filter is not built yet. Set [failure] to make every later call fail with it, as storage would;
- * a flow collected while it is set emits it once and completes.
+ * A [PersonRepository] in memory for feature tests, applying the same [PersonRules] as the real one, and its rules
+ * that at most one person is "Me" and that "Me" is never hidden (S580). Everyone is visible: the lock's filter is not
+ * built yet. Set [failure] to make every later call fail with it, as storage would; a flow collected while it is set
+ * emits it once and completes.
  */
 public class FakePersonRepository(
     private val ids: IdGenerator = SequentialIdGenerator("person-"),
@@ -65,11 +66,16 @@ public class FakePersonRepository(
 
     override suspend fun setHidden(personId: String, hidden: Boolean): Outcome<Unit> = unlessFailing {
         val people = stored.value
-        if (people.none { it.id == personId }) {
-            Outcome.Failure(AppError.NotFound)
-        } else {
-            stored.value = people.map { if (it.id == personId) it.copy(hidden = hidden) else it }
-            Outcome.Success(Unit)
+        val person = people.firstOrNull { it.id == personId }
+        when {
+            person == null -> Outcome.Failure(AppError.NotFound)
+
+            hidden && person.relation == Relation.Me -> Outcome.Failure(AppError.Invalid)
+
+            else -> {
+                stored.value = people.map { if (it.id == personId) it.copy(hidden = hidden) else it }
+                Outcome.Success(Unit)
+            }
         }
     }
 
@@ -113,6 +119,9 @@ public class FakePersonRepository(
             name == null -> Outcome.Failure(AppError.Invalid)
 
             people.none { it.id == personId } -> Outcome.Failure(AppError.NotFound)
+
+            details.relation == Relation.Me && people.first { it.id == personId }.hidden ->
+                Outcome.Failure(AppError.Invalid)
 
             taken == null -> Outcome.Failure(AppError.Invalid)
 

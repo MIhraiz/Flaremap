@@ -6,16 +6,27 @@ import androidx.room3.Query
 import androidx.room3.Transaction
 
 /** What [PersonEditDao.updateDetailsChecked] did. */
-internal enum class PersonUpdate { Updated, NotFound, AnotherMe }
+internal enum class PersonUpdate { Updated, NotFound, AnotherMe, HiddenPerson }
+
+/** What [PersonEditDao.setHiddenChecked] did. */
+internal enum class PersonHide { Done, NotFound, Me }
+
+/** The relation and the hidden flag a person is stored with. */
+internal data class PersonFlags(val relation: String, val hidden: Boolean)
 
 /**
- * The writes that add or change a person's details, which share one rule: at most one person is "Me" (SPEC A1). Each
- * runs in one transaction, so concurrent writes cannot leave two.
+ * The writes that add or change a person's details or hide them, which share two rules: at most one person is "Me"
+ * (S580), and "Me" is never hidden. Each runs in one transaction, so concurrent writes cannot break either.
  */
 @Dao
 internal interface PersonEditDao {
-    @Query("SELECT EXISTS(SELECT 1 FROM person WHERE id = :id)")
-    suspend fun exists(id: String): Boolean
+    /** The flags of the person [id]; `null` for an unknown id. */
+    @Query("SELECT relation, hidden FROM person WHERE id = :id")
+    suspend fun flags(id: String): PersonFlags?
+
+    /** The number of rows changed: 0 for an unknown id. */
+    @Query("UPDATE person SET hidden = :hidden WHERE id = :id")
+    suspend fun setHidden(id: String, hidden: Boolean): Int
 
     @Query("SELECT COALESCE(MAX(position) + 1, 0) FROM person")
     suspend fun nextPosition(): Int
@@ -47,16 +58,39 @@ internal interface PersonEditDao {
         return placed
     }
 
-    /** Replaces the details of the person [row] has the id of, with the same single "Me" rule as [insertLast]. */
+    /**
+     * Replaces the details of the person [row] has the id of, with the same single "Me" rule as [insertLast]. A hidden
+     * person cannot become "Me": that is refused before anyone else is changed.
+     */
     @Transaction
-    suspend fun updateDetailsChecked(row: PersonEntity, takeMe: Boolean = false): PersonUpdate = when {
-        !exists(row.id) -> PersonUpdate.NotFound
+    suspend fun updateDetailsChecked(row: PersonEntity, takeMe: Boolean = false): PersonUpdate {
+        val flags = flags(row.id) ?: return PersonUpdate.NotFound
+        val asMe = row.relation == Relation.Me.storedName
+        return when {
+            asMe && flags.hidden -> PersonUpdate.HiddenPerson
 
-        row.relation == Relation.Me.storedName && !takeOverMe(row.id, takeMe) -> PersonUpdate.AnotherMe
+            asMe && !takeOverMe(row.id, takeMe) -> PersonUpdate.AnotherMe
 
-        else -> {
-            updateDetails(row.id, row.name, row.accent, row.shape, row.relation)
-            PersonUpdate.Updated
+            else -> {
+                updateDetails(row.id, row.name, row.accent, row.shape, row.relation)
+                PersonUpdate.Updated
+            }
+        }
+    }
+
+    /** Hides or shows the person [id]; "Me" cannot be hidden, and is checked in the same transaction as the write. */
+    @Transaction
+    suspend fun setHiddenChecked(id: String, hidden: Boolean): PersonHide {
+        val flags = flags(id)
+        return when {
+            flags == null -> PersonHide.NotFound
+
+            hidden && flags.relation == Relation.Me.storedName -> PersonHide.Me
+
+            else -> {
+                setHidden(id, hidden)
+                PersonHide.Done
+            }
         }
     }
 

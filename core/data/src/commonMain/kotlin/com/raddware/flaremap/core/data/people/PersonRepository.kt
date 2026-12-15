@@ -19,24 +19,29 @@ public interface PersonRepository {
 
     /**
      * Adds a person after the others. A blank name is `AppError.Invalid` (see [PersonRules.validName]); so is
-     * [Relation.Me] while another person is "Me" (at most one is, SPEC A1): use [saveAsMe] to take it over.
+     * [Relation.Me] while another person is "Me" (at most one is, S580): use [saveAsMe] to take it over.
      */
     public suspend fun create(details: PersonDetails): Outcome<Person>
 
     /**
-     * Replaces the person's details. `AppError.Invalid` for a blank name or for [Relation.Me] while another person is
-     * "Me" (use [saveAsMe]); `AppError.NotFound` for an unknown id.
+     * Replaces the person's details. `AppError.Invalid`, changing nothing, for a blank name, for [Relation.Me] while
+     * another person is "Me" (use [saveAsMe]), or for [Relation.Me] for a hidden person ("Me" is never hidden);
+     * `AppError.NotFound` for an unknown id.
      */
     public suspend fun update(personId: String, details: PersonDetails): Outcome<Unit>
 
     /**
      * Saves [details] as "Me" (whatever its relation says) for the person [personId], or for a new person when it is
      * `null`, and in the same transaction makes any other "Me" "Someone I care for". Nothing can leave two "Me"
-     * people, even with concurrent writes. Errors as [create] and [update].
+     * people, even with concurrent writes. Errors as [create] and [update]: a hidden person cannot be saved as "Me"
+     * (`AppError.Invalid`, and the current "Me" stays).
      */
     public suspend fun saveAsMe(personId: String?, details: PersonDetails): Outcome<Unit>
 
-    /** Hides or shows the person while the app is locked. `AppError.NotFound` for an unknown id. */
+    /**
+     * Hides or shows the person while the app is locked. Hiding the person who is "Me" is `AppError.Invalid` and
+     * changes nothing ("Me" is never hidden); showing them is fine. `AppError.NotFound` for an unknown id.
+     */
     public suspend fun setHidden(personId: String, hidden: Boolean): Outcome<Unit>
 
     /**
