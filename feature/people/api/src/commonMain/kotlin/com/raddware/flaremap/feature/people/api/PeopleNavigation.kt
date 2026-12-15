@@ -8,5 +8,9 @@ public interface PeopleNavigation {
     /** Opens the editor for a new person (A1, "Add person"). */
     public fun addPerson()
 
+    /** Closes the person editor on top; nothing when it already left (NAV-06). Only the editor calls it. */
+    public fun closeEditor()
+
+    /** Leaves the people list; only the list calls it (NAV-06). */
     public fun back()
 }

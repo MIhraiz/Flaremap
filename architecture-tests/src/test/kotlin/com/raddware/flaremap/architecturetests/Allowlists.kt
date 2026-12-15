@@ -21,6 +21,12 @@ internal val ALLOWED_ANY = listOf(
         "core/designsystem/src/commonMain/kotlin/com/raddware/flaremap/core/designsystem/AppPaneRole.kt",
         adr = "0004",
     ),
+    // Navigation 3 content keys are the library's `Any`; the back interception is keyed by them (ADR 0004, amendment
+    // of 2026-12-14).
+    Allowed(
+        "core/designsystem/src/commonMain/kotlin/com/raddware/flaremap/core/designsystem/AppBackInterception.kt",
+        adr = "0004",
+    ),
 )
 
 /** KT-05. */
@@ -53,6 +59,7 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/DemoListSelectionTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/IllnessesListPaneTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/PersonEditorNavigationTest.kt", adr = "0005"),
+    Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/PersonEditorBackTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/LanguageSettingTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonDebugToolsTest/kotlin/com/raddware/flaremap/CrashFeedTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonDebugToolsTest/kotlin/com/raddware/flaremap/CrashBannerStoreTest.kt", adr = "0005"),

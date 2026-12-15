@@ -9,6 +9,8 @@ internal class FakePeopleNavigation : PeopleNavigation {
 
         data object AddPerson : Call
 
+        data object CloseEditor : Call
+
         data object Back : Call
     }
 
@@ -27,6 +29,10 @@ internal class FakePeopleNavigation : PeopleNavigation {
 
     override fun addPerson() {
         recorded += Call.AddPerson
+    }
+
+    override fun closeEditor() {
+        recorded += Call.CloseEditor
     }
 
     override fun back() {

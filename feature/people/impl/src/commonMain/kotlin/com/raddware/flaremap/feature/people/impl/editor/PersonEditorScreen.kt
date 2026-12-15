@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import com.raddware.flaremap.core.designsystem.AppBackInterceptor
 import com.raddware.flaremap.core.designsystem.AppBanner
 import com.raddware.flaremap.core.designsystem.AppBannerDismiss
 import com.raddware.flaremap.core.designsystem.AppIcon
@@ -41,8 +42,10 @@ import com.raddware.flaremap.feature.people.impl.currentPeopleStrings
  * Its own failures are worded here (UI-16, S403). The form is a name, a colour, a shape and "Who is this?"
  * (owner, 2026-12-13), "Delete person" when there is a person to delete, and Save at the bottom. A failed write is the
  * failed-save banner at the top of the form (`DESIGN_SYSTEM.md` section 11). Save and the name's keyboard action go
- * through the [InputSync], so neither runs on text State does not hold yet (UI-12). Deleting and discarding each ask
- * first (UI-11).
+ * through the [InputSync], so neither runs on text State does not hold yet (UI-12), and a back while the field still
+ * holds typing counts it as a change. While a back would not simply leave ([backAction]), every back, the host's
+ * included (the system's, Escape, the scrim, a sheet drag), reaches the Back intent through [AppBackInterceptor]
+ * (MVI-11); otherwise the host closes the editor itself. Deleting and discarding each ask first (UI-11).
  */
 @Composable
 internal fun PersonEditorScreen(
@@ -52,7 +55,9 @@ internal fun PersonEditorScreen(
 ) {
     val strings = currentPeopleStrings()
     val sync = rememberInputSync(onSubmit = { onIntent(PersonEditorIntent.Save) })
-    val back = { onIntent(PersonEditorIntent.Back) }
+    val back = { onIntent(PersonEditorIntent.Back(pendingInput = !sync.isSettled)) }
+    val intercepts = state.backAction(pendingInput = !sync.isSettled) != PersonEditorBack.Leave
+    AppBackInterceptor(enabled = intercepts, onBack = back)
     AppModalForm(
         title = state.title(strings),
         close = AppModalClose(strings.close, back),
@@ -102,7 +107,7 @@ private fun ColumnScope.PersonEditorBody(
 
                     PersonEditorFailure.Removed -> ErrorState(
                         message = strings.personRemoved,
-                        action = ErrorStateAction(strings.back, onClick = { onIntent(PersonEditorIntent.Back) }),
+                        action = ErrorStateAction(strings.back, onClick = { onIntent(PersonEditorIntent.Back()) }),
                     )
                 }
             },

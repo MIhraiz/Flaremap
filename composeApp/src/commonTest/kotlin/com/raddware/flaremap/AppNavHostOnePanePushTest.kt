@@ -132,7 +132,7 @@ class AppNavHostOnePanePushTest {
                     LocalWindowInfo provides window,
                 ) {
                     AppWindowSizeProvider(currentAppWindowSize()) {
-                        AppNavHost(navigator = navigator) {
+                        AppNavHost(navigator = navigator, goBackFrom = navigator::goBackFrom) {
                             entry<OnePaneList>(metadata = AppPaneRole.list()) {
                                 Box(Modifier.fillMaxSize().testTag(LIST))
                             }

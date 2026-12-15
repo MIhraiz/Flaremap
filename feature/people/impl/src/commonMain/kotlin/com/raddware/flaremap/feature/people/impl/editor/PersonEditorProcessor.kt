@@ -49,8 +49,8 @@ internal class PersonEditorProcessor(
             PersonEditorIntent.Save -> save(state())
             PersonEditorIntent.AskDelete -> askDelete(state())
             PersonEditorIntent.ConfirmDelete -> delete(state())
-            PersonEditorIntent.Back -> back(state())
-            PersonEditorIntent.ConfirmDiscard -> navigation.back()
+            is PersonEditorIntent.Back -> back(intent, state())
+            PersonEditorIntent.ConfirmDiscard -> navigation.closeEditor()
             PersonEditorIntent.DismissConfirm -> emit(PersonEditorPartial.ConfirmDismissed)
         }
     }
@@ -71,7 +71,7 @@ internal class PersonEditorProcessor(
             is PersonEditorIntent.RelationChosen,
             PersonEditorIntent.DismissError,
             PersonEditorIntent.AskDelete,
-            PersonEditorIntent.Back,
+            is PersonEditorIntent.Back,
             PersonEditorIntent.ConfirmDiscard,
             PersonEditorIntent.DismissConfirm,
             -> null
@@ -119,7 +119,7 @@ internal class PersonEditorProcessor(
             people.update(personId, details)
         }
         when (result) {
-            is Outcome.Success -> navigation.back()
+            is Outcome.Success -> navigation.closeEditor()
             is Outcome.Failure -> emit(result.error.toSavePartial())
         }
     }
@@ -148,11 +148,11 @@ internal class PersonEditorProcessor(
     private suspend fun Emit.deleteConfirmed(id: String) {
         emit(PersonEditorPartial.Working(PersonEditorWork.Deleting))
         when (val result = people.delete(id)) {
-            is Outcome.Success -> navigation.back()
+            is Outcome.Success -> navigation.closeEditor()
 
             is Outcome.Failure -> when (result.error) {
                 // Already gone: the user's wish is done, so the editor closes as after a delete (S583).
-                AppError.NotFound -> navigation.back()
+                AppError.NotFound -> navigation.closeEditor()
 
                 AppError.Invalid -> emit(PersonEditorPartial.Rejected(PersonEditorError.LastPerson))
 
@@ -162,14 +162,12 @@ internal class PersonEditorProcessor(
         }
     }
 
-    /** Back asks first when typed changes would be lost (MVI-11); it waits while a write runs. */
-    private suspend fun Emit.back(current: PersonEditorState) {
-        val asksFirst = current.phase is ScreenPhase.Content && current.isChanged
-        if (current.isBusy) return
-        if (asksFirst) {
-            emit(PersonEditorPartial.Asked(PersonEditorConfirm.DiscardChanges))
-        } else {
-            navigation.back()
+    /** Decided by [backAction], the function the screen's back interceptor is enabled by (MVI-11, UI-12). */
+    private suspend fun Emit.back(intent: PersonEditorIntent.Back, current: PersonEditorState) {
+        when (current.backAction(intent.pendingInput)) {
+            PersonEditorBack.Wait -> Unit
+            PersonEditorBack.Ask -> emit(PersonEditorPartial.Asked(PersonEditorConfirm.DiscardChanges))
+            PersonEditorBack.Leave -> navigation.closeEditor()
         }
     }
 }
@@ -213,5 +211,5 @@ internal fun personEditorPolicy(intent: PersonEditorIntent): IntentPolicy = when
     PersonEditorIntent.DismissError,
     -> IntentPolicy.Ordered(CONFIRM_KEY)
 
-    PersonEditorIntent.Back, PersonEditorIntent.ConfirmDiscard -> IntentPolicy.Once(LEAVE_KEY)
+    is PersonEditorIntent.Back, PersonEditorIntent.ConfirmDiscard -> IntentPolicy.Once(LEAVE_KEY)
 }

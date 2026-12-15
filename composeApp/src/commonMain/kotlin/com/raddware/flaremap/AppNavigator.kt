@@ -56,7 +56,7 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
     override val canGoBack: Boolean get() = shown.size > 1
 
     override fun navigate(route: NavKey) {
-        change { editShown { it + route } }
+        change { stacks = stacks.withShown { it + route } }
     }
 
     /**
@@ -65,7 +65,15 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
      * the change runs, after every change queued before it (NAV-04).
      */
     fun navigateReplacing(route: NavKey, replaces: (NavKey) -> Boolean) {
-        change { editShown { stack -> if (replaces(stack.last())) stack.dropLast(1) + route else stack + route } }
+        change { stacks = stacks.withShown { if (replaces(it.last())) it.dropLast(1) + route else it + route } }
+    }
+
+    /**
+     * Pushes [route] onto the shown stack unless [onTop] accepts its top route when the change runs, after every change
+     * queued before it (NAV-04): a second tap that opens the same screen does nothing (owner, 2026-12-14).
+     */
+    fun navigateUnlessOnTop(route: NavKey, onTop: (NavKey) -> Boolean) {
+        change { stacks = stacks.withShown { stack -> if (onTop(stack.last())) stack else stack + route } }
     }
 
     /**
@@ -76,13 +84,9 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
      */
     fun openCheckIn() {
         change {
-            editShown { stack ->
-                if (stack.last() is CheckInRoute) {
-                    stack
-                } else {
-                    val next = stacks.flatten().filterIsInstance<CheckInRoute>().maxOfOrNull { it.opening + 1 } ?: 0
-                    stack + CheckInRoute(opening = next)
-                }
+            val next = stacks.flatten().filterIsInstance<CheckInRoute>().maxOfOrNull { it.opening + 1 } ?: 0
+            stacks = stacks.withShown { stack ->
+                if (stack.last() is CheckInRoute) stack else stack + CheckInRoute(opening = next)
             }
         }
     }
@@ -97,11 +101,11 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
             stacks = when (root) {
                 stacks.last().first() -> stacks
 
-                StartRoute -> listOf(startStack())
+                StartRoute -> listOf(stacks.startStack())
 
                 else -> {
                     val others = stacks.filter { it.first() != root && it.first() != StartRoute }
-                    others + listOf(startStack(), stacks.firstOrNull { it.first() == root } ?: listOf(root))
+                    others + listOf(stacks.startStack(), stacks.firstOrNull { it.first() == root } ?: listOf(root))
                 }
             }
         }
@@ -112,14 +116,16 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
      * other stack (owner, 2026-12-05). At the start destination's root it does nothing.
      */
     override fun goBack() {
-        change {
-            val current = stacks.last()
-            stacks = when {
-                current.size > 1 -> stacks.dropLast(1) + listOf(current.dropLast(1))
-                current.first() != StartRoute -> listOf(startStack())
-                else -> stacks
-            }
-        }
+        goBackIf { true }
+    }
+
+    /**
+     * Pops as [goBack] does, but only if [applies] accepts the host's list when this change runs (ADR 0004, amendment
+     * of 2026-12-14; NAV-06): judged after every change queued before it (NAV-04), never when called, so two backs for
+     * one entry give one pop. [goBackFrom] names the entry.
+     */
+    fun goBackIf(applies: (List<NavKey>) -> Boolean) {
+        change { if (applies(stacks.flatten())) stacks = stacks.popped() }
     }
 
     override fun snapshot(): NavigationSnapshot = NavigationSnapshot(stacks)
@@ -143,12 +149,6 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
         publish()
     }
 
-    private fun startStack(): List<NavKey> = stacks.firstOrNull { it.first() == StartRoute } ?: listOf(StartRoute)
-
-    private fun editShown(edit: (List<NavKey>) -> List<NavKey>) {
-        stacks = stacks.dropLast(1) + listOf(edit(stacks.last()))
-    }
-
     /** Runs [edit] on the main dispatcher, then shows its result (NAV-04). */
     private fun change(edit: () -> Unit) {
         dispatchers.main.dispatch(
@@ -167,5 +167,43 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
         mirror.value = list
         destination.value = stacks.last().first()
         shownStack.value = stacks.last()
+    }
+}
+
+/**
+ * Pops the shown stack as [AppNavigator.goBack] does, but only if, when the change runs, the host's list has [size]
+ * entries and ends in [route] (NAV-06): the host names the top it read, so two backs for one entry give one pop, even
+ * with two equal routes one above the other.
+ */
+internal fun AppNavigator.goBackFrom(route: NavKey, size: Int) {
+    goBackIf { it.size == size && it.last() == route }
+}
+
+/**
+ * Pops the shown stack only if [leaving] accepts its top when the change runs (NAV-06): a screen that leaves names its
+ * own route type, so a second leave queued before the first ran pops nothing more.
+ */
+internal fun AppNavigator.goBackFrom(leaving: (NavKey) -> Boolean) {
+    goBackIf { leaving(it.last()) }
+}
+
+/** The start destination's stack, or a new one. */
+private fun List<List<NavKey>>.startStack(): List<NavKey> =
+    firstOrNull { it.first() == StartRoute } ?: listOf(StartRoute)
+
+/** These stacks with the shown one, the last, replaced by [edit] of it. */
+private fun List<List<NavKey>>.withShown(edit: (List<NavKey>) -> List<NavKey>): List<List<NavKey>> =
+    dropLast(1) + listOf(edit(last()))
+
+/**
+ * These stacks after a back: the shown stack popped; at another destination's root, the start destination alone
+ * (owner, 2026-12-05); at the start destination's root, unchanged.
+ */
+private fun List<List<NavKey>>.popped(): List<List<NavKey>> {
+    val current = last()
+    return when {
+        current.size > 1 -> dropLast(1) + listOf(current.dropLast(1))
+        current.first() != StartRoute -> listOf(startStack())
+        else -> this
     }
 }

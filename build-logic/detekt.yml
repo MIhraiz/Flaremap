@@ -74,8 +74,11 @@ Compose:
     # each module reads its strings.
     # Localization L6b (ADR 0012, section 1.5; decision S301): LocalAppStrings, internal to `:composeApp`, the app's
     # texts in the language shown, provided by `LocalAppProvider` with the theme and read by the app's own code.
+    # P1 people row 2 (decision S593; ADR 0004, amendment of 2026-12-14): LocalAppBackInterception, internal to
+    # `core:designsystem`: the host's back registry and the content key of the entry it is read in; provided by
+    # `AppBackInterceptionHost`, again per entry by its decorator, read by the form scenes and `AppBackInterceptor`.
     # Any other name still fails. The list matches names only, so one of these names declared elsewhere passes.
-    allowedCompositionLocals: LocalAppPalette,LocalAppTypography,LocalAppShapes,LocalSpacing,LocalIsDarkTheme,LocalReducedMotion,LocalAppDensity,LocalAppImages,LocalAppWindowSize,LocalListBesideDetail,LocalShellBottomInset,LocalShellStartInset,LocalInSupportingPane,LocalAppLanguage,LocalAppStrings
+    allowedCompositionLocals: LocalAppPalette,LocalAppTypography,LocalAppShapes,LocalSpacing,LocalIsDarkTheme,LocalReducedMotion,LocalAppDensity,LocalAppImages,LocalAppWindowSize,LocalListBesideDetail,LocalShellBottomInset,LocalShellStartInset,LocalInSupportingPane,LocalAppLanguage,LocalAppStrings,LocalAppBackInterception
   ModifierMissing:
     # UI-08: a feature's composables are `internal` (MOD-03), so the default (public only) would read none of them.
     # This reads public and internal ones, which tightens the rule.

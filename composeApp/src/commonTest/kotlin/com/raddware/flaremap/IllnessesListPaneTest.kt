@@ -122,7 +122,7 @@ class IllnessesListPaneTest {
             CompositionLocalProvider(LocalViewModelStoreOwner provides owner, LocalWindowInfo provides window) {
                 AppTheme(darkTheme = false, reducedMotion = true) {
                     AppWindowSizeProvider(currentAppWindowSize()) {
-                        AppNavHost(navigator = navigator) {
+                        AppNavHost(navigator = navigator, goBackFrom = navigator::goBackFrom) {
                             // The start destination's stack stays below the restored one (`AppNavigator.restore`).
                             demoEntries()
                             illnessesEntries()

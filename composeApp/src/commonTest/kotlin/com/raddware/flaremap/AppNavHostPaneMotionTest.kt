@@ -426,7 +426,11 @@ class AppNavHostPaneMotionTest {
                     val host = hostWidthDp?.let { Modifier.fillMaxWidth(it / ROOT_WIDTH_DP).fillMaxHeight() }
                         ?: Modifier
                     AppWindowSizeProvider(currentAppWindowSize()) {
-                        AppNavHost(navigator = navigator, modifier = host) {
+                        AppNavHost(
+                            navigator = navigator,
+                            goBackFrom = navigator::goBackFrom,
+                            modifier = host,
+                        ) {
                             val withPlaceholder = AppPaneRole.list { Box(Modifier.fillMaxSize().testTag(PLACEHOLDER)) }
                             entry<PaneList>(metadata = withPlaceholder) {
                                 Box(Modifier.fillMaxSize().testTag(LIST))

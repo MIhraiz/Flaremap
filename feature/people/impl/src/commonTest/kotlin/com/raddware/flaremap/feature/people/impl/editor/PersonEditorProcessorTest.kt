@@ -33,7 +33,7 @@ class PersonEditorProcessorTest {
     private val navigation = FakePeopleNavigation()
     private val sam = PersonDetails("Sam", Accent.Blue, IdentityShape.Arch, Relation.Me)
     private val noor = PersonDetails("Noor", Accent.Olive, IdentityShape.Pill, Relation.CaredFor)
-    private val back = listOf<FakePeopleNavigation.Call>(FakePeopleNavigation.Call.Back)
+    private val closed = listOf<FakePeopleNavigation.Call>(FakePeopleNavigation.Call.CloseEditor)
 
     private fun TestScope.harness(personId: String?, people: PersonRepository = repository) = StoreHarness(
         this,
@@ -210,9 +210,9 @@ class PersonEditorProcessorTest {
         assertEquals(PersonEditorState(phase = ScreenPhase.Error(ScreenError.Unexpected)), harness.state)
         assertEquals(1, harness.failures.size)
 
-        harness.dispatch(PersonEditorIntent.Back)
+        harness.dispatch(PersonEditorIntent.Back())
         advanceUntilIdle()
-        assertEquals(back, navigation.calls)
+        assertEquals(closed, navigation.calls)
     }
 
     // Editing
@@ -247,7 +247,7 @@ class PersonEditorProcessorTest {
         val saved = repository.people.single()
         assertEquals(PersonForm("Rami", Accent.Rose, IdentityShape.Diamond), saved.form())
         assertEquals(Relation.CaredFor, saved.relation)
-        assertEquals(back, navigation.calls)
+        assertEquals(closed, navigation.calls)
     }
 
     @Test
@@ -264,7 +264,7 @@ class PersonEditorProcessorTest {
         assertEquals(PersonForm("Sami", Accent.Blue, IdentityShape.Pill, Relation.Me), saved.form())
         assertEquals(Relation.Me, saved.relation)
         assertEquals(2, repository.people.size)
-        assertEquals(back, navigation.calls)
+        assertEquals(closed, navigation.calls)
     }
 
     /** MVI-02, UI-12: a failed save keeps everything typed, shows its own error and goes nowhere; Save then works. */
@@ -292,7 +292,7 @@ class PersonEditorProcessorTest {
         advanceUntilIdle()
 
         assertEquals(typed, repository.people.first { it.id == first.id }.form())
-        assertEquals(back, navigation.calls)
+        assertEquals(closed, navigation.calls)
         assertEquals(null, harness.state.error)
     }
 
@@ -404,7 +404,7 @@ class PersonEditorProcessorTest {
         advanceUntilIdle()
 
         assertEquals(1, counting.creates)
-        assertEquals(back, navigation.calls)
+        assertEquals(closed, navigation.calls)
     }
 
     @Test
@@ -463,7 +463,7 @@ class PersonEditorProcessorTest {
         advanceUntilIdle()
 
         assertEquals(listOf("Noor"), repository.people.map { it.name })
-        assertEquals(back, navigation.calls)
+        assertEquals(closed, navigation.calls)
         assertEquals(ScreenPhase.Content(), harness.state.phase, "no flash of the removed error")
         assertEquals(first.id, harness.state.personId)
     }
@@ -553,7 +553,7 @@ class PersonEditorProcessorTest {
 
             assertEquals(shown, harness.state.error, "$error")
             // Already gone is done: the editor closes; every other error stays.
-            assertEquals(if (error == AppError.NotFound) back else emptyList(), navigation.calls, "$error")
+            assertEquals(if (error == AppError.NotFound) closed else emptyList(), navigation.calls, "$error")
         }
     }
 
@@ -595,10 +595,10 @@ class PersonEditorProcessorTest {
     fun backWithNothingChangedGoesBack() = runTest {
         val (harness, _) = editingSam()
 
-        harness.dispatch(PersonEditorIntent.Back)
+        harness.dispatch(PersonEditorIntent.Back())
         advanceUntilIdle()
 
-        assertEquals(back, navigation.calls)
+        assertEquals(closed, navigation.calls)
         assertEquals(null, harness.state.confirm)
     }
 
@@ -609,7 +609,7 @@ class PersonEditorProcessorTest {
         harness.type("Sami")
         advanceUntilIdle()
 
-        harness.dispatch(PersonEditorIntent.Back)
+        harness.dispatch(PersonEditorIntent.Back())
         advanceUntilIdle()
 
         assertEquals(PersonEditorConfirm.DiscardChanges, harness.state.confirm)
@@ -628,13 +628,13 @@ class PersonEditorProcessorTest {
         val (harness, first) = editingSam()
         harness.type("Sami")
         advanceUntilIdle()
-        harness.dispatch(PersonEditorIntent.Back)
+        harness.dispatch(PersonEditorIntent.Back())
         advanceUntilIdle()
 
         harness.dispatch(PersonEditorIntent.ConfirmDiscard)
         advanceUntilIdle()
 
-        assertEquals(back, navigation.calls)
+        assertEquals(closed, navigation.calls)
         assertEquals(first.form(), repository.people.first { it.id == first.id }.form())
     }
 
@@ -642,17 +642,29 @@ class PersonEditorProcessorTest {
     fun aNewPersonWithTypedTextAsksBeforeClosing() = runTest {
         val harness = harness(personId = null)
         advanceUntilIdle()
-        harness.dispatch(PersonEditorIntent.Back)
+        harness.dispatch(PersonEditorIntent.Back())
         advanceUntilIdle()
-        assertEquals(back, navigation.calls, "an untouched form closes at once")
+        assertEquals(closed, navigation.calls, "an untouched form closes at once")
 
         harness.type("Rami")
         advanceUntilIdle()
-        harness.dispatch(PersonEditorIntent.Back)
+        harness.dispatch(PersonEditorIntent.Back())
         advanceUntilIdle()
 
         assertEquals(PersonEditorConfirm.DiscardChanges, harness.state.confirm)
-        assertEquals(back, navigation.calls)
+        assertEquals(closed, navigation.calls)
+    }
+
+    /** UI-12: typing the field still holds counts as a change, so Close inside the pause asks first. */
+    @Test
+    fun backWithTypingStillInTheFieldAsksFirst() = runTest {
+        val (harness, _) = editingSam()
+
+        harness.dispatch(PersonEditorIntent.Back(pendingInput = true))
+        advanceUntilIdle()
+
+        assertEquals(PersonEditorConfirm.DiscardChanges, harness.state.confirm)
+        assertEquals(emptyList(), navigation.calls)
     }
 
     @Test
@@ -662,12 +674,12 @@ class PersonEditorProcessorTest {
         advanceUntilIdle()
 
         harness.dispatch(PersonEditorIntent.Save)
-        harness.dispatch(PersonEditorIntent.Back)
+        harness.dispatch(PersonEditorIntent.Back(pendingInput = true))
         advanceUntilIdle()
 
         assertEquals(null, harness.state.confirm)
         assertEquals("Sami", repository.people.first { it.id == first.id }.name)
-        assertEquals(back, navigation.calls, "only the save's own back")
+        assertEquals(closed, navigation.calls, "only the save's own back")
     }
 
     @Test
@@ -722,21 +734,21 @@ class PersonEditorProcessorTest {
         val harness = harness(first.id)
         advanceUntilIdle()
 
-        harness.dispatch(PersonEditorIntent.Back)
+        harness.dispatch(PersonEditorIntent.Back())
         advanceUntilIdle()
 
-        assertEquals(back, navigation.calls)
+        assertEquals(closed, navigation.calls)
     }
 
     @Test
     fun tapsOfBackInTheSameEventGoBackOnce() = runTest {
         val (harness, _) = editingSam()
 
-        harness.dispatch(PersonEditorIntent.Back)
-        harness.dispatch(PersonEditorIntent.Back)
+        harness.dispatch(PersonEditorIntent.Back())
+        harness.dispatch(PersonEditorIntent.Back())
         advanceUntilIdle()
 
-        assertEquals(back, navigation.calls)
+        assertEquals(closed, navigation.calls)
     }
 
     /** A new load ends the earlier subscription, so one change is not reduced twice (MVI-12). */

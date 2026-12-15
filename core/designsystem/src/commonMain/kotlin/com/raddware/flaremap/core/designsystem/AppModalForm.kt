@@ -23,7 +23,8 @@ import androidx.compose.ui.unit.Density
  * sheet, the dialog or the supporting pane. Make it the entry's root, so it gets the container's size.
  *
  * The title row holds [title] as a heading and the Close button [close]. The feature decides what Close does, for
- * example asking before it drops a changed form; the scrim, Escape and Back go to the entry's back instead. [body]
+ * example asking before it drops a changed form. The scrim, a sheet drag, Escape and Back go to the entry's back: it
+ * asks the form's [AppBackInterceptor] while that is enabled, and otherwise pops the form (ADR 0004). [body]
  * sits 8dp under the title row and scrolls once the container is full; [footer] stays under it, at the container's
  * bottom when the container is taller than the form (the pane). The sides and the bottom keep 16dp; the container
  * gives the space above the title row. The scene holds no form state, so the form keeps its own in saveable state:

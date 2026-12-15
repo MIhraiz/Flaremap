@@ -15,7 +15,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.ui.NavDisplay
 import com.raddware.flaremap.core.data.people.Relation
+import com.raddware.flaremap.core.designsystem.AppBackInterceptionHost
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
@@ -204,7 +207,7 @@ class PersonEditorScreenTest {
 
         onNodeWithContentDescription(strings.close).performClick()
 
-        assertEquals(listOf<PersonEditorIntent>(PersonEditorIntent.Back), intents.toList())
+        assertEquals(listOf<PersonEditorIntent>(PersonEditorIntent.Back()), intents.toList())
     }
 
     @Test
@@ -284,7 +287,7 @@ class PersonEditorScreenTest {
         onNodeWithText(strings.personRemoved).assertIsDisplayed()
         onNodeWithText(strings.back).performClick()
 
-        assertEquals(listOf<PersonEditorIntent>(PersonEditorIntent.Back), intents.toList())
+        assertEquals(listOf<PersonEditorIntent>(PersonEditorIntent.Back()), intents.toList())
     }
 
     @Test
@@ -323,6 +326,70 @@ class PersonEditorScreenTest {
 
         onNode(selected(strings.relationName(Relation.Me))).assertExists()
     }
+
+    /** UI-12: Close inside the pause, with typing State has not received, says so, so it asks before dropping it. */
+    @Test
+    fun closeWithTypingStillInTheFieldSendsBackWithPendingInput() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        show(editing)
+
+        nameField().performTextReplacement("Sama")
+        waitForIdle()
+        onNodeWithContentDescription(strings.close).performClick()
+        mainClock.advanceTimeBy(400)
+        waitForIdle()
+        onNodeWithContentDescription(strings.close).performClick()
+
+        val backs = intents.filterIsInstance<PersonEditorIntent.Back>()
+        assertEquals(listOf(true, false), backs.map { it.pendingInput })
+    }
+
+    /**
+     * The host's back, the system's, Escape, the scrim or a drag, reaches the Back intent while the editor would ask
+     * (MVI-11), and is a plain pop when it would just leave. Whether it intercepts comes from `backAction`, the
+     * function the Processor decides by, so both answer each row of one table alike.
+     */
+    @Test
+    fun theHostsBackReachesTheBackIntentExactlyWhenTheSharedFunctionSaysTheEditorWouldNotJustLeave() =
+        runComposeUiTest {
+            var row by mutableStateOf(PersonEditorBackTable.rows.first())
+            var popped = 0
+            var hostBack: (() -> Unit)? = null
+            setContent {
+                AppTheme(darkTheme = false) {
+                    AppBackInterceptionHost<String>(
+                        topContentKey = { EDITOR_KEY },
+                        pop = { popped++ },
+                    ) { decorator, onBack ->
+                        hostBack = onBack
+                        NavDisplay(
+                            backStack = listOf(EDITOR_KEY),
+                            onBack = onBack,
+                            entryDecorators = listOf(decorator),
+                            entryProvider = { key ->
+                                NavEntry(key, contentKey = key) {
+                                    PersonEditorScreen(row.state, onIntent = { intent -> intents += intent })
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+            // Typing still in the field is the screen's own; the Processor's table covers those rows.
+            for (each in PersonEditorBackTable.rows.filterNot { it.pendingInput }) {
+                row = each
+                intents.clear()
+                popped = 0
+                waitForIdle()
+
+                runOnIdle { hostBack?.invoke() }
+                waitForIdle()
+
+                val intercepted = intents.filterIsInstance<PersonEditorIntent.Back>().isNotEmpty()
+                assertEquals(each.expected != PersonEditorBack.Leave, intercepted, "$each")
+                assertEquals(if (intercepted) 0 else 1, popped, "$each")
+            }
+        }
 
     /** A mouse user can always leave: the title row and Close show while loading and after a failure. */
     @Test
@@ -368,3 +435,5 @@ class PersonEditorScreenTest {
         }
     }
 }
+
+private const val EDITOR_KEY = "editor"

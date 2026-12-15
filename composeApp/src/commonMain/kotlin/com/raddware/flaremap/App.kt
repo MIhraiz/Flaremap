@@ -15,7 +15,6 @@ import com.raddware.flaremap.core.designsystem.AppShellInsetProvider
 import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
 import com.raddware.flaremap.core.designsystem.currentAppWindowSize
 import com.raddware.flaremap.core.logging.AppLogger
-import com.raddware.flaremap.core.navigation.Navigator
 import com.raddware.flaremap.core.toast.ToastCenter
 import com.raddware.flaremap.core.toast.ToastHost
 import org.koin.mp.KoinPlatform
@@ -43,7 +42,7 @@ public fun App(modifier: Modifier = Modifier) {
  */
 @Composable
 internal fun AppRoot(entries: EntryProviderScope<NavKey>.() -> Unit, modifier: Modifier = Modifier) {
-    val navigator = remember { KoinPlatform.getKoin().get<Navigator>() }
+    val navigator = remember { KoinPlatform.getKoin().get<AppNavigator>() }
     val logger = remember { KoinPlatform.getKoin().get<AppLogger>() }
     val loggingSwitch = remember { KoinPlatform.getKoin().get<LoggingSwitch>() }
     val themeSetting = remember { KoinPlatform.getKoin().get<ThemeSetting>() }
@@ -73,7 +72,7 @@ internal fun AppRoot(entries: EntryProviderScope<NavKey>.() -> Unit, modifier: M
                 Box {
                     CrashOverlay(Modifier.zIndex(1f))
                     AppShellInsetProvider(bottom = insets.bottom, start = insets.start) {
-                        AppNavHost(navigator = navigator, entries = entries)
+                        AppNavHost(navigator = navigator, goBackFrom = navigator::goBackFrom, entries = entries)
                     }
                     if (navigation != null) {
                         ShellNavigation(

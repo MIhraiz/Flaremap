@@ -39,7 +39,20 @@ class AppDemoNavigationTest {
     }
 
     @Test
-    fun backGoesBack() = runTest {
+    fun backClosesTheOpenDetail() = runTest {
+        val navigator = navigator()
+        navigator.navigate(DemoDetailRoute(itemId = "7"))
+        testScheduler.runCurrent()
+
+        AppDemoNavigation(navigator).back()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
+    }
+
+    /** NAV-06: the demo's back closes its detail only, never another screen above the list. */
+    @Test
+    fun backNeverPopsAnotherScreen() = runTest {
         val navigator = navigator()
         navigator.navigate(TestDetailRoute(itemId = "7"))
         testScheduler.runCurrent()
@@ -47,7 +60,7 @@ class AppDemoNavigationTest {
         AppDemoNavigation(navigator).back()
         testScheduler.runCurrent()
 
-        assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "7")), navigator.backStack)
     }
 
     /** Navigate, run the main dispatcher, expect an emission: no composition is needed (ADR 0010, "Not verified"). */

@@ -52,6 +52,26 @@ internal data class PersonForm(
     val relation: Relation = Relation.CaredFor,
 )
 
+/**
+ * What a back does now, typing still in the name field ([pendingInput], UI-12) counting as a change:
+ * [PersonEditorBack.Wait] while a write runs, so a write is never abandoned unseen (MVI-11); [PersonEditorBack.Ask]
+ * when something typed would be lost; otherwise [PersonEditorBack.Leave]. The Processor decides by it, and the screen's
+ * back interceptor is enabled by it, so the two cannot drift (ADR 0004, amendment of 2026-12-14).
+ */
+internal fun PersonEditorState.backAction(pendingInput: Boolean): PersonEditorBack {
+    val wouldLoseInput = phase is ScreenPhase.Content && (isChanged || pendingInput)
+    return if (isBusy) {
+        PersonEditorBack.Wait
+    } else if (wouldLoseInput) {
+        PersonEditorBack.Ask
+    } else {
+        PersonEditorBack.Leave
+    }
+}
+
+/** The three answers of [backAction]. */
+internal enum class PersonEditorBack { Leave, Ask, Wait }
+
 /** The write in flight: it disables Save and Delete and makes Close wait (MVI-02, UI-12). */
 internal enum class PersonEditorWork { Saving, Deleting }
 
@@ -124,8 +144,13 @@ internal sealed interface PersonEditorIntent {
     /** The dialog's "Delete": deletes the person and everything of theirs, then goes back. */
     data object ConfirmDelete : PersonEditorIntent
 
-    /** The Close button, Back, Escape and the scrim: goes back, asking first when something typed would be lost. */
-    data object Back : PersonEditorIntent
+    /**
+     * The Close button, the system Back, Escape, a tap on the scrim and dragging the sheet down (the host sends each
+     * here through `AppBackInterceptor`): goes back, asking first when something typed would be lost, and not at all
+     * while a write runs, so a write is never abandoned unseen (MVI-11). [pendingInput] is set when the text field
+     * still holds typing State has not received (UI-12), which counts as a change.
+     */
+    data class Back(val pendingInput: Boolean = false) : PersonEditorIntent
 
     /** The discard dialog's "Discard": goes back without saving. */
     data object ConfirmDiscard : PersonEditorIntent

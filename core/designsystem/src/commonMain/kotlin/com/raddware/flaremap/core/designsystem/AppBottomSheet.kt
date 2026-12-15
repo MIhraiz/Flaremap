@@ -82,13 +82,15 @@ public fun AppBottomSheet(
     }
 }
 
-/** The sheet's state: hidden or fully open, with no half-open stop. */
+/** The sheet's state: hidden or fully open, with no half-open stop; [confirmValueChange] can refuse a move. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun rememberModalSheetState(): SheetState = rememberBottomSheetState(
-    initialValue = SheetValue.Hidden,
-    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-)
+internal fun rememberModalSheetState(confirmValueChange: (SheetValue) -> Boolean = { true }): SheetState =
+    rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        confirmValueChange = confirmValueChange,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
 
 /**
  * The container [AppBottomSheet] and the check-in sheet scene share: Material's `ModalBottomSheet` with the colours,

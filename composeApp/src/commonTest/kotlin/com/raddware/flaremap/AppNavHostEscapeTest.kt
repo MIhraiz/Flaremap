@@ -50,8 +50,22 @@ private const val HEIGHT_DP = 800
 class AppNavHostEscapeTest {
     private val navigator = EscapeNavigator()
 
+    /** Each pop the host asked for, as the top it named and the size of the list it read (NAV-06). */
+    private val named = mutableListOf<Pair<NavKey, Int>>()
+
     /** Every key event that reaches the outside of the host, which is where the desktop's built-in back route is. */
     private val reachedOutside = mutableListOf<KeyEvent>()
+
+    /** NAV-06: the host's pop names the entry it read on top, so a second back queued before it runs pops nothing. */
+    @Test
+    fun theHostsPopNamesTheTopItRead() = runComposeUiTest {
+        show(EscapeList, EscapeDetail)
+
+        onNodeWithTag(DETAIL).requestFocus().performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+
+        assertEquals(listOf<Pair<NavKey, Int>>(EscapeDetail to 3), named)
+    }
 
     @Test
     fun escapeInTheDetailClosesIt() = runComposeUiTest {
@@ -140,7 +154,14 @@ class AppNavHostEscapeTest {
                         false
                     }
                     AppWindowSizeProvider(currentAppWindowSize()) {
-                        AppNavHost(navigator = navigator, modifier = recorder) {
+                        AppNavHost(
+                            navigator = navigator,
+                            goBackFrom = { route, size ->
+                                named += route to size
+                                navigator.goBackFrom(route, size)
+                            },
+                            modifier = recorder,
+                        ) {
                             entry<EscapeRoot> { Box(Modifier.fillMaxSize()) }
                             entry<EscapeList>(metadata = AppPaneRole.list()) {
                                 Box(Modifier.fillMaxSize().testTag(LIST).focusable())

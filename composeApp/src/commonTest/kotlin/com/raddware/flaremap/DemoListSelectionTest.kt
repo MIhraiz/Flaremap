@@ -145,7 +145,7 @@ class DemoListSelectionTest {
             CompositionLocalProvider(LocalViewModelStoreOwner provides owner, LocalWindowInfo provides window) {
                 AppTheme(darkTheme = false, reducedMotion = reducedMotion) {
                     AppWindowSizeProvider(currentAppWindowSize()) {
-                        AppNavHost(navigator = navigator) {
+                        AppNavHost(navigator = navigator, goBackFrom = navigator::goBackFrom) {
                             demoEntries()
                             demoDetailEntries()
                         }

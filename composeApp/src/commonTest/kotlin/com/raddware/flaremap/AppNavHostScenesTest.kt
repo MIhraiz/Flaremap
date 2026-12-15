@@ -236,7 +236,7 @@ class AppNavHostScenesTest {
                                 .wrapContentSize(Alignment.TopStart, unbounded = true)
                                 .size(Dp(widthDp.value.toFloat()), Dp(HEIGHT_DP.toFloat())),
                         ) {
-                            AppNavHost(navigator = navigator) {
+                            AppNavHost(navigator = navigator, goBackFrom = navigator::goBackFrom) {
                                 entry<ListRoute> { Box(Modifier.fillMaxSize().testTag(SCREEN)) }
                                 entry<CheckInRoute>(metadata = formMetadata) {
                                     AppModalForm(
@@ -270,7 +270,7 @@ class AppNavHostScenesTest {
         setContent {
             CompositionLocalProvider(LocalViewModelStoreOwner provides owner, LocalWindowInfo provides window) {
                 AppWindowSizeProvider(currentAppWindowSize()) {
-                    AppNavHost(navigator = navigator) {
+                    AppNavHost(navigator = navigator, goBackFrom = navigator::goBackFrom) {
                         val placeholder = AppPaneRole.list { BasicText("Pick an item", Modifier.testTag(PLACEHOLDER)) }
                         entry<ListRoute>(metadata = placeholder) {
                             BasicText("beside: ${isListBesideDetail()}", Modifier.testTag(LIST))

@@ -329,6 +329,90 @@ class AppNavigatorTest {
 
         assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
     }
+
+    // NAV-06: a pop applies only if its entry is still on top when the change runs.
+
+    @Test
+    fun twoPopsOfOneEntryByRouteAndSizeQueuedTogetherPopOnce() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.navigate(TestDetailRoute(itemId = "1"))
+        navigator.navigate(TestDetailRoute(itemId = "2"))
+        testScheduler.runCurrent()
+
+        navigator.goBackFrom(TestDetailRoute(itemId = "2"), size = 3)
+        navigator.goBackFrom(TestDetailRoute(itemId = "2"), size = 3)
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+    }
+
+    @Test
+    fun twoLeavesOfOneScreenByItsRouteTypeQueuedTogetherPopOnce() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.navigate(TestDetailRoute(itemId = "1"))
+        testScheduler.runCurrent()
+
+        navigator.goBackFrom { it is TestDetailRoute }
+        navigator.goBackFrom { it is TestDetailRoute }
+        testScheduler.runCurrent()
+
+        assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
+    }
+
+    @Test
+    fun withEqualRoutesOneAboveTheOtherTheRouteAndSizeFormPopsOne() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.navigate(TestDetailRoute(itemId = "1"))
+        navigator.navigate(TestDetailRoute(itemId = "1"))
+        testScheduler.runCurrent()
+
+        navigator.goBackFrom(TestDetailRoute(itemId = "1"), size = 3)
+        navigator.goBackFrom(TestDetailRoute(itemId = "1"), size = 3)
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+    }
+
+    @Test
+    fun aPopWhoseEntryIsNoLongerOnTopChangesNothing() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.navigate(TestDetailRoute(itemId = "1"))
+        testScheduler.runCurrent()
+
+        navigator.goBackFrom(TestDetailRoute(itemId = "2"), size = 2)
+        navigator.goBackFrom(TestDetailRoute(itemId = "1"), size = 3)
+        navigator.goBackFrom { it is CheckInRoute }
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+    }
+
+    @Test
+    fun twoPopsAtAnotherDestinationsRootReturnToTheStartDestinationOnce() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.navigate(TestDetailRoute(itemId = "1"))
+        navigator.switchTo(Illnesses)
+        testScheduler.runCurrent()
+
+        navigator.goBackFrom(Illnesses, size = 3)
+        navigator.goBackFrom(Illnesses, size = 3)
+        navigator.goBackFrom { it == Illnesses }
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(DemoListRoute, navigator.activeDestination.value)
+    }
+
+    @Test
+    fun aPushUnlessOnTopQueuedTwiceOpensOne() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+
+        navigator.navigateUnlessOnTop(TestDetailRoute(itemId = "1")) { it is TestDetailRoute }
+        navigator.navigateUnlessOnTop(TestDetailRoute(itemId = "1")) { it is TestDetailRoute }
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+    }
 }
 
 /** Stand-ins for the roots of two destinations other than the start one. */

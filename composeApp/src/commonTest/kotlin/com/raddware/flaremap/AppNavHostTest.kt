@@ -242,7 +242,7 @@ class AppNavHostTest {
                     LocalViewModelStoreOwner provides owner,
                 ) {
                     AppWindowSizeProvider(currentAppWindowSize()) {
-                        AppNavHost(navigator = shown, entries = entries)
+                        AppNavHost(navigator = shown, goBackFrom = shown::goBackFrom, entries = entries)
                     }
                 }
             }

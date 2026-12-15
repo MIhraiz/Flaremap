@@ -354,7 +354,7 @@ class SavedBackStackTest {
                 SavedBackStack(navigator, logger, testRouteSerializers)
                 AppTheme(darkTheme = false, reducedMotion = true) {
                     AppWindowSizeProvider(currentAppWindowSize()) {
-                        AppNavHost(navigator = navigator) {
+                        AppNavHost(navigator = navigator, goBackFrom = navigator::goBackFrom) {
                             entry<DemoListRoute> { BasicText("root", Modifier.testTag(ROOT)) }
                             entry<TestDetailRoute> { route ->
                                 var taps by rememberSaveable { mutableIntStateOf(0) }

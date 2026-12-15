@@ -17,6 +17,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.raddware.flaremap.core.designsystem.AppBackInterceptionHost
 import com.raddware.flaremap.core.designsystem.AppMotion
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.MotionSpeed
@@ -29,10 +30,15 @@ import com.raddware.flaremap.core.navigation.Navigator
  * reaches everything here through `AppTheme.windowSize` (UI-09); entries marked with a pane role share the window in
  * the list-detail scene. Screens change with the theme's motion (A11Y-06, owner 2026-11-30): a full-width push with
  * full motion, a cross-fade with reduced.
+ *
+ * Every back names the entry it leaves (ADR 0004, amendment of 2026-12-14; NAV-06): it asks that entry's back
+ * interceptor while one is enabled, and otherwise pops through [goBackFrom] with the top route and the list's size read
+ * when the back happens, so a back whose entry already left pops nothing (`AppNavigator.goBackFrom`).
  */
 @Composable
 internal fun AppNavHost(
     navigator: Navigator,
+    goBackFrom: (route: NavKey, size: Int) -> Unit,
     modifier: Modifier = Modifier,
     entries: EntryProviderScope<NavKey>.() -> Unit,
 ) {
@@ -40,20 +46,30 @@ internal fun AppNavHost(
     val motion = AppTheme.motion
     val layoutDirection = LocalLayoutDirection.current
     val transitions = remember(motion, layoutDirection) { navigationTransitions(motion, layoutDirection) }
-    NavDisplay(
-        backStack = navigator.backStack,
-        modifier = modifier,
-        onBack = navigator::goBack,
-        entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator(),
-            rememberViewModelStoreNavEntryDecorator(),
-        ),
-        sceneStrategies = rememberAppSceneStrategies(),
-        transitionSpec = { transitions.forward },
-        popTransitionSpec = { transitions.back },
-        predictivePopTransitionSpec = { transitions.back },
-        entryProvider = provider,
-    )
+    AppBackInterceptionHost<NavKey>(
+        // The entry provider makes an entry without composing it; its content key is what the decorators scope by.
+        topContentKey = { provider(navigator.backStack.last()).contentKey },
+        pop = {
+            val stack = navigator.backStack
+            goBackFrom(stack.last(), stack.size)
+        },
+    ) { backInterception, onBack ->
+        NavDisplay(
+            backStack = navigator.backStack,
+            modifier = modifier,
+            onBack = onBack,
+            entryDecorators = listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator(),
+                backInterception,
+            ),
+            sceneStrategies = rememberAppSceneStrategies(),
+            transitionSpec = { transitions.forward },
+            popTransitionSpec = { transitions.back },
+            predictivePopTransitionSpec = { transitions.back },
+            entryProvider = provider,
+        )
+    }
 }
 
 /** How a screen replaces another: [forward] when one is opened, [back] when one is closed, by gesture too. */
