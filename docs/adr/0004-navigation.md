@@ -630,8 +630,8 @@ fun goBackFrom(leaving: (NavKey) -> Boolean)
   share one interceptor here as they already share saved state and a ViewModel, and two leaves by route type would
   close both (two `PersonEditorRoute()` after a double tap on "Add person"). Opening such a route should ignore the
   tap when one is on top, as `openCheckIn` does. The owner chose that for "Add person" (S632); it is built as
-  `AppNavigator.navigateUnlessOnTop`, judged in the queued change (S635). Opening a person's editor from the list is
-  not guarded yet (`UNVERIFIED.md`).
+  `AppNavigator.navigateUnlessOnTop`, judged in the queued change (S635). Opening a person's editor from the list
+  does the same (S641, 2026-12-15).
 
 **5. Predictive back** (the visible part confirmed by the owner, 2026-12-14: no preview on a form that would ask, S631).
 
@@ -697,7 +697,8 @@ write runs.
 
 As built (2026-12-14, S640): detekt's limit of 11 functions per class left no room for two new members on
 `AppNavigator`, so the class has one, `goBackIf(applies)`, judged in the queued change, and the two `goBackFrom` above
-are extension functions on `AppNavigator` built on it, with the same names and behaviour. `goBack()` is
+are extension functions on `AppNavigator` built on it, with the same names and behaviour. `goBackIf` is `internal`
+(Kotlin has no file-private member), so NAV-06's review check also says only those two call it. `goBack()` is
 `goBackIf { true }`.
 
 ### What the implementer changes
