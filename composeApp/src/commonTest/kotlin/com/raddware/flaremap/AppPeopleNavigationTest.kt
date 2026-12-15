@@ -103,6 +103,34 @@ class AppPeopleNavigationTest {
         assertEquals(listOf(StartRoute, PeopleRoute, PersonEditorRoute(personId = "p1")), navigator.backStack)
     }
 
+    /** S641, extending S632: a second tap on a person while an editor is on top is ignored, even queued with it. */
+    @Test
+    fun aSecondOpenPersonWhileAnEditorIsOnTopIsIgnored() = runTest {
+        val navigator = navigator()
+        val people = AppPeopleNavigation(navigator)
+
+        people.openPerson("p1")
+        people.openPerson("p1")
+        testScheduler.runCurrent()
+        people.openPerson("p2")
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(StartRoute, PeopleRoute, PersonEditorRoute(personId = "p1")), navigator.backStack)
+    }
+
+    @Test
+    fun openPersonOverAnAddedPersonsEditorIsIgnoredToo() = runTest {
+        val navigator = navigator()
+        val people = AppPeopleNavigation(navigator)
+        people.addPerson()
+        testScheduler.runCurrent()
+
+        people.openPerson("p1")
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(StartRoute, PeopleRoute, PersonEditorRoute(personId = null)), navigator.backStack)
+    }
+
     /** NAV-06: two closes queued before the main dispatcher runs close the editor only, never the list under it. */
     @Test
     fun twoClosesOfTheEditorQueuedTogetherLeaveTheList() = runTest {

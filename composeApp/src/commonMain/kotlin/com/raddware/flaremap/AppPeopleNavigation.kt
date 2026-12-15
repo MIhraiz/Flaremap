@@ -11,8 +11,9 @@ import org.koin.core.annotation.Single
  */
 @Single
 internal class AppPeopleNavigation(private val navigator: AppNavigator) : PeopleNavigation {
+    /** A second tap while an editor is already on top does nothing, as [addPerson] does (S641, extending S632). */
     override fun openPerson(personId: String) {
-        navigator.navigate(PersonEditorRoute(personId))
+        navigator.navigateUnlessOnTop(PersonEditorRoute(personId)) { it is PersonEditorRoute }
     }
 
     /** A second tap while an editor is already on top does nothing, as `openCheckIn` does (owner, 2026-12-14). */

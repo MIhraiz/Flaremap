@@ -2,10 +2,10 @@ package com.raddware.flaremap.feature.people.api
 
 /** Where this feature can go; only `:composeApp` implements it (NAV-02). */
 public interface PeopleNavigation {
-    /** Opens the editor of the person with [personId] (A1; `PersonEditorRoute`). */
+    /** Opens the editor of the person with [personId] (A1; `PersonEditorRoute`); nothing while an editor is on top. */
     public fun openPerson(personId: String)
 
-    /** Opens the editor for a new person (A1, "Add person"). */
+    /** Opens the editor for a new person (A1, "Add person"); nothing while an editor is on top. */
     public fun addPerson()
 
     /** Closes the person editor on top; nothing when it already left (NAV-06). Only the editor calls it. */

@@ -122,9 +122,10 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
     /**
      * Pops as [goBack] does, but only if [applies] accepts the host's list when this change runs (ADR 0004, amendment
      * of 2026-12-14; NAV-06): judged after every change queued before it (NAV-04), never when called, so two backs for
-     * one entry give one pop. [goBackFrom] names the entry.
+     * one entry give one pop. Only the two [goBackFrom] in this file call it (NAV-06): Kotlin has no file-private
+     * member, and detekt's limit of 11 functions leaves no room for them as members (S640).
      */
-    fun goBackIf(applies: (List<NavKey>) -> Boolean) {
+    internal fun goBackIf(applies: (List<NavKey>) -> Boolean) {
         change { if (applies(stacks.flatten())) stacks = stacks.popped() }
     }
 
