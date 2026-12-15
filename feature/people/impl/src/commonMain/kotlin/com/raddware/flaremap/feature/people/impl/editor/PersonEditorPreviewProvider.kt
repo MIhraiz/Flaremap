@@ -17,13 +17,12 @@ import com.raddware.flaremap.feature.people.impl.peopleStrings
 internal class PersonEditorPreviewProvider : ThemedPreviewParameterProvider<PersonEditorState>() {
     override fun parameters(language: AppLanguage): Set<PersonEditorState> {
         val name = peopleStrings(language).samples.firstName
-        val form = PersonForm(name, Accent.Blue, IdentityShape.Arch)
+        val form = PersonForm(name, Accent.Blue, IdentityShape.Arch, Relation.Me)
         val editing = PersonEditorState(
             phase = ScreenPhase.Content(),
             personId = "p1",
             form = form,
             loaded = form,
-            relation = Relation.Me,
             peopleCount = 3,
         )
         return setOf(

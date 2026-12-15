@@ -29,13 +29,12 @@ import kotlin.test.assertEquals
 /** The editor draws each phase and sends its intents (UI-06, UI-11, UI-12, UI-16), in English. */
 class PersonEditorScreenTest {
     private val strings = EnglishPeopleStrings
-    private val form = PersonForm("Sam", Accent.Blue, IdentityShape.Arch)
+    private val form = PersonForm("Sam", Accent.Blue, IdentityShape.Arch, Relation.Me)
     private val editing = PersonEditorState(
         phase = ScreenPhase.Content(),
         personId = "p1",
         form = form,
         loaded = form,
-        relation = Relation.Me,
         peopleCount = 2,
     )
     private val adding = PersonEditorState(phase = ScreenPhase.Content(), peopleCount = 1)
@@ -62,6 +61,9 @@ class PersonEditorScreenTest {
 
                             is PersonEditorIntent.ShapeChosen ->
                                 PersonEditorReducer.reduce(state, PersonEditorPartial.ShapeChosen(intent.shape))
+
+                            is PersonEditorIntent.RelationChosen ->
+                                PersonEditorReducer.reduce(state, PersonEditorPartial.RelationChosen(intent.relation))
 
                             else -> state
                         }
@@ -126,7 +128,6 @@ class PersonEditorScreenTest {
 
         onNodeWithText(strings.newPersonTitle).assertIsDisplayed()
         onNodeWithText(strings.deletePerson).assertDoesNotExist()
-        onNodeWithText("Who is this?").assertDoesNotExist()
     }
 
     @Test
@@ -300,6 +301,27 @@ class PersonEditorScreenTest {
         show(PersonEditorState(personId = "p1"))
 
         onNodeWithText(strings.save).assertDoesNotExist()
+    }
+
+    /** "Who is this?" is back (owner, 2026-12-13): both answers, the form's chosen, and a tap sends the choice. */
+    @Test
+    fun whoIsThisShowsBothAnswersWithTheFormsChosenAndSendsTheChoice() = runComposeUiTest {
+        show(adding)
+
+        onNodeWithText(strings.whoIsThisLabel).assertIsDisplayed()
+        onNode(selected(strings.relationName(Relation.CaredFor))).assertExists()
+        onNode(selected(strings.relationName(Relation.Me))).assertDoesNotExist()
+        onNodeWithText(strings.relationName(Relation.Me)).performClick()
+
+        assertEquals(listOf<PersonEditorIntent>(PersonEditorIntent.RelationChosen(Relation.Me)), intents.toList())
+        onNode(selected(strings.relationName(Relation.Me))).assertExists()
+    }
+
+    @Test
+    fun anExistingMeIsShownAsMe() = runComposeUiTest {
+        show(editing)
+
+        onNode(selected(strings.relationName(Relation.Me))).assertExists()
     }
 
     /** A mouse user can always leave: the title row and Close show while loading and after a failure. */

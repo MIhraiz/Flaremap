@@ -2,6 +2,7 @@ package com.raddware.flaremap.feature.people.impl
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.designsystem.LocalAppLanguage
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.localization.pick
@@ -42,6 +43,12 @@ public interface PeopleStrings {
 
     /** The editor's title while an existing person is not loaded yet or did not load. */
     public val editPersonTitle: String
+
+    /** The heading of the "Who is this?" choice (owner, 2026-12-13). */
+    public val whoIsThisLabel: String
+
+    /** The name of [relation] in that choice: "Me" or "Someone I care for". */
+    public fun relationName(relation: Relation): String
 
     /** The failure banner's Dismiss, spoken. */
     public val dismiss: String

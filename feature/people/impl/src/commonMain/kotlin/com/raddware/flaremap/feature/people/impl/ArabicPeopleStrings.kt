@@ -1,5 +1,6 @@
 package com.raddware.flaremap.feature.people.impl
 
+import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.localization.isolate
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
@@ -15,6 +16,13 @@ internal object ArabicPeopleStrings : PeopleStrings, PeopleStrings.Samples {
     override val personRemoved: String = "أُزيل هذا الشخص"
     override val newPersonTitle: String = "إضافة شخص"
     override val editPersonTitle: String = "تعديل الشخص"
+    override val whoIsThisLabel: String = "من هذا؟"
+
+    override fun relationName(relation: Relation): String = when (relation) {
+        Relation.Me -> "أنا"
+        Relation.CaredFor -> "شخص أرعاه"
+    }
+
     override val dismiss: String = "إغلاق"
     override val close: String = "إغلاق"
     override val nameLabel: String = "الاسم"

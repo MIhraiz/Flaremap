@@ -14,8 +14,8 @@ import kotlin.time.Instant
 class PersonEditorReducerTest {
     private val stored =
         Person("p1", "Sam", Accent.Blue, IdentityShape.Arch, Relation.Me, false, 0, Instant.fromEpochMilliseconds(0))
-    private val storedForm = PersonForm("Sam", Accent.Blue, IdentityShape.Arch)
-    private val typedForm = PersonForm("Sama", Accent.Rose, IdentityShape.Diamond)
+    private val storedForm = PersonForm("Sam", Accent.Blue, IdentityShape.Arch, Relation.Me)
+    private val typedForm = PersonForm("Sama", Accent.Rose, IdentityShape.Diamond, Relation.CaredFor)
 
     private val loading = PersonEditorState(personId = "p1")
     private val didNotLoad = loading.copy(phase = ScreenPhase.Error(PersonEditorFailure.DidNotLoad))
@@ -24,7 +24,6 @@ class PersonEditorReducerTest {
         phase = ScreenPhase.Content(),
         form = typedForm,
         loaded = storedForm,
-        relation = Relation.Me,
         peopleCount = 2,
     )
     private val nothingShown = listOf(loading, didNotLoad, removed)
@@ -55,7 +54,6 @@ class PersonEditorReducerTest {
                     phase = ScreenPhase.Content(),
                     form = storedForm,
                     loaded = storedForm,
-                    relation = Relation.Me,
                     peopleCount = 3,
                 ),
                 reduce(state, PersonEditorPartial.Loaded(stored, peopleCount = 3)),
@@ -70,8 +68,7 @@ class PersonEditorReducerTest {
         val filled = reduce(new, PersonEditorPartial.Loaded(person = null, peopleCount = 1))
 
         assertEquals(PersonEditorState(phase = ScreenPhase.Content(), peopleCount = 1), filled)
-        assertEquals(PersonForm("", Accent.Terracotta, IdentityShape.Square), filled.form)
-        assertEquals(Relation.CaredFor, filled.relation)
+        assertEquals(PersonForm("", Accent.Terracotta, IdentityShape.Square, Relation.CaredFor), filled.form)
     }
 
     /**
@@ -157,6 +154,10 @@ class PersonEditorReducerTest {
                     state.copy(form = typedForm.copy(shape = IdentityShape.Pill)),
                     reduce(state, PersonEditorPartial.ShapeChosen(IdentityShape.Pill)),
                 )
+                assertEquals(
+                    state.copy(form = typedForm.copy(relation = Relation.Me)),
+                    reduce(state, PersonEditorPartial.RelationChosen(Relation.Me)),
+                )
             }
         }
     }
@@ -229,6 +230,7 @@ class PersonEditorReducerTest {
     fun theStateWorksOutWhatChangedWhatCanBeSavedAndWhatCanBeDeleted() {
         assertEquals(true, shown.isChanged)
         assertEquals(false, shown.copy(form = storedForm).isChanged)
+        assertEquals(true, shown.copy(form = storedForm.copy(relation = Relation.CaredFor)).isChanged)
         assertEquals(true, shown.isNameValid)
         assertEquals(false, shown.copy(form = typedForm.copy(name = "  ")).isNameValid)
         assertEquals(true, shown.canDelete)

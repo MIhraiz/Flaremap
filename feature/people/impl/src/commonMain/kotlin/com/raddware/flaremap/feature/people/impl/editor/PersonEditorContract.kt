@@ -15,15 +15,14 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
  * a phase.
  *
  * [form] is what the fields hold, stored as typed (UI-12); [loaded] is what they were filled with, so [isChanged]
- * tells whether Close would drop something. [relation] is kept from the stored person, and a new person is someone
- * cared for (S580). [peopleCount] is how many people the user can see now, for the last person's Delete.
+ * tells whether Close would drop something. [peopleCount] is how many people the user can see now, for the last
+ * person's Delete.
  */
 internal data class PersonEditorState(
     val phase: ScreenPhase = ScreenPhase.Loading,
     val personId: String? = null,
     val form: PersonForm = PersonForm(),
     val loaded: PersonForm = PersonForm(),
-    val relation: Relation = Relation.CaredFor,
     val peopleCount: Int = 0,
     val work: PersonEditorWork? = null,
     val confirm: PersonEditorConfirm? = null,
@@ -42,11 +41,15 @@ internal data class PersonEditorState(
     val canDelete: Boolean get() = personId != null && PersonRules.canDelete(peopleCount)
 }
 
-/** The three things a person's form holds; a new person starts with the first accent and the first shape (S581). */
+/**
+ * The four things a person's form holds: a new person starts with the first accent and the first shape (S581) and the
+ * choice "Someone I care for" selected until the user chooses (owner, 2026-12-13: "Who is this?" is back; S580).
+ */
 internal data class PersonForm(
     val name: String = "",
     val accent: Accent = Accent.entries.first(),
     val shape: IdentityShape = IdentityShape.entries.first(),
+    val relation: Relation = Relation.CaredFor,
 )
 
 /** The write in flight: it disables Save and Delete and makes Close wait (MVI-02, UI-12). */
@@ -109,6 +112,9 @@ internal sealed interface PersonEditorIntent {
 
     data class ShapeChosen(val shape: IdentityShape) : PersonEditorIntent
 
+    /** The "Who is this?" choice: "Me" or "Someone I care for". */
+    data class RelationChosen(val relation: Relation) : PersonEditorIntent
+
     /** "Save": creates or updates the person, then goes back. */
     data object Save : PersonEditorIntent
 
@@ -151,6 +157,8 @@ internal sealed interface PersonEditorPartial {
     data class AccentChosen(val accent: Accent) : PersonEditorPartial
 
     data class ShapeChosen(val shape: IdentityShape) : PersonEditorPartial
+
+    data class RelationChosen(val relation: Relation) : PersonEditorPartial
 
     /** The error was dismissed. */
     data object ErrorDismissed : PersonEditorPartial

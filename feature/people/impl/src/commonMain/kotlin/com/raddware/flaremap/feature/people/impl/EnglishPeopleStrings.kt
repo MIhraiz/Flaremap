@@ -1,5 +1,6 @@
 package com.raddware.flaremap.feature.people.impl
 
+import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.localization.isolate
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
@@ -16,6 +17,13 @@ internal object EnglishPeopleStrings : PeopleStrings, PeopleStrings.Samples {
     override val personRemoved: String = "This person was removed"
     override val newPersonTitle: String = "Add person"
     override val editPersonTitle: String = "Edit person"
+    override val whoIsThisLabel: String = "Who is this?"
+
+    override fun relationName(relation: Relation): String = when (relation) {
+        Relation.Me -> "Me"
+        Relation.CaredFor -> "Someone I care for"
+    }
+
     override val dismiss: String = "Dismiss"
     override val close: String = "Close"
     override val nameLabel: String = "Name"

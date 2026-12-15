@@ -48,7 +48,7 @@ class PersonEditorProcessorTest {
         return created.value
     }
 
-    private fun Person.form() = PersonForm(name, accent, shape)
+    private fun Person.form() = PersonForm(name, accent, shape, relation)
 
     /** [sam] and [noor] exist and the editor shows Sam, with some typed changes. */
     private suspend fun TestScope.editingSam(): Pair<Harness, Person> {
@@ -73,7 +73,6 @@ class PersonEditorProcessorTest {
                 personId = first.id,
                 form = first.form(),
                 loaded = first.form(),
-                relation = Relation.Me,
                 peopleCount = 2,
             ),
             harness.state,
@@ -138,7 +137,7 @@ class PersonEditorProcessorTest {
         add(PersonDetails("Rami", Accent.Rose, IdentityShape.Square, Relation.CaredFor))
         advanceUntilIdle()
 
-        assertEquals(PersonForm("Sami", Accent.Blue, IdentityShape.Arch), harness.state.form)
+        assertEquals(PersonForm("Sami", Accent.Blue, IdentityShape.Arch, Relation.Me), harness.state.form)
         assertEquals(first.form(), harness.state.loaded)
         assertEquals(3, harness.state.peopleCount)
     }
@@ -159,7 +158,7 @@ class PersonEditorProcessorTest {
         advanceUntilIdle()
 
         assertEquals(
-            PersonEditorState(ScreenPhase.Content(), first.id, first.form(), first.form(), Relation.Me, 1),
+            PersonEditorState(ScreenPhase.Content(), first.id, first.form(), first.form(), 1),
             harness.state,
         )
     }
@@ -197,7 +196,7 @@ class PersonEditorProcessorTest {
 
         assertEquals(ScreenPhase.Content(), harness.state.phase)
         assertEquals(PersonEditorError.RefreshFailed, harness.state.error)
-        assertEquals(PersonForm("Sami", first.accent, first.shape), harness.state.form)
+        assertEquals(PersonForm("Sami", first.accent, first.shape, first.relation), harness.state.form)
     }
 
     @Test
@@ -227,7 +226,7 @@ class PersonEditorProcessorTest {
         harness.dispatch(PersonEditorIntent.ShapeChosen(IdentityShape.Diamond))
         advanceUntilIdle()
 
-        assertEquals(PersonForm("  Sami ", Accent.Mustard, IdentityShape.Diamond), harness.state.form)
+        assertEquals(PersonForm("  Sami ", Accent.Mustard, IdentityShape.Diamond, Relation.Me), harness.state.form)
         assertEquals(first.form(), harness.state.loaded)
     }
 
@@ -262,7 +261,7 @@ class PersonEditorProcessorTest {
         advanceUntilIdle()
 
         val saved = repository.people.first { it.id == first.id }
-        assertEquals(PersonForm("Sami", Accent.Blue, IdentityShape.Pill), saved.form())
+        assertEquals(PersonForm("Sami", Accent.Blue, IdentityShape.Pill, Relation.Me), saved.form())
         assertEquals(Relation.Me, saved.relation)
         assertEquals(2, repository.people.size)
         assertEquals(back, navigation.calls)
@@ -385,7 +384,7 @@ class PersonEditorProcessorTest {
         harness.dispatch(PersonEditorIntent.Save)
         advanceUntilIdle()
 
-        assertEquals(PersonForm("Sami", first.accent, first.shape), harness.state.form)
+        assertEquals(PersonForm("Sami", first.accent, first.shape, first.relation), harness.state.form)
         assertEquals(PersonEditorError.SaveFailed, harness.state.error)
         assertEquals(null, harness.state.work)
         assertEquals(1, harness.failures.size)
@@ -686,6 +685,34 @@ class PersonEditorProcessorTest {
 
         assertEquals(null, harness.state.error)
         assertEquals("Sami", harness.state.form.name)
+    }
+
+    /** "Who is this?" (owner, 2026-12-13): the choice is saved with the person and is a change. */
+    @Test
+    fun theChoiceOfWhoIsSavedWithAnExistingPerson() = runTest {
+        val (harness, first) = editingSam()
+
+        harness.dispatch(PersonEditorIntent.RelationChosen(Relation.CaredFor))
+        advanceUntilIdle()
+        assertEquals(true, harness.state.isChanged)
+        harness.dispatch(PersonEditorIntent.Save)
+        advanceUntilIdle()
+
+        assertEquals(Relation.CaredFor, repository.people.first { it.id == first.id }.relation)
+    }
+
+    @Test
+    fun aNewPersonChosenAsMeIsSavedAsMe() = runTest {
+        val harness = harness(personId = null)
+        advanceUntilIdle()
+        harness.type("Rami")
+        harness.dispatch(PersonEditorIntent.RelationChosen(Relation.Me))
+        advanceUntilIdle()
+
+        harness.dispatch(PersonEditorIntent.Save)
+        advanceUntilIdle()
+
+        assertEquals(Relation.Me, repository.people.single().relation)
     }
 
     @Test

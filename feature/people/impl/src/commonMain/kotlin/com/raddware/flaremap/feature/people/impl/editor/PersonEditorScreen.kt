@@ -38,10 +38,11 @@ import com.raddware.flaremap.feature.people.impl.currentPeopleStrings
 /**
  * The person editor (SPEC A1; design 07 and `follow-ups` f11): a form in the modal the entry's role gives it, so its
  * title row and Close are there in every phase, with the phase drawn through `ScreenStateLayout` in its body (UI-06).
- * Its own failures are worded here (UI-16, S403). The form is a name, a colour and a shape, "Delete person" when there
- * is a person to delete, and Save at the bottom. A failed write is the failed-save banner at the top of the form
- * (`DESIGN_SYSTEM.md` section 11). Save and the name's keyboard action go through the [InputSync], so neither runs on
- * text State does not hold yet (UI-12). Deleting and discarding each ask first (UI-11).
+ * Its own failures are worded here (UI-16, S403). The form is a name, a colour, a shape and "Who is this?"
+ * (owner, 2026-12-13), "Delete person" when there is a person to delete, and Save at the bottom. A failed write is the
+ * failed-save banner at the top of the form (`DESIGN_SYSTEM.md` section 11). Save and the name's keyboard action go
+ * through the [InputSync], so neither runs on text State does not hold yet (UI-12). Deleting and discarding each ask
+ * first (UI-11).
  */
 @Composable
 internal fun PersonEditorScreen(
@@ -131,6 +132,7 @@ private fun PersonEditorFields(state: PersonEditorState, sync: InputSync, onInte
         )
         ColourChoice(state.form, onIntent)
         ShapeChoice(state.form, onIntent)
+        RelationChoice(state.form, onIntent)
         if (state.personId != null) DeleteAction(state, onIntent)
         state.error?.takeUnless { it.isBanner }?.let { InlineError(it.message(strings)) }
     }

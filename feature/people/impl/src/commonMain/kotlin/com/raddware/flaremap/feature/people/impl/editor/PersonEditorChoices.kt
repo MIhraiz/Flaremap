@@ -3,14 +3,17 @@ package com.raddware.flaremap.feature.people.impl.editor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.designsystem.AppButton
 import com.raddware.flaremap.core.designsystem.AppIcons
 import com.raddware.flaremap.core.designsystem.AppIdentityChip
 import com.raddware.flaremap.core.designsystem.AppIdentityShapeOption
 import com.raddware.flaremap.core.designsystem.AppRadioGroup
+import com.raddware.flaremap.core.designsystem.AppSegmentedTabs
 import com.raddware.flaremap.core.designsystem.AppText
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.model.Accent
@@ -58,6 +61,21 @@ internal fun ShapeChoice(form: PersonForm, onIntent: (PersonEditorIntent) -> Uni
                 }
             }
         }
+    }
+}
+
+/** "Who is this?": "Me" or "Someone I care for" (owner, 2026-12-13; design 07). */
+@Composable
+internal fun RelationChoice(form: PersonForm, onIntent: (PersonEditorIntent) -> Unit, modifier: Modifier = Modifier) {
+    val strings = currentPeopleStrings()
+    Column(modifier) {
+        SectionHeading(strings.whoIsThisLabel)
+        AppSegmentedTabs(
+            labels = Relation.entries.map { strings.relationName(it) },
+            selectedIndex = Relation.entries.indexOf(form.relation),
+            onSelect = { onIntent(PersonEditorIntent.RelationChosen(Relation.entries[it])) },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

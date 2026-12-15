@@ -37,6 +37,8 @@ internal object PersonEditorReducer : Reducer<PersonEditorState, PersonEditorPar
 
         is PersonEditorPartial.ShapeChosen -> state.copy(form = state.form.copy(shape = partial.shape))
 
+        is PersonEditorPartial.RelationChosen -> state.copy(form = state.form.copy(relation = partial.relation))
+
         PersonEditorPartial.ErrorDismissed -> state.copy(error = null)
 
         is PersonEditorPartial.Working -> state.copy(work = partial.work, error = null, confirm = null)
@@ -59,11 +61,10 @@ internal object PersonEditorReducer : Reducer<PersonEditorState, PersonEditorPar
             phase = ScreenPhase.Content(),
             form = form,
             loaded = form,
-            relation = partial.person?.relation ?: state.relation,
             peopleCount = partial.peopleCount,
         )
     }
 }
 
 /** What the form holds for this stored person. */
-private fun Person.toForm(): PersonForm = PersonForm(name = name, accent = accent, shape = shape)
+private fun Person.toForm(): PersonForm = PersonForm(name = name, accent = accent, shape = shape, relation = relation)

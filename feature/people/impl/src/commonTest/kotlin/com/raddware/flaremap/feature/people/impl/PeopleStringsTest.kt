@@ -52,14 +52,13 @@ class PeopleStringsTest {
     @Test
     fun theEditorSpeaksArabicWhenTheThemeIsArabic() = runComposeUiTest {
         val (english, arabic) = EnglishPeopleStrings to ArabicPeopleStrings
-        val form = PersonForm("Sam", Accent.Blue, IdentityShape.Arch)
+        val form = PersonForm("Sam", Accent.Blue, IdentityShape.Arch, Relation.Me)
         var state by mutableStateOf(
             PersonEditorState(
                 phase = ScreenPhase.Content(),
                 personId = "p1",
                 form = form,
                 loaded = form,
-                relation = Relation.Me,
                 peopleCount = 1,
             ),
         )

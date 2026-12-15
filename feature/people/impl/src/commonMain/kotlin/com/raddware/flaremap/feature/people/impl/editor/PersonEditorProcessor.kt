@@ -44,6 +44,7 @@ internal class PersonEditorProcessor(
             is PersonEditorIntent.NameChanged -> emit(PersonEditorPartial.NameChanged(intent.name))
             is PersonEditorIntent.AccentChosen -> emit(PersonEditorPartial.AccentChosen(intent.accent))
             is PersonEditorIntent.ShapeChosen -> emit(PersonEditorPartial.ShapeChosen(intent.shape))
+            is PersonEditorIntent.RelationChosen -> emit(PersonEditorPartial.RelationChosen(intent.relation))
             PersonEditorIntent.DismissError -> emit(PersonEditorPartial.ErrorDismissed)
             PersonEditorIntent.Save -> save(state())
             PersonEditorIntent.AskDelete -> askDelete(state())
@@ -67,6 +68,7 @@ internal class PersonEditorProcessor(
             is PersonEditorIntent.NameChanged,
             is PersonEditorIntent.AccentChosen,
             is PersonEditorIntent.ShapeChosen,
+            is PersonEditorIntent.RelationChosen,
             PersonEditorIntent.DismissError,
             PersonEditorIntent.AskDelete,
             PersonEditorIntent.Back,
@@ -107,7 +109,7 @@ internal class PersonEditorProcessor(
         }
         emit(PersonEditorPartial.Working(PersonEditorWork.Saving))
         val form = current.form
-        val details = PersonDetails(form.name, form.accent, form.shape, current.relation)
+        val details = PersonDetails(form.name, form.accent, form.shape, form.relation)
         val result = if (personId == null) {
             when (val created = people.create(details)) {
                 is Outcome.Success -> Outcome.Success(Unit)
@@ -201,6 +203,7 @@ internal fun personEditorPolicy(intent: PersonEditorIntent): IntentPolicy = when
     is PersonEditorIntent.NameChanged,
     is PersonEditorIntent.AccentChosen,
     is PersonEditorIntent.ShapeChosen,
+    is PersonEditorIntent.RelationChosen,
     -> IntentPolicy.Ordered(FORM_KEY)
 
     PersonEditorIntent.Save, PersonEditorIntent.ConfirmDelete -> IntentPolicy.Once(WRITE_KEY)
