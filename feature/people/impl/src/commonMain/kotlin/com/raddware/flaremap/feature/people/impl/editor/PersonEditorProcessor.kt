@@ -113,6 +113,10 @@ internal class PersonEditorProcessor(
         when {
             !current.isNameValid -> emit(PersonEditorPartial.Rejected(PersonEditorError.NameMissing))
 
+            // "Me" is never hidden (owner, 2026-12-14): say so before asking anything.
+            form.relation == Relation.Me && current.hidden ->
+                emit(PersonEditorPartial.Rejected(PersonEditorError.HiddenMe))
+
             // At most one "Me": ask before the other one becomes "Someone I care for" (S580).
             form.relation == Relation.Me && current.otherMe != null ->
                 emit(PersonEditorPartial.Asked(PersonEditorConfirm.ReplaceMe(current.otherMe)))
@@ -133,7 +137,10 @@ internal class PersonEditorProcessor(
         }
     }
 
-    /** The answered question: one repository transaction saves this person as "Me" and moves the old "Me". */
+    /**
+     * The answered question: one repository transaction saves this person as "Me" and moves the old "Me". A person
+     * hidden since the question was asked is refused by the repository, and [refusal] says so.
+     */
     private suspend fun Emit.saveAsMe(current: PersonEditorState) {
         val answered = current.phase is ScreenPhase.Content && !current.isBusy &&
             current.confirm is PersonEditorConfirm.ReplaceMe
@@ -253,12 +260,18 @@ internal fun personEditorPolicy(intent: PersonEditorIntent): IntentPolicy = when
 
 /**
  * Why a save of [form] was refused with `Invalid` (UI-16). The name was checked before the write, so for "Me" it means
- * another person became "Me" after the form last heard, and then the question is asked again with who that is now.
- * Read fresh, because the form's own view may lag the write.
+ * the stored people refused it: this person was hidden meanwhile ("Me" is never hidden), or another person became "Me"
+ * after the form last heard, and then the question is asked again with who that is now. Read fresh, because the form's
+ * own view may lag the write.
  */
 private suspend fun PersonRepository.refusal(personId: String?, form: PersonForm): PersonEditorPartial {
     val saveFailed = PersonEditorPartial.Rejected(PersonEditorError.SaveFailed)
     if (form.relation != Relation.Me) return saveFailed
+    val person = personId?.let { (observe(it).first() as? Outcome.Success)?.value }
     val otherMe = (observeVisible().first() as? Outcome.Success)?.value?.otherMe(personId)
-    return if (otherMe != null) PersonEditorPartial.AskedAgain(PersonEditorConfirm.ReplaceMe(otherMe)) else saveFailed
+    return when {
+        person?.hidden == true -> PersonEditorPartial.Rejected(PersonEditorError.HiddenMe)
+        otherMe != null -> PersonEditorPartial.AskedAgain(PersonEditorConfirm.ReplaceMe(otherMe))
+        else -> saveFailed
+    }
 }

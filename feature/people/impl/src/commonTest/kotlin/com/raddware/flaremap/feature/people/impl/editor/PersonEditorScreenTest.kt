@@ -466,6 +466,14 @@ class PersonEditorScreenTest {
 
         onNodeWithText(strings.replaceMeBody("Noor")).assertIsDisplayed()
     }
+
+    /** UI-16: a hidden person saved as "Me" is told to unhide them first, under the form. */
+    @Test
+    fun aHiddenPersonSavedAsMeIsToldToUnhideThemFirst() = runComposeUiTest {
+        show(editing.copy(hidden = true, error = PersonEditorError.HiddenMe))
+
+        onNodeWithText(strings.hiddenMe).assertIsDisplayed()
+    }
 }
 
 private const val EDITOR_KEY = "editor"

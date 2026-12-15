@@ -52,6 +52,7 @@ internal object EnglishPeopleStrings : PeopleStrings, PeopleStrings.Samples {
     override val lastPersonReason: String = "Flaremap needs at least one person."
     override val saveFailed: String = "Couldn't save, but your changes are still here."
     override val nameMissing: String = "Enter a name."
+    override val hiddenMe: String = "Unhide this person first to make them Me."
     override val deleteFailed: String = "Couldn't delete this person."
 
     override fun deleteTitle(name: String): String = "Delete ${isolate(name)} and all their data?"

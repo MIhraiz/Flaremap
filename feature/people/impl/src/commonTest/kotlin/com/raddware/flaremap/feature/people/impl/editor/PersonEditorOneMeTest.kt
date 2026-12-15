@@ -325,4 +325,66 @@ class PersonEditorOneMeTest {
         assertEquals("Samir", harness.state.otherMe)
         assertEquals(PersonEditorConfirm.ReplaceMe("Sam"), harness.state.confirm)
     }
+
+    /** "Me" is never hidden (owner, 2026-12-14): saving a hidden person as "Me" says to unhide them, asking nothing. */
+    @Test
+    fun aHiddenPersonSavedAsMeIsRefusedWithItsOwnMessageBeforeAnyQuestion() = runTest {
+        add(sam)
+        val noorPerson = add(noor)
+        repository.setHidden(noorPerson.id, true)
+        val harness = harness(noorPerson.id)
+        advanceUntilIdle()
+        harness.dispatch(PersonEditorIntent.RelationChosen(Relation.Me))
+        advanceUntilIdle()
+
+        harness.dispatch(PersonEditorIntent.Save)
+        advanceUntilIdle()
+
+        assertEquals(PersonEditorError.HiddenMe, harness.state.error)
+        assertEquals(null, harness.state.confirm)
+        assertEquals(Relation.Me, harness.state.form.relation)
+        assertEquals(listOf(Relation.Me, Relation.CaredFor), repository.people.map { it.relation })
+        assertEquals(emptyList(), navigation.calls)
+    }
+
+    /** Hidden after the form last heard: the repository refuses, and the editor reads why. */
+    @Test
+    fun aPersonHiddenMeanwhileIsRefusedWithTheHiddenMessage() = runTest {
+        val noorPerson = add(noor)
+        val hiddenMeanwhile = object : PersonRepository by repository {
+            override suspend fun update(personId: String, details: PersonDetails): Outcome<Unit> {
+                repository.setHidden(personId, true)
+                return repository.update(personId, details)
+            }
+        }
+        val harness = harness(noorPerson.id, hiddenMeanwhile)
+        advanceUntilIdle()
+        harness.dispatch(PersonEditorIntent.RelationChosen(Relation.Me))
+        advanceUntilIdle()
+
+        harness.dispatch(PersonEditorIntent.Save)
+        advanceUntilIdle()
+
+        assertEquals(PersonEditorError.HiddenMe, harness.state.error)
+        assertEquals(null, harness.state.work)
+        assertEquals(Relation.CaredFor, repository.people.single().relation)
+        assertEquals(emptyList(), navigation.calls)
+    }
+
+    /** The question was asked, then the person was hidden: confirming says to unhide them and writes nothing. */
+    @Test
+    fun confirmingForAPersonHiddenSinceTheQuestionIsRefused() = runTest {
+        val (harness, noorPerson) = choosingMeForNoor()
+        harness.dispatch(PersonEditorIntent.Save)
+        advanceUntilIdle()
+        repository.setHidden(noorPerson.id, true)
+        advanceUntilIdle()
+
+        harness.dispatch(PersonEditorIntent.ConfirmReplaceMe)
+        advanceUntilIdle()
+
+        assertEquals(PersonEditorError.HiddenMe, harness.state.error)
+        assertEquals(listOf(Relation.Me, Relation.CaredFor), repository.people.map { it.relation })
+        assertEquals(emptyList(), navigation.calls)
+    }
 }

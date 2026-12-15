@@ -14,6 +14,7 @@ import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.feature.people.impl.editor.PersonEditorConfirm
+import com.raddware.flaremap.feature.people.impl.editor.PersonEditorError
 import com.raddware.flaremap.feature.people.impl.editor.PersonEditorScreen
 import com.raddware.flaremap.feature.people.impl.editor.PersonEditorState
 import com.raddware.flaremap.feature.people.impl.editor.PersonForm
@@ -81,6 +82,9 @@ class PeopleStringsTest {
         assertShown(arabic.replaceMeTitle, instead = english.replaceMeTitle)
         assertShown(arabic.replaceMeBody("Noor"), instead = english.replaceMeBody("Noor"))
         assertShown(arabic.replaceMe, instead = english.replaceMe)
+
+        state = state.copy(otherMe = null, confirm = null, hidden = true, error = PersonEditorError.HiddenMe)
+        assertShown(arabic.hiddenMe, instead = english.hiddenMe)
     }
 
     private fun ComposeUiTest.assertShown(text: String, instead: String) {

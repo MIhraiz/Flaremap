@@ -59,6 +59,7 @@ internal object PersonEditorReducer : Reducer<PersonEditorState, PersonEditorPar
             return state.copy(
                 peopleCount = partial.peopleCount,
                 otherMe = partial.otherMe,
+                hidden = partial.person?.hidden == true,
                 error = error,
             )
         }
@@ -69,6 +70,7 @@ internal object PersonEditorReducer : Reducer<PersonEditorState, PersonEditorPar
             loaded = form,
             peopleCount = partial.peopleCount,
             otherMe = partial.otherMe,
+            hidden = partial.person?.hidden == true,
         )
     }
 }

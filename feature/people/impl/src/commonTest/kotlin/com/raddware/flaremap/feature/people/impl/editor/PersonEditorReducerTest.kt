@@ -34,6 +34,7 @@ class PersonEditorReducerTest {
         PersonEditorError.DeleteFailed,
         PersonEditorError.LastPerson,
         PersonEditorError.RefreshFailed,
+        PersonEditorError.HiddenMe,
     )
     private val questions = listOf(
         null,
@@ -249,6 +250,17 @@ class PersonEditorReducerTest {
                 )
             }
         }
+    }
+
+    /** Whether the stored person is hidden comes with every load, never from typing ("Me" is never hidden). */
+    @Test
+    fun everyLoadKeepsWhetherThePersonIsHidden() {
+        for (state in nothingShown) {
+            assertEquals(true, reduce(state, PersonEditorPartial.Loaded(stored.copy(hidden = true), 1)).hidden)
+        }
+        val hiddenNow = reduce(shown, PersonEditorPartial.Loaded(stored.copy(hidden = true), peopleCount = 2))
+        assertEquals(shown.copy(hidden = true), hiddenNow)
+        assertEquals(shown, reduce(hiddenNow, PersonEditorPartial.Loaded(stored, peopleCount = 2)))
     }
 
     /** A write that is running takes no new question. */

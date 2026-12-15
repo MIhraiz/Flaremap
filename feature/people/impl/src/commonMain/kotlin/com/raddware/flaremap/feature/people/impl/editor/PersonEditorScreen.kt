@@ -161,13 +161,14 @@ private fun InlineError(message: String) {
 private val PersonEditorError.isBanner: Boolean
     get() = when (this) {
         PersonEditorError.SaveFailed, PersonEditorError.DeleteFailed, PersonEditorError.RefreshFailed -> true
-        PersonEditorError.NameMissing, PersonEditorError.LastPerson -> false
+        PersonEditorError.NameMissing, PersonEditorError.LastPerson, PersonEditorError.HiddenMe -> false
     }
 
 /** Each error's words (UI-16); a new error must be worded here. */
 private fun PersonEditorError.message(strings: PeopleStrings): String = when (this) {
     PersonEditorError.SaveFailed -> strings.saveFailed
     PersonEditorError.NameMissing -> strings.nameMissing
+    PersonEditorError.HiddenMe -> strings.hiddenMe
     PersonEditorError.DeleteFailed -> strings.deleteFailed
     PersonEditorError.LastPerson -> strings.lastPersonReason
     PersonEditorError.RefreshFailed -> strings.didNotUpdate

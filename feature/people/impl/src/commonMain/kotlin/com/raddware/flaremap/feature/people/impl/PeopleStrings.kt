@@ -86,6 +86,9 @@ public interface PeopleStrings {
     /** The error when the name is empty; Save is off until there is one. */
     public val nameMissing: String
 
+    /** The error when a hidden person is saved as "Me": "Me" is never hidden, so unhide them first. */
+    public val hiddenMe: String
+
     /** The error when the delete failed; the person and the form are as they were. */
     public val deleteFailed: String
 

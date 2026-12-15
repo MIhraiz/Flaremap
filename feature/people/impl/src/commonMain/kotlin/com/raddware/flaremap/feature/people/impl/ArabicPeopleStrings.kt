@@ -51,6 +51,7 @@ internal object ArabicPeopleStrings : PeopleStrings, PeopleStrings.Samples {
     override val lastPersonReason: String = "يحتاج التطبيق إلى شخص واحد على الأقل."
     override val saveFailed: String = "تعذّر الحفظ، لكن تغييراتك ما زالت هنا."
     override val nameMissing: String = "أدخل اسمًا."
+    override val hiddenMe: String = "أظهِر هذا الشخص أولًا لتجعله «أنا»."
     override val deleteFailed: String = "تعذّر حذف هذا الشخص."
 
     override fun deleteTitle(name: String): String = "حذف ${isolate(name)} وكل بياناته؟"

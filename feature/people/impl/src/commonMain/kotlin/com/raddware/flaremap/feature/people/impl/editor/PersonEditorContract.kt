@@ -17,7 +17,8 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
  * [form] is what the fields hold, stored as typed (UI-12); [loaded] is what they were filled with, so [isChanged]
  * tells whether Close would drop something. [peopleCount] is how many people the user can see now, for the last
  * person's Delete. [otherMe] is the name of the other person who is "Me", if any: at most one is (S580), so saving
- * this person as "Me" asks first ([PersonEditorConfirm.ReplaceMe]).
+ * this person as "Me" asks first ([PersonEditorConfirm.ReplaceMe]). [hidden] is whether the stored person is hidden:
+ * "Me" is never hidden, so such a person cannot be saved as "Me" (owner, 2026-12-14).
  */
 internal data class PersonEditorState(
     val phase: ScreenPhase = ScreenPhase.Loading,
@@ -26,6 +27,7 @@ internal data class PersonEditorState(
     val loaded: PersonForm = PersonForm(),
     val peopleCount: Int = 0,
     val otherMe: String? = null,
+    val hidden: Boolean = false,
     val work: PersonEditorWork? = null,
     val confirm: PersonEditorConfirm? = null,
     val error: PersonEditorError? = null,
@@ -103,6 +105,9 @@ internal sealed interface PersonEditorError {
 
     /** Save was asked with no name; Save is disabled then, so this only guards the write. */
     data object NameMissing : PersonEditorError
+
+    /** Save as "Me" for a hidden person: "Me" is never hidden, so they must be shown first (owner, 2026-12-14). */
+    data object HiddenMe : PersonEditorError
 
     /** The person was not deleted. */
     data object DeleteFailed : PersonEditorError
