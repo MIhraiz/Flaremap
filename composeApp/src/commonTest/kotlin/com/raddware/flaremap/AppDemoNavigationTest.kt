@@ -38,31 +38,6 @@ class AppDemoNavigationTest {
         assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
     }
 
-    @Test
-    fun backClosesTheOpenDetail() = runTest {
-        val navigator = navigator()
-        navigator.navigate(DemoDetailRoute(itemId = "7"))
-        testScheduler.runCurrent()
-
-        AppDemoNavigation(navigator).back()
-        testScheduler.runCurrent()
-
-        assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
-    }
-
-    /** NAV-06: the demo's back closes its detail only, never another screen above the list. */
-    @Test
-    fun backNeverPopsAnotherScreen() = runTest {
-        val navigator = navigator()
-        navigator.navigate(TestDetailRoute(itemId = "7"))
-        testScheduler.runCurrent()
-
-        AppDemoNavigation(navigator).back()
-        testScheduler.runCurrent()
-
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "7")), navigator.backStack)
-    }
-
     /** Navigate, run the main dispatcher, expect an emission: no composition is needed (ADR 0010, "Not verified"). */
     @Test
     fun theOpenItemIsTheTopDetailsIdAndFollowsTheStack() = runTest {
@@ -77,9 +52,9 @@ class AppDemoNavigationTest {
         // Pushed directly, as no wish does any more (L5), to show the rule holds for `[list, d1, d2]` too.
         navigator.navigate(DemoDetailRoute(itemId = "2"))
         testScheduler.runCurrent()
-        navigation.back()
+        AppDemoDetailNavigation(navigator).back()
         testScheduler.runCurrent()
-        navigation.back()
+        AppDemoDetailNavigation(navigator).back()
         testScheduler.runCurrent()
 
         // `[list]`, `[list, 1]`, `[list, 1, 2]`, `[list, 1]`, `[list]`; the list itself opens nothing.
@@ -102,7 +77,7 @@ class AppDemoNavigationTest {
         testScheduler.runCurrent()
         assertEquals(listOf(DemoListRoute, DemoDetailRoute(itemId = "2")), navigator.backStack)
 
-        navigation.back()
+        AppDemoDetailNavigation(navigator).back()
         testScheduler.runCurrent()
         assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
         // The highlight moves straight from 1 to 2, with no gap in between.

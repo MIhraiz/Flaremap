@@ -18,8 +18,6 @@ internal class FakeDemoNavigation : DemoNavigation {
 
     sealed interface Call {
         data class OpenDetail(val itemId: String) : Call
-
-        data object Back : Call
     }
 
     private val recorded = mutableListOf<Call>()
@@ -28,9 +26,5 @@ internal class FakeDemoNavigation : DemoNavigation {
 
     override fun openDetail(itemId: String) {
         recorded += Call.OpenDetail(itemId)
-    }
-
-    override fun back() {
-        recorded += Call.Back
     }
 }

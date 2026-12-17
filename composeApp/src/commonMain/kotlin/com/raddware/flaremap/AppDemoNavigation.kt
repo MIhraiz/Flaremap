@@ -21,9 +21,4 @@ internal class AppDemoNavigation(private val navigator: AppNavigator) : DemoNavi
     override fun openDetail(itemId: String) {
         navigator.navigateReplacing(DemoDetailRoute(itemId)) { it is DemoDetailRoute }
     }
-
-    /** Closes the detail open above the list, and only that (NAV-06). */
-    override fun back() {
-        navigator.goBackFrom { it is DemoDetailRoute }
-    }
 }
