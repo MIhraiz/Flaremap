@@ -6,6 +6,7 @@ import com.raddware.flaremap.core.data.checkin.CheckInDetails
 import com.raddware.flaremap.core.data.checkin.CheckInRules
 import com.raddware.flaremap.core.data.checkin.EntryDetails
 import com.raddware.flaremap.core.data.checkin.EntrySource
+import com.raddware.flaremap.core.data.checkin.LocalToday
 import com.raddware.flaremap.core.data.checkin.MetricReading
 import com.raddware.flaremap.core.data.checkin.ReadingValue
 import com.raddware.flaremap.core.data.illnesses.Illness

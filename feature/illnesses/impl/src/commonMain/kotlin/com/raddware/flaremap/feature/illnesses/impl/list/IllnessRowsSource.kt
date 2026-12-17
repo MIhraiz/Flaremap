@@ -4,6 +4,7 @@ import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.checkin.CheckIn
 import com.raddware.flaremap.core.data.checkin.CheckInRepository
+import com.raddware.flaremap.core.data.checkin.LocalToday
 import com.raddware.flaremap.core.data.checkin.ReadingValue
 import com.raddware.flaremap.core.data.illnesses.Illness
 import com.raddware.flaremap.core.data.illnesses.IllnessRepository

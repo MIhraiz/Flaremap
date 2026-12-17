@@ -1,4 +1,4 @@
-package com.raddware.flaremap.feature.illnesses.impl.list
+package com.raddware.flaremap.core.data.checkin
 
 import com.raddware.flaremap.core.testing.FakeTimeZoneSource
 import com.raddware.flaremap.core.testing.TestClock
