@@ -435,6 +435,33 @@ class PersonSwitcherProcessorTest {
         )
     }
 
+    /** After the people fail the stream ends: a later change of the active person adds no second notice. */
+    @Test
+    fun afterThePeopleFailALaterChangeAddsNoSecondNotice() = runTest {
+        person("Sam")
+        val noor = person("Noor")
+        val fail = CompletableDeferred<Unit>()
+        val thenFailing = object : PersonRepository by people {
+            override fun observeVisible(): Flow<Outcome<List<Person>>> = flow {
+                emitAll(people.observeVisible().take(1))
+                fail.await()
+                emit(Outcome.Failure(AppError.Storage))
+            }
+        }
+        val harness = harness(repository = thenFailing)
+        advanceUntilIdle()
+        fail.complete(Unit)
+        advanceUntilIdle()
+
+        activePerson.select(noor.id)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(NoticeEntry<PersonSwitcherNotice>(0, PersonSwitcherNotice.RefreshFailed)),
+            harness.state.notices,
+        )
+    }
+
     /** A person whose day did not load shows without a dot, the others keep theirs, and one notice says so. */
     @Test
     fun aDayThatDoesNotLoadShowsThePeopleWithoutThatDotAndOneNotice() = runTest {

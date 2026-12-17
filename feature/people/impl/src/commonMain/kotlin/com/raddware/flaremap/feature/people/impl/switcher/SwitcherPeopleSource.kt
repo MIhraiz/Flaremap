@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformWhile
 import org.koin.core.annotation.Single
 
 /** What the switcher's source tells its Processor. */
@@ -25,7 +26,7 @@ internal sealed interface SwitcherUpdate {
     /** Today's check-ins stopped loading: told once each time they go from loaded to failed (S682). */
     data object TodayFailed : SwitcherUpdate
 
-    /** The people or the active person did not load; the stream ends. */
+    /** The people or the active person did not load; the updates end here. */
     data class Failed(val error: AppError) : SwitcherUpdate
 }
 
@@ -54,7 +55,8 @@ internal class RepositorySwitcherPeopleSource(
     override fun updates(): Flow<SwitcherUpdate> = flow {
         // Whether the rows last told had a person whose day did not load, so a failure is told once until it heals.
         var todayFailing = false
-        rows().collect { result ->
+        // A failure ends the updates: the flows still running would otherwise tell it again on their next change.
+        rows().transformWhile { result ->
             when (result) {
                 is Outcome.Failure -> emit(SwitcherUpdate.Failed(result.error))
 
@@ -65,7 +67,8 @@ internal class RepositorySwitcherPeopleSource(
                     todayFailing = failing
                 }
             }
-        }
+            result is Outcome.Success
+        }.collect { emit(it) }
     }
 
     private fun rows(): Flow<Outcome<List<SwitcherRow>>> =
