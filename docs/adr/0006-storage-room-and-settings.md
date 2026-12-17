@@ -5,7 +5,7 @@
   module shape. Accepted by the owner on 2026-11-25: key-value storage in a Room table (plan, D1)
   and the test helper `expect` (plan, D5). Accepted by the owner on 2026-11-26: the builder `expect` (below,
   "Amended in C13").
-- Date: 2026-11-25; amended 2026-11-26; amendment proposed 2026-12-14 (at most one "Me", `saveAsMe`)
+- Date: 2026-11-25; amended 2026-11-26; amendment accepted by the owner 2026-12-14 (at most one "Me", `saveAsMe`; S633)
 - Rules: DATA-01 to DATA-04, KMP-02, KT-02, TEST-01, ARCH-03, MVI-11.
 
 ## Context
@@ -80,9 +80,10 @@ module metadata):
 - `DataModule` (`@Module @ComponentScan`) provides the database and the DAO; `:composeApp` lists it from C15, when
   `AppDirectories` has its platform classes. A `core:data` test application stands in for them.
 
-## Amendment, 2026-12-14: at most one "Me" and `saveAsMe` (design note; proposed)
+## Amendment, 2026-12-14: at most one "Me" and `saveAsMe` (design note; accepted)
 
-- Status: Proposed, for the owner to accept. It is written after the code: `PersonRepository.saveAsMe` and
+- Status: Accepted by the owner, 2026-12-14 (S633), who also decided that saving a hidden person as "Me" is refused
+  with its own message. It is written after the code: `PersonRepository.saveAsMe` and
   `PersonEditDao` were added with S611 and no design note (PROC-02, PROC-03). The rule itself is the owner's (S580,
   2026-12-13), and so is the hidden constraint below (2026-12-14). What is built matches this note except where
   "Not built" says so.
@@ -126,7 +127,7 @@ function the plain save cannot demote anyone by accident, and the confirmed step
 
 Not built: the `setHidden` guard. `setHidden` is public and unguarded today and has no caller outside `core:data`
 and the fake. The guard, with its repository and fake tests, belongs to the implementation of this note; the
-hidden-person-saved-as-"Me" case waits for the owner's answer.
+hidden-person-saved-as-"Me" case is refused (S633).
 
 Tests the guard must have (repository and fake, common): hiding "Me" is `Invalid` and changes nothing; hiding someone
 else works; hiding the person `saveAsMe` just demoted works; a hide and a `saveAsMe` of the same person at the same

@@ -2,7 +2,8 @@
 
 - Status: Accepted for Navigation 3, one DI-provided `Navigator`, routes as classes, navigation only
   from the Processor through `<Feature>Navigation`. Proposed for the contract and the adaptive wiring. Back stack restore through saved state is accepted (plan, D3).
-  Proposed, 2026-12-14: a back belongs to one entry (the amendment of that date; it replaces the shape of S593).
+  Accepted by the owner, 2026-12-14 (S630): a back belongs to one entry (the amendment of that date; it replaces the
+  shape of S593).
 - Date: 2026-11-25
 - Rules: NAV-01 to NAV-05, MVI-14, UI-02, UI-09, MOD-02, BUILD-05.
 
@@ -489,12 +490,13 @@ Design check:
 - Clean Architecture: presentation only; no Material or adaptive type leaves `core:designsystem` (UI-02), and the role
   stays a metadata map at the edge.
 
-## Amendment, 2026-12-14: a back belongs to one entry (proposed; replaces the shape of S593)
+## Amendment, 2026-12-14: a back belongs to one entry (accepted; replaces the shape of S593)
 
-- Status: Proposed, for the owner to accept. Nothing here is built. It is written after the code it judges: the person
-  editor lane added `AppBackInterception`, `ProvideAppBackInterception` and `AppBackInterceptor` to `core:designsystem`
+- Status: Accepted by the owner, 2026-12-14, as written, NAV-06 included (S630); the gesture on a form that would ask
+  shows no pop preview and asks when it completes (option (a), S631); a second "Add person" while an editor is on top
+  is ignored (S632). Nothing here is built yet. It is written after the code it judges: the person editor lane added `AppBackInterception`, `ProvideAppBackInterception` and `AppBackInterceptor` to `core:designsystem`
   and wired `AppNavHost` and the form scenes to them (S593) with no approved design first (PROC-02, PROC-03). This is
-  that design, and it changes the shape. Until it is accepted and built, the S593 code stands as it is.
+  that design, and it changes the shape. Until it is built, the S593 code stands as it is.
 - Rules: PROC-02, PROC-03, NAV-02 to NAV-05, MVI-11, MVI-14, UI-11, UI-12, MOD-03, TEST-01.
 - Sources: the review of S593; `AppBackInterception.kt`, `AppModalSceneStrategy.kt`, `AppNavHost.kt`,
   `AppNavigator.kt`, `AppPeopleNavigation.kt`, `PersonEditorProcessor.kt` at `af2f37d`; the sources of
@@ -626,11 +628,9 @@ fun goBackFrom(leaving: (NavKey) -> Boolean)
 - Assumed, not solved here: equal routes are never both in the list. They share one content key, so they would
   share one interceptor here as they already share saved state and a ViewModel, and two leaves by route type would
   close both (two `PersonEditorRoute()` after a double tap on "Add person"). Opening such a route should ignore the
-  tap when one is on top, as `openCheckIn` does; that is a behaviour of opening, to be put to the owner with the fix
-  (`UNVERIFIED.md`).
+  tap when one is on top, as `openCheckIn` does. The owner chose that for "Add person" (S632).
 
-**5. Predictive back** (proposed; the visible part is the owner's to confirm, see the question returned with this
-amendment).
+**5. Predictive back** (the visible part confirmed by the owner, 2026-12-14: no preview on a form that would ask, S631).
 
 - `AppBackInterceptionHost` composes one `NavigationBackHandler` after `content`, so it is newer than `NavDisplay`'s
   own, enabled only while the entry of `topContentKey()` has an enabled interceptor. It draws nothing; on completion
