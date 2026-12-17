@@ -58,16 +58,25 @@ internal fun aboveRoot(stack: List<NavKey>, roleOf: (NavKey) -> EntryRole): Shel
     }
 }
 
-/** How an entry opens, from its metadata: over a screen as a form, beside a list as a detail, or as a screen. */
+/**
+ * How an entry opens, from its metadata: over a screen as a form (a menu counts as one), beside a list as a detail, or
+ * as a screen.
+ */
 internal enum class EntryRole { Form, Detail, Screen }
 
 private val appEntryProvider = entryProvider<NavKey>(fallback = { key -> NavEntry(key) {} }, builder = appEntries)
 
 /** The [EntryRole] of the app's entry for [key]; a route without an entry counts as a screen. */
-internal fun appEntryRole(key: NavKey): EntryRole {
-    val metadata = appEntryProvider(key).metadata
+internal fun appEntryRole(key: NavKey): EntryRole = entryRoleOf(appEntryProvider(key))
+
+/**
+ * The [EntryRole] the [entry]'s metadata declares. A menu counts as a form: above the root the rail stays and the pill
+ * gives way to its sheet, as for a form (ADR 0004, amendment of 2026-12-17; S715).
+ */
+internal fun entryRoleOf(entry: NavEntry<*>): EntryRole {
+    val metadata = entry.metadata
     return when {
-        AppModalRole.isForm(metadata) -> EntryRole.Form
+        AppModalRole.isForm(metadata) || AppModalRole.isMenu(metadata) -> EntryRole.Form
         AppPaneRole.isDetail(metadata) -> EntryRole.Detail
         else -> EntryRole.Screen
     }

@@ -1,6 +1,10 @@
 package com.raddware.flaremap
 
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
+import com.raddware.flaremap.core.designsystem.AppMenuAnchor
+import com.raddware.flaremap.core.designsystem.AppModalRole
+import com.raddware.flaremap.core.designsystem.AppPaneRole
 import com.raddware.flaremap.core.mvi.Reducer
 import com.raddware.flaremap.core.mvi.StoreLogic
 import com.raddware.flaremap.core.testing.StoreHarness
@@ -131,6 +135,23 @@ class ShellProcessorTest {
             aboveRoot(listOf(IllnessesRoute, DemoDetailRoute("a"), CheckInRoute()), ::appEntryRole),
             "A mix is not judged to leave the root shown",
         )
+    }
+
+    /** S715: a menu above the root is treated as a form, so the rail stays and the pill gives way to its sheet. */
+    @Test
+    fun aMenuCountsAsAForm() {
+        assertEquals(EntryRole.Form, entryRoleOf(NavEntry<NavKey>(TodayRoute, metadata = AppModalRole.menu()) {}))
+        assertEquals(
+            EntryRole.Form,
+            entryRoleOf(NavEntry<NavKey>(TodayRoute, metadata = AppModalRole.menu(AppMenuAnchor.PersonAvatar)) {}),
+        )
+        assertEquals(EntryRole.Form, entryRoleOf(NavEntry<NavKey>(TodayRoute, metadata = AppModalRole.form()) {}))
+        assertEquals(EntryRole.Detail, entryRoleOf(NavEntry<NavKey>(TodayRoute, metadata = AppPaneRole.detail()) {}))
+        assertEquals(EntryRole.Screen, entryRoleOf(NavEntry<NavKey>(TodayRoute) {}))
+        val menuAbove = { key: NavKey ->
+            if (key == TodayRoute) entryRoleOf(NavEntry(key, metadata = AppModalRole.menu()) {}) else appEntryRole(key)
+        }
+        assertEquals(ShellAbove.Forms, aboveRoot(listOf(IllnessesRoute, TodayRoute), menuAbove))
     }
 
     @Test
