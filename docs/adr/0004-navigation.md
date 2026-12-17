@@ -698,8 +698,11 @@ write runs.
 As built (2026-12-14, S640): detekt's limit of 11 functions per class left no room for two new members on
 `AppNavigator`, so the class has one, `goBackIf(applies)`, judged in the queued change, and the two `goBackFrom` above
 are extension functions on `AppNavigator` built on it, with the same names and behaviour. `goBackIf` is `internal`
-(Kotlin has no file-private member), so NAV-06's review check also says only those two call it. `goBack()` is
-`goBackIf { true }`.
+(Kotlin has no file-private member), so NAV-06's review check also says only those two call it. `goBack()` pops on
+its own and does not call `goBackIf`. `DemoNavigation.back()`, which no screen called, is removed with its
+implementation and tests (owner, 2026-12-17, S638), so `AppDemoNavigation` has no way out. `AppBackInterception.kt` is
+on KT-03's allowlist for `Any` (S639): Navigation 3's content keys are typed `Any`, and the interceptors are keyed by
+them.
 
 ### What the implementer changes
 
