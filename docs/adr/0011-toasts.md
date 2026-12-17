@@ -11,7 +11,8 @@
   (one plain and one action toast, displacement, S17 and S19). The owner decided S537 (above the scrim), S600 (the
   stack), S601 (the keyboard over a dialog), S608 (undo offers and Errors wait at the front) and S604 (room, with the
   keyboard counted; 2026-12-14). The `awaitEnded` and stack amendments are accepted (owner, 2026-12-13/14); how the
-  layer is built is proposed, and its spike is pending.
+  layer is built is proposed (status Proposed); its spike ran on 2026-12-17 ("Spike result", in the layer amendment),
+  and the design waits for the owner before it is built.
 
 ## Context
 
@@ -196,7 +197,10 @@ and ignores an id that is not in the queue, so the first reason stands. Planted 
 dropped from a full queue with no reason, a later end overwriting the first reason, and `awaitEnded()` answering at once
 instead of waiting.
 
-## Amendment: toasts draw above a sheet's or dialog's scrim (owner, 2026-12-13, S537 and S601; the mechanism proposed, spike pending)
+## Amendment: toasts draw above a sheet's or dialog's scrim (owner, 2026-12-13, S537 and S601; the mechanism proposed, spiked 2026-12-17)
+
+- Status: Proposed. The spike's result and its corrections to decisions 3, 6 and 7 are under "Spike result" at the end
+  of this amendment.
 
 Sources: owner decision S537 and `DESIGN_SYSTEM.md` section 11 ("above the scrim of a sheet or dialog (without taking
 its focus)"); the toast hand-off, section 2.3 (`docs/designs/toasts/HANDOFF.md`), accepted as drawn in review
@@ -315,6 +319,134 @@ Design check (PROC-03):
   answers it. Single responsibility: `core:designsystem` owns layers, `core:toast` owns the queue and the timing.
 - Clean Architecture: no domain type or use case. The boundary that matters is the module one (`core:toast` to
   `core:designsystem`, never back), and it holds.
+
+### Spike result (lane `toast`, 2026-12-17; Proposed)
+
+What ran: `ModalToastLayerSpikeTest` (`core:designsystem` `commonTest`, run on the JVM with
+`:core:designsystem:jvmTest`, 9 tests, all passing). It puts real `AppToast` cards into the real
+`ModalSheetContainer` and `ModalDialogContainer`, by hand; no production code changed. Test input goes through the
+scene's own input handler (`RootNodeOwner.skiko.kt`, `ComposeSceneInputHandler`), so taps and keys are routed across
+layers as in a window. A JVM run proves the canvas-layers scene only, which is what desktop uses by default (no
+`compose.layers.type` is set in the app). Android's dialog and popup windows and iOS's layer views were read in the
+sources, not run. Each finding below is graded **T** (proven by a test here), **S** (read in the source of the
+version the build names) or **D** (needs a device or a window; listed in `UNVERIFIED.md`).
+
+Findings:
+
+1. **A popup composed inside the dialog's content is above the dialog and its scrim, and a tap on it does not close
+   the dialog** (T, desktop). The popup sat at the window's bottom, outside the dialog's own bounds. Undo and Close
+   each acted once, the dialog was not dismissed, the dialog's own control still took its tap, and a tap outside both
+   still closed the dialog. Why, in the source: layers are hit-tested from the last attached, a press inside a
+   layer's bounds goes to it and stops there, and the dialog dismisses only on a release outside it that no layer
+   above took (`CanvasLayersComposeScene.skiko.kt` `processPress` and `processRelease`; `Dialog.skiko.kt`, the
+   outside listener acts on `Release` only). iOS (S): each layer is a view added above the last; a view returns
+   itself from `hitTest` only inside its bounds, so the popup's view takes the touch and the dialog's view never sees
+   it (`UIKitComposeSceneLayerView.ios.kt`, `InputViews.ios.kt`). Android (S): the popup is a
+   `TYPE_APPLICATION_SUB_PANEL` window whose token is `composeView.applicationWindowToken`
+   (`AndroidPopup.android.kt`), which for a view in a dialog window is that dialog window's own token, so the popup is
+   a child window above the dialog; it is `FLAG_NOT_FOCUSABLE`, so touches outside it go on to the dialog, whose
+   `onTouchEvent` dismisses on a touch outside its content (`AndroidDialog.android.kt`). D: all of it on a phone.
+2. **The control: a popup composed in the window before the dialog is under its scrim** (T). The same toast, in the
+   window's content as the app draws it today, did not get the tap; the scrim did, and the dialog closed. This is
+   the option "a popup composed in the window's content" rejected above, now shown, and it is the test's proof that
+   it can tell the two apart.
+3. **The popup must be as large as the stack and no larger** (T). A popup that fills the window takes every tap
+   inside it: the dialog's own control under it got nothing and the scrim saw nothing. `AppToastHost` today fills its
+   parent (`fillMaxSize`), so over a dialog it cannot be put into a popup as it is: the popup holds the stack only,
+   and the host's room report gets the window's height and insets from outside the popup.
+4. **Over a dialog, keys stay with the dialog** (T, desktop; S601 as accepted). Tab moved between the dialog's two
+   controls and wrapped inside the dialog; Enter sent to the toast's node went to the dialog's focused layer, and the
+   toast's action did not run. New: the popup has its own focus owner, and a tap on a toast's control focuses that
+   control there while the dialog's control stays focused. Nothing reaches the toast by key, but the card's focus
+   report (17-b4: a toast pauses while focus is inside it) would read it as focused. Every control of a toast ends it
+   when used, so the tapped toast itself leaves; but the stack hands focus to the toast below (stack rule 15), whose
+   timer would then pause until the dialog closes and the host moves (decision 4 releases it there). Correction
+   below (decision 6).
+5. **Over a sheet, the toast is part of the sheet** (T). Undo and Close each acted once and the sheet stayed open;
+   Tab went from the sheet's last control to the toast's Undo (decision 6 as written).
+6. **Escape on a toast closes the form too when the toast is inside the form's Escape box** (T). The modal scenes
+   wrap the form in a box that turns an Escape key press that nothing used into a back (`AppModalSceneStrategy`,
+   ADR 0004), and the card closes on the key's release (`closeOnEscape`, `KeyUp`). With the toast inside that box,
+   Escape closed the toast and the sheet; with the toast beside the box, it closed only the toast. Correction below
+   (decision 7). The same holds outside any modal (S): desktop's window turns an Escape press that no node used into
+   a back (`ComposeSceneMediator.desktop.kt`, `navigationEventInput.onKeyEvent` after `scene.sendKeyEvent`), and the
+   card does not use the press, so Escape on a focused toast in the window may also go back one screen today. That
+   is not in this spike's scope; it is an open question below.
+7. **One host at a time: a sketch of the slot** (T). A test-only list of open modals, each container registering
+   while composed (a `DisposableEffect`) and drawing the slot only while last, with the window drawing it while the
+   list is empty. Through a sheet, a dialog over it, and both closing, frame by frame, there were never two hosts.
+   Opening a modal left no frame without a host (the window's host stays, under the new scrim, for the one frame
+   before the modal's own comes). Closing one left exactly one frame with none, because the closing modal's host
+   leaves with it before the modal below reads that it is now on top. Planted: a slot that always draws ended with
+   two hosts and failed.
+8. **Insets inside an Android dialog read as zero** (S). `ModalDialogContainer` passes
+   `DialogProperties(usePlatformDefaultWidth = false)`, and the Android dialog's `decorFitsSystemWindows` defaults to
+   `true` (`AndroidDialog.android.kt`), so its decor view takes the system bars and the keyboard and Compose's
+   `WindowInsets` inside it are empty. Decision 3's "measured in the dialog's layer" cannot give rule 10 (S604) its
+   keyboard on Android. The sheet is different: its dialog window sets `decorFitsSystemWindows` to `false`
+   (`ModalBottomSheet.android.kt`), so insets inside it are real. Whether the activity's window still sees the
+   keyboard's inset while a dialog window has focus is D.
+
+Not shown on the JVM, all D: the timer and a pause when the host moves (the card releases a pause when it leaves
+the screen, `ReportPause` in `AppToast.kt`, S, and `ToastCenter` owns the timers, decision 4); screen readers
+re-announcing a toast when the host changes window; whether a popup over an Android dialog sits above or under the
+keyboard's window; touch on Android and iOS.
+
+Options for the mechanism (the brief's two candidates are the first two):
+
+- **A. One host, moved by a slot to the topmost modal** (decisions 1 to 7, corrected below). Over a sheet, in the
+  sheet's content, beside the form's Escape box; over a dialog, in a popup composed in the dialog's content, as large
+  as the stack. "A host inside each modal fed from the same `ToastCenter`, with only the topmost drawing" is this
+  option: in Compose the slot is how each container draws the one host. Evidence: findings 1, 2, 3, 5 and 7 (T on
+  desktop, S on Android and iOS). Cost: the slot, two placements of `AppToastHost`, the corrections below. No
+  dependency.
+- **B. A separate popup layer for the toasts.** Composed from the window's content it is attached before any modal
+  and stays under its scrim (finding 2, T); to be above, it must be composed inside the top modal, which is A over a
+  dialog. Used over a sheet as well it puts the toasts outside the sheet, where the design does not (hand-off 2.3),
+  and takes the keyboard away there (finding 4). Rejected as the whole mechanism; it is A's dialog placement.
+- **C. Platform layers**: Android's `WindowManager` with the top window's token, or desktop's
+  `compose.layers.type` set to windows. No dependency, more platform code, and on desktop it changes how every
+  dialog and popup is drawn. Not needed by the evidence; kept as the fallback if a device check of A fails.
+- **D. The dialog drawn as large as the window, with the host in its content.** The keyboard would reach the toast
+  (S601 gone), but it gives up the platform dialog's size, scrim and motion (d30), which presses on UI-17. Kept as a
+  fallback.
+- **E. Leave toasts under the scrim** on a platform that fails, against S537.
+
+Recommendation: **A**, with these corrections to the decisions above, for the plan to build:
+
+- Decision 3, corrected (S651): the popup over a dialog holds the stack only (finding 3). The space for the system bars and
+  the keyboard is read at the window root, as the host reads it today, and passed through the slot, not measured in
+  the dialog's layer (finding 8). The popup's position is the window's bottom, the inset plus 16dp, from the window
+  size the popup is given (`PopupPositionProvider`).
+- Decision 6, corrected (S652): over a dialog the toasts' controls take no focus in the popup, so a tap does not leave a
+  focus behind that pauses a timer (finding 4); taps work as before and the keyboard still does not reach the toasts
+  (S601). How (focus properties on the popup's content, or clearing its focus after each press) is the plan's; a
+  test pins that a tap leaves no toast focused and no focus pause.
+- Decision 7, corrected (S653): over a sheet the slot is drawn beside the form's Escape box, not inside it (finding 6), so
+  Escape on a focused toast closes the toast only.
+- New for the plan: a test row that no frame passes without the host when a modal closes; finding 7 shows one with
+  the sketch. If the plan cannot remove it, it goes back to the owner with what it looks like on a device.
+
+The spike's tests stay as library-behaviour tests (S650) until the plan replaces them with tests of the real slot.
+
+Open for the owner (PROC-01):
+
+1. Escape on a focused toast outside a modal (finding 6): read in the source, desktop's window may turn the Escape
+   press into a back, so the screen goes back one while the toast closes, against stack rule 15 ("Escape closes the
+   toast that has focus"). Recommended: the card uses the press as well as the release, so Escape only closes the
+   toast; checked by the owner on desktop first.
+2. Over a sheet the toasts are part of the sheet: they move with it when it is dragged, a vertical drag that starts
+   on a toast drags the sheet (the card's own swipe is sideways), and when the sheet closes they slide down with it
+   before the window draws them again. Recommended: accept, as the hand-off puts them inside the sheet.
+
+Design check (PROC-03), the corrections:
+
+- Patterns: none new; the slot is still Compose's own idiom, and a popup is the platform's layer for "above this
+  modal". The corrections narrow the popup and move a read; they add no type.
+- SOLID: single responsibility holds better with the insets read once at the window root and handed down, not read
+  again per layer. Dependency inversion unchanged: the modals draw a slot, not toasts.
+- Clean Architecture: unchanged; everything stays in `core:designsystem` and `:composeApp`, with `core:toast`'s
+  contract as it is.
 
 ## Amendment: toasts stack (owner, 2026-12-13, S600; accepted, owner, 2026-12-13/14)
 
