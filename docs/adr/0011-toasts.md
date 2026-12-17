@@ -11,8 +11,9 @@
   (one plain and one action toast, displacement, S17 and S19). The owner decided S537 (above the scrim), S600 (the
   stack), S601 (the keyboard over a dialog), S608 (undo offers and Errors wait at the front) and S604 (room, with the
   keyboard counted; 2026-12-14). The `awaitEnded` and stack amendments are accepted (owner, 2026-12-13/14); how the
-  layer is built is proposed (status Proposed); its spike ran on 2026-12-17 ("Spike result", "Option C spiked" and
-  "Option A′ spiked", in the layer amendment; A′ is recommended), and the design waits for the owner before it is built.
+  layer is built was spiked on 2026-12-17 and accepted by the owner the same day as option A′ ("Accepted: option A′",
+  in the layer amendment; S656 to S659), which also changes stack rules 10, 13 and 15 (Escape no longer closes a
+  toast).
 
 ## Context
 
@@ -35,7 +36,7 @@ feature.
 2. **`ToastCenter` is the one store above the screens and owns the undo offer** (UI-11, DS 11). It is a Koin
    single, so the offer outlives a screen change, rotation and resizing; a screen sends a message and never draws a
    toast. The offer is State: a pure, immutable `ToastQueue` held in a `StateFlow`, changed only by one step at a time,
-   so it is safe from any thread. It ends only on Undo, its close button or Escape, a person switch
+   so it is safe from any thread. It ends only on Undo, its close button (Escape too until 2026-12-17, S658), a person switch
    (`endUndoOffer()`, reported by the app module), a newer undo offer, or the end of the process.
 3. **The queue is pure.** Every rule (one plain toast and one action toast visible, three waiting, repeats, a newer
    action toast displacing the older, drops) is a step `(queue, event, time) -> queue` with times as offsets from one
@@ -114,7 +115,7 @@ Decision:
    | Value | The toast ended because |
    |---|---|
    | `Acted` | its action or Undo was pressed |
-   | `Closed` | the user closed it: the close button, Escape or a swipe |
+   | `Closed` | the user closed it: the close button or a swipe (Escape until 2026-12-17, S658) |
    | `TimedOut` | its time on screen was up |
    | `Dismissed` | a holder of its handle called `dismiss()` |
    | `Removed` | the library took it away: a newer undo offer, a person switch, or a full queue (a toast dropped from a full queue was never shown) |
@@ -199,8 +200,8 @@ instead of waiting.
 
 ## Amendment: toasts draw above a sheet's or dialog's scrim (owner, 2026-12-13, S537 and S601; the mechanism proposed, spiked 2026-12-17)
 
-- Status: Proposed. The spike's result and its corrections to decisions 2, 3 and 6 are under "Spike result" at the end
-  of this amendment.
+- Status: Accepted by the owner on 2026-12-17 as option A′ ("Accepted: option A′", at the end of this amendment),
+  which replaces decisions 1 to 7 below. The decisions, spikes and options before it are kept as the record.
 
 Sources: owner decision S537 and `DESIGN_SYSTEM.md` section 11 ("above the scrim of a sheet or dialog (without taking
 its focus)"); the toast hand-off, section 2.3 (`docs/designs/toasts/HANDOFF.md`), accepted as drawn in review
@@ -640,6 +641,53 @@ Open for the owner (PROC-01), in place of the questions above:
 3. Under A′ the keyboard cannot reach toasts while a sheet is open either (S601 covered dialogs only). Recommended:
    accept, as for dialogs.
 
+### Accepted: option A′ (owner, 2026-12-17)
+
+The owner accepted A′ and answered the three questions (S656 to S659). These decisions replace decisions 1 to 7 of
+this amendment, its corrections S653 and the open questions above; the rest above stays as the record of how the
+choice was made. S651 (insets read at the window root) and S652 (no focus over a modal) stand.
+
+1. **One store, one stack, drawn by every surface, shown by the top one** (S656). `ToastCenter` stays the one store
+   above the screens (decision 2 of this ADR) and `ToastHost` the one host, in the window. The window draws the stack
+   in its own content, as before; each open sheet and dialog also draws it, in a popup that takes no focus and is as
+   large as the stack. Only the topmost open surface shows it, and that is decided when drawing, so the hand-off
+   from one surface to the next leaves no frame without the toasts (A′ finding 3; S660). "Topmost" is by nesting:
+   each sheet's and dialog's content reads the layer one level deeper, so a dialog opened in a sheet is above it even
+   when both are composed in the same pass (PROC-08); of surfaces as deep, the last opened is on top. The
+   copies of the surfaces below are hidden: they draw nothing, they are cleared from the semantics tree, they take no
+   pointer (they sit under the top modal's layer) and they report no room.
+2. **The same place on every surface.** The window's copy keeps today's placement (stack rules 11 and 12: the pill,
+   the rail, the keyboard, the window size). Each popup copy takes the place and width the window's copy has on the
+   screen and is placed from its anchor: the anchor's place in its own window plus the window's stack's place less
+   the anchor's place on the screen (S665), so on Android a popup in a dialog's window lands where the window's
+   stack is (A′ finding 8). This is common code (`onScreen` and `toastPopupOffset` in `AppToastLayer.kt`), with no
+   platform code.
+   The toasts never move when a sheet or dialog opens or closes, or while a sheet is dragged.
+3. **Room** (S604) is measured by the window's copy only, against the window, with the keyboard read at the root
+   (stack rule 10, changed below).
+4. **Sheets' buttons** (owner, S657). Toasts may cover a sheet's button row. Owner: they only would with three
+   toasts, and any toast that closes makes room. Nothing pads or lifts.
+5. **Escape** (owner, S658). Escape does not close a toast. A focused toast leaves the key to what is around it: the
+   sheet, the dialog, or the back. Stack rule 15 is changed below; `ToastEnd.Closed` is the close button or a swipe.
+6. **The keyboard** (owner, S659). While a sheet or dialog is open, Tab does not reach the toasts; a pointer or a
+   finger does. S601 is widened from dialogs to sheets. With nothing open, the window's toasts are in the Tab order as
+   before.
+7. **Where the code goes.** `core:designsystem` owns the layer: `AppToastLayer`, put around the window's content by
+   `:composeApp`, holds the list of open surfaces and the window copy's stack and place; `AppToastHost` publishes them;
+   `ModalSheetContainer` and `ModalDialogContainer` draw the popup copy. `core:designsystem` still does not know
+   `core:toast`, and `core:toast`'s public contract does not change. The new composition local joins detekt's
+   allowlist (ADR 0009).
+
+Design check (PROC-03):
+
+- Patterns: one source of state drawn by several views (Observer through snapshot state); the window's host
+  publishes, each surface's copy is a projection of it. No Mediator object: the layer is a plain holder in a local.
+- SOLID: `AppToastLayer` and the containers know nothing of `core:toast`, which still sees only `AppToastHost`
+  (dependency inversion); the layer does one thing, which copy shows and where (single responsibility).
+- Clean Architecture: UI only, all in `core:designsystem` and the app's root; no store, rule or platform code changes.
+
+Device checks are in `UNVERIFIED.md`.
+
 ## Amendment: toasts stack (owner, 2026-12-13, S600; accepted, owner, 2026-12-13/14)
 
 Sources: the owner's answer of 2026-12-13 (S600): "Several toasts are shown at once, like an array: the first one
@@ -711,7 +759,7 @@ Decision, the queue (it stays pure and total, decision 3; every rule is a row of
     counter of the stack it measured, as it already tells the store when a toast is on screen; a report whose
     counter is not the queue's current one is for an old stack and is ignored. There is room while the stack is no
     taller than half of the space left once the top inset and the bottom inset are taken away; the bottom inset
-    includes the open keyboard (owner, 2026-12-14). Over a sheet it is the sheet's content above the button row.
+    includes the open keyboard (owner, 2026-12-14). Over a sheet or dialog it is the window's too (A′, owner, 2026-12-17).
     When the keyboard opens or closes, the host reports again, with the counter as before, so a toast that waited
     for the keyboard to close comes forward. Only yes lets a toast come forward beside others, and that yes was
     measured with every visible toast in it. The stack can therefore pass half by one toast, the one let in on that
@@ -731,10 +779,9 @@ Decision, the layout (`core:designsystem`; `DESIGN_SYSTEM.md` section 11 is upda
     text makes each toast taller, so rule 10 shows two or one instead of three and the rest wait. At Compact density
     the toasts are 44dp at least and three fit in any window the app supports; every toast has its close button
     there (owner, 2026-12-07), and the stack is centred beside the rail, 24dp from the bottom.
-13. **Over a sheet and a dialog** (the layer amendment). Over a sheet the bottom toast is 8dp above the button
-    row and the stack grows up inside the sheet; room is measured against the sheet. Over a dialog the popup is as
-    large as the stack, its bottom at the inset plus 16dp; it may cover the lower part of a tall dialog, as one
-    toast already could.
+13. **Over a sheet and a dialog** (the layer amendment, as accepted: A′, owner, 2026-12-17). The stack stays where
+    it is without them, drawn above the scrim by the top sheet or dialog; it may cover the lower part of a tall
+    dialog or a sheet's button row (S657).
 14. **Motion.** A toast that ends leaves as today (16dp slide and fade); the toasts above it move down to close the
     gap with the design system's spatial motion; a toast that becomes visible enters at the top as today. With
     reduced motion the leaving and entering toasts only fade and the others take their new place at once
@@ -743,8 +790,8 @@ Decision, the layout (`core:designsystem`; `DESIGN_SYSTEM.md` section 11 is upda
     announced once, when it
     becomes visible, so toasts are announced in the order they are shown; a waiting toast is silent, and closing up
     announces nothing. Tab and a screen reader's own order go through the stack as it is drawn, from the top (newest)
-    to the bottom (oldest), and inside a toast as today (the action, then Close). Escape closes the toast that has
-    focus, not the stack. When that toast ends, focus goes to the toast below it, else the one above, else it
+    to the bottom (oldest), and inside a toast as today (the action, then Close). Escape does not close a toast
+    (owner, 2026-12-17, S658): it goes to the sheet, the dialog or the back. When the focused toast ends, focus goes to the toast below it, else the one above, else it
     leaves the stack as today. No toast takes focus by appearing.
 16. **Material 3** (UI-17). Material has no stack of cards; the stack is layout only, a column of the same
     `AppToast` cards (`OutlinedCard`). Nothing Material provides is rebuilt.
