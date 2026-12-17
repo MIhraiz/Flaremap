@@ -71,6 +71,24 @@ public interface SettingsStrings {
     /** The line under the Motion group. */
     public val motionHelper: String
 
+    /** The list's row, and the top bar when no person is shown. */
+    public val trackers: String
+
+    /** Trackers' top bar, for example "Sam's trackers"; [person] is a name the user wrote. */
+    public fun trackersOf(person: String): String
+
+    /** The line under Trackers' top bar. */
+    public val trackersLine: String
+
+    /** Trackers' own failure: nothing is shown. */
+    public val trackersDidNotLoad: String
+
+    /** The toast when a tracker's switch did not turn on, for example "Stress did not turn on". */
+    public fun trackerDidNotTurnOn(tracker: String): String
+
+    /** The toast when a tracker's switch did not turn off. */
+    public fun trackerDidNotTurnOff(tracker: String): String
+
     /** The toast when a choice did not save, for example "Theme did not change to Dark". */
     public fun didNotChange(setting: String, value: String): String
 

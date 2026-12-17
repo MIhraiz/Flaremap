@@ -30,6 +30,9 @@ internal object ArabicSettingsStrings : SettingsStrings {
     override val motionReduced: String = "مخفّفة"
     override val motionFull: String = "كاملة"
     override val motionHelper: String = "يتبع إعداد تقليل الحركة في الجهاز؛ ووضع النوبة يقلّل الحركة دائمًا"
+    override val trackers: String = "المتتبعات"
+    override val trackersLine: String = "تظهر المتتبعات المفعّلة في تسجيل الحالة."
+    override val trackersDidNotLoad: String = "تعذّر تحميل المتتبعات"
     override val hapticsDidNotTurnOn: String = "تعذّر تشغيل الاهتزاز"
     override val hapticsDidNotTurnOff: String = "تعذّر إيقاف الاهتزاز"
     override val appName: String = isolate("Flaremap")
@@ -38,6 +41,12 @@ internal object ArabicSettingsStrings : SettingsStrings {
 
     override fun didNotChange(setting: String, value: String): String =
         "تعذّر تغيير ${isolate(setting)} إلى ${isolate(value)}"
+
+    override fun trackersOf(person: String): String = "متتبعات ${isolate(person)}"
+
+    override fun trackerDidNotTurnOn(tracker: String): String = "تعذّر تشغيل ${isolate(tracker)}"
+
+    override fun trackerDidNotTurnOff(tracker: String): String = "تعذّر إيقاف ${isolate(tracker)}"
 
     override fun version(version: String): String = "الإصدار ${isolate(version)}"
 }

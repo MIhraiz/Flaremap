@@ -6,6 +6,7 @@ import com.raddware.flaremap.feature.settings.api.AppearanceRoute
 import com.raddware.flaremap.feature.settings.api.LicencesRoute
 import com.raddware.flaremap.feature.settings.api.SettingsNavigation
 import com.raddware.flaremap.feature.settings.api.SettingsRoute
+import com.raddware.flaremap.feature.settings.api.TrackersRoute
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -19,11 +20,17 @@ import org.koin.core.annotation.Single
 internal class AppSettingsNavigation(private val navigator: AppNavigator) : SettingsNavigation {
     override val appearanceIsOpen: Flow<Boolean> = topIs { it == AppearanceRoute }
 
+    override val trackersIsOpen: Flow<Boolean> = topIs { it == TrackersRoute }
+
     override val aboutIsOpen: Flow<Boolean> = topIs { it == AboutRoute || it == LicencesRoute }
 
     /** Replaces a section open already, with the licences above it, so Back returns to the list. */
     override fun openAppearance() {
         navigator.navigateReplacing(AppearanceRoute, replaceRun = true) { it.isSettingsSection() }
+    }
+
+    override fun openTrackers() {
+        navigator.navigateReplacing(TrackersRoute, replaceRun = true) { it.isSettingsSection() }
     }
 
     override fun openAbout() {
@@ -43,6 +50,10 @@ internal class AppSettingsNavigation(private val navigator: AppNavigator) : Sett
         navigator.goBackFrom { it == AppearanceRoute }
     }
 
+    override fun leaveTrackers() {
+        navigator.goBackFrom { it == TrackersRoute }
+    }
+
     override fun leaveAbout() {
         navigator.goBackFrom { it == AboutRoute }
     }
@@ -57,4 +68,5 @@ internal class AppSettingsNavigation(private val navigator: AppNavigator) : Sett
 }
 
 /** Whether this route is one of the sections that open beside the Settings list. */
-private fun NavKey.isSettingsSection(): Boolean = this == AppearanceRoute || this == AboutRoute || this == LicencesRoute
+private fun NavKey.isSettingsSection(): Boolean =
+    this == AppearanceRoute || this == TrackersRoute || this == AboutRoute || this == LicencesRoute

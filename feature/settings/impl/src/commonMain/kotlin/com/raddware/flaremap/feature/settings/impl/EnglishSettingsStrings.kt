@@ -1,5 +1,7 @@
 package com.raddware.flaremap.feature.settings.impl
 
+import com.raddware.flaremap.core.localization.isolate
+
 /** [SettingsStrings] in English. */
 internal object EnglishSettingsStrings : SettingsStrings {
     override val title: String = "Settings"
@@ -29,6 +31,9 @@ internal object EnglishSettingsStrings : SettingsStrings {
     override val motionFull: String = "Full"
     override val motionHelper: String =
         "Follows the device's reduce-motion setting; flare mode always reduces motion"
+    override val trackers: String = "Trackers"
+    override val trackersLine: String = "Trackers that are on appear in the check-in."
+    override val trackersDidNotLoad: String = "Couldn't load trackers"
     override val hapticsDidNotTurnOn: String = "Haptics did not turn on"
     override val hapticsDidNotTurnOff: String = "Haptics did not turn off"
     override val appName: String = "Flaremap"
@@ -36,6 +41,12 @@ internal object EnglishSettingsStrings : SettingsStrings {
     override val licences: String = "Open-source licences"
 
     override fun didNotChange(setting: String, value: String): String = "$setting did not change to $value"
+
+    override fun trackersOf(person: String): String = "${isolate(person)}'s trackers"
+
+    override fun trackerDidNotTurnOn(tracker: String): String = "$tracker did not turn on"
+
+    override fun trackerDidNotTurnOff(tracker: String): String = "$tracker did not turn off"
 
     override fun version(version: String): String = "Version $version"
 }

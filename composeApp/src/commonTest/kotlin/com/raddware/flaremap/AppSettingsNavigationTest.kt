@@ -6,6 +6,7 @@ import com.raddware.flaremap.feature.settings.api.AboutRoute
 import com.raddware.flaremap.feature.settings.api.AppearanceRoute
 import com.raddware.flaremap.feature.settings.api.LicencesRoute
 import com.raddware.flaremap.feature.settings.api.SettingsRoute
+import com.raddware.flaremap.feature.settings.api.TrackersRoute
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -136,5 +137,111 @@ class AppSettingsNavigationTest {
         navigation.leaveAbout()
         testScheduler.runCurrent()
         assertEquals(listOf(false, false), listOf(navigation.appearanceIsOpen.first(), navigation.aboutIsOpen.first()))
+    }
+
+    @Test
+    fun trackersOpensAboveTheList() = runTest {
+        val navigator = navigator()
+
+        AppSettingsNavigation(navigator).openTrackers()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(StartRoute, SettingsRoute, TrackersRoute), navigator.backStack)
+    }
+
+    /** Trackers is a section like the others: opening another takes its place and Back returns to the list. */
+    @Test
+    fun trackersAndTheOtherSectionsReplaceEachOther() = runTest {
+        val navigator = navigator()
+        val navigation = AppSettingsNavigation(navigator)
+        navigation.openAppearance()
+        navigation.openTrackers()
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute, TrackersRoute), navigator.backStack)
+
+        navigation.openAbout()
+        navigation.openLicences()
+        testScheduler.runCurrent()
+        navigation.openTrackers()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(StartRoute, SettingsRoute, TrackersRoute), navigator.backStack)
+
+        navigation.openAppearance()
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute, AppearanceRoute), navigator.backStack)
+    }
+
+    @Test
+    fun backLeavesTrackersForTheList() = runTest {
+        val navigator = navigator()
+        val navigation = AppSettingsNavigation(navigator)
+        navigation.openTrackers()
+
+        navigation.leaveTrackers()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(StartRoute, SettingsRoute), navigator.backStack)
+    }
+
+    /** NAV-06: two leaves of Trackers give one pop, and a stale leave from another screen pops nothing. */
+    @Test
+    fun twoLeavesOfTrackersGiveOnePopAndAStaleLeaveFromAnotherScreenPopsNothing() = runTest {
+        val navigator = navigator()
+        val navigation = AppSettingsNavigation(navigator)
+        navigation.openTrackers()
+        testScheduler.runCurrent()
+
+        navigation.leaveList()
+        navigation.leaveAppearance()
+        navigation.leaveAbout()
+        navigation.leaveLicences()
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute, TrackersRoute), navigator.backStack)
+
+        navigation.leaveTrackers()
+        navigation.leaveTrackers()
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute), navigator.backStack)
+    }
+
+    /** The other screens' leaves do nothing while Trackers is open, and Trackers' leave does nothing elsewhere. */
+    @Test
+    fun theTrackersLeaveDoesNothingWhileAnotherScreenIsOnTop() = runTest {
+        val navigator = navigator()
+        val navigation = AppSettingsNavigation(navigator)
+        navigation.openAppearance()
+        testScheduler.runCurrent()
+
+        navigation.leaveTrackers()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(StartRoute, SettingsRoute, AppearanceRoute), navigator.backStack)
+
+        navigation.openAbout()
+        testScheduler.runCurrent()
+        navigation.leaveTrackers()
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute, AboutRoute), navigator.backStack)
+    }
+
+    @Test
+    fun theOpenTrackersFlagFollowsTheTopOfTheStack() = runTest {
+        val navigator = navigator()
+        val navigation = AppSettingsNavigation(navigator)
+        assertEquals(false, navigation.trackersIsOpen.first())
+
+        navigation.openTrackers()
+        testScheduler.runCurrent()
+        assertEquals(true, navigation.trackersIsOpen.first())
+        assertEquals(listOf(false, false), listOf(navigation.appearanceIsOpen.first(), navigation.aboutIsOpen.first()))
+
+        navigation.openAbout()
+        testScheduler.runCurrent()
+        assertEquals(false, navigation.trackersIsOpen.first())
+
+        navigation.leaveAbout()
+        testScheduler.runCurrent()
+        assertEquals(false, navigation.trackersIsOpen.first())
     }
 }

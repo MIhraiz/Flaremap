@@ -13,6 +13,9 @@ internal class FakeSettingsNavigation : SettingsNavigation {
     /** Whether the test has About open. */
     val aboutOpen = MutableStateFlow(false)
 
+    /** Whether the test has Trackers open. */
+    val trackersOpen = MutableStateFlow(false)
+
     /** How many times the open sections have been collected. */
     var subscriptions = 0
         private set
@@ -21,8 +24,12 @@ internal class FakeSettingsNavigation : SettingsNavigation {
 
     override val aboutIsOpen: Flow<Boolean> = aboutOpen.onStart { subscriptions++ }
 
+    override val trackersIsOpen: Flow<Boolean> = trackersOpen.onStart { subscriptions++ }
+
     sealed interface Call {
         data object OpenAppearance : Call
+
+        data object OpenTrackers : Call
 
         data object OpenAbout : Call
 
@@ -31,6 +38,8 @@ internal class FakeSettingsNavigation : SettingsNavigation {
         data object LeaveList : Call
 
         data object LeaveAppearance : Call
+
+        data object LeaveTrackers : Call
 
         data object LeaveAbout : Call
 
@@ -43,6 +52,10 @@ internal class FakeSettingsNavigation : SettingsNavigation {
 
     override fun openAppearance() {
         recorded += Call.OpenAppearance
+    }
+
+    override fun openTrackers() {
+        recorded += Call.OpenTrackers
     }
 
     override fun openAbout() {
@@ -59,6 +72,10 @@ internal class FakeSettingsNavigation : SettingsNavigation {
 
     override fun leaveAppearance() {
         recorded += Call.LeaveAppearance
+    }
+
+    override fun leaveTrackers() {
+        recorded += Call.LeaveTrackers
     }
 
     override fun leaveAbout() {
