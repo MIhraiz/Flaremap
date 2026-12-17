@@ -116,7 +116,7 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
      * other stack (owner, 2026-12-05). At the start destination's root it does nothing.
      */
     override fun goBack() {
-        goBackIf { true }
+        change { stacks = stacks.popped() }
     }
 
     /**
