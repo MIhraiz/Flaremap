@@ -1,7 +1,6 @@
 package com.raddware.flaremap.core.designsystem
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +20,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -131,15 +142,15 @@ public fun AppPersonSwitchRow(
 }
 
 /**
- * The avatar with room for the ring around it, so active and other rows line up: the ring follows the identity's
- * shape, [PersonRingGap] outside the avatar's own outline, and is drawn only when [active].
+ * The avatar with room for the ring around it, so active and other rows line up. The ring is drawn only when
+ * [active], along the avatar's own outline: [PersonRingGap] outside it and [PersonRingWidth] wide on every identity
+ * shape, which a border of the shape scaled up would not be (the pill and the diamond are not as wide as their box).
  */
 @Composable
 private fun RingedAvatar(identity: AppIdentity, active: Boolean) {
     val avatar = if (AppTheme.density == AppDensity.Compact) CompactAvatarSize else AvatarSize
-    val outline = identity.shape.outline()
     val ring = if (active) {
-        Modifier.testTag(PERSON_RING_TAG).border(PersonRingWidth, AppTheme.colors.primary, outline)
+        Modifier.testTag(PERSON_RING_TAG).outlineRing(identity.shape.outline(), AppTheme.colors.primary)
     } else {
         Modifier
     }
@@ -150,6 +161,30 @@ private fun RingedAvatar(identity: AppIdentity, active: Boolean) {
         AvatarMark(identity)
     }
 }
+
+/**
+ * A ring [PersonRingWidth] wide and [PersonRingGap] outside the outline of [shape] drawn at the size of this box less
+ * the ring and the gap on each side: the outline stroked as wide as gap and ring on each side, outside the shape only,
+ * with the gap cleared again. It needs its own layer for the clearing.
+ */
+private fun Modifier.outlineRing(shape: Shape, color: Color): Modifier = this
+    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .drawWithCache {
+        val reach = (PersonRingWidth + PersonRingGap).toPx()
+        val inner = Size(size.width - reach * 2, size.height - reach * 2)
+        val path = Path().apply {
+            addOutline(shape.createOutline(inner, layoutDirection, this@drawWithCache))
+            translate(Offset(reach, reach))
+        }
+        val ring = Stroke(width = reach * 2)
+        val gap = Stroke(width = PersonRingGap.toPx() * 2)
+        onDrawBehind {
+            clipPath(path, ClipOp.Difference) {
+                drawPath(path, color, style = ring)
+                drawPath(path, color, style = gap, blendMode = BlendMode.Clear)
+            }
+        }
+    }
 
 /** The status dot, then its label in `bodyMedium` `onSurfaceVariant`. */
 @Composable
@@ -175,7 +210,7 @@ private fun AppPersonSwitchRowPreview(@PreviewParameter(PreviewConfigProvider::c
     AppPreview(config) {
         val strings = currentDesignSystemStrings()
         val accents = AppTheme.accents
-        val first = AppIdentity(strings.sampleRowTitle, accents.blue, AppIdentityShape.Square)
+        val first = AppIdentity(strings.sampleRowTitle, accents.blue, AppIdentityShape.Pill)
         val second = AppIdentity(strings.sampleRowTitleSecond, accents.rose, AppIdentityShape.Arch)
         Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.rowGap)) {
             AppPersonSwitchRow(

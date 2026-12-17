@@ -5,11 +5,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -24,10 +26,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import kotlin.math.abs
+import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -41,6 +46,8 @@ private val Logged = AppPersonStatus(AppPersonToday.Logged, LOGGED)
 private val NotYet = AppPersonStatus(AppPersonToday.NotYet, NOT_YET)
 private val Tagged = Modifier.testTag(ROW).width(320.dp)
 private val Light = AppThemeSpec.light.colors
+private const val RING_TEST_DENSITY = 4f
+private const val RING_TOLERANCE_DP = 0.5f
 
 /** A11Y-01, A11Y-03, A11Y-04, UI-05 and UI-15 for the person switcher's row (`DESIGN_SYSTEM.md` section 11; S730). */
 class PersonSwitchRowTest {
@@ -86,6 +93,41 @@ class PersonSwitchRowTest {
         assertTrue(!gap.isNear(Light.primary, EDGE_TOLERANCE), "the gap is not the ring: $gap")
         val check = onNodeWithTag(ACTIVE_CHECK_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
         assertTrue(check.anyNear(Light.primary), "the check is primary")
+    }
+
+    /**
+     * On every identity shape the ring is 3dp wide and 1dp outside the avatar's own outline, measured across a straight
+     * side: at mid-height from the start for the square, arch and pill, and along the diagonal for the diamond, whose
+     * sides are at 45 degrees. Drawn at four pixels a dp so a dp is measurable.
+     */
+    @Test
+    fun onEveryShapeTheRingIsThreeDpWideAndOneDpOutsideTheAvatar() {
+        for (shape in AppIdentityShape.entries) {
+            runComposeUiTest {
+                setContent {
+                    CompositionLocalProvider(LocalDensity provides Density(RING_TEST_DENSITY)) {
+                        OnSurface { AppPersonSwitchRow(Identity.copy(shape = shape), Logged, true, {}, Tagged) }
+                    }
+                }
+                waitForIdle()
+
+                val pixels = onNodeWithTag(PERSON_RING_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
+                val diagonal = shape == AppIdentityShape.Diamond
+                val line = (0 until pixels.width / 2).map { i ->
+                    if (diagonal) pixels[i, i] else pixels[i, pixels.height / 2]
+                }
+                val step = if (diagonal) sqrt(2f) else 1f
+                val ringStart = line.indexOfFirst { it.isNear(Light.primary, EDGE_TOLERANCE) }
+                val ringEnd =
+                    ringStart + line.drop(ringStart).indexOfFirst { !it.isNear(Light.primary, EDGE_TOLERANCE) }
+                val avatar = line.indexOfFirst { it.isNear(Identity.accent.color, EDGE_TOLERANCE) }
+                assertTrue(ringStart >= 0 && avatar > ringEnd, "$shape: ring $ringStart..$ringEnd, avatar $avatar")
+                val width = (ringEnd - ringStart) * step / RING_TEST_DENSITY
+                val gap = (avatar - ringEnd) * step / RING_TEST_DENSITY
+                assertTrue(abs(width - 3f) <= RING_TOLERANCE_DP, "$shape: the ring is $width dp wide")
+                assertTrue(abs(gap - 1f) <= RING_TOLERANCE_DP, "$shape: the gap is $gap dp")
+            }
+        }
     }
 
     @Test

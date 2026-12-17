@@ -1005,8 +1005,8 @@ nothing, an entry with an enabled `AppBackInterceptor` is asked, and the screen 
 - 320dp wide at both densities: the density sheet has no row for it (S713).
 - Padding above and below the rows: Material's 8dp at both densities (owner, 2026-12-17, S719), a recorded
   deviation from the 4dp `DESIGN_SYSTEM.md` section 6.1 gave at Compact (its section 14, M5).
-- Rows keep their own density rules (`AvatarAppListRow` as built: a 44dp minimum and the 28dp avatar at Compact,
-  A11Y-01). No fixed height anywhere (UI-15): at 200% text the rows grow and the menu scrolls.
+- Rows keep their own density rules (the switcher's `AppPersonSwitchRow`: two lines high, a 52dp minimum and the
+  28dp avatar at Compact, S731; A11Y-01). No fixed height anywhere (UI-15): at 200% text the rows grow and the menu scrolls.
 - The sheet at Compact width is `ModalSheetContainer` unchanged, at either density.
 
 ### Tests the implementation must have
@@ -1071,7 +1071,8 @@ The questions below were put to the owner and are kept as the record. The answer
 2. Tab and the toasts while a menu is open: (a), accepted; S659 widens to menus (S720).
 3. The last row is "Add person" at every size (S671, logged by the people lane). The active person's row has both
    the 4% tint and the check (S722). The Compact sizes are not an answer of the owner's: the integrator chose the
-   built ones, a 44dp minimum row and the 28dp avatar (S721, for the owner to review). `DESIGN_SYSTEM.md` sections 6.1, 11 and 14 and desktop-density `REVIEW.md` 3.4 are corrected to match.
+   built row minimum (S721), which for the switcher's two-line row is 52dp (S731), with the 28dp avatar the owner set
+   on 2026-12-10; both rows are for the owner to review. `DESIGN_SYSTEM.md` sections 6.1, 11 and 14 and desktop-density `REVIEW.md` 3.4 are corrected to match.
 
 ### The questions as asked (PROC-01)
 

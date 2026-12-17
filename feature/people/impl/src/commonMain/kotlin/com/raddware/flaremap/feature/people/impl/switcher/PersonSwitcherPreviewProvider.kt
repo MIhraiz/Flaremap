@@ -17,7 +17,7 @@ internal class PersonSwitcherPreviewProvider : ThemedPreviewParameterProvider<Pe
     override fun parameters(language: AppLanguage): Set<PersonSwitcherState> {
         val samples = peopleStrings(language).samples
         val people = listOf(
-            SwitcherRow("p1", samples.firstName, Accent.Blue, IdentityShape.Square, true, TodayStatus.Logged),
+            SwitcherRow("p1", samples.firstName, Accent.Blue, IdentityShape.Diamond, true, TodayStatus.Logged),
             SwitcherRow("p2", samples.secondName, Accent.Rose, IdentityShape.Arch, false, TodayStatus.NotYet),
             SwitcherRow("p3", samples.thirdName, Accent.Olive, IdentityShape.Pill, false, TodayStatus.Unknown),
         )
