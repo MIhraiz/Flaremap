@@ -355,9 +355,9 @@ class ToastHostTest {
         assertEquals(nodes, others.map { onNodeWithText(it.english).fetchSemanticsNode().id })
     }
 
-    /** Escape in a stack: it closes the toast whose control has focus, and only that one. */
+    /** Escape in a stack ends nothing (owner, 2026-12-17, S658): it goes to the sheet, the dialog or the back. */
     @Test
-    fun escapeOnTheMiddleToastsControlEndsThatToastOnly() = runComposeUiTest {
+    fun escapeOnTheMiddleToastsControlEndsNoToast() = runComposeUiTest {
         host()
         val handles = STACK.take(3).map { center.show(Toast.Error(it)) }
         waitForIdle()
@@ -368,10 +368,8 @@ class ToastHostTest {
         middleClose.requestFocus().performKeyInput { pressKey(Key.Escape) }
         waitForIdle()
 
-        assertEquals(ToastStatus.Showing, handles[0].status)
-        assertEquals(ToastStatus.Ended, handles[1].status)
-        assertEquals(ToastStatus.Showing, handles[2].status)
-        assertTrue(!isShown(STACK[1].english))
+        assertEquals(List(3) { ToastStatus.Showing }, handles.map { it.status })
+        assertTrue(isShown(STACK[1].english))
     }
 
     /** Rule 5 (S605): hovering one toast pauses its timer only; the one under it still times out. */

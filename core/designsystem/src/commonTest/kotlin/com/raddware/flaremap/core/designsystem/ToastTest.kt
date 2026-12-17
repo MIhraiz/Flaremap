@@ -9,6 +9,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -328,17 +332,29 @@ class ToastTest {
         onNodeWithTag(TOAST_ACTION_TAG).performClick()
     }
 
+    /** S658: Escape does not close a toast; both the press and the release go on to what is around it. */
     @Test
-    fun escapeClosesAToastThatHasFocus() = runComposeUiTest {
+    fun escapeOnAFocusedToastIsLeftToWhatIsAroundIt() = runComposeUiTest {
         var closed = 0
+        val around = mutableListOf<KeyEventType>()
         setContent {
-            Themed { Toast(ToastSpec(AppToastKind.Error, action = toastActionStub()), onClose = { closed++ }) }
+            Themed {
+                Box(
+                    Modifier.onKeyEvent { event ->
+                        if (event.key == Key.Escape) around += event.type
+                        false
+                    },
+                ) {
+                    Toast(ToastSpec(AppToastKind.Error, action = toastActionStub()), onClose = { closed++ })
+                }
+            }
         }
 
         onNodeWithTag(TOAST_ACTION_TAG).requestFocus()
         onNodeWithTag(TOAST_ACTION_TAG).performKeyInput { pressKey(Key.Escape) }
 
-        assertEquals(1, closed)
+        assertEquals(0, closed, "Escape does not close the toast")
+        assertEquals(listOf(KeyEventType.KeyDown, KeyEventType.KeyUp), around, "Its press and release go on unused")
     }
 
     @Test

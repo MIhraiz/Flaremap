@@ -49,7 +49,7 @@ public class ToastCenter internal constructor(private val origin: TimeMark) : To
         mutableQueue.update { it.expired(now()) }
     }
 
-    /** The close button, Escape or a swipe: the toast ends and its action does not run. */
+    /** The close button or a swipe: the toast ends and its action does not run. */
     internal fun close(id: Long) {
         mutableQueue.update { it.ended(id, ToastEnd.Closed) }
     }

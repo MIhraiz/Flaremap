@@ -177,40 +177,6 @@ class ModalToastLayerSpikeTest {
         onNodeWithText(UNDO).assertIsFocused()
     }
 
-    /**
-     * Found by the spike: in the modal scenes the form sits in a box that turns an Escape key press nothing used into a
-     * back (ADR 0004), and the toast closes on the key's release. A toast inside that box closes the form with it.
-     * Desktop's window does the same for an Escape press nothing used (`ComposeSceneMediator`); see the next test.
-     */
-    @Test
-    fun escapeOnAToastInsideTheFormsEscapeBoxAlsoClosesTheSheet() = runComposeUiTest {
-        val taps = Taps()
-        setContent { Themed { Window { SheetWithToast(taps, toastInsideEscapeBox = true) } } }
-
-        onNodeWithContentDescription(DISMISS).requestFocus()
-        onNodeWithContentDescription(DISMISS).performKeyInput { pressKey(Key.Escape) }
-        waitForIdle()
-        assertEquals(1, taps.close, "The toast closes on the key's release")
-        assertEquals(1, taps.dismissed, "The key's press went on as a back, and the sheet closed")
-    }
-
-    /**
-     * Beside the box the test's sheet stays open, but only because a test has no window: the key's press leaves the
-     * sheet's layer unused, and desktop's window turns an unused Escape press into a back (`ComposeSceneMediator`), so
-     * in a window the sheet would close here too. The card uses only the release.
-     */
-    @Test
-    fun escapeOnAToastBesideTheFormsEscapeBoxStillLeavesThePressUnused() = runComposeUiTest {
-        val taps = Taps()
-        setContent { Themed { Window { SheetWithToast(taps, toastInsideEscapeBox = false) } } }
-
-        onNodeWithContentDescription(DISMISS).requestFocus()
-        onNodeWithContentDescription(DISMISS).performKeyInput { pressKey(Key.Escape) }
-        waitForIdle()
-        assertEquals(1, taps.close)
-        assertEquals(1, taps.unusedEscapes, "The press reached the top of the sheet's content unused")
-    }
-
     /** The card's swipe is sideways, so a drag down that starts on a toast inside the sheet drags the sheet. */
     @Test
     fun aDragDownThatStartsOnAToastInTheSheetDragsTheSheet() = runComposeUiTest {

@@ -29,11 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -106,7 +101,8 @@ public class AppToastContent(
  * The close button shows on every toast at Compact density (owner, 2026-12-07; an exception to UI-09), and at Default
  * density only on a toast with an action or one that [AppToastContent.stays] (17-b5; S20). A toast without an action
  * that hides by itself can be swiped away, past 40% of its width or by a fling (17-b2); one with an action or that
- * stays can be closed only with its close button or Escape while it has focus. The card is a polite live region and
+ * stays can be closed only with its close button. Escape does not close it: a focused toast leaves the key to what is
+ * around it, the sheet, the dialog or the back (owner, 2026-12-17, S658). The card is a polite live region and
  * takes no focus (17-b9); a tap on it stays on it.
  *
  * It reports through [onPause] when a pause begins or ends: pressed, hovered, or keyboard focus inside it (17-b4). That
@@ -135,7 +131,7 @@ public fun AppToast(
     }
 }
 
-/** The card with its pause reports, Escape and live region. */
+/** The card with its pause reports and live region. */
 @Composable
 private fun ToastCard(
     content: AppToastContent,
@@ -156,7 +152,6 @@ private fun ToastCard(
             .testTag(TOAST_CARD_TAG)
             .hoverable(hover)
             .onFocusChanged { focused = it.hasFocus }
-            .onKeyEvent { event -> closeOnEscape(event.type, event.key, close.onClick) }
             .reportPress { pressed = it }
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         shape = AppTheme.shapes.medium,
@@ -167,14 +162,6 @@ private fun ToastCard(
         ToastRow(content, close, look)
     }
 }
-
-private fun closeOnEscape(type: KeyEventType, key: Key, onClose: () -> Unit): Boolean =
-    if (type == KeyEventType.KeyUp && key == Key.Escape) {
-        onClose()
-        true
-    } else {
-        false
-    }
 
 /** Icon, message, action and close, with the padding of the density (hand-off section 2.1; DS 6.1). */
 @Composable

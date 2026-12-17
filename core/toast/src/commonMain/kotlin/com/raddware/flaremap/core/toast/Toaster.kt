@@ -37,7 +37,7 @@ public enum class ToastEnd {
     /** Its action or Undo was pressed. */
     Acted,
 
-    /** The user closed it: the close button, Escape or a swipe. */
+    /** The user closed it: the close button or a swipe. Escape does not close a toast (S658). */
     Closed,
 
     /** Its time on screen was up. */
