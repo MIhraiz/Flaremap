@@ -645,7 +645,7 @@ Open for the owner (PROC-01), in place of the questions above:
 
 The owner accepted A′ and answered the three questions (S656 to S659). These decisions replace decisions 1 to 7 of
 this amendment, its corrections S653 and the open questions above; the rest above stays as the record of how the
-choice was made. S651 (insets read at the window root) and S652 (no focus over a modal) stand.
+choice was made. S651 (insets read at the window root) and S652 (no focus over a modal; how, S664) stand.
 
 1. **One store, one stack, drawn by every surface, shown by the top one** (S656). `ToastCenter` stays the one store
    above the screens (decision 2 of this ADR) and `ToastHost` the one host, in the window. The window draws the stack
@@ -677,6 +677,12 @@ choice was made. S651 (insets read at the window root) and S652 (no focus over a
    `ModalSheetContainer` and `ModalDialogContainer` draw the popup copy. `core:designsystem` still does not know
    `core:toast`, and `core:toast`'s public contract does not change. The new composition local joins detekt's
    allowlist (ADR 0009).
+
+How it was built (lane `toast`, 2026-12-17; integrator's choices S660 to S665): a surface shows the toasts from the
+first frame its copy has drawn (S660); a closing dialog's exit dims them briefly (S661); focus left in the window's
+hidden toasts is cleared so their time runs again (S662); a copy made mid-motion draws the toasts as they are (S663);
+the popup's not being focusable is what keeps the keyboard out (S664, in place of S652's `canFocus = false`); and the
+popup is placed from its anchor (S665).
 
 Design check (PROC-03):
 
