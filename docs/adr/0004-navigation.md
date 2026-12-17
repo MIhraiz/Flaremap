@@ -4,6 +4,7 @@
   from the Processor through `<Feature>Navigation`. Proposed for the contract and the adaptive wiring. Back stack restore through saved state is accepted (plan, D3).
   Accepted by the owner, 2026-12-14 (S630): a back belongs to one entry (the amendment of that date; it replaces the
   shape of S593).
+  Proposed, 2026-12-17: the menu role, `AppModalRole.menu()` (the amendment of that date; not built).
 - Date: 2026-11-25
 - Rules: NAV-01 to NAV-06, MVI-14, UI-02, UI-09, MOD-02, BUILD-05.
 
@@ -738,8 +739,369 @@ owner accepts. No dependency is added: `navigationevent-compose` is already used
   `core:designsystem` (content keys only), content keys stay out of the navigator (routes only), and the host is the
   one place that maps one to the other.
 
+## Amendment, 2026-12-17: the menu role (Proposed)
+
+- Status: Proposed. Nothing here is built. The owner decided the behaviour it starts from on 2026-12-17: the person
+  switcher is a bottom sheet at Compact and a 320dp menu from Medium up, styled as a Material menu (level 2 shadow,
+  `surfaceContainerHighest`), under Today's avatar (03-b7); Today is not built, so until it is the menu opens at the
+  window's top-start corner. The small choices are S710 to S718 in `docs/DECISIONS-TO-REVIEW.md`; one question is
+  open for the owner (below).
+- Rules: PROC-01 to PROC-03, NAV-01 to NAV-03, NAV-06, MVI-14, UI-02, UI-05, UI-09, UI-13, UI-17, A11Y-01, A11Y-03,
+  A11Y-06, MOD-01, KT-02, KT-03, TEST-01.
+- Sources: `DESIGN_SYSTEM.md` sections 3.2, 5, 6, 6.1 and 11 (person switcher); app-shell `REVIEW.md` a1, b6, b7;
+  desktop-density `REVIEW.md` b6 and c4; onboarding-people `REVIEW.md` b10; the DS2 and 2026-12-14 amendments above;
+  ADR 0011, "Accepted: option A′". Read in the sources of `material3` 1.12.0-alpha03 (`Menu.kt`, `MenuPosition.kt`,
+  `SkikoMenu.skiko.kt`, `AndroidMenu.android.kt`) and Compose UI 1.12 (`Popup.skiko.kt`, `AndroidPopup.android.kt`).
+  No code was run for this amendment: each library fact below is "read", and the tests are the proof.
+- It answers the P1 plan's unverified item "whether a switcher menu anchored under the avatar can be a Navigation 3
+  scene; the fallback is a dialog scene": it can be an overlay scene, and the dialog fallback is not needed.
+
+### What Material gives (read)
+
+- `DropdownMenu(expanded, onDismissRequest, modifier, offset, scrollState, properties, shape, containerColor,
+  tonalElevation, shadowElevation, border, content)`. `modifier` goes on the content column, so
+  `Modifier.width(320.dp)` sets the width (a `DropdownMenuItem`'s 280dp cap is only its intrinsic preference). The
+  column scrolls by itself. Shape, colour and shadow are parameters; the default shadow is already level 2 (3dp).
+- Not parameters: 8dp padding above and below the content, and a `DropdownMenuItem`'s 48dp minimum height
+  (`UNVERIFIED.md` DR18).
+- Placement: the menu is a `Popup` placed against its parent layout. It tries its start on the parent's start, then
+  end on end, then the window edge, by layout direction; and its top on the parent's bottom, then its bottom on the
+  parent's top. It keeps 48dp from the window's top and bottom and no margin at the sides (Android and skiko alike).
+- Motion: scale and fade on the theme's fast spatial and fast effects specs, so with reduced motion `AppTheme`
+  already gives it a snap and a fade (A11Y-06). Once `expanded` is false the popup and its content leave the
+  composition when that exit ends.
+- The popup is focusable by default. On desktop and iOS a focusable popup takes every press outside it (the press is
+  consumed and `onDismissRequest` is called on the press), holds key focus, and registers its own handler on the
+  window's navigation event dispatcher, so a Back and an unused Escape call `onDismissRequest`. On Android the popup
+  window handles the Back and Escape keys and a touch outside it the same way. Up and Down move focus between rows.
+
+### Options
+
+**The container** (the scene is the same for each):
+
+| | (a) `DropdownMenu` | (b) `DropdownMenuPopup` holding one `DropdownMenuGroup` | (c) `Popup` holding a `Surface` |
+|---|---|---|---|
+| Material 3 (UI-17) | The menu component itself, parameters only | Material's newer menu parts; the group stands in for the container | Hand-built menu: against UI-17 |
+| Width, shape, colour, shadow | Parameters | Parameters on the group | Own code |
+| Padding above and below | 8dp, fixed | `contentPadding`, so 4dp at Compact is reachable | Own code |
+| Scrolling, placement, motion, keys | Material's | Placement and motion Material's; scrolling added by us; 8dp side margin from the window | Own code |
+| Risk | None new; the same code path on Android, iOS and desktop | Newer API in an alpha library; the group morphs its shape on hover, which must be turned off by passing one shape twice | Everything |
+
+Recommended: **(a)**. It is the component Material ships for this, with nothing of ours inside it. Its one gap is the
+Compact padding (8dp where `DESIGN_SYSTEM.md` section 6.1 says 4dp), which is the open question below. (c) is rejected.
+
+**Where the menu lives:**
+
+| | (1) An overlay scene for a role, `AppModalRole.menu()` | (2) A menu composed by the screen that owns the avatar, driven by its State | (3) The form dialog scene, 320dp wide, at the top-start |
+|---|---|---|---|
+| One entry at every size | Yes: a sheet at Compact, the menu above it, re-hosted on a size change like a form (S99) | No: a route for the sheet and State for the menu, or the sheet also as State, outside the back stack | Yes |
+| Back (NAV-06) | The scene names its own entry, as the form scenes do | A second back path outside `back(contentKey)` | As a form |
+| Switcher's own state and ViewModel | Scoped to its entry | Inside Today's Store, though it is the people feature's (MOD-01) | Scoped to its entry |
+| Look | A menu, no scrim | A menu, no scrim | A dialog: scrim, platform motion, centred window on Android |
+
+Recommended: **(1)**. (2) is the natural home for a row's More menu, which is why `AppMenu` below is also usable on
+its own; it is wrong for the switcher. (3) is the plan's fallback and is not a menu.
+
+**How a later anchor is named** (the avatar is in Today's entry, the menu in the switcher's):
+
+- (i) *A named anchor.* The control marks itself with a modifier and a name; the role names the same anchor; the scene
+  reads the control's live bounds. Recommended.
+- (ii) Bounds in the route: against NAV-01, and stale after a resize, a scroll or a language change.
+- (iii) The screen passes its bounds or a callback down: against MVI-14 and NAV-03.
+- (iv) "Whatever was pressed last": nothing to restore from after the back stack is restored.
+
+### Decision (proposed)
+
+**1. The role.** In `AppPaneRole.kt` (already on the KT-03 allowlist):
+
+```kotlin
+public object AppModalRole {
+    public fun form(): Map<String, Any>                                 // unchanged
+    public fun isForm(metadata: Map<String, Any>): Boolean              // unchanged
+
+    /**
+     * A short list of choices drawn with [AppModalMenu]: a bottom sheet in a compact window, a 320dp menu in a medium
+     * or larger one, under [anchor] where a control marked with it is on screen and at the top-start otherwise.
+     */
+    public fun menu(anchor: AppMenuAnchor? = null): Map<String, Any>
+
+    /** Whether an entry's [metadata] declares it a [menu], for the shell. */
+    public fun isMenu(metadata: Map<String, Any>): Boolean
+}
+```
+
+`ModalRole` gains `Menu`; the anchor has its own metadata key. The single-pane and list-detail strategies test for
+`Form` only, so a menu never goes to the supporting pane: at Expanded and Large it is still the menu (owner: "Medium
+and up").
+
+**2. The scenes.** `AppModalSceneStrategy` handles both roles; the strategies' order and
+`rememberAppSceneStrategies()` do not change.
+
+| Window | Scene | Overlay key | Container |
+|---|---|---|---|
+| Compact | The form's sheet scene, reused for the role | `menu-sheet:` + content key | `ModalSheetContainer` |
+| Medium, Expanded, Large | `MenuScene` (new, private) | `menu:` + content key | `ModalMenuContainer` (new, internal) |
+| Entry alone on the stack | none: it shows as a screen, as a form does | | |
+
+- The two keys differ so that `NavDisplay`, which keeps overlays by key, swaps the container when the size class
+  crosses Compact; the entry keeps its saveable state and is re-hosted as S99 describes.
+- `MenuScene` is an `OverlayScene` over the entries below, with `previousEntries = entries.dropLast(1)`. Its content
+  fills the scene, draws nothing itself, and holds one invisible anchor box with the container as that box's child,
+  because Material places a menu against its parent. The screen below stays composed and is not dimmed: a menu has no
+  scrim.
+- Leaving: `onRemove` sets `expanded` to false and suspends until the menu's content has left the composition, which
+  is when Material's exit has ended, so Close, a pick, Escape, Back and an outside press all end with the same exit
+  (S716). The sheet leaves as the form's sheet does.
+- The shell (`:composeApp`, `appEntryRole`) reads `isMenu` and treats a menu above the root as it treats a form: the
+  rail stays, and the pill gives way to the sheet (S715). Without this a menu would count as a screen and hide the
+  navigation.
+
+**3. The container and the public API** (`AppMenu.kt`, `core:designsystem`):
+
+```kotlin
+/** The content of an entry marked [AppModalRole.menu]. Make it the entry's root. */
+@Composable
+public fun AppModalMenu(
+    title: String,
+    close: AppModalClose,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+)
+
+/** A menu on its own, placed against the layout it is called in, for a screen that opens one from its State. */
+@Composable
+public fun AppMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+)
+
+/** What both share: Material's `DropdownMenu` with the menu's look, the toast copy and the nested toast layer. */
+@Composable
+internal fun ModalMenuContainer(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+)
+```
+
+- `ModalMenuContainer` wraps `DropdownMenu` as `ModalSheetContainer` wraps `ModalBottomSheet`: 320dp wide,
+  `AppTheme.shapes.medium` (12dp), `surfaceContainerHighest`, `onSurface`, tonal elevation 0, Material's level 2
+  shadow, Material's popup properties and scrolling untouched. Inside the column it composes
+  `ToastLayerNested { content() }` and `ToastSurfaceCopy()` (section 8).
+- `AppModalMenu` is to a menu what `AppModalForm` is to a form: the feature writes one content and the container
+  decides the frame. In the sheet (and as a screen, when alone) it draws the title row, [title] and the Close button,
+  as every sheet does (n4), then [content]. In the menu it draws [content] only and names the menu [title] for screen
+  readers (`paneTitle`, A11Y-03), as S105 does for the pane. It learns which from an internal composition local set
+  by `ModalMenuContainer`, `LocalInMenu`, the counterpart of `LocalInSupportingPane` (ADR 0009's allowlist gains it).
+  The feature decides what Close does; in the menu there is no Close button, and Escape, Back and an outside press
+  close it.
+- `content` is rows the feature composes from existing components: for the switcher, `AvatarAppListRow` and a last
+  action row. The container sets no row height and no row order, so this amendment does not depend on what the rows
+  are. A text-only menu item (`AppMenuItem`, wrapping `DropdownMenuItem`; 48dp, 32dp at Compact by DR18) is not part
+  of this amendment: nothing needs it until a row's More menu (desktop-density c4, F17).
+- `AppMenu` is the container made public for a menu that is a screen's own State, such as a row's More menu. It is in
+  this amendment because the component tests and the UI-07 preview need a host without `NavDisplay`, and it costs one
+  line. The switcher does not use it.
+
+**4. The anchor hook** (option (i); S711):
+
+```kotlin
+/** The controls a menu can open under. */
+public enum class AppMenuAnchor { PersonAvatar }
+
+/** Marks this control as [anchor]: an [AppModalRole.menu] that names it opens under it. */
+public fun Modifier.appMenuAnchor(anchor: AppMenuAnchor): Modifier
+```
+
+- The modifier reports the control's bounds in the window, each time it is placed, to a registry in snapshot state,
+  and removes them when the control leaves the composition. The registry is window-level, in an internal composition
+  local (`LocalAppMenuAnchors`, a second allowlist entry in ADR 0009) provided by `AppWindowSizeProvider`, the
+  design system's window-root provider, so `:composeApp` and the test hosts add no wiring. Without a registry the
+  modifier does nothing.
+- `MenuScene` reads the anchor's bounds when it lays out and gives the anchor box those bounds, converted to its own
+  coordinates. It reads them live, so a resize, a scroll or a change of layout direction moves the menu with the
+  control. Material then puts the menu's top on the anchor's bottom and its start on the anchor's start.
+- No anchor named, or none on screen (its entry is not composed, or it is scrolled away): the fallback of section 5.
+- Later, Today marks its avatar: `AppAvatarButton(..., modifier = Modifier.appMenuAnchor(AppMenuAnchor.PersonAvatar))`,
+  and the people feature's entry says `AppModalRole.menu(anchor = AppMenuAnchor.PersonAvatar)`. Neither feature knows
+  the other; no route, bounds or callback crosses between them (NAV-01, NAV-03, MVI-14, MOD-01). Two controls with
+  one name at once: the last placed wins.
+- The enum is the one piece of shared naming. It lives in `core:designsystem` because both features already depend
+  on it and neither `api` module may hold Compose (MOD-02); a new anchored menu adds one entry.
+
+**5. Placement and right to left.**
+
+- Fallback (until Today marks its avatar; S712): the anchor box is a zero-height box at the top-start of the screen
+  area: inside the safe-drawing insets and the shell's start inset, so beside the rail and not over it, and
+  `screenMargin` in from the start. Material's own 48dp margin from the window's top then puts the menu's top 48dp
+  down, which is under a Compact top bar (48dp) and inside a Default one (64dp).
+- Start and end only (UI-05): the fallback is aligned top-start, and Material aligns start to start, so in a
+  right-to-left layout the menu sits at the top right with its end edge on the margin. An anchored menu's box is
+  placed at the control's window bounds, which are already mirrored because the control is.
+- The numbers are pinned by tests, left to right and right to left, not asserted here.
+- Tall content: Material keeps 48dp from the window's top and bottom and the menu scrolls inside.
+
+**6. Escape, outside press and back: one entry per back.** Every dismissal of the menu is its container's
+`onDismissRequest`, and the scene gives it the form scenes' own function: `back(menu.contentKey)`, the row "the
+container's own dismissal" of the 2026-12-14 table. So a dismissal that arrives after the entry was popped pops
+nothing, an entry with an enabled `AppBackInterceptor` is asked, and the screen under the menu is never asked.
+
+| Input | Path (read; pinned by tests) | Result |
+|---|---|---|
+| Escape | Desktop: unused by the focused control, it becomes a back event; the popup's handler is the newest on the dispatcher. Android: the popup window's key handler | `back(menu.contentKey)`: one pop |
+| System Back, a completed back gesture | Android: the popup window. iOS and desktop: the popup's handler | The same. No pop preview: the popup takes the gesture (as a sheet and dialog do, 2026-12-14 section 5) |
+| Press outside the menu | The popup: `onDismissRequest` on the press, and the press is consumed | The menu closes; the control under the press does not act (S717) |
+| A pick, or the sheet's Close | The feature's Processor | Its own `<Feature>Navigation` method, a pop of its own route only (NAV-06) |
+
+- No `rememberBackOnEscape` is added around the menu: the popup already turns Escape into its dismissal. It is added
+  only if the Escape test fails without it.
+- A control inside the menu that uses Escape itself gets it first, as in the forms.
+- At Compact the sheet behaves exactly as a form's sheet: scrim, drag, Back and Escape.
+- For the people feature (its lane's work, stated here so the contract is whole): `PeopleNavigation` gets one method
+  that leaves the switcher, implemented as `goBackFrom { it is PersonSwitcherRoute }`; opening the switcher uses
+  `navigateUnlessOnTop`, so a double tap on the avatar opens one.
+
+**7. Focus** (S714).
+
+- Material's, unchanged. Opening the menu moves key focus into the popup with no row focused; Down or Tab focuses the
+  first row; Up, Down and Tab move between rows and do not leave the menu while it is open; Enter or Space acts.
+- When the menu closes, focus is back on the control that had it in the window. If the popup does not restore it by
+  itself, `MenuScene` does, as the supporting pane does.
+- The toasts' copy takes no focus, so while the menu is open Tab does not reach the toasts (S659 widens from sheets
+  and dialogs to menus); a pointer does.
+- Screen readers: the popup is announced as a popup, named by `title`.
+
+**8. The toast layer** (ADR 0011, "Accepted: option A′").
+
+- A menu is a surface of the layer. `ModalMenuContainer` composes `ToastSurfaceCopy()` inside the popup, beside its
+  content wrapped in `ToastLayerNested`, exactly as the sheet and dialog containers do.
+- Depth: `NavDisplay` composes a scene's content at the window's level, depth 0, so the switcher's menu, like its
+  sheet, is a surface of depth 1, and anything it opens reads depth 1 and is a surface of depth 2. An `AppMenu`
+  opened inside a sheet is depth 2 by the same rule. Two surfaces as deep (a menu over a form's dialog): the last
+  opened shows the toasts, which is the menu.
+- Why a menu needs it though it has no scrim: its popup consumes every press outside it, so without the copy the
+  first press on a toast's Undo would only close the menu, and a tall menu would cover the stack.
+- A press on the copy is the toast's and leaves the menu open, as over a sheet (ADR 0011, decision 5 of the layer
+  amendment). Read for desktop and iOS: layers are hit from the last attached, and the copy's layer is above the
+  menu's. Not established for Android (see "Not verified").
+- Leaving: the copy leaves with the popup, at the end of the menu's exit, and the window's copy shows again in the
+  next frame (S660).
+
+**9. Compact density and sizes.**
+
+- 320dp wide at both densities: the density sheet has no row for it (S713).
+- Padding above and below the rows: Material's 8dp at both densities under option (a). `DESIGN_SYSTEM.md` section
+  6.1 says 4dp at Compact: the open question.
+- Rows keep their own density rules (`AvatarAppListRow` as built: a 44dp minimum and the 28dp avatar at Compact,
+  A11Y-01). No fixed height anywhere (UI-15): at 200% text the rows grow and the menu scrolls.
+- The sheet at Compact width is `ModalSheetContainer` unchanged, at either density.
+
+### Tests the implementation must have
+
+Common tests, fakes only (TEST-01), in `core:designsystem` unless named. Each names the plant that must fail it.
+
+`ModalSceneStrategyTest`:
+
+- A menu entry on top gives the sheet scene at Compact and the menu scene at Medium, Expanded and Large; the two keys
+  differ and differ from the form's; alone on the stack it gives none; a form still gives sheet, dialog, pane.
+  Plants: a menu sent to the pane at Expanded; one key for both; an overlay for a menu alone.
+
+`MenuTest` (the container through `AppMenu`, no `NavDisplay`):
+
+- 320dp wide with a narrow row and with a row that wants more; `surfaceContainerHighest`; the 12dp shape; a 3dp
+  shadow; 200% text grows the rows and the menu scrolls inside the window less 48dp top and bottom. Compact density:
+  the same width, the rows' Compact sizes. Plants: no width; `surfaceContainerLow`; a fixed height.
+- `AppModalMenu` in the menu shows no title row and names the popup; in a sheet it shows the title and Close.
+  Plant: the local never set.
+- With reduced motion the menu's bounds are final on its first frame and its alpha still rises. Plant: a theme with
+  the full scheme.
+
+`MenuSceneTest` (hosts `NavDisplay` with `rememberAppSceneStrategies()` and `AppBackInterceptionHost`):
+
+- Placement without an anchor at 700dp, 1000dp and 1300dp, left to right and right to left, with and without a shell
+  start inset: the bounds, pinned. Plants: an absolute offset; the inset ignored.
+- Placement with a marked control: the menu's top on its bottom and start on its start, both directions; it follows
+  the control after a resize; with the control removed it falls back. Plants: bounds read once; the name ignored.
+- Escape, Back (`DirectNavigationEventInput`), a press outside and a press on the screen's own button under the menu:
+  each closes the menu, pops exactly once, and the button does not act. Plants: the scene calling its `onBack`;
+  `rememberBackOnEscape` added on top (two pops without the guard must still be one, and one ask).
+- A dismissal after the entry was popped pops nothing; a screen under the menu with an enabled interceptor is never
+  asked; a menu entry with an enabled interceptor is asked and stays. Plant: resolving by the top instead of the
+  scene's own key.
+- Leaving by a pop plays the exit: the menu is still drawn in the frame after the pop and gone when `onRemove`
+  returns; the entry keeps its state until then. Plant: `onRemove` that returns at once.
+- Focus: after opening, Down focuses the first row, Tab never reaches the screen below, and after closing focus is on
+  the opener. Plants: a popup that is not focusable; no focus return.
+- Compact to Medium and back with the menu open: sheet, menu, sheet, the entry's saveable state kept. Plant: one key.
+- The list-detail scene under a menu at 1000dp keeps both panes. Plant: the menu strategy after the list-detail one.
+
+`ToastLayerTest` and the toast host test in `core:toast`:
+
+- A toast keeps the same window bounds with no menu, with the menu open, and after it closes, frame by frame through
+  opening and closing: drawn exactly once per frame. Plant: the container without `ToastSurfaceCopy`.
+- A press on Undo while the menu is open acts once and the menu stays open. Plant: the copy composed outside the
+  popup.
+- A menu over a form's dialog shows the toasts from the menu's copy, and a dialog opened from a menu's content from
+  the dialog's. Plant: content not wrapped in `ToastLayerNested`.
+- Tab with the menu open never focuses a toast.
+
+`:composeApp`, the shell's tests: a menu above the root keeps the rail and counts as a form for the pill. Plant:
+`isMenu` not read. The architecture tests: the two new locals are on the allowlist and nothing outside
+`core:designsystem` imports a Material menu (UI-02, already checked).
+
+### Open for the owner (PROC-01)
+
+1. **The padding above and below the menu's rows at Compact density.** `DESIGN_SYSTEM.md` section 6.1 says 4dp;
+   Material's `DropdownMenu` has 8dp built in. Options: (a) keep Material's 8dp at both densities and record the
+   deviation (UI-13, UI-17), recommended; (b) build the container from `DropdownMenuPopup` and `DropdownMenuGroup`,
+   which reaches 4dp with Material parts but on a newer API.
+
+Not questions, but the documents disagree and this amendment does not settle them (they are the switcher's content,
+the people lane's): `DESIGN_SYSTEM.md` section 6.1 and desktop-density `REVIEW.md` 3.4 still say the menu ends in
+"Manage people", has 40dp rows and a 24dp avatar, against onboarding-people b10 ("Add person"), the list row's 44dp
+Compact minimum as built and the 28dp Compact avatar (owner, 2026-12-10); app-shell `HANDOFF.md` tints the active
+row, against `DESIGN_SYSTEM.md` section 11 ("no row tint").
+
+### Not verified
+
+- Nothing was run. In particular: that `Modifier.width(320.dp)` wins over the items' 280dp cap; that the popup's back
+  handler is asked before `NavDisplay`'s; that Escape reaches it on desktop; that focus returns to the opener; that
+  the content's leaving the composition is a dependable end-of-exit signal. Each has a test above.
+- Android: a touch on the toasts' copy while the menu is open. The menu's popup window watches touches outside it,
+  so it may close on that touch even though the toast's window takes it. Device check; if it closes, the owner is
+  asked whether that is acceptable.
+- Android and iOS: the order of the copy's popup above the menu's popup; the menu's place under an anchored control
+  with the system bars; the popup's layout direction when the app's language differs from the device's
+  (`UNVERIFIED.md`, the ADR 0012 row). TalkBack and VoiceOver on the menu.
+- The builder moves what is still open to `docs/UNVERIFIED.md`.
+
+### What the implementer changes
+
+`AppPaneRole.kt` (the role, `isMenu`, the anchor key), `AppModalSceneStrategy.kt` (the role in the sheet scene,
+`MenuScene`), a new `AppMenu.kt` (`AppModalMenu`, `AppMenu`, `ModalMenuContainer`, the anchor enum, modifier and
+registry), `AppWindowSize.kt` (the registry's provider), the design-system strings for the preview, and the tests
+above; in `:composeApp`, `appEntryRole` and the shell's rule. Then ADR 0007's component list, ADR 0009's allowlist
+(two locals), `DESIGN_SYSTEM.md` section 11 (a Menu row) and `docs/UNVERIFIED.md`. No dependency is added.
+
+### Design check
+
+- Patterns: Strategy, one more scene behind the existing Facade (`rememberAppSceneStrategies`); Template Method in
+  Kotlin form for `AppModalMenu` (fixed frame, feature slot), as `AppModalForm`; a small keyed Registry for anchors.
+  Mediator rejected: the anchor's name is the whole contract between the two entries.
+- SOLID: single responsibility, the scene owns the container and placement, the feature its rows and state;
+  open-closed, a feature adds a role and a new anchored menu adds an enum entry, with no host change; dependency
+  inversion, Today and the switcher both depend on the name, not on each other.
+- Clean Architecture: presentation only, no domain type or use case. The boundaries hold: no Material type leaves
+  `core:designsystem` (UI-02), no route or bounds cross features (NAV-01), and the role stays a metadata map.
+
 ## Options rejected
 
+- Menu role (2026-12-17, proposed): a hand-built `Popup` and `Surface`; a menu owned by the avatar's screen as State;
+  the form dialog scene at 320dp; the anchor's bounds in the route or handed down by the screen (amendment above,
+  "Options").
 - Back interception (2026-12-14), keeping S593's list where the latest registered is asked: not tied to the entry a
   back would pop (amendment above, "What is wrong").
 - Back interception, a callback on the form entry's metadata: metadata is made when the entry is, outside the

@@ -694,6 +694,15 @@ Design check (PROC-03):
 
 Device checks are in `UNVERIFIED.md`.
 
+### Proposed: a menu is a surface of the layer (ADR 0004, amendment of 2026-12-17)
+
+Not built; the design and its tests are in ADR 0004. A menu (`ModalMenuContainer`, Material's `DropdownMenu`) draws
+the copy and nests the layer as a sheet and a dialog do: depth 1 for the person switcher's menu, one deeper for a
+menu opened inside a sheet or dialog. It has no scrim, but its popup takes every press outside it, so without the
+copy a press on a toast would only close the menu. Decision 6 (S659) then covers menus too: while one is open, Tab
+does not reach the toasts. Whether a touch on the copy also closes the menu on Android is a device check listed
+there.
+
 ## Amendment: toasts stack (owner, 2026-12-13, S600; accepted, owner, 2026-12-13/14)
 
 Sources: the owner's answer of 2026-12-13 (S600): "Several toasts are shown at once, like an array: the first one
