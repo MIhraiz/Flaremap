@@ -4,8 +4,8 @@
   from the Processor through `<Feature>Navigation`. Proposed for the contract and the adaptive wiring. Back stack restore through saved state is accepted (plan, D3).
   Accepted by the owner, 2026-12-14 (S630): a back belongs to one entry (the amendment of that date; it replaces the
   shape of S593).
-  Accepted by the owner, 2026-12-17: the menu role, `AppModalRole.menu()` (the amendment of that date; S719 to S722;
-  not built yet).
+  Accepted by the owner, 2026-12-17: the menu role, `AppModalRole.menu()` (the amendment of that date; S719, S720
+  and S722; S721 is the integrator's choice; not built yet).
 - Date: 2026-11-25
 - Rules: NAV-01 to NAV-06, MVI-14, UI-02, UI-09, MOD-02, BUILD-05.
 
@@ -742,7 +742,8 @@ owner accepts. No dependency is added: `navigationevent-compose` is already used
 
 ## Amendment, 2026-12-17: the menu role (accepted; not built)
 
-- Status: Accepted by the owner, 2026-12-17, with the answers under "Answered by the owner" below (S719 to S722).
+- Status: Accepted by the owner, 2026-12-17, with the answers under "Answered by the owner" below (S719, S720 and
+  S722; S721 is the integrator's choice).
   Nothing here is built. The owner decided the behaviour it starts from on 2026-12-17: the person
   switcher is a bottom sheet at Compact and a 320dp menu from Medium up, styled as a Material menu (level 2 shadow,
   `surfaceContainerHighest`), under Today's avatar (03-b7); Today is not built, so until it is the menu opens at the
@@ -1068,9 +1069,9 @@ The questions below were put to the owner and are kept as the record. The answer
 
 1. Padding: (a), Material's 8dp at both densities, recorded as a deviation (S719).
 2. Tab and the toasts while a menu is open: (a), accepted; S659 widens to menus (S720).
-3. The last row is "Add person" at every size (S671, logged by the people lane). The Compact sizes are the built
-   ones, a 44dp minimum row and the 28dp avatar (S721). The active person's row has both the 4% tint and the check
-   (S722). `DESIGN_SYSTEM.md` sections 6.1, 11 and 14 and desktop-density `REVIEW.md` 3.4 are corrected to match.
+3. The last row is "Add person" at every size (S671, logged by the people lane). The active person's row has both
+   the 4% tint and the check (S722). The Compact sizes are not an answer of the owner's: the integrator chose the
+   built ones, a 44dp minimum row and the 28dp avatar (S721, for the owner to review). `DESIGN_SYSTEM.md` sections 6.1, 11 and 14 and desktop-density `REVIEW.md` 3.4 are corrected to match.
 
 ### The questions as asked (PROC-01)
 
