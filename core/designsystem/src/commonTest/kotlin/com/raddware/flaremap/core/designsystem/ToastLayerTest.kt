@@ -42,6 +42,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
@@ -52,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -63,6 +65,12 @@ private const val FIRST = "first"
 private const val SECOND = "second"
 private const val SHEET_FIRST = "sheet first"
 private const val SHEET_SECOND = "sheet second"
+private const val MENU_FIRST = "menu first"
+private const val MENU_SECOND = "menu second"
+private const val MENU_LAST = "menu last"
+
+/** Enough rows that the menu scrolls and covers the window, the toast's place included. */
+private const val MENU_ROWS = 30
 
 /** The depth of a dialog opened in a sheet, and of its content. */
 private const val DIALOG_DEPTH = 2
@@ -366,6 +374,127 @@ class ToastLayerTest {
         assertEquals(false, isInPopup(), "and is the one in the semantics tree")
     }
 
+    /** ADR 0004, amendment of 2026-12-17, section 8: a menu is a surface of the layer. */
+    @Test
+    fun whileAMenuIsOpenItShowsTheToastInItsPlace() = runComposeUiTest {
+        val app = LayerApp()
+        setContent { Themed { app.Content() } }
+        waitForIdle()
+        val start = onNodeWithText(MESSAGE).inWindow()
+
+        app.menu = true
+        waitForIdle()
+        assertTrue(isInPopup(), "Shown by the menu's copy")
+        assertEquals(start, onNodeWithText(MESSAGE).inWindow(), "In the same place")
+        onAllNodesWithText(MESSAGE).assertCountEquals(1, "with the menu open")
+
+        app.menu = false
+        waitForIdle()
+        assertEquals(false, isInPopup(), "Shown by the window again")
+        assertEquals(start, onNodeWithText(MESSAGE).inWindow(), "In the same place")
+    }
+
+    /** Frame by frame through a menu opening and closing, the toast looks as it did, drawn once in every frame. */
+    @Test
+    fun inEveryFrameOfAMenuTheToastLooksAsItDidInTheWindow() = runComposeUiTest {
+        val app = LayerApp()
+        setContent { Themed { app.Content() } }
+        waitForIdle()
+        val message = onNodeWithText(MESSAGE, useUnmergedTree = true).fetchSemanticsNode().boundsInWindow
+        val before = pixels(message)
+        mainClock.autoAdvance = false
+
+        for ((index, change) in listOf({ app.menu = true }, { app.menu = false }).withIndex()) {
+            change()
+            repeat(FRAMES) { frame ->
+                mainClock.advanceTimeByFrame()
+                assertTrue(before.contentEquals(pixels(message)), "Change $index, frame $frame")
+            }
+        }
+    }
+
+    @Test
+    fun overAMenuATapOnTheToastActsAndTheMenuStaysOpen() = runComposeUiTest {
+        val app = LayerApp()
+        app.menu = true
+        setContent { Themed { app.Content() } }
+        waitForIdle()
+
+        onNodeWithText(UNDO).performClick()
+        waitForIdle()
+        assertEquals(1, app.undo)
+        assertEquals(0, app.menuDismissed, "The menu was not asked to close")
+        onNodeWithTag(MENU_FIRST).assertExists()
+    }
+
+    /** A menu opened over a dialog, as deep as the dialog, shows the toasts: the last opened of two as deep. */
+    @Test
+    fun aMenuOverADialogShowsTheToasts() = runComposeUiTest {
+        val app = LayerApp()
+        setContent { Themed { app.Content() } }
+        waitForIdle()
+        app.windowDialog = true
+        waitForIdle()
+        val dialogs = app.layer?.top
+
+        app.menu = true
+        waitForIdle()
+        val top = assertNotNull(app.layer?.top, "The menu's surface is the top")
+        assertTrue(top !== dialogs, "The menu's surface is the top")
+        assertEquals(1, top.depth, "As deep as the dialog")
+        onNodeWithText(UNDO).performClick()
+        waitForIdle()
+        assertEquals(1, app.undo)
+        assertEquals(0, app.menuDismissed)
+    }
+
+    /** A dialog opened from a menu's content is a level deeper, so it shows the toasts whatever order they open in. */
+    @Test
+    fun aDialogOpenedFromAMenuShowsTheToasts() = runComposeUiTest {
+        val app = LayerApp()
+        app.menu = true
+        app.dialogInMenu = true
+        setContent { Themed { app.Content() } }
+        waitForIdle()
+
+        assertEquals(1, app.menuContentDepth, "The menu's content reads the layer one level deeper")
+        assertEquals(DIALOG_DEPTH, app.layer?.top?.depth, "The dialog's surface is the top, two levels deep")
+    }
+
+    /** The copy sits inside the menu's scrolling rows; scrolling them moves its anchor, never the toast. */
+    @Test
+    fun scrollingTheMenusRowsLeavesTheToastWhereItIs() = runComposeUiTest {
+        val app = LayerApp()
+        setContent { Themed { app.Content() } }
+        waitForIdle()
+        val start = onNodeWithText(MESSAGE).inWindow()
+        app.manyMenuRows = true
+        app.menu = true
+        waitForIdle()
+        assertTrue(isInPopup(), "Shown by the menu's copy")
+
+        onNodeWithTag(MENU_LAST).performScrollTo()
+        waitForIdle()
+        assertEquals(start, onNodeWithText(MESSAGE).inWindow(), "The toast did not move")
+        assertTrue(isInPopup(), "Still shown by the menu's copy")
+    }
+
+    /** S720: while a menu is open, Tab goes round its rows and never reaches the toast. */
+    @Test
+    fun overAMenuTabNeverReachesTheToast() = runComposeUiTest {
+        val app = LayerApp()
+        app.menu = true
+        setContent { Themed { app.Content() } }
+        waitForIdle()
+
+        onNodeWithTag(MENU_FIRST).requestFocus()
+        repeat(4) {
+            onNode(isFocused()).performKeyInput { pressKey(Key.Tab) }
+            waitForIdle()
+            onNodeWithText(UNDO).assertIsNotFocused()
+        }
+    }
+
     /** PROC-08: the deeper surface is on top whatever order the two open in; as deep, the last opened. */
     @Test
     fun theDeeperSurfaceIsOnTopWhateverOrderTheyOpenIn() {
@@ -455,6 +584,16 @@ private class LayerApp {
     var sheetDismissed = 0
     var dialogDismissed = 0
 
+    /** A menu at the window's top-start, a dialog at the window's level, and a dialog opened from the menu. */
+    var menu by mutableStateOf(false)
+    var windowDialog by mutableStateOf(false)
+    var dialogInMenu by mutableStateOf(false)
+    var manyMenuRows by mutableStateOf(false)
+    var menuDismissed = 0
+
+    /** How deep the menu's own content reads the layer. */
+    var menuContentDepth: Int? = null
+
     /** For each room report, whether it was made while the window's host was laid out. */
     val rooms = mutableListOf<Boolean>()
     private var inWindowLayout = false
@@ -516,10 +655,30 @@ private class LayerApp {
                         }
                     }
                 }
+                if (windowDialog) {
+                    ModalDialogContainer(onDismissRequest = {}, Modifier.width(480.dp)) { Control(FIRST) }
+                }
+                Box { Menu() }
                 if (covered) Cover()
                 if (unplacedSurface) UnplacedSurface()
                 val stack = AppToastStack(toasts, key = { it }, onRoom = { _, _ -> rooms += inWindowLayout })
                 AppToastHost(stack, Modifier.whileMeasured { inWindowLayout = it }) { id -> Toast(id) }
+            }
+        }
+    }
+
+    @Composable
+    private fun Menu() {
+        ModalMenuContainer(expanded = menu, onDismissRequest = { menuDismissed++ }) {
+            menuContentDepth = LocalAppToastLayer.current?.depth
+            Control(MENU_FIRST)
+            Control(MENU_SECOND)
+            if (manyMenuRows) {
+                repeat(MENU_ROWS) { Box(Modifier.size(48.dp)) }
+                Box(Modifier.size(48.dp).testTag(MENU_LAST))
+            }
+            if (dialogInMenu) {
+                ModalDialogContainer(onDismissRequest = {}, Modifier.width(480.dp)) { Control(SECOND) }
             }
         }
     }

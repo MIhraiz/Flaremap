@@ -3,6 +3,7 @@ package com.raddware.flaremap.core.designsystem
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.window.core.layout.WindowSizeClass
 
 /**
@@ -18,10 +19,20 @@ public enum class AppWindowSize { Compact, Medium, Expanded, Large }
 @Composable
 public fun currentAppWindowSize(): AppWindowSize = appWindowSizeOf(currentWindowAdaptiveInfoV2().windowSizeClass)
 
-/** Gives [content] the window size it reads through `AppTheme.windowSize`, `screenMargin` and `cardGap`. */
+/**
+ * Gives [content] the window size it reads through `AppTheme.windowSize`, `screenMargin` and `cardGap`, and the
+ * window's register of menu anchors ([appMenuAnchor]; ADR 0004, amendment of 2026-12-17). Under another provider it
+ * keeps that one's register, so the window has one.
+ */
 @Composable
 public fun AppWindowSizeProvider(windowSize: AppWindowSize, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalAppWindowSize provides windowSize, content = content)
+    val own = remember { AppMenuAnchors() }
+    val anchors = LocalAppMenuAnchors.current ?: own
+    CompositionLocalProvider(
+        LocalAppWindowSize provides windowSize,
+        LocalAppMenuAnchors provides anchors,
+        content = content,
+    )
 }
 
 internal fun appWindowSizeOf(sizeClass: WindowSizeClass): AppWindowSize = when {

@@ -58,7 +58,7 @@ public interface DesignSystemStrings {
     /** An action's label. */
     public val sampleDetails: String
 
-    /** A sheet's, dialog's or form's title. */
+    /** A sheet's, dialog's, form's or menu's title. */
     public val sampleSheetTitle: String
 
     /** The close button's spoken name. */

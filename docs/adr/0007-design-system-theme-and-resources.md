@@ -245,7 +245,8 @@ Dark on a light system would see light illustrations on a dark screen.
   parameters, not drawn by the project ("No don't build it yourself just use the ones M3 provide with the
   customizations needed"). The same day the owner made this the rule for every component: "note that all
   components should be the m3 components we build nothing ourselves we only customize them" (UI-17).
-- `AppBottomSheet` wraps `ModalBottomSheet`; `AppDialog` (step 29) wraps Material's dialog. Each is its own layer
+- `AppBottomSheet` wraps `ModalBottomSheet`; `AppDialog` (step 29) wraps Material's dialog; `AppMenu`, and the
+  container of an entry marked `AppModalRole.menu()`, wrap `DropdownMenu` (ADR 0004, amendment of 2026-12-17). Each is its own layer
   above the window's content, so the banner and toasts sit under an open sheet's or dialog's scrim (proof slice
   `REVIEW.md` d21). For toasts the owner changed this on 2026-12-13 (S537): they draw above the scrim, by the
   modal's own layer (ADR 0011, the layer amendment); the banner stays under it. A drawn-in-window sheet with its

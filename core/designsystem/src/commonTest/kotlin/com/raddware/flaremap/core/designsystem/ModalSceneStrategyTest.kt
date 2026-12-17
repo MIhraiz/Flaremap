@@ -30,6 +30,7 @@ private const val EXPANDED_DP = 1000
 class ModalSceneStrategyTest {
     private val screen = NavEntry("screen") {}
     private val form = NavEntry("form", metadata = AppModalRole.form()) {}
+    private val menu = NavEntry("menu", metadata = AppModalRole.menu()) {}
 
     @Test
     fun compactAndMediumPutTheFormOverTheScreen() {
@@ -124,6 +125,64 @@ class ModalSceneStrategyTest {
         waitForIdle()
         assertIs<OverlayScene<String>>(firstScene(strategies, list, form), "Compact: the sheet before the screens")
         assertEquals(listOf(form), assertNotNull(firstScene(strategies, list, form)).entries)
+    }
+
+    @Test
+    fun aMenuIsASheetAtCompactAndAMenuFromMediumUp() {
+        val sheet = assertIs<OverlayScene<String>>(modalSceneOf(AppWindowSize.Compact, screen, menu))
+        assertEquals(listOf(menu), sheet.entries)
+        assertEquals(listOf(screen), sheet.overlaidEntries, "The screen stays under it")
+        assertEquals(listOf(screen), sheet.previousEntries, "Back closes the menu")
+
+        val menuKeys = listOf(AppWindowSize.Medium, AppWindowSize.Expanded, AppWindowSize.Large).map { size ->
+            val scene = assertIs<OverlayScene<String>>(modalSceneOf(size, screen, menu), "$size")
+            assertEquals(listOf(menu), scene.entries, "$size")
+            assertEquals(listOf(screen), scene.overlaidEntries, "$size: the screen stays under it")
+            assertEquals(listOf(screen), scene.previousEntries, "$size: back closes the menu")
+            assertNotEquals(sheet::class, scene::class, "$size: not the sheet")
+            assertEquals(scene, modalSceneOf(size, screen, menu), "$size: equal for the same entries")
+            scene.key
+        }
+        assertEquals(1, menuKeys.distinct().size, "One menu key from Medium up: $menuKeys")
+        assertNotEquals(sheet.key, menuKeys.first(), "The sheet and the menu have different keys")
+    }
+
+    @Test
+    fun aMenusKeysDifferFromAFormsWithTheSameContentKey() {
+        val sameKeyForm = NavEntry("menu", metadata = AppModalRole.form()) {}
+        val menuSheet = assertNotNull(modalSceneOf(AppWindowSize.Compact, screen, menu)).key
+        val formSheet = assertNotNull(modalSceneOf(AppWindowSize.Compact, screen, sameKeyForm)).key
+        val menuScene = assertNotNull(modalSceneOf(AppWindowSize.Medium, screen, menu)).key
+        val formDialog = assertNotNull(modalSceneOf(AppWindowSize.Medium, screen, sameKeyForm)).key
+
+        assertEquals(4, listOf(menuSheet, formSheet, menuScene, formDialog).distinct().size)
+    }
+
+    @Test
+    fun aMenuNeverGoesToTheSupportingPane() {
+        for (size in listOf(AppWindowSize.Expanded, AppWindowSize.Large)) {
+            val scene = assertNotNull(singleSceneOf(size, screen, menu), "$size")
+            assertEquals(listOf(menu), scene.entries, "$size: the single-pane scene shows only the top entry")
+        }
+    }
+
+    @Test
+    fun aMenuAloneIsAScreen() {
+        for (size in AppWindowSize.entries) {
+            assertNull(modalSceneOf(size, menu), "$size: no overlay without a screen under it")
+        }
+    }
+
+    @Test
+    fun theRolesAreReadFromTheMetadata() {
+        assertTrue(AppModalRole.isMenu(AppModalRole.menu()))
+        assertTrue(AppModalRole.isMenu(AppModalRole.menu(AppMenuAnchor.PersonAvatar)))
+        assertTrue(!AppModalRole.isMenu(AppModalRole.form()) && !AppModalRole.isForm(AppModalRole.menu()))
+        assertEquals(
+            AppMenuAnchor.PersonAvatar,
+            NavEntry("m", metadata = AppModalRole.menu(AppMenuAnchor.PersonAvatar)) {}.menuAnchor(),
+        )
+        assertNull(menu.menuAnchor())
     }
 
     private fun firstScene(strategies: List<SceneStrategy<String>>, vararg entries: NavEntry<String>): Scene<String>? =

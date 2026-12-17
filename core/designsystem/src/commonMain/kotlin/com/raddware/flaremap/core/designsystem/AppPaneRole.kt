@@ -53,10 +53,24 @@ public object AppModalRole {
 
     /** Whether an entry's [metadata] declares it a [form], for the shell to tell what is shown over a screen. */
     public fun isForm(metadata: Map<String, Any>): Boolean = metadata[ModalRoleKey] == ModalRole.Form
+
+    /**
+     * A short list of choices drawn with [AppModalMenu]: a bottom sheet in a compact window, a 320dp menu in a medium
+     * or larger one, under [anchor] where a control marked with it ([appMenuAnchor]) is on screen and at the
+     * top-start otherwise (ADR 0004, amendment of 2026-12-17). Like a form, it keeps its state in saveable state, as
+     * it moves between the sheet and the menu when the window changes size class, and shows as a screen when alone.
+     */
+    public fun menu(anchor: AppMenuAnchor? = null): Map<String, Any> = metadata {
+        put(ModalRoleKey, ModalRole.Menu)
+        if (anchor != null) put(MenuAnchorKey, anchor)
+    }
+
+    /** Whether an entry's [metadata] declares it a [menu], for the shell to tell what is shown over a screen. */
+    public fun isMenu(metadata: Map<String, Any>): Boolean = metadata[ModalRoleKey] == ModalRole.Menu
 }
 
 /** The modal an entry asks for, read by the scene strategies. */
-internal enum class ModalRole { Form, }
+internal enum class ModalRole { Form, Menu }
 
 /** Where an entry's [ModalRole] is kept in its metadata. */
 internal object ModalRoleKey : NavMetadataKey<ModalRole> {
@@ -66,6 +80,18 @@ internal object ModalRoleKey : NavMetadataKey<ModalRole> {
 
 /** Whether this entry is an [AppModalRole.form]. */
 internal fun NavEntry<*>.isModalForm(): Boolean = metadata[ModalRoleKey] == ModalRole.Form
+
+/** Whether this entry is an [AppModalRole.menu]. */
+internal fun NavEntry<*>.isModalMenu(): Boolean = metadata[ModalRoleKey] == ModalRole.Menu
+
+/** Where an [AppModalRole.menu]'s anchor is kept in its metadata. */
+internal object MenuAnchorKey : NavMetadataKey<AppMenuAnchor> {
+    // The metadata map is keyed by this text, so it is fixed and names this project.
+    override fun toString(): String = "com.raddware.flaremap.core.designsystem.MenuAnchorKey"
+}
+
+/** The anchor this [AppModalRole.menu] entry opens under, or null for the top-start. */
+internal fun NavEntry<*>.menuAnchor(): AppMenuAnchor? = metadata[MenuAnchorKey]
 
 /** The pane an entry asks for, read by [AppListDetailSceneStrategy]. */
 internal enum class PaneRole { List, Detail }

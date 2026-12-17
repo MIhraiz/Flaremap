@@ -118,7 +118,7 @@ Result: the trial passes on Kotlin 2.4.21, AGP 9.3.3 and Gradle 9.5.1, and detek
   KT-02 architecture test); `EmptyCatchBlock` has no name allowance; `InjectDispatcher` excludes exactly the
   files of `ALLOWED_DISPATCHERS`. A KT-05 architecture test compares the two lists, so a change to one fails
   until the other follows; it was seen to fail on a planted extra entry.
-  compose-rules' `CompositionLocalAllowlist` (under `Compose:`) allows sixteen locals by name, fifteen of `core:designsystem`
+  compose-rules' `CompositionLocalAllowlist` (under `Compose:`) allows nineteen locals by name, eighteen of `core:designsystem`
   and one of `:composeApp`:
   the nine theme locals (C18, the window size from C20, the density from C34 step 35, `LocalAppImages` from B04, ADR 0007), because a
   theme cannot provide its tokens without composition locals and the rule flags every new one; and
@@ -148,13 +148,14 @@ Result: the trial passes on Kotlin 2.4.21, AGP 9.3.3 and Gradle 9.5.1, and detek
   how many sheets and dialogs deep it is read; `AppToastLayer` provides it at the app's root and each sheet's and
   dialog's content one level deeper; the toast host and the two modal containers read it. A local, because the
   containers sit in screens that know nothing of the toasts.
-  Accepted and not built yet (ADR 0004, amendment of 2026-12-17; S711, S718): two more of `core:designsystem`, both
-  internal, join the list in the commit that declares them, which makes it eighteen, seventeen of `core:designsystem`.
-  `LocalInMenu`, set by `ModalMenuContainer` and read only by `AppModalMenu`, which then leaves out its title row and
-  names the menu for screen readers; the content cannot know its container otherwise, because an entry's content
-  takes no parameters. `LocalAppMenuAnchors`, the window's registry of the controls a menu can open under, which
-  `AppWindowSizeProvider` provides, `Modifier.appMenuAnchor` writes to and the menu scene reads; a local, because the
-  control and the menu are in two entries that know nothing of each other.
+  `LocalInMenu` (ADR 0004, amendment of 2026-12-17: the menu role), internal to `core:designsystem`: set by the menu's
+  container (`ModalMenuContainer`) and read only by `AppModalMenu`, which then draws no title row and names the menu
+  for screen readers, as `LocalInSupportingPane` does for `AppModalForm`. A local for the same reason: an entry's
+  content takes no parameters, so the container can tell the content it sits in a menu only through a local.
+  `LocalAppMenuAnchors` (the same amendment, S711), internal to `core:designsystem`: the window's register of menu
+  anchors, provided by `AppWindowSizeProvider`, written by `Modifier.appMenuAnchor` and read by the menu scene. A
+  local, because the control that marks itself and the menu that opens under it are in different entries, which
+  share nothing but the window.
   It switches nothing off: any other name still fails
   (seen on a plant), and since the list matches names only, a local with one of those names elsewhere
   passes (`UNVERIFIED.md`). `UnusedPrivateFunction` ignores functions annotated `@Preview` (C19), because UI-07
