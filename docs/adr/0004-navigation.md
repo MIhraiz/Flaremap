@@ -1135,7 +1135,7 @@ the text, or the text could not be proven as written:
 
 - Tall content (section 5): a menu taller than the window less 48dp above and below is centred and as tall as the
   window, and its rows scroll (`MenuPosition.kt`, the last vertical candidate). The 48dp margins hold only for a menu
-  that fits. Pinned by `MenuTest`; S723, an open question for the owner.
+  that fits. Pinned by `MenuTest`; the owner keeps it (2026-12-17, S723).
 - Escape (section 6): the Escape test failed without `rememberBackOnEscape`, so the menu scene has it, as the form
   scenes do (S724). With no row focused, the key reaches the popup's own handlers, and an unused Escape becomes a back
   only in the desktop window; `UNVERIFIED.md`.
@@ -1149,6 +1149,9 @@ the text, or the text could not be proven as written:
 - The 1300dp placement is tested with the Large size class and a 1000dp host, the test window being 1024 pixels wide
   (S727).
 - `MenuAnchorOwner` (internal): the register tells two controls with one name apart by identity (S725).
+- The switcher's rows (section 3, `content`; section 9): not `AvatarAppListRow` but `AppPersonSwitchRow` (owner,
+  2026-12-17, S730), which draws the ring, the status dot, the check and the tint. It is two lines high, 64dp and 52dp
+  at Compact density, with the 28dp avatar (S731).
 
 ## Options rejected
 
