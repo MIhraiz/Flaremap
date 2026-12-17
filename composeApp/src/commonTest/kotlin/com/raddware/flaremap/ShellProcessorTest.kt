@@ -14,6 +14,7 @@ import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.insights.api.InsightsRoute
+import com.raddware.flaremap.feature.people.api.PersonSwitcherRoute
 import com.raddware.flaremap.feature.today.api.TodayRoute
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -121,6 +122,7 @@ class ShellProcessorTest {
     fun whatIsAboveTheRootComesFromTheEntriesRoles() {
         val roles = mapOf<NavKey, EntryRole>(
             CheckInRoute() to EntryRole.Form,
+            PersonSwitcherRoute to EntryRole.Form,
             DemoDetailRoute("a") to EntryRole.Detail,
             TodayRoute to EntryRole.Screen,
         )

@@ -21,6 +21,11 @@ import com.raddware.flaremap.feature.people.impl.editor.PersonForm
 import com.raddware.flaremap.feature.people.impl.list.PeopleListFailure
 import com.raddware.flaremap.feature.people.impl.list.PeopleListScreen
 import com.raddware.flaremap.feature.people.impl.list.PeopleListState
+import com.raddware.flaremap.feature.people.impl.switcher.PersonSwitcherFailure
+import com.raddware.flaremap.feature.people.impl.switcher.PersonSwitcherScreen
+import com.raddware.flaremap.feature.people.impl.switcher.PersonSwitcherState
+import com.raddware.flaremap.feature.people.impl.switcher.SwitcherRow
+import com.raddware.flaremap.feature.people.impl.switcher.TodayStatus
 import kotlin.test.Test
 import kotlin.test.assertSame
 
@@ -85,6 +90,29 @@ class PeopleStringsTest {
 
         state = state.copy(otherMe = null, confirm = null, hidden = true, error = PersonEditorError.HiddenMe)
         assertShown(arabic.hiddenMe, instead = english.hiddenMe)
+    }
+
+    @Test
+    fun theSwitcherSpeaksArabicWhenTheThemeIsArabic() = runComposeUiTest {
+        val (english, arabic) = EnglishPeopleStrings to ArabicPeopleStrings
+        val people = listOf(
+            SwitcherRow("p1", "Sam", Accent.Blue, IdentityShape.Square, true, TodayStatus.Logged),
+            SwitcherRow("p2", "Noor", Accent.Rose, IdentityShape.Arch, false, TodayStatus.NotYet),
+        )
+        var state by mutableStateOf(PersonSwitcherState(phase = ScreenPhase.Content(), people = people))
+        setContent {
+            AppTheme(darkTheme = false, language = AppLanguage.Arabic) { PersonSwitcherScreen(state, onIntent = {}) }
+        }
+
+        assertShown(arabic.title, instead = english.title)
+        assertShown(arabic.loggedToday, instead = english.loggedToday)
+        assertShown(arabic.notYetToday, instead = english.notYetToday)
+        assertShown(arabic.addPerson, instead = english.addPerson)
+        onNodeWithContentDescription(arabic.close).assertExists()
+
+        state = PersonSwitcherState(phase = ScreenPhase.Error(PersonSwitcherFailure.DidNotLoad))
+        assertShown(arabic.didNotLoad, instead = english.didNotLoad)
+        assertShown(arabic.tryAgain, instead = english.tryAgain)
     }
 
     private fun ComposeUiTest.assertShown(text: String, instead: String) {

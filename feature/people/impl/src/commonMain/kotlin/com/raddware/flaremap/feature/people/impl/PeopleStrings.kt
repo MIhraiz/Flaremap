@@ -32,6 +32,18 @@ public interface PeopleStrings {
     /** The toast when the people stop loading while they are shown, which stay (owner, 2026-12-13). */
     public val didNotUpdate: String
 
+    /** The switcher's status of a person with at least one check-in dated today (owner, 2026-11-30; 03-b6). */
+    public val loggedToday: String
+
+    /** The switcher's status of a person with no check-in dated today yet (03-b6). */
+    public val notYetToday: String
+
+    /** The toast when the switcher could not make a person active; it stays open (owner, 2026-12-17, S679). */
+    public val switchFailed: String
+
+    /** The toast when today's check-ins did not load; the people show without dots (S673, S682). */
+    public val todayDidNotLoad: String
+
     /** The editor's own failure when the person does not load: nothing is shown. */
     public val personDidNotLoad: String
 
