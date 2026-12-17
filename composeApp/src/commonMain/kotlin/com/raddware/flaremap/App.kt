@@ -12,6 +12,7 @@ import androidx.compose.ui.zIndex
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.designsystem.AppShellInsetProvider
+import com.raddware.flaremap.core.designsystem.AppToastLayer
 import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
 import com.raddware.flaremap.core.designsystem.currentAppWindowSize
 import com.raddware.flaremap.core.logging.AppLogger
@@ -68,20 +69,23 @@ internal fun AppRoot(entries: EntryProviderScope<NavKey>.() -> Unit, modifier: M
             val navigation = shellNavigation(shellState, windowSize, isKeyboardVisible())
             val insets = shellInsetsOf(navigation?.kind)
             AppWindowSizeProvider(windowSize) {
-                Box {
-                    CrashOverlay(Modifier.zIndex(1f))
-                    AppShellInsetProvider(bottom = insets.bottom, start = insets.start) {
-                        AppNavHost(navigator = navigator, goBackFrom = navigator::goBackFrom, entries = entries)
+                // The sheets and dialogs draw the window's toasts above their scrim (ADR 0011, layer amendment, S656).
+                AppToastLayer {
+                    Box {
+                        CrashOverlay(Modifier.zIndex(1f))
+                        AppShellInsetProvider(bottom = insets.bottom, start = insets.start) {
+                            AppNavHost(navigator = navigator, goBackFrom = navigator::goBackFrom, entries = entries)
+                        }
+                        if (navigation != null) {
+                            ShellNavigation(
+                                navigation = navigation,
+                                onSelect = { shell.dispatch(ShellIntent.SelectDestination(it)) },
+                                onQuickLog = { shell.dispatch(ShellIntent.OpenQuickLog) },
+                            )
+                        }
+                        val pillClearance = insets.bottom.takeIf { navigation?.kind == ShellNavigationKind.Pill }
+                        ToastHost(toastCenter, clearance = pillClearance, startInset = insets.start)
                     }
-                    if (navigation != null) {
-                        ShellNavigation(
-                            navigation = navigation,
-                            onSelect = { shell.dispatch(ShellIntent.SelectDestination(it)) },
-                            onQuickLog = { shell.dispatch(ShellIntent.OpenQuickLog) },
-                        )
-                    }
-                    val pillClearance = insets.bottom.takeIf { navigation?.kind == ShellNavigationKind.Pill }
-                    ToastHost(toastCenter, clearance = pillClearance, startInset = insets.start)
                 }
             }
         }

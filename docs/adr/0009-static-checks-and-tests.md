@@ -143,6 +143,11 @@ Result: the trial passes on Kotlin 2.4.21, AGP 9.3.3 and Gradle 9.5.1, and detek
   `AppBackInterceptionHost` provides around the host and again per entry through its entry decorator, the form scenes
   read, and `AppBackInterceptor` registers under. A local, because an entry's content takes no parameters from the
   host.
+  `LocalAppToastLayer` (ADR 0011, layer amendment as accepted, decision S656), internal to `core:designsystem`: the
+  window's toast layer (the open sheets and dialogs, and the stack and place the window's toast host publishes) with
+  how many sheets and dialogs deep it is read; `AppToastLayer` provides it at the app's root and each sheet's and
+  dialog's content one level deeper; the toast host and the two modal containers read it. A local, because the
+  containers sit in screens that know nothing of the toasts.
   It switches nothing off: any other name still fails
   (seen on a plant), and since the list matches names only, a local with one of those names elsewhere
   passes (`UNVERIFIED.md`). `UnusedPrivateFunction` ignores functions annotated `@Preview` (C19), because UI-07

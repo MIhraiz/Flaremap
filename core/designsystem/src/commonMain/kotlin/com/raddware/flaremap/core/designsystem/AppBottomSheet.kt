@@ -52,8 +52,9 @@ private const val DARK_SCRIM_ALPHA = 0.55f
  * window size and density (n4, UI-09). Close, the scrim, Back and dragging down all hide the sheet, then call
  * [onDismissRequest]; the caller then removes it. [content] sits under the title row.
  *
- * As a Material modal, the sheet is its own layer, so it draws above everything the window draws, the banner and toasts
- * included (owner, 2026-12-04). With reduced motion, Material's sheet jumps into place while its scrim fades (owner,
+ * As a Material modal, the sheet is its own layer, so it draws above everything the window draws, the banner included
+ * (owner, 2026-12-04); the toasts are drawn above its scrim, in their place (owner, 2026-12-13, S537; 2026-12-17,
+ * S656). With reduced motion, Material's sheet jumps into place while its scrim fades (owner,
  * 2026-12-04; proof slice `REVIEW.md` d26).
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -95,7 +96,8 @@ internal fun rememberModalSheetState(confirmValueChange: (SheetValue) -> Boolean
 /**
  * The container [AppBottomSheet] and the check-in sheet scene share: Material's `ModalBottomSheet` with the colours,
  * corners, handle, scrim, top stop and insets described on [AppBottomSheet]. The scrim, Back and dragging down hide
- * the sheet, then call [onDismissRequest]. [content] draws everything below the handle.
+ * the sheet, then call [onDismissRequest]. [content] draws everything below the handle. Inside an [AppToastLayer] it
+ * draws the window's toasts above its scrim, where they are in the window, even over its buttons (S657).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,8 +120,10 @@ internal fun ModalSheetContainer(
         dragHandle = { SheetHandle() },
         // The top stop keeps the sheet clear of the top edge; the content keeps clear of the bars below and beside.
         contentWindowInsets = { WindowInsets.safeDrawing.only(BelowAndBeside) },
-        content = content,
-    )
+    ) {
+        ToastLayerNested { content() }
+        ToastSurfaceCopy()
+    }
 }
 
 /**

@@ -25,9 +25,10 @@ private val DialogWidth = 480.dp
  * [closeLabel] (question 17); Close, Escape, Back and a tap outside call [onDismissRequest], and the caller then
  * removes the dialog. [content] sits 8dp under the title row (d28).
  *
- * As a Material modal, the dialog is its own layer above everything the window draws, the banner and toasts
- * included (owner, 2026-12-04). Its scrim and its motion are the platform dialog's, which Material's dialog does not
- * let common code set; the owner accepted them (2026-12-04, d30).
+ * As a Material modal, the dialog is its own layer above everything the window draws, the banner included (owner,
+ * 2026-12-04); the toasts are drawn above its scrim, in their place (owner, 2026-12-13, S537; 2026-12-17, S656).
+ * Its scrim and its motion are the platform dialog's, which Material's dialog does not let common code set; the owner
+ * accepted them (2026-12-04, d30).
  */
 @Composable
 public fun AppDialog(
@@ -49,7 +50,8 @@ public fun AppDialog(
 /**
  * The container [AppDialog] and the check-in dialog scene share: Material's `BasicAlertDialog` holding a
  * `surfaceContainerLow` `Surface` with `extraLargeIncreased` corners and no shadow, at the size [modifier] gives it.
- * A tap outside and Back call [onDismissRequest]; the scrim and motion are the platform dialog's (d30).
+ * A tap outside and Back call [onDismissRequest]; the scrim and motion are the platform dialog's (d30). Inside an
+ * [AppToastLayer] it draws the window's toasts above its scrim, where they are in the window ([ToastSurfaceCopy]).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,8 +69,10 @@ internal fun ModalDialogContainer(
             shape = AppTheme.shapes.extraLargeIncreased,
             color = AppTheme.colors.surfaceContainerLow,
             contentColor = AppTheme.colors.onSurface,
-            content = content,
-        )
+        ) {
+            ToastLayerNested(content)
+        }
+        ToastSurfaceCopy()
     }
 }
 

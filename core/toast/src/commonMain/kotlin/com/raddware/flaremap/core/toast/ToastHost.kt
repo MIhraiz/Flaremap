@@ -28,11 +28,12 @@ import kotlin.time.Duration.Companion.milliseconds
 private val MIN_TICK = 50.milliseconds
 
 /**
- * The window's toasts: one per window, drawn in the window's own content so a sheet or dialog covers it with its scrim
- * (proof slice d21; ADR 0011's layer amendment is not built yet). It draws the stack [center] holds, the newest on top
- * (ADR 0011, "toasts stack"), and drives the rest: it tells the store when a toast is on screen, so its timer starts
- * then (17-b4), reports pauses, ends toasts when their time is up, and reports after every layout whether the stack it
- * drew has room for one more, with the stack's count, so a waiting toast comes forward as soon as it can.
+ * The window's toasts: one per window, drawn in the window's own content and, inside an `AppToastLayer`, by every open
+ * sheet and dialog above its scrim, in the same place (ADR 0011, layer amendment, as accepted: S656). It draws the
+ * stack [center] holds, the newest on top (ADR 0011, "toasts stack"), and drives the rest: it tells the store when a
+ * toast is on screen, so its timer starts then (17-b4), reports pauses, ends toasts when their time is up, and reports
+ * after every layout whether the stack it drew in the window has room for one more, with the stack's count, so a
+ * waiting toast comes forward as soon as it can.
  * [clearance] is the space from the system bar to the top of the shell's floating navigation pill, or null when there
  * is none (`DESIGN_SYSTEM.md` section 11); [startInset] is the space the shell's rail takes at the start of a wider
  * window, beside which the toasts are centred (17-b10).

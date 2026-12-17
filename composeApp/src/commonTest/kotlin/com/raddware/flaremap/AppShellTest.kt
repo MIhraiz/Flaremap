@@ -16,8 +16,10 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -433,6 +435,26 @@ class AppShellTest {
         }
         assertEquals(1, onAllNodes(hasText(EnglishShellStrings.exitHint)).fetchSemanticsNodes().size)
         onNodeWithText(EnglishShellStrings.exitHint).assertIsDisplayed()
+    }
+
+    /**
+     * ADR 0011, layer amendment as accepted (S656): over the check-in sheet the toast is drawn by the sheet, in a popup
+     * above its scrim, and only that copy is in the semantics tree.
+     */
+    @Test
+    fun overTheCheckInSheetTheToastIsDrawnAboveIt() = withApp {
+        val navigator = koin.get<AppNavigator>()
+        navigator.switchTo(TodayRoute)
+        untilDestination(TodayRoute)
+        untilPill()
+        onNodeWithContentDescription(EnglishShellStrings.quickLog).performClick()
+        waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStackFlow.value.lastOrNull() is CheckInRoute }
+
+        koin.get<Toaster>().show(Toast.Info(ShellMessage.PressBackAgainToExit))
+
+        val overTheSheet = hasText(EnglishShellStrings.exitHint) and hasAnyAncestor(isPopup())
+        waitUntil(timeoutMillis = WAIT_MILLIS) { onAllNodes(overTheSheet).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(1, onAllNodes(hasText(EnglishShellStrings.exitHint)).fetchSemanticsNodes().size)
     }
 
     /** A toast on screen follows a change of the stored language, as the screen does (ADR 0011 amendment, ADR 0012). */

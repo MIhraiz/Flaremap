@@ -49,9 +49,9 @@ private val SlideDistance = 16.dp
 /**
  * Where toasts sit, how wide they grow and how the stack moves (`DESIGN_SYSTEM.md` section 11; hand-off sections 2.3
  * and 2.5; 17-b10 with proof slice d21; 21-n8; ADR 0011, "toasts stack", rules 11 to 16). It fills its parent, which
- * is the window's content, and lets every touch outside the toasts reach what is behind. It is drawn in the window,
- * not in a popup or dialog, so a Material sheet or dialog, its own layer, covers it with its scrim (d21) and it never
- * takes their focus. It never pushes content.
+ * is the window's content, and lets every touch outside the toasts reach what is behind. It never pushes content.
+ * Inside an [AppToastLayer] an open sheet or dialog draws the same toasts above its scrim, in the same place, and
+ * this copy then draws nothing and is out of the semantics tree (ADR 0011, layer amendment, as accepted, S656).
  *
  * [stack] holds the visible toasts in the order they were shown, the oldest first. They stack as a column of the same
  * cards (Material has no stack of cards, UI-17): the oldest at the bottom, at the place a single toast has, each newer
@@ -117,12 +117,14 @@ internal fun <T : Any> ToastHostLayout(
     val gap = spacing.x2
     val current by rememberUpdatedState(stack)
     val currentInsets by rememberUpdatedState(insets)
+    val copy = windowToastCopy { ToastStack(stack.toasts, stack.key, gap, toast) }
     Box(
         modifier.fillMaxSize().padding(start = placement.startInset ?: AppNavigationPillDefaults.None),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
             modifier = Modifier
+                .then(copy.shown)
                 // Measures every layout, and reads the stack's count and the insets, so a new stack of the same height
                 // and a keyboard that opens or closes are reported too.
                 .layout { measurable, constraints ->
@@ -143,7 +145,8 @@ internal fun <T : Any> ToastHostLayout(
                 // Each toast carries the gap below it, so a leaving toast takes its gap with it.
                 .padding(start = spacing.x4, end = spacing.x4, bottom = bottom - gap)
                 .widthIn(max = AppToastDefaults.MaxWidth)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .then(copy.place),
         ) {
             ToastStack(stack.toasts, stack.key, gap, toast)
         }
