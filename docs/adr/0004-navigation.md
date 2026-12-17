@@ -744,17 +744,20 @@ owner accepts. No dependency is added: `navigationevent-compose` is already used
 - Status: Proposed. Nothing here is built. The owner decided the behaviour it starts from on 2026-12-17: the person
   switcher is a bottom sheet at Compact and a 320dp menu from Medium up, styled as a Material menu (level 2 shadow,
   `surfaceContainerHighest`), under Today's avatar (03-b7); Today is not built, so until it is the menu opens at the
-  window's top-start corner. The small choices are S710 to S718 in `docs/DECISIONS-TO-REVIEW.md`; one question is
-  open for the owner (below).
+  window's top-start corner. The small choices are S710 to S718 in `docs/DECISIONS-TO-REVIEW.md`; two questions and
+  three disagreements between documents are open for the owner (below).
 - Rules: PROC-01 to PROC-03, NAV-01 to NAV-03, NAV-06, MVI-14, UI-02, UI-05, UI-09, UI-13, UI-17, A11Y-01, A11Y-03,
   A11Y-06, MOD-01, KT-02, KT-03, TEST-01.
 - Sources: `DESIGN_SYSTEM.md` sections 3.2, 5, 6, 6.1 and 11 (person switcher); app-shell `REVIEW.md` a1, b6, b7;
   desktop-density `REVIEW.md` b6 and c4; onboarding-people `REVIEW.md` b10; the DS2 and 2026-12-14 amendments above;
-  ADR 0011, "Accepted: option A′". Read in the sources of `material3` 1.12.0-alpha03 (`Menu.kt`, `MenuPosition.kt`,
-  `SkikoMenu.skiko.kt`, `AndroidMenu.android.kt`) and Compose UI 1.12 (`Popup.skiko.kt`, `AndroidPopup.android.kt`).
-  No code was run for this amendment: each library fact below is "read", and the tests are the proof.
-- It answers the P1 plan's unverified item "whether a switcher menu anchored under the avatar can be a Navigation 3
-  scene; the fallback is a dialog scene": it can be an overlay scene, and the dialog fallback is not needed.
+  ADR 0011, "Accepted: option A′". Read in the sources of JetBrains `material3` 1.12.0-alpha03 (`Menu.kt`,
+  `MenuPosition.kt`, `SkikoMenu.skiko.kt`) and `ui` 1.12.2 (`Popup.skiko.kt`); for Android, androidx `material3`
+  1.5.0-alpha22 (`AndroidMenu.android.kt`), which the JetBrains artifact's module file requires, and androidx
+  `ui-android` 1.12.1 (`AndroidPopup.android.kt`), the copy in the Gradle cache, whose resolved version was not
+  checked. No code was run for this amendment: each library fact below is "read", and the tests are the proof.
+- It proposes an answer to the P1 plan's unverified item "whether a switcher menu anchored under the avatar can be a
+  Navigation 3 scene; the fallback is a dialog scene": an overlay scene. `MenuSceneTest` is the proof; until it
+  passes, the dialog fallback stays the fallback.
 
 ### What Material gives (read)
 
@@ -970,8 +973,9 @@ nothing, an entry with an enabled `AppBackInterceptor` is asked, and the screen 
   first row; Up, Down and Tab move between rows and do not leave the menu while it is open; Enter or Space acts.
 - When the menu closes, focus is back on the control that had it in the window. If the popup does not restore it by
   itself, `MenuScene` does, as the supporting pane does.
-- The toasts' copy takes no focus, so while the menu is open Tab does not reach the toasts (S659 widens from sheets
-  and dialogs to menus); a pointer does.
+- The toasts' copy takes no focus, so under this design Tab does not reach the toasts while a menu is open; a
+  pointer does. The owner accepted that for dialogs (S601) and for sheets (S659), each time when asked; for menus it
+  is open question 2.
 - Screen readers: the popup is announced as a popup, named by `title`.
 
 **8. The toast layer** (ADR 0011, "Accepted: option A′").
@@ -984,6 +988,10 @@ nothing, an entry with an enabled `AppBackInterceptor` is asked, and the screen 
   opened shows the toasts, which is the menu.
 - Why a menu needs it though it has no scrim: its popup consumes every press outside it, so without the copy the
   first press on a toast's Undo would only close the menu, and a tall menu would cover the stack.
+- Two things differ from a sheet and a dialog. The copy's popup is a popup inside a popup, which on Android ADR
+  0011 has not looked at (its finding 11 is about a popup that is not nested). And the copy's anchor sits inside
+  Material's scrolling column, so it moves as the rows scroll; the copy is placed from the anchor each time, as in a
+  dragged sheet, and a test pins that the toasts do not move.
 - A press on the copy is the toast's and leaves the menu open, as over a sheet (ADR 0011, decision 5 of the layer
   amendment). Read for desktop and iOS: layers are hit from the last attached, and the copy's layer is above the
   menu's. Not established for Android (see "Not verified").
@@ -1046,7 +1054,8 @@ Common tests, fakes only (TEST-01), in `core:designsystem` unless named. Each na
   popup.
 - A menu over a form's dialog shows the toasts from the menu's copy, and a dialog opened from a menu's content from
   the dialog's. Plant: content not wrapped in `ToastLayerNested`.
-- Tab with the menu open never focuses a toast.
+- Scrolling the menu's rows leaves the toast's window bounds unchanged. Plant: the copy placed once.
+- Tab with the menu open never focuses a toast (if the owner accepts question 2).
 
 `:composeApp`, the shell's tests: a menu above the root keeps the rail and counts as a form for the pill. Plant:
 `isMenu` not read. The architecture tests: the two new locals are on the allowlist and nothing outside
@@ -1058,12 +1067,19 @@ Common tests, fakes only (TEST-01), in `core:designsystem` unless named. Each na
    Material's `DropdownMenu` has 8dp built in. Options: (a) keep Material's 8dp at both densities and record the
    deviation (UI-13, UI-17), recommended; (b) build the container from `DropdownMenuPopup` and `DropdownMenuGroup`,
    which reaches 4dp with Material parts but on a newer API.
+2. **The keyboard and the toasts while a menu is open.** With the copy in a popup that takes no focus, Tab cannot
+   reach a toast's Undo, Try again or Close while a menu is open; a pointer or a finger can, and with the menu closed
+   Tab reaches them as before. Options: (a) accept, as for sheets and dialogs (S659), recommended: a menu is open for
+   a moment; (b) not accepted, which needs another mechanism for menus than the layer's.
 
-Not questions, but the documents disagree and this amendment does not settle them (they are the switcher's content,
-the people lane's): `DESIGN_SYSTEM.md` section 6.1 and desktop-density `REVIEW.md` 3.4 still say the menu ends in
-"Manage people", has 40dp rows and a 24dp avatar, against onboarding-people b10 ("Add person"), the list row's 44dp
-Compact minimum as built and the 28dp Compact avatar (owner, 2026-12-10); app-shell `HANDOFF.md` tints the active
-row, against `DESIGN_SYSTEM.md` section 11 ("no row tint").
+Documents that disagree (`AGENTS.md`: the owner decides). They are about the switcher's rows, which this amendment
+leaves to the content, so it does not depend on the answers:
+
+- The last row. `DESIGN_SYSTEM.md` section 6.1 and desktop-density `REVIEW.md` 3.4 say "Manage people";
+  onboarding-people `REVIEW.md` b10 says the switcher's "Add person".
+- Compact sizes. The same two places say 40dp rows and a 24dp avatar; the list row as built has a 44dp Compact
+  minimum and the avatar is 28dp at Compact (owner, 2026-12-10).
+- The active row. App-shell `HANDOFF.md` tints it 4%; `DESIGN_SYSTEM.md` section 11 says "no row tint".
 
 ### Not verified
 
@@ -1073,6 +1089,8 @@ row, against `DESIGN_SYSTEM.md` section 11 ("no row tint").
 - Android: a touch on the toasts' copy while the menu is open. The menu's popup window watches touches outside it,
   so it may close on that touch even though the toast's window takes it. Device check; if it closes, the owner is
   asked whether that is acceptable.
+- Android: where the copy lands when its popup is inside the menu's popup. ADR 0011's placement (S665) was worked
+  out for a popup in a sheet's or a dialog's window; a popup nested in a popup was not read. Device check.
 - Android and iOS: the order of the copy's popup above the menu's popup; the menu's place under an anchored control
   with the system bars; the popup's layout direction when the app's language differs from the device's
   (`UNVERIFIED.md`, the ADR 0012 row). TalkBack and VoiceOver on the menu.
