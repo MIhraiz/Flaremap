@@ -11,8 +11,8 @@
   (one plain and one action toast, displacement, S17 and S19). The owner decided S537 (above the scrim), S600 (the
   stack), S601 (the keyboard over a dialog), S608 (undo offers and Errors wait at the front) and S604 (room, with the
   keyboard counted; 2026-12-14). The `awaitEnded` and stack amendments are accepted (owner, 2026-12-13/14); how the
-  layer is built is proposed (status Proposed); its spike ran on 2026-12-17 ("Spike result" and "Option C spiked",
-  in the layer amendment), and the design waits for the owner before it is built.
+  layer is built is proposed (status Proposed); its spike ran on 2026-12-17 ("Spike result", "Option C spiked" and
+  "Option A′ spiked", in the layer amendment; A′ is recommended), and the design waits for the owner before it is built.
 
 ## Context
 
@@ -539,6 +539,106 @@ Device checks still open:
   adding it again does not blink, and where it sits with the keyboard open; iOS, a second window above a Compose
   dialog, touches passing through it, the keyboard and VoiceOver; desktop, if an owned window is used, click pass-
   through and focus on Windows, macOS and Linux.
+
+### Option A′ spiked: one app-level stack that never moves (owner's request, 2026-12-17; Proposed)
+
+The owner's words: toasts are "top app level, not screen level... like the main activity or the composeApp", and "the
+user shouldn't see the toasts moving, it should be the same toasts". A toast shown on a screen stays when a dialog
+opens over it, one sent while the dialog is open stays when it closes, and nothing moves, jumps, enters again or
+blinks when a modal opens or closes or while a sheet is dragged.
+
+A′: the state stays where it is, in `ToastCenter` at the app's root (decision 2 of this ADR). Every open surface (the
+window, each sheet and each dialog) composes the same stack in a popup that takes no focus, as large as the stack and
+pinned to the same window coordinates (the window's bottom, from the insets read at the root, S651). Only the topmost
+surface shows it, and that choice is made when drawing, not when composing: the surface below keeps its copy composed
+but hidden, so when the top surface closes, the one below draws in that same frame. Sheets get the popup too, not
+their content, so the toasts do not ride with a dragged sheet.
+
+What ran: `AppLevelToastSpikeTest` (`core:designsystem` `commonTest`, 5 tests, JVM, all passing), with real
+`ModalSheetContainer`, `ModalDialogContainer` and `AppToast`, and a test-only list of open surfaces. Graded as above.
+
+1. **The same place throughout** (T). The toast shown by the top surface had the same window bounds on the window,
+   over a sheet, over a dialog over the sheet, and after each closed.
+2. **A dragged sheet leaves it where it is** (T). With a finger down on the sheet and moved 150 pixels, the sheet
+   moved and the toast's bounds did not.
+3. **Every frame shows it exactly once** (T). Frame by frame through the sheet opening, the dialog opening, the dialog
+   closing and the sheet closing, each redrawn frame drew the toast in exactly one surface, never none and never two,
+   handed on in one frame each time (window, sheet, dialog, sheet, window): the surface that registered on top in a
+   frame's apply step already drew in that frame's draw, and the one below drew in the frame the top one left.
+   Planted: the same sketch choosing the surface when composing (option A's way) showed frames drawing the toast
+   nowhere, on opening as on closing, and failed.
+4. **Taps** (T). A tap on Undo in the sheet's popup acted once and the sheet stayed open; over a dialog this is
+   finding 1. The hidden copies sit in surfaces below the top modal's layer, so they get no taps.
+5. **Room** (T). Content inside a surface's popup is given the window's height, so room (S604) is measured against
+   the window, with the keyboard from the root (S651), the same on every surface.
+6. **Timers** (S, from tests above). Nothing moves, so nothing restarts: `shown` is idempotent in `ToastCenter`, so
+   the copies a surface composes when it opens do not restart a timer, and a copy composed while toasts are already
+   visible draws them in place without their entry motion (S625). A press or hover can only reach the shown copy;
+   the popups take no focus (S652), so there is no focus pause.
+7. **Keyboard** (T for the layer, finding 5 and C's Tab test). The popups take no keys. With no modal open the
+   window's surface can be the window's own content, at the same coordinates, so Tab and Escape reach the toasts as
+   today; with any modal open they do not: S601 ("over a dialog") widens to sheets.
+8. **Android** (S, then D). Over a sheet: the sheet's dialog window is full-screen with `decorFitsSystemWindows`
+   off (`ModalBottomSheet.android.kt`), so a popup placed from the window size it is given lands where the
+   activity's would. Over a dialog: Android places a popup relative to the dialog's own window, which is as tall as
+   the dialog and centred, while the size it gives is the display's (finding 11), so the same formula lands lower by
+   the dialog window's offset. The popup must add that offset (read from the view's place on screen, platform code
+   behind an interface, KMP-02), or the dialog's window be made full-screen. That it then lands on the same pixels
+   is D.
+9. **iOS** (S). Compose's layers are in one full-screen view inside the app's window
+   (`ComposeLayersViewController.ios.kt`), so a popup's window coordinates are the same on every surface. D: seen on
+   a device.
+10. **What the hidden copies cost** (S; for the plan). Each surface below the top keeps a composed copy, so the
+    plan must keep those copies out of the semantics tree (else a screen reader finds two or three stacks and each
+    live region may speak), out of room reports (only the shown copy reports) and out of the timer's expiry (the
+    store ignores a second expiry, so only cost). With at most two modals open, that is at most three copies of at
+    most three toasts.
+
+The trade-off: over a sheet the stack sits at the window's bottom, where the sheet's button row is (T, C's sheet
+test), so a toast can cover "Save". Options for the owner:
+
+- **(a) Accept it.** Toasts are short and can be closed; Error and Undo stay until closed, so they can sit on "Save"
+  until the user closes them.
+- **(b) The sheet makes room.** While a sheet is on top and toasts are shown, the sheet adds space under its button
+  row as tall as the stack, so the buttons sit above the toasts. The toasts never move; the sheet grows and shrinks
+  with the stack (an exception to stack rule 11, "the stack never pushes content", for sheets only).
+- **(c) Toasts at the top of the window, app-wide.** No modal footer, pill or keyboard is in the way and nothing
+  ever moves; it changes the hand-off's placement (toasts at the bottom, 17-b10) for every screen.
+- **(d) Lift the stack above the sheet's footer while a sheet is open.** Keeps the buttons clear, but the toasts move
+  when a sheet opens and closes, against the owner's rule.
+
+A, A′ and C:
+
+| Point | A: the top modal draws the host | A′: every surface draws one pinned stack, the top shows it | C: a layer on the platform window |
+|---|---|---|---|
+| Moves or blinks | Moves into the sheet and rides with it; one frame without toasts on close | Never moves; no frame without or with two (T) | Never moves on iOS; desktop no frame lost (T); Android re-adding may blink (D) |
+| One stack, room (S604) | Over a sheet against the sheet | Always against the window, keyboard from the root (T) | Always against the window |
+| Timers, focus (S601) | Carry over (T); keyboard reaches toasts over a sheet | Nothing moves (S); keyboard reaches toasts with no modal, not over a sheet or dialog | As A′ if hybrid; none at all if pure C |
+| Touch | T desktop, S Android and iOS | Same (T desktop) | T desktop; Android and iOS S |
+| Sheet dragged or closed | Rides with it | Stays put (T) | Stays put |
+| Sheet's buttons | Toasts above the button row, as the hand-off | Covered unless (b) or (c) | Covered unless the sheet reports its footer |
+| Escape (rule 15) | Open question 1 | Open question 1; under a modal Escape goes to the modal | As A′ |
+| Accessibility | One copy | Hidden copies must leave the semantics tree (plan); a separate layer under a modal (D) | A separate window under a modal (D) |
+| Platform code | None | None, but Android's dialog offset (finding 8) | On every platform |
+| Risk | Android dialog placement and insets | Android dialog offset; hidden copies' semantics | Android ordering not public; iOS second scene |
+
+Recommendation: **A′**. It is what the owner described: one app-level stack whose toasts stay the same toasts in the
+same place whatever opens or closes over them, proven frame by frame on desktop, in common code, with one platform
+read (Android's dialog offset). It replaces A (decisions 1, 2 and 6 of this amendment: the host no longer moves into
+the sheet's content, and the keyboard no longer reaches toasts over a sheet) and makes C unnecessary. The corrections
+S651 and S652 stand; S653 (the host at the form's size inside the sheet) is not needed under A′.
+
+Device checks for A′: Android, that the popup over a dialog with the offset lands on the same pixels as the window's
+toasts, and over a sheet without it; that a hidden copy is never seen or heard (TalkBack, VoiceOver, a desktop
+screen reader); touch over a sheet and a dialog on Android and iOS; the keyboard's inset over a dialog on Android
+(finding 10).
+
+Open for the owner (PROC-01), in place of the questions above:
+
+1. Escape on a focused toast (finding 7), unchanged.
+2. The sheet's buttons under the toasts: (a), (b), (c) or (d) above. Recommended: (b).
+3. Under A′ the keyboard cannot reach toasts while a sheet is open either (S601 covered dialogs only). Recommended:
+   accept, as for dialogs.
 
 ## Amendment: toasts stack (owner, 2026-12-13, S600; accepted, owner, 2026-12-13/14)
 
