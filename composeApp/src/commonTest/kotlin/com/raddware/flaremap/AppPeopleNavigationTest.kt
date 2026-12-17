@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.testing.TestAppDispatchers
 import com.raddware.flaremap.feature.people.api.PeopleRoute
 import com.raddware.flaremap.feature.people.api.PersonEditorRoute
+import com.raddware.flaremap.feature.people.api.PersonSwitcherRoute
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -158,5 +159,82 @@ class AppPeopleNavigationTest {
         testScheduler.runCurrent()
 
         assertEquals(listOf(StartRoute, PeopleRoute, PersonEditorRoute(personId = null)), navigator.backStack)
+    }
+
+    /** A navigator showing the start screen with the person switcher open over it (C3). */
+    private fun TestScope.switcherOpen() = AppNavigator(TestAppDispatchers(testScheduler)).apply {
+        openPersonSwitcher()
+        testScheduler.runCurrent()
+    }
+
+    @Test
+    fun openPersonSwitcherOpensItOverTheShownScreen() = runTest {
+        val navigator = switcherOpen()
+
+        assertEquals(listOf(StartRoute, PersonSwitcherRoute), navigator.backStack)
+    }
+
+    /** A second tap on the opener, even queued with the first, opens no second switcher. */
+    @Test
+    fun aSecondOpenWhileTheSwitcherIsOnTopIsIgnored() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+
+        navigator.openPersonSwitcher()
+        navigator.openPersonSwitcher()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(StartRoute, PersonSwitcherRoute), navigator.backStack)
+    }
+
+    @Test
+    fun closeSwitcherLeavesTheScreenItWasOpenedOver() = runTest {
+        val navigator = switcherOpen()
+
+        AppPeopleNavigation(navigator).closeSwitcher()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf<NavKey>(StartRoute), navigator.backStack)
+    }
+
+    /** NAV-06: two closes queued together, a tap and a back, close the switcher only, never the screen under it. */
+    @Test
+    fun twoClosesOfTheSwitcherQueuedTogetherLeaveTheScreenBelow() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.navigate(PeopleRoute)
+        navigator.openPersonSwitcher()
+        testScheduler.runCurrent()
+        val people = AppPeopleNavigation(navigator)
+
+        people.closeSwitcher()
+        people.closeSwitcher()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(StartRoute, PeopleRoute), navigator.backStack)
+    }
+
+    /** NAV-06: the switcher's close is the switcher's alone, so it never closes another screen. */
+    @Test
+    fun closeSwitcherWithAnotherScreenOnTopPopsNothing() = runTest {
+        val navigator = navigator()
+
+        AppPeopleNavigation(navigator).closeSwitcher()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(StartRoute, PeopleRoute), navigator.backStack)
+    }
+
+    /** Owner, 2026-12-17: the switcher closes and the new person's editor takes its place, so Back returns below. */
+    @Test
+    fun addPersonFromTheSwitcherPutsTheEditorInItsPlace() = runTest {
+        val navigator = switcherOpen()
+        val people = AppPeopleNavigation(navigator)
+
+        people.addPersonFromSwitcher()
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, PersonEditorRoute(personId = null)), navigator.backStack)
+
+        people.closeEditor()
+        testScheduler.runCurrent()
+        assertEquals(listOf<NavKey>(StartRoute), navigator.backStack)
     }
 }
