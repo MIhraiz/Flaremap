@@ -17,13 +17,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -32,6 +40,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -42,6 +51,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 private const val WINDOW = "window"
 private const val FIRST = "first"
@@ -168,8 +178,8 @@ class ModalToastLayerSpikeTest {
 
     /**
      * Found by the spike: in the modal scenes the form sits in a box that turns an Escape key press nothing used into a
-     * back (ADR 0004), and the toast closes on the key's release. A toast inside that box closes the form with it; a
-     * toast beside it does not. Desktop's window does the same for an Escape nothing used (`ComposeSceneMediator`).
+     * back (ADR 0004), and the toast closes on the key's release. A toast inside that box closes the form with it.
+     * Desktop's window does the same for an Escape press nothing used (`ComposeSceneMediator`); see the next test.
      */
     @Test
     fun escapeOnAToastInsideTheFormsEscapeBoxAlsoClosesTheSheet() = runComposeUiTest {
@@ -183,8 +193,13 @@ class ModalToastLayerSpikeTest {
         assertEquals(1, taps.dismissed, "The key's press went on as a back, and the sheet closed")
     }
 
+    /**
+     * Beside the box the test's sheet stays open, but only because a test has no window: the key's press leaves the
+     * sheet's layer unused, and desktop's window turns an unused Escape press into a back (`ComposeSceneMediator`), so
+     * in a window the sheet would close here too. The card uses only the release.
+     */
     @Test
-    fun escapeOnAToastBesideTheFormsEscapeBoxClosesOnlyTheToast() = runComposeUiTest {
+    fun escapeOnAToastBesideTheFormsEscapeBoxStillLeavesThePressUnused() = runComposeUiTest {
         val taps = Taps()
         setContent { Themed { Window { SheetWithToast(taps, toastInsideEscapeBox = false) } } }
 
@@ -192,7 +207,72 @@ class ModalToastLayerSpikeTest {
         onNodeWithContentDescription(DISMISS).performKeyInput { pressKey(Key.Escape) }
         waitForIdle()
         assertEquals(1, taps.close)
+        assertEquals(1, taps.unusedEscapes, "The press reached the top of the sheet's content unused")
+    }
+
+    /** The card's swipe is sideways, so a drag down that starts on a toast inside the sheet drags the sheet. */
+    @Test
+    fun aDragDownThatStartsOnAToastInTheSheetDragsTheSheet() = runComposeUiTest {
+        val taps = Taps()
+        setContent { Themed { Window { SheetWithToast(taps) } } }
+
+        onNodeWithText(MESSAGE).performTouchInput { swipeDown(startY = centerY, endY = centerY + DRAG_PX) }
+        waitForIdle()
+        assertEquals(1, taps.dismissed, "The sheet followed the drag and closed")
+    }
+
+    /** S652: a popup whose content takes no focus still passes the tap on, and leaves nothing focused. */
+    @Test
+    fun overADialogAToastThatTakesNoFocusStillTakesItsTap() = runComposeUiTest {
+        val taps = Taps()
+        setContent {
+            Themed {
+                Window {
+                    ModalDialogContainer(onDismissRequest = { taps.dismissed++ }, modifier = Modifier.width(480.dp)) {
+                        Column(Modifier.padding(16.dp)) { Control(FIRST) { taps.first++ } }
+                        Popup(popupPositionProvider = WindowBottom) {
+                            Box(Modifier.focusProperties { canFocus = false }) { Toast(taps) }
+                        }
+                    }
+                }
+            }
+        }
+
+        onNodeWithText(UNDO).performClick()
+        assertEquals(1, taps.undo)
         assertEquals(0, taps.dismissed)
+        onNodeWithText(UNDO).assertIsNotFocused()
+    }
+
+    /**
+     * `AppToastHost` as it is fills its parent: laid over a sheet's form it stretches the sheet to its top stop. It
+     * still reports room there, since the sheet gives it a bounded height.
+     */
+    @Test
+    fun theHostAsItIsStretchesTheSheetItIsLaidOver() = runComposeUiTest {
+        val rooms = mutableListOf<Boolean>()
+        var withHost by mutableStateOf(false)
+        setContent {
+            Themed {
+                ModalSheetContainer(onDismissRequest = {}, sheetState = rememberModalSheetState()) {
+                    Box(Modifier.fillMaxWidth()) {
+                        Box(Modifier.padding(16.dp).size(200.dp))
+                        if (withHost) {
+                            val stack =
+                                AppToastStack(listOf(1L), key = { it }, count = 1, onRoom = { _, f -> rooms += f })
+                            ToastHostLayout(stack, ToastPlacement(), ToastInsets()) { Toast(Taps()) }
+                        }
+                    }
+                }
+            }
+        }
+        val short = sheetTop()
+        withHost = true
+        waitForIdle()
+
+        assertTrue(short > SHEET_TOP_STOP, "Without the host the sheet is as tall as its form")
+        assertEquals(SHEET_TOP_STOP, sheetTop(), "With it the sheet reaches its top stop")
+        assertEquals(listOf(true), rooms.distinct(), "Room is reported")
     }
 
     /**
@@ -252,6 +332,14 @@ class ModalToastLayerSpikeTest {
 private const val SHEET_LAYER = "sheet"
 private const val DIALOG_LAYER = "dialog"
 private const val FRAMES = 30
+private const val DRAG_PX = 1500f
+
+/** The sheet's top edge at its highest: 40dp below the window's top (`AppBottomSheet`). */
+private val SHEET_TOP_STOP = 40.dp
+
+/** The top edge of Material's sheet surface, which carries the pane title. */
+private fun ComposeUiTest.sheetTop() =
+    onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)).getBoundsInRoot().top
 
 /** What the taps reached. */
 private class Taps {
@@ -259,6 +347,9 @@ private class Taps {
     var close = 0
     var first = 0
     var dismissed = 0
+
+    /** Escape presses that reached the top of a sheet's content unused. */
+    var unusedEscapes = 0
 }
 
 @Composable
@@ -326,7 +417,12 @@ private fun DialogWithToast(taps: Taps, toastInDialog: Boolean) {
 @Composable
 private fun SheetWithToast(taps: Taps, toastInsideEscapeBox: Boolean = false) {
     ModalSheetContainer(onDismissRequest = { taps.dismissed++ }, sheetState = rememberModalSheetState()) {
-        Box(Modifier.fillMaxWidth()) {
+        Box(
+            Modifier.fillMaxWidth().onKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) taps.unusedEscapes++
+                false
+            },
+        ) {
             Box(Modifier.onKeyEvent(rememberBackOnEscape(enabled = true))) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Control(FIRST) { taps.first++ }
