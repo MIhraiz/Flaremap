@@ -13,4 +13,13 @@ public interface PeopleNavigation {
 
     /** Leaves the people list; only the list calls it (NAV-06). */
     public fun back()
+
+    /**
+     * "Add person" in the person switcher (C3): the switcher closes and the editor for a new person takes its place,
+     * so Back from the editor returns to the screen below (owner, 2026-12-17). Only the switcher calls it.
+     */
+    public fun addPersonFromSwitcher()
+
+    /** Closes the person switcher on top; nothing when it already left (NAV-06). Only the switcher calls it. */
+    public fun closeSwitcher()
 }

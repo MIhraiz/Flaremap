@@ -12,6 +12,10 @@ internal class FakePeopleNavigation : PeopleNavigation {
         data object CloseEditor : Call
 
         data object Back : Call
+
+        data object AddPersonFromSwitcher : Call
+
+        data object CloseSwitcher : Call
     }
 
     private val recorded = mutableListOf<Call>()
@@ -37,5 +41,13 @@ internal class FakePeopleNavigation : PeopleNavigation {
 
     override fun back() {
         recorded += Call.Back
+    }
+
+    override fun addPersonFromSwitcher() {
+        recorded += Call.AddPersonFromSwitcher
+    }
+
+    override fun closeSwitcher() {
+        recorded += Call.CloseSwitcher
     }
 }
