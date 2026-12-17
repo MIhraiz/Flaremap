@@ -237,4 +237,17 @@ class AppPeopleNavigationTest {
         testScheduler.runCurrent()
         assertEquals(listOf<NavKey>(StartRoute), navigator.backStack)
     }
+
+    /** Owner, 2026-12-14 (S632), for the switcher too: a second "Add person" queued with the first opens one editor. */
+    @Test
+    fun aSecondAddPersonFromTheSwitcherQueuedWithTheFirstOpensOneEditor() = runTest {
+        val navigator = switcherOpen()
+        val people = AppPeopleNavigation(navigator)
+
+        people.addPersonFromSwitcher()
+        people.addPersonFromSwitcher()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(StartRoute, PersonEditorRoute(personId = null)), navigator.backStack)
+    }
 }

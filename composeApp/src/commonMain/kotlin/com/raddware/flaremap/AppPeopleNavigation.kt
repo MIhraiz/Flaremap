@@ -30,9 +30,14 @@ internal class AppPeopleNavigation(private val navigator: AppNavigator) : People
         navigator.goBackFrom { it is PeopleRoute }
     }
 
-    /** The editor replaces the switcher when it is on top; otherwise it is pushed, as [addPerson] does. */
+    /**
+     * The editor replaces the switcher when it is on top; otherwise it is pushed, as [addPerson] does, and nothing
+     * happens while an editor is already on top, so a second tap queued with the first opens one editor (S632, S681).
+     */
     override fun addPersonFromSwitcher() {
-        navigator.navigateReplacing(PersonEditorRoute()) { it is PersonSwitcherRoute }
+        navigator.navigateReplacing(PersonEditorRoute(), unlessOnTop = { it is PersonEditorRoute }) {
+            it is PersonSwitcherRoute
+        }
     }
 
     override fun closeSwitcher() {
