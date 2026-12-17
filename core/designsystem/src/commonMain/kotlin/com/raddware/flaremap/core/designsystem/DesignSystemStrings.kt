@@ -103,6 +103,12 @@ public interface DesignSystemStrings {
     /** The avatar button's spoken name. */
     public val samplePeople: String
 
+    /** A sample person's status in the person switcher's row: logged today. */
+    public val sampleLoggedToday: String
+
+    /** A sample person's status in the person switcher's row: not yet today. */
+    public val sampleNotYetToday: String
+
     /** The logo's spoken name: the app's name, in Latin script in both languages (owner, Q8). */
     public val appLogo: String
 }

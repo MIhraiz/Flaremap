@@ -169,10 +169,10 @@ internal fun ListRow(
 }
 
 /** A row's density-dependent sizes (`DESIGN_SYSTEM.md` section 6.1). */
-private class RowSizes(val minHeight: Dp, val besideGap: Dp, val padding: PaddingValues)
+internal class RowSizes(val minHeight: Dp, val besideGap: Dp, val padding: PaddingValues)
 
 @Composable
-private fun rowSizes(hasLine: Boolean): RowSizes {
+internal fun rowSizes(hasLine: Boolean): RowSizes {
     val spacing = AppTheme.spacing
     if (AppTheme.density != AppDensity.Compact) {
         // Material puts 12dp beside the mark and the forward icon; 4 more makes the 16 drawn.
