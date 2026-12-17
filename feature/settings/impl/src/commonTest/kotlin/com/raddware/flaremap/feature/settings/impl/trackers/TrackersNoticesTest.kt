@@ -1,5 +1,9 @@
 package com.raddware.flaremap.feature.settings.impl.trackers
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.v2.runComposeUiTest
 import com.raddware.flaremap.core.data.dataStrings
 import com.raddware.flaremap.core.data.trackers.TrackerKey
 import com.raddware.flaremap.core.localization.AppLanguage
@@ -8,6 +12,7 @@ import com.raddware.flaremap.core.toast.Toast
 import com.raddware.flaremap.core.toast.ToastActionIcon
 import com.raddware.flaremap.feature.settings.impl.ArabicSettingsStrings
 import com.raddware.flaremap.feature.settings.impl.EnglishSettingsStrings
+import com.raddware.flaremap.feature.settings.impl.NoticeEntry
 import com.raddware.flaremap.feature.settings.impl.RecordingToaster
 import com.raddware.flaremap.feature.settings.impl.SettingsToasts
 import kotlinx.coroutines.flow.first
@@ -77,5 +82,92 @@ class TrackersNoticesTest {
         assertEquals("Water did not turn off", toast.message.resolve(AppLanguage.English))
         assertNotNull(toast.action).onAction()
         assertEquals(listOf<TrackersIntent>(TrackersIntent.Switch(waterOff)), intents)
+    }
+
+    /** A save that threw is a notice: the same toast, sent once, and its "Try again" tries the change again. */
+    @Test
+    fun aSaveThatThrewIsSentAsAToastOnceAndDismissed() = runComposeUiTest {
+        val toaster = RecordingToaster()
+        val intents = mutableListOf<TrackersIntent>()
+        var notices by mutableStateOf<List<NoticeEntry<TrackersNotice>>>(emptyList())
+        val toasts = SettingsToasts<TrackersIntent>(toaster)
+        setContent { SendTrackersNotices(notices, toasts) { intents += it } }
+        waitForIdle()
+        assertEquals(emptyList(), toaster.shown)
+
+        notices = listOf(NoticeEntry<TrackersNotice>(0, TrackersNotice.DidNotSave(stressOn)))
+        waitForIdle()
+
+        val toast = assertIs<Toast.Error>(toaster.shown.single())
+        assertEquals("Stress did not turn on", toast.message.resolve(AppLanguage.English))
+        assertEquals(listOf<TrackersIntent>(TrackersIntent.DismissNotice(0)), intents)
+        assertNotNull(toast.action).onAction()
+        assertEquals(TrackersIntent.Switch(stressOn), intents.last())
+
+        notices = emptyList()
+        waitForIdle()
+        assertEquals(1, toaster.shown.size)
+    }
+
+    /** MVI-10: two notices in one frame are each sent once and each dismissed by its number. */
+    @Test
+    fun twoNoticesInOneFrameAreEachSentOnceAndDismissedByNumber() = runComposeUiTest {
+        val toaster = RecordingToaster()
+        val intents = mutableListOf<TrackersIntent>()
+        val notices by mutableStateOf(
+            listOf(
+                NoticeEntry<TrackersNotice>(0, TrackersNotice.DidNotSave(stressOn)),
+                NoticeEntry<TrackersNotice>(1, TrackersNotice.RefreshFailed),
+            ),
+        )
+        setContent { SendTrackersNotices(notices, SettingsToasts<TrackersIntent>(toaster)) { intents += it } }
+        waitForIdle()
+
+        assertEquals(2, toaster.shown.size)
+        assertEquals(
+            listOf<TrackersIntent>(TrackersIntent.DismissNotice(0), TrackersIntent.DismissNotice(1)),
+            intents,
+        )
+    }
+
+    /** MVI-10: the removal of a sent notice and a new equal notice, reduced before the next composition, are two. */
+    @Test
+    fun aNoticeEqualToOneJustRemovedIsSentAgain() = runComposeUiTest {
+        val toaster = RecordingToaster()
+        val intents = mutableListOf<TrackersIntent>()
+        val first = TrackersNotice.DidNotSave(stressOn)
+        var notices by mutableStateOf(listOf(NoticeEntry<TrackersNotice>(0, first)))
+        setContent { SendTrackersNotices(notices, SettingsToasts<TrackersIntent>(toaster)) { intents += it } }
+        waitForIdle()
+        assertEquals(1, toaster.shown.size)
+
+        notices = listOf(NoticeEntry<TrackersNotice>(1, first))
+        waitForIdle()
+
+        assertEquals(2, toaster.shown.size)
+        assertEquals(
+            listOf<TrackersIntent>(TrackersIntent.DismissNotice(0), TrackersIntent.DismissNotice(1)),
+            intents,
+        )
+    }
+
+    /** MVI-10: a notice that arrives between a send and its dismissal is sent once; the first is not sent again. */
+    @Test
+    fun aSecondNoticeBetweenTheSendAndTheDismissalIsSentAndTheFirstIsNotSentAgain() = runComposeUiTest {
+        val toaster = RecordingToaster()
+        val intents = mutableListOf<TrackersIntent>()
+        val first = TrackersNotice.DidNotSave(stressOn)
+        var notices by mutableStateOf(listOf(NoticeEntry<TrackersNotice>(0, first)))
+        setContent { SendTrackersNotices(notices, SettingsToasts<TrackersIntent>(toaster)) { intents += it } }
+        waitForIdle()
+
+        notices = listOf(NoticeEntry<TrackersNotice>(0, first), NoticeEntry<TrackersNotice>(1, first))
+        waitForIdle()
+
+        assertEquals(2, toaster.shown.size)
+        assertEquals(
+            listOf<TrackersIntent>(TrackersIntent.DismissNotice(0), TrackersIntent.DismissNotice(1)),
+            intents,
+        )
     }
 }

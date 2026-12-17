@@ -494,6 +494,8 @@ class SettingsListProcessorTest {
 
         harness.dispatch(SettingsListIntent.OpenAppearance)
         advanceUntilIdle()
+        harness.dispatch(SettingsListIntent.OpenTrackers)
+        advanceUntilIdle()
         harness.dispatch(SettingsListIntent.OpenAbout)
         advanceUntilIdle()
         harness.dispatch(SettingsListIntent.Back)
@@ -502,6 +504,7 @@ class SettingsListProcessorTest {
         assertEquals(
             listOf(
                 FakeSettingsNavigation.Call.OpenAppearance,
+                FakeSettingsNavigation.Call.OpenTrackers,
                 FakeSettingsNavigation.Call.OpenAbout,
                 FakeSettingsNavigation.Call.LeaveList,
             ),
@@ -533,6 +536,11 @@ class SettingsListProcessorTest {
         assertEquals(SettingsSection.Appearance, harness.state.openSection)
 
         navigation.appearanceOpen.value = false
+        navigation.trackersOpen.value = true
+        advanceUntilIdle()
+        assertEquals(SettingsSection.Trackers, harness.state.openSection)
+
+        navigation.trackersOpen.value = false
         navigation.aboutOpen.value = true
         advanceUntilIdle()
         assertEquals(SettingsSection.About, harness.state.openSection)

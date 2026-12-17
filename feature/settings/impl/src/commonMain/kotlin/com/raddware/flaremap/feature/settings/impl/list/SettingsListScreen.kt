@@ -36,10 +36,10 @@ import com.raddware.flaremap.feature.settings.impl.currentSettingsStrings
 /**
  * The Settings list (SPEC; settings design and F1): the "Settings" top bar with Back, then the list's phase through
  * `ScreenStateLayout` (UI-06). Content is the rows that are built, in the design's order: Appearance with the theme as
- * its value, the Haptics switch where the device has haptics, and About (owner, 2026-12-13); each later screen adds its
- * own row. The row of the section open beside the list is drawn selected, only while the list is beside a detail
- * (ADR 0010, decision 1). Its own failure is worded here (UI-16). [SettingsListState.notices] is sent as a toast by the
- * entry, not drawn here.
+ * its value, the Haptics switch where the device has haptics, Trackers and About (owner, 2026-12-13); each later
+ * screen adds its own row. The row of the section open beside the list is drawn selected, only while the list is
+ * beside a detail (ADR 0010, decision 1). Its own failure is worded here (UI-16). [SettingsListState.notices] is sent
+ * as a toast by the entry, not drawn here.
  */
 @Composable
 internal fun SettingsListScreen(
@@ -102,6 +102,13 @@ private fun SettingsListContent(
                     onCheckedChange = { onIntent(SettingsListIntent.SetHaptics(it)) },
                 )
             }
+        }
+        item(key = SettingsSection.Trackers) {
+            IconAppListRow(
+                content = AppSettingsRowContent(strings.trackers, AppIcons.Trackers),
+                onClick = { onIntent(SettingsListIntent.OpenTrackers) },
+                selected = openSection == SettingsSection.Trackers,
+            )
         }
         item(key = SettingsSection.About) {
             IconAppListRow(

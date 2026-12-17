@@ -59,6 +59,8 @@ internal class SettingsListProcessor(
 
             SettingsListIntent.OpenAppearance -> navigation.openAppearance()
 
+            SettingsListIntent.OpenTrackers -> navigation.openTrackers()
+
             SettingsListIntent.OpenAbout -> navigation.openAbout()
 
             is SettingsListIntent.SetHaptics -> saveHaptics(intent.on)
@@ -81,6 +83,7 @@ internal class SettingsListProcessor(
 
             SettingsListIntent.WatchSection,
             SettingsListIntent.OpenAppearance,
+            SettingsListIntent.OpenTrackers,
             SettingsListIntent.OpenAbout,
             is SettingsListIntent.DismissNotice,
             SettingsListIntent.Back,
@@ -127,16 +130,20 @@ internal class SettingsListProcessor(
         outcome is Outcome.Success
     }
 
-    /** The section open beside the list, from the navigation's two open flags. */
-    private fun sections(): Flow<SettingsListPartial> =
-        combine(navigation.appearanceIsOpen, navigation.aboutIsOpen) { appearance, about ->
-            val section = when {
-                appearance -> SettingsSection.Appearance
-                about -> SettingsSection.About
-                else -> null
-            }
-            SettingsListPartial.SectionChanged(section)
+    /** The section open beside the list, from the navigation's three open flags. */
+    private fun sections(): Flow<SettingsListPartial> = combine(
+        navigation.appearanceIsOpen,
+        navigation.trackersIsOpen,
+        navigation.aboutIsOpen,
+    ) { appearance, trackers, about ->
+        val section = when {
+            appearance -> SettingsSection.Appearance
+            trackers -> SettingsSection.Trackers
+            about -> SettingsSection.About
+            else -> null
         }
+        SettingsListPartial.SectionChanged(section)
+    }
 }
 
 /** Every store error means the settings did not load; a new error kind must be placed here (UI-16). */
@@ -158,8 +165,11 @@ internal fun settingsListPolicy(intent: SettingsListIntent): IntentPolicy = when
     // results in the order they were made.
     is SettingsListIntent.SetHaptics -> IntentPolicy.Concurrent
 
-    SettingsListIntent.OpenAppearance, SettingsListIntent.OpenAbout, SettingsListIntent.Back ->
-        IntentPolicy.Once(NAVIGATE_KEY)
+    SettingsListIntent.OpenAppearance,
+    SettingsListIntent.OpenTrackers,
+    SettingsListIntent.OpenAbout,
+    SettingsListIntent.Back,
+    -> IntentPolicy.Once(NAVIGATE_KEY)
 
     // Concurrent: two dismissals in one frame are two removals, and none may be dropped.
     is SettingsListIntent.DismissNotice -> IntentPolicy.Concurrent

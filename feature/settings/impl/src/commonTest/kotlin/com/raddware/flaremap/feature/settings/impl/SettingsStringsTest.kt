@@ -7,6 +7,8 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.raddware.flaremap.core.data.dataStrings
+import com.raddware.flaremap.core.data.trackers.TrackerKey
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.localization.isolate
@@ -21,6 +23,10 @@ import com.raddware.flaremap.feature.settings.impl.choice.ThemeChoice
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListFailure
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListScreen
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListState
+import com.raddware.flaremap.feature.settings.impl.trackers.TrackersFailure
+import com.raddware.flaremap.feature.settings.impl.trackers.TrackersPerson
+import com.raddware.flaremap.feature.settings.impl.trackers.TrackersScreen
+import com.raddware.flaremap.feature.settings.impl.trackers.TrackersState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -67,6 +73,7 @@ class SettingsStringsTest {
         assertShown(arabic.title, instead = english.title)
         assertShown(arabic.appearance, instead = english.appearance)
         assertShown(arabic.haptics, instead = english.haptics)
+        assertShown(arabic.trackers, instead = english.trackers)
         assertShown(arabic.about, instead = english.about)
         onNodeWithContentDescription(arabic.back).assertExists()
 
@@ -90,6 +97,45 @@ class SettingsStringsTest {
 
         state = AppearanceState(phase = ScreenPhase.Error(AppearanceFailure.DidNotLoad))
         assertShown(arabic.didNotLoad, instead = english.didNotLoad)
+    }
+
+    /** L10N-04: the person's name, which the user wrote, sits inside isolates in the Arabic title. */
+    @Test
+    fun trackersSpeakArabicWithTheNamesAndThePersonIsolated() = runComposeUiTest {
+        var state by mutableStateOf(
+            TrackersState(
+                phase = ScreenPhase.Content(),
+                person = TrackersPerson("sam", "Sam"),
+                trackers = TrackerKey.entries,
+            ),
+        )
+        setContent {
+            AppTheme(darkTheme = false, language = AppLanguage.Arabic) { TrackersScreen(state, onIntent = {}) }
+        }
+
+        assertShown(arabic.trackersOf("Sam"), instead = english.trackersOf("Sam"))
+        assertShown(arabic.trackersLine, instead = english.trackersLine)
+        for (key in TrackerKey.entries) {
+            assertShown(
+                dataStrings(AppLanguage.Arabic).trackers.tracker(key),
+                instead = dataStrings(AppLanguage.English).trackers.tracker(key),
+            )
+        }
+
+        state = TrackersState(phase = ScreenPhase.Error(TrackersFailure.DidNotLoad))
+        assertShown(arabic.trackersDidNotLoad, instead = english.trackersDidNotLoad)
+        assertShown(arabic.tryAgain, instead = english.tryAgain)
+    }
+
+    @Test
+    fun theTrackersTextsIsolateTheValuesInThemInArabic() {
+        assertEquals(true, arabic.trackersOf("Sam").contains(isolate("Sam")))
+        assertEquals(true, arabic.trackerDidNotTurnOn("Stress").contains(isolate("Stress")))
+        assertEquals(true, arabic.trackerDidNotTurnOff("Stress").contains(isolate("Stress")))
+        assertEquals("${isolate("Sam")}'s trackers", english.trackersOf("Sam"))
+        assertEquals(true, english.trackersOf("Sam").contains(isolate("Sam")))
+        assertEquals("Water did not turn on", english.trackerDidNotTurnOn("Water"))
+        assertEquals("Water did not turn off", english.trackerDidNotTurnOff("Water"))
     }
 
     @Test

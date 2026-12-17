@@ -2,9 +2,6 @@ package com.raddware.flaremap.feature.settings.impl.trackers
 
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
-import com.raddware.flaremap.core.data.people.ActivePerson
-import com.raddware.flaremap.core.data.trackers.TrackerDefinitionRepository
-import com.raddware.flaremap.core.data.trackers.TrackerKey
 import com.raddware.flaremap.core.data.trackers.TrackerRepository
 import com.raddware.flaremap.core.mvi.IntentPolicy
 import com.raddware.flaremap.core.mvi.Output
@@ -15,10 +12,8 @@ import com.raddware.flaremap.feature.settings.api.SettingsNavigation
 import com.raddware.flaremap.feature.settings.impl.SettingsToasts
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
-import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.transformWhile
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -32,9 +27,8 @@ private const val NAVIGATE_KEY = "navigate"
  * switch changed elsewhere, or another active person, shows without a reload.
  */
 internal class TrackersProcessor(
-    private val activePerson: ActivePerson,
+    private val switches: TrackerSwitches,
     private val trackers: TrackerRepository,
-    private val definitions: TrackerDefinitionRepository,
     private val navigation: SettingsNavigation,
     private val toasts: SettingsToasts<TrackersIntent>,
 ) : Processor<TrackersIntent, TrackersState, TrackersPartial, Nothing> {
@@ -97,47 +91,13 @@ internal class TrackersProcessor(
         }
     }
 
-    /**
-     * The offered trackers with the active person's switches, again for each change of either. A failed read, or
-     * nobody to show, is the failure partial and ends that person's stream; the next person starts a new one.
-     */
-    private fun values(): Flow<TrackersPartial> = channelFlow {
-        val offered = when (val read = definitions.definitions()) {
-            is Outcome.Success -> read.value.map { it.key }
-
-            is Outcome.Failure -> {
-                send(TrackersPartial.Failed(read.error.toFailure()))
-                return@channelFlow
-            }
-        }
-        activePerson.observe().collectLatest { outcome ->
-            when (outcome) {
-                is Outcome.Failure -> send(TrackersPartial.Failed(outcome.error.toFailure()))
-
-                is Outcome.Success -> {
-                    val person = outcome.value
-                    if (person == null) {
-                        send(TrackersPartial.Failed(TrackersFailure.DidNotLoad))
-                    } else {
-                        switches(TrackersPerson(person.id, person.name), offered).collect { send(it) }
-                    }
-                }
-            }
+    /** The switches as [switches] gives them: each value is `Loaded`, a failure is `Failed`. */
+    private fun values(): Flow<TrackersPartial> = switches.observe().map { outcome ->
+        when (outcome) {
+            is Outcome.Success -> TrackersPartial.Loaded(outcome.value)
+            is Outcome.Failure -> TrackersPartial.Failed(outcome.error.toFailure())
         }
     }
-
-    private fun switches(person: TrackersPerson, offered: List<TrackerKey>): Flow<TrackersPartial> =
-        trackers.observeEnabled(person.id).transformWhile { outcome ->
-            when (outcome) {
-                is Outcome.Success -> {
-                    val on = outcome.value.mapNotNull { stored -> offered.firstOrNull { it.storedName == stored } }
-                    emit(TrackersPartial.Loaded(TrackersValues(person, offered, on.toSet())))
-                }
-
-                is Outcome.Failure -> emit(TrackersPartial.Failed(outcome.error.toFailure()))
-            }
-            outcome is Outcome.Success
-        }
 }
 
 /** Every store error means the trackers did not load; a new error kind must be placed here (UI-16). */

@@ -77,7 +77,7 @@ class TrackersProcessorTest {
         this,
         TrackersState(),
         StoreLogic(
-            TrackersProcessor(active, trackers, definitions, navigation, toasts),
+            TrackersProcessor(RepositoryTrackerSwitches(active, trackers, definitions), trackers, navigation, toasts),
             TrackersReducer,
             ::trackersPolicy,
         ),

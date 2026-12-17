@@ -105,7 +105,7 @@ class SettingsListReducerTest {
     @Test
     fun theOpenSectionChangesWhateverTheOtherState() {
         for (state in all) {
-            for (section in listOf(SettingsSection.Appearance, SettingsSection.About, null)) {
+            for (section in listOf(SettingsSection.Appearance, SettingsSection.Trackers, SettingsSection.About, null)) {
                 assertEquals(
                     state.copy(openSection = section),
                     SettingsListReducer.reduce(state, SettingsListPartial.SectionChanged(section)),

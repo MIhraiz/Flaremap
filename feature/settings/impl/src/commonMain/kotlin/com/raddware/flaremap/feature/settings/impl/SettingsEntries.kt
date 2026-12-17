@@ -24,13 +24,16 @@ import com.raddware.flaremap.feature.settings.impl.appearance.SendAppearanceNoti
 import com.raddware.flaremap.feature.settings.impl.list.SendSettingsListNotices
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListScreen
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListViewModel
+import com.raddware.flaremap.feature.settings.impl.trackers.SendTrackersNotices
+import com.raddware.flaremap.feature.settings.impl.trackers.TrackersScreen
+import com.raddware.flaremap.feature.settings.impl.trackers.TrackersViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Adds this feature's entries; the `:composeApp` host calls it (ADR 0004). */
 public fun EntryProviderScope<NavKey>.settingsEntries() {
     entry<SettingsRoute>(metadata = AppPaneRole.list { SettingsDetailPlaceholder() }) { SettingsListEntry() }
     entry<AppearanceRoute>(metadata = AppPaneRole.detail()) { AppearanceEntry() }
-    entry<TrackersRoute> { SettingsPlaceholder() }
+    entry<TrackersRoute>(metadata = AppPaneRole.detail()) { TrackersEntry() }
     entry<PrivacyRoute> { SettingsPlaceholder() }
     entry<DataRoute> { SettingsPlaceholder() }
     entry<LogsRoute> { SettingsPlaceholder() }
@@ -54,6 +57,15 @@ private fun AppearanceEntry() {
     val state by viewModel.state.collectAsState()
     SendAppearanceNotices(state.notices, viewModel.toasts, viewModel::dispatch)
     AppearanceScreen(state = state, onIntent = viewModel::dispatch)
+}
+
+/** Trackers' entry wrapper: the same, with its own notices. */
+@Composable
+private fun TrackersEntry() {
+    val viewModel = koinViewModel<TrackersViewModel>()
+    val state by viewModel.state.collectAsState()
+    SendTrackersNotices(state.notices, viewModel.toasts, viewModel::dispatch)
+    TrackersScreen(state = state, onIntent = viewModel::dispatch)
 }
 
 /** About's entry wrapper: the same, with no notices. */

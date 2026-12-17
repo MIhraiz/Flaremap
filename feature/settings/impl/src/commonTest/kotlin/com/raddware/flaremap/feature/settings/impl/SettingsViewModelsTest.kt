@@ -5,9 +5,20 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.raddware.flaremap.core.common.AppError
+import com.raddware.flaremap.core.data.people.PersonDetails
+import com.raddware.flaremap.core.data.people.Relation
+import com.raddware.flaremap.core.data.trackers.InputStyle
+import com.raddware.flaremap.core.data.trackers.TrackerDefinition
+import com.raddware.flaremap.core.data.trackers.TrackerKey
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.mvi.StoreConfig
+import com.raddware.flaremap.core.testing.FakeActivePerson
 import com.raddware.flaremap.core.testing.FakeHaptics
+import com.raddware.flaremap.core.testing.FakePersonRepository
 import com.raddware.flaremap.core.testing.FakeSettingsStore
+import com.raddware.flaremap.core.testing.FakeTrackerDefinitionRepository
+import com.raddware.flaremap.core.testing.FakeTrackerRepository
 import com.raddware.flaremap.core.testing.TestAppDispatchers
 import com.raddware.flaremap.core.toast.ToastEnd
 import com.raddware.flaremap.feature.settings.impl.appearance.AppearanceIntent
@@ -22,6 +33,13 @@ import com.raddware.flaremap.feature.settings.impl.list.SettingsListNotice
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListToasts
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListViewModel
 import com.raddware.flaremap.feature.settings.impl.list.toast
+import com.raddware.flaremap.feature.settings.impl.trackers.RepositoryTrackerSwitches
+import com.raddware.flaremap.feature.settings.impl.trackers.TrackerChange
+import com.raddware.flaremap.feature.settings.impl.trackers.TrackersIntent
+import com.raddware.flaremap.feature.settings.impl.trackers.TrackersNotice
+import com.raddware.flaremap.feature.settings.impl.trackers.TrackersToasts
+import com.raddware.flaremap.feature.settings.impl.trackers.TrackersViewModel
+import com.raddware.flaremap.feature.settings.impl.trackers.toast
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -160,5 +178,95 @@ class SettingsViewModelsTest {
         advanceUntilIdle()
 
         assertEquals(ThemeChoice.Dark, viewModel.state.value.theme)
+    }
+
+    private class TrackersFixture(val people: FakePersonRepository = FakePersonRepository()) {
+        val definitions = FakeTrackerDefinitionRepository(
+            listOf(TrackerDefinition(TrackerKey.Stress, InputStyle.ShapeScale, null)),
+        )
+        val repository = FakeTrackerRepository(definitions, people = people)
+        val active = FakeActivePerson(people)
+    }
+
+    private fun TestScope.trackers(
+        fixture: TrackersFixture,
+        toaster: RecordingToaster,
+        store: ViewModelStore,
+    ): TrackersViewModel {
+        val factory = viewModelFactory {
+            initializer {
+                TrackersViewModel(
+                    RepositoryTrackerSwitches(fixture.active, fixture.repository, fixture.definitions),
+                    fixture.repository,
+                    FakeSettingsNavigation(),
+                    StoreConfig(failFast = true) {},
+                    TestAppDispatchers(testScheduler),
+                    TrackersToasts(toaster),
+                )
+            }
+        }
+        return ViewModelProvider.create(store, factory)[TrackersViewModel::class]
+    }
+
+    private suspend fun TrackersFixture.person(): String {
+        val made = people.create(PersonDetails("Sam", Accent.Blue, IdentityShape.Square, Relation.Me))
+        return (made as com.raddware.flaremap.core.common.Outcome.Success).value.id
+    }
+
+    @Test
+    fun leavingTrackersDismissesItsToastAndStayingKeepsIt() = runTest {
+        val toaster = RecordingToaster()
+        val store = ViewModelStore()
+        val viewModel = trackers(TrackersFixture(), toaster, store)
+        val toast = TrackersNotice.RefreshFailed.toast(viewModel::dispatch)
+
+        viewModel.toasts.show(toast)
+        assertEquals(listOf(toast), toaster.shown)
+        assertEquals(emptyList(), toaster.dismissed)
+
+        store.clear()
+
+        assertEquals(listOf(toast), toaster.dismissed)
+    }
+
+    /** The wait for a failed save's toast runs on the Store's scope, so clearing the ViewModel ends it (MVI-10). */
+    @Test
+    fun clearingTrackersEndsItsWaitForAToast() = runTest {
+        val fixture = TrackersFixture()
+        val personId = fixture.person()
+        val toaster = RecordingToaster()
+        val store = ViewModelStore()
+        val viewModel = trackers(fixture, toaster, store)
+        advanceUntilIdle()
+        fixture.repository.failure = AppError.Storage
+        viewModel.dispatch(TrackersIntent.Switch(TrackerChange(personId, TrackerKey.Stress, on = true)))
+        advanceUntilIdle()
+        assertEquals(1, toaster.waiting)
+
+        store.clear()
+        advanceUntilIdle()
+
+        assertEquals(0, toaster.waiting)
+        assertEquals(toaster.shown, toaster.dismissed)
+    }
+
+    /** "Try again" on a failed save's toast reaches the ViewModel's Store (the toasts' `send` is its dispatch). */
+    @Test
+    fun theTrackersFailureToastsTryAgainSavesAgainThroughTheViewModel() = runTest {
+        val fixture = TrackersFixture()
+        val personId = fixture.person()
+        val toaster = RecordingToaster()
+        val viewModel = trackers(fixture, toaster, ViewModelStore())
+        advanceUntilIdle()
+        fixture.repository.failure = AppError.Storage
+        viewModel.dispatch(TrackersIntent.Switch(TrackerChange(personId, TrackerKey.Stress, on = true)))
+        advanceUntilIdle()
+
+        fixture.repository.failure = null
+        toaster.end(ToastEnd.Acted)
+        checkNotNull(toaster.action()).onAction()
+        advanceUntilIdle()
+
+        assertEquals(setOf(TrackerKey.Stress), viewModel.state.value.enabled)
     }
 }

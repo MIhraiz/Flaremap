@@ -63,6 +63,7 @@ import flaremap.core.designsystem.generated.resources.ic_stress
 import flaremap.core.designsystem.generated.resources.ic_theme
 import flaremap.core.designsystem.generated.resources.ic_today
 import flaremap.core.designsystem.generated.resources.ic_today_filled
+import flaremap.core.designsystem.generated.resources.ic_trackers
 import flaremap.core.designsystem.generated.resources.ic_warning
 import flaremap.core.designsystem.generated.resources.ic_water
 import org.jetbrains.compose.resources.DrawableResource
@@ -144,6 +145,7 @@ public object AppIcons {
     public val Filter: AppIconSource = AppIconSource(Res.drawable.ic_filter, mirrorsInRtl = false)
     public val Theme: AppIconSource = AppIconSource(Res.drawable.ic_theme, mirrorsInRtl = false)
     public val Haptics: AppIconSource = AppIconSource(Res.drawable.ic_haptics, mirrorsInRtl = false)
+    public val Trackers: AppIconSource = AppIconSource(Res.drawable.ic_trackers, mirrorsInRtl = false)
 
     // Filled variants, for the active navigation item only (`DESIGN_SYSTEM.md` section 8.1).
     public val TodayFilled: AppIconSource = AppIconSource(Res.drawable.ic_today_filled, mirrorsInRtl = false)
@@ -202,6 +204,7 @@ public object AppIcons {
         Filter,
         Theme,
         Haptics,
+        Trackers,
         TodayFilled,
         IllnessesFilled,
         InsightsFilled,
