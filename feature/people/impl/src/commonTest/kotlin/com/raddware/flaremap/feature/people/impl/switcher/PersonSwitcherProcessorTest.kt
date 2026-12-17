@@ -327,7 +327,7 @@ class PersonSwitcherProcessorTest {
         )
     }
 
-    /** Two taps in one event, a person and Close, act once (MVI-12). */
+    /** Two taps in one event, a person and "Add person", act once (MVI-12). */
     @Test
     fun tapsInOneEventActOnce() = runTest {
         person("Sam")
@@ -336,8 +336,60 @@ class PersonSwitcherProcessorTest {
         advanceUntilIdle()
 
         harness.dispatch(PersonSwitcherIntent.Switch(noor.id))
-        harness.dispatch(PersonSwitcherIntent.Close)
         harness.dispatch(PersonSwitcherIntent.AddPerson)
+        harness.dispatch(PersonSwitcherIntent.Switch(noor.id))
+        advanceUntilIdle()
+
+        assertEquals(listOf<FakePeopleNavigation.Call>(FakePeopleNavigation.Call.CloseSwitcher), navigation.calls)
+        assertEquals(noor.id, activePerson.selectedId)
+    }
+
+    /**
+     * Close while a switch is being stored closes the switcher at once, as Back, Escape and a press outside do; the
+     * switch still lands, and its own close comes after, which the app's navigation turns into no pop (NAV-06,
+     * `AppPeopleNavigationTest`).
+     */
+    @Test
+    fun closeWhileASwitchIsStoredClosesAtOnce() = runTest {
+        person("Sam")
+        val noor = person("Noor")
+        val stored = CompletableDeferred<Unit>()
+        val slow = object : ActivePerson by activePerson {
+            override suspend fun select(personId: String): Outcome<Unit> {
+                stored.await()
+                return activePerson.select(personId)
+            }
+        }
+        val harness = harness(active = slow)
+        advanceUntilIdle()
+
+        harness.dispatch(PersonSwitcherIntent.Switch(noor.id))
+        advanceUntilIdle()
+        harness.dispatch(PersonSwitcherIntent.Close)
+        advanceUntilIdle()
+        assertEquals(listOf<FakePeopleNavigation.Call>(FakePeopleNavigation.Call.CloseSwitcher), navigation.calls)
+
+        stored.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(noor.id, activePerson.selectedId, "The switch landed")
+        assertEquals(
+            listOf<FakePeopleNavigation.Call>(
+                FakePeopleNavigation.Call.CloseSwitcher,
+                FakePeopleNavigation.Call.CloseSwitcher,
+            ),
+            navigation.calls,
+        )
+    }
+
+    /** Two Closes in one event act once. */
+    @Test
+    fun twoClosesInOneEventActOnce() = runTest {
+        person("Sam")
+        val harness = harness()
+        advanceUntilIdle()
+
+        harness.dispatch(PersonSwitcherIntent.Close)
+        harness.dispatch(PersonSwitcherIntent.Close)
         advanceUntilIdle()
 
         assertEquals(listOf<FakePeopleNavigation.Call>(FakePeopleNavigation.Call.CloseSwitcher), navigation.calls)

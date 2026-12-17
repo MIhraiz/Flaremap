@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.flow
 
 private const val LOAD_KEY = "load"
 private const val NAVIGATE_KEY = "navigate"
+private const val CLOSE_KEY = "close"
 
 /**
  * Observes the switcher's people through [source], makes a person active through [activePerson] and goes where the
@@ -85,14 +86,14 @@ private fun AppError.toSwitcherFailure(): PersonSwitcherFailure = when (this) {
 
 /**
  * How each switcher intent runs (MVI-12): a new load ends the running one's subscription and takes its place. A
- * switch, "Add person" and Close share one key, so taps in the same event, or while a switch is being stored, act
- * once. Each dismissal runs on its own, so two in one frame each remove their notice.
+ * switch and "Add person" share one key, so taps in the same event, or while a switch is being stored, act once.
+ * Close has its own key, so it closes the switcher even while a switch is being stored, as Back, Escape and a press
+ * outside do (ADR 0004, amendment of 2026-12-17, section 6); the switch's own close then pops nothing. Each dismissal
+ * runs on its own, so two in one frame each remove their notice.
  */
 internal fun personSwitcherPolicy(intent: PersonSwitcherIntent): IntentPolicy = when (intent) {
     PersonSwitcherIntent.Load, PersonSwitcherIntent.Retry -> IntentPolicy.Latest(LOAD_KEY)
-
-    is PersonSwitcherIntent.Switch, PersonSwitcherIntent.AddPerson, PersonSwitcherIntent.Close ->
-        IntentPolicy.Once(NAVIGATE_KEY)
-
+    is PersonSwitcherIntent.Switch, PersonSwitcherIntent.AddPerson -> IntentPolicy.Once(NAVIGATE_KEY)
+    PersonSwitcherIntent.Close -> IntentPolicy.Once(CLOSE_KEY)
     is PersonSwitcherIntent.DismissNotice -> IntentPolicy.Concurrent
 }
