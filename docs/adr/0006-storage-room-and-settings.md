@@ -83,10 +83,9 @@ module metadata):
 ## Amendment, 2026-12-14: at most one "Me" and `saveAsMe` (design note; accepted)
 
 - Status: Accepted by the owner, 2026-12-14 (S633), who also decided that saving a hidden person as "Me" is refused
-  with its own message. It is written after the code: `PersonRepository.saveAsMe` and
-  `PersonEditDao` were added with S611 and no design note (PROC-02, PROC-03). The rule itself is the owner's (S580,
-  2026-12-13), and so is the hidden constraint below (2026-12-14). What is built matches this note except where
-  "Not built" says so.
+  with its own message. It was written after the code: `PersonRepository.saveAsMe` and `PersonEditDao` were added
+  with S611 and no design note (PROC-02, PROC-03). The rule itself is the owner's (S580, 2026-12-13), and so is the
+  hidden constraint below (2026-12-14). Built with the person editor lane.
 - Rules: DATA-02, DATA-03, ARCH-03, MVI-11, MOD-03, TEST-01.
 
 Invariant: at most one row of `person` has the relation "Me". None is allowed (the "Me" person may be deleted or
@@ -125,9 +124,10 @@ function the plain save cannot demote anyone by accident, and the confirmed step
   the editor sees, its question could not name them. With "Me" never hidden, the other "Me" is always one the editor
   can see.
 
-Not built: the `setHidden` guard. `setHidden` is public and unguarded today and has no caller outside `core:data`
-and the fake. The guard, with its repository and fake tests, belongs to the implementation of this note; the
-hidden-person-saved-as-"Me" case is refused (S633).
+Built: `setHidden` goes through `PersonEditDao.setHiddenChecked`, which reads the person's relation and writes in one
+transaction, and returns `AppError.Invalid` for hiding "Me". `update` and `saveAsMe` of a hidden person as "Me" are
+`Invalid` too, checked before anyone else is demoted, in the same transaction (`updateDetailsChecked`). The editor
+tells the user to unhide them first (S633, S634). The fake follows both rules.
 
 Tests the guard must have (repository and fake, common): hiding "Me" is `Invalid` and changes nothing; hiding someone
 else works; hiding the person `saveAsMe` just demoted works; a hide and a `saveAsMe` of the same person at the same

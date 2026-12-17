@@ -138,9 +138,11 @@ Result: the trial passes on Kotlin 2.4.21, AGP 9.3.3 and Gradle 9.5.1, and detek
   texts in the language shown, which `LocalAppProvider` provides together with the theme; the app's own code reads it,
   so a language change reaches every shown text without passing the strings down. Removing it from the list fails
   detekt on its declaration (seen on a plant).
-  `LocalAppBackInterception` (P1 people row 2, decision S593), internal to `core:designsystem`, the host's back
-  interception that the form scenes read and `AppBackInterceptor` registers with; `ProvideAppBackInterception` provides
-  it, because an entry's content takes no parameters from the host.
+  `LocalAppBackInterception` (P1 people row 2, decision S593; ADR 0004, amendment of 2026-12-14), internal to
+  `core:designsystem`: the host's back interception with the content key of the entry it is read in, which
+  `AppBackInterceptionHost` provides around the host and again per entry through its entry decorator, the form scenes
+  read, and `AppBackInterceptor` registers under. A local, because an entry's content takes no parameters from the
+  host.
   It switches nothing off: any other name still fails
   (seen on a plant), and since the list matches names only, a local with one of those names elsewhere
   passes (`UNVERIFIED.md`). `UnusedPrivateFunction` ignores functions annotated `@Preview` (C19), because UI-07

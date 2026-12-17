@@ -87,6 +87,7 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 | NAV-03 | Only the Processor navigates, through its injected `<Feature>Navigation`; composables receive no navigation callbacks, routes or `Navigator`, and `impl` code never imports `Navigator`. | K: no `Navigator` import in `feature` modules; `*Screen` parameters (MVI-14). | |
 | NAV-04 | There is one DI-provided `Navigator` (an interface in `core:navigation`), and navigation calls are moved to the main dispatcher inside the app-module implementation, whatever dispatcher the Processor ran on. | T: Navigator test called from a non-main test dispatcher. | |
 | NAV-05 | Each ViewModel is scoped to its navigation entry, and after its scope is cancelled a Store neither navigates nor writes state, so a screen that left the back stack cannot act. | T: harness "dispatch after cancel does nothing"; R: the ViewModel-store decorator is on every `NavDisplay`. | A4 |
+| NAV-06 | A back names the entry it leaves and pops only if that entry is on top when the change runs: the host names the top it read, a scene its own entry, and a `<Feature>Navigation` method that leaves a screen is implemented as a pop of that screen's route only. One such method per screen. | T: two leaves of one entry queued before the main dispatcher runs give one pop; R: no `goBack()` call in `:composeApp` outside `AppNavigator`. | A4 |
 
 ## MOD: modules
 
@@ -218,7 +219,7 @@ excused some of them is deleted. The hook checks are written in that plan's step
 | Konsist tests (JVM test module) | Approved: `com.lemonappdev:konsist:0.18.1` | MVI-01, MVI-04 to MVI-07, MVI-09, MVI-12, MVI-14, NAV-01 to NAV-03, MOD-01, MOD-03, DI-02, DI-03, KT-01 to KT-03, KT-05 to KT-08, KMP-01, KMP-02, DATA-01 to DATA-04, UI-01 to UI-03, UI-05 to UI-07, UI-16, TEST-01, SEC-01, L10N-01 to L10N-03, L10N-05 |
 | detekt with compose-rules | Approved: `dev.detekt` 2.0.0-alpha.6 and `io.nlopez.compose.rules:detekt:0.6.8`. In use from C12: `detektAll`, settings in `build-logic/detekt.yml` (ADR 0009); iOS-only source sets run without type resolution | KT-01, KT-02, KT-04, KT-05, KT-08, MVI-14, UI-01, UI-08 (each has a Konsist or reviewer gate meanwhile) |
 | ktlint | Approved: `io.github.ktlint.core:ktlint-cli:2.0.0-ALPHA-5`, run by a `build-logic` task | formatting |
-| Tests (`commonTest`, harness in `core:mvi`) | In use | ARCH-02 to ARCH-04, MVI-02, MVI-03, MVI-06 to MVI-08, MVI-10 to MVI-13, NAV-04, NAV-05, KMP-04, UI-11, UI-12, UI-16, A11Y-01 to A11Y-03, A11Y-06, L10N-04, L10N-06 |
+| Tests (`commonTest`, harness in `core:mvi`) | In use | ARCH-02 to ARCH-04, MVI-02, MVI-03, MVI-06 to MVI-08, MVI-10 to MVI-13, NAV-04 to NAV-06, KMP-04, UI-11, UI-12, UI-16, A11Y-01 to A11Y-03, A11Y-06, L10N-04, L10N-06 |
 | Git hooks (`scripts/check-staged.sh`, run by `.githooks/pre-commit` and `.githooks/commit-msg`) | In use | KT-01, KT-02, KT-04, KT-08, SEC-01, PROC-06, L10N-01, L10N-03 |
 | Reviewer only | | PROC-01 to PROC-05, PROC-07 to PROC-09, TEST-02, UI-09, UI-10, UI-13 to UI-17, A11Y-04, A11Y-05 |
 

@@ -5,7 +5,7 @@
   Accepted by the owner, 2026-12-14 (S630): a back belongs to one entry (the amendment of that date; it replaces the
   shape of S593).
 - Date: 2026-11-25
-- Rules: NAV-01 to NAV-05, MVI-14, UI-02, UI-09, MOD-02, BUILD-05.
+- Rules: NAV-01 to NAV-06, MVI-14, UI-02, UI-09, MOD-02, BUILD-05.
 
 ## Context
 
@@ -494,9 +494,10 @@ Design check:
 
 - Status: Accepted by the owner, 2026-12-14, as written, NAV-06 included (S630); the gesture on a form that would ask
   shows no pop preview and asks when it completes (option (a), S631); a second "Add person" while an editor is on top
-  is ignored (S632). Nothing here is built yet. It is written after the code it judges: the person editor lane added `AppBackInterception`, `ProvideAppBackInterception` and `AppBackInterceptor` to `core:designsystem`
-  and wired `AppNavHost` and the form scenes to them (S593) with no approved design first (PROC-02, PROC-03). This is
-  that design, and it changes the shape. Until it is built, the S593 code stands as it is.
+  is ignored (S632). Built with the person editor lane. It was written after the code it judges: the lane had added
+  `AppBackInterception`, `ProvideAppBackInterception` and `AppBackInterceptor` to `core:designsystem` and wired
+  `AppNavHost` and the form scenes to them (S593) with no approved design first (PROC-02, PROC-03). This is that
+  design, and it changed the shape.
 - Rules: PROC-02, PROC-03, NAV-02 to NAV-05, MVI-11, MVI-14, UI-11, UI-12, MOD-03, TEST-01.
 - Sources: the review of S593; `AppBackInterception.kt`, `AppModalSceneStrategy.kt`, `AppNavHost.kt`,
   `AppNavigator.kt`, `AppPeopleNavigation.kt`, `PersonEditorProcessor.kt` at `af2f37d`; the sources of
@@ -620,7 +621,7 @@ fun goBackFrom(leaving: (NavKey) -> Boolean)
   list's.
 - `Navigator.goBack()` stays on the interface, unconditional, for the contract and its fakes. Nothing in `:composeApp`
   outside `AppNavigator` calls it after this.
-- Proposed rule, to be added to `docs/standards.md` when this is accepted: "NAV-06. A back names the entry it leaves
+- Rule, added to `docs/standards.md` on acceptance: "NAV-06. A back names the entry it leaves
   and pops only if that entry is on top when the change runs: the host names the top it read, a scene its own entry,
   and a `<Feature>Navigation` method that leaves a screen is implemented as a pop of that screen's route only. One
   such method per screen. T: two leaves of one entry queued before the main dispatcher runs give one pop; R: no
@@ -628,7 +629,9 @@ fun goBackFrom(leaving: (NavKey) -> Boolean)
 - Assumed, not solved here: equal routes are never both in the list. They share one content key, so they would
   share one interceptor here as they already share saved state and a ViewModel, and two leaves by route type would
   close both (two `PersonEditorRoute()` after a double tap on "Add person"). Opening such a route should ignore the
-  tap when one is on top, as `openCheckIn` does. The owner chose that for "Add person" (S632).
+  tap when one is on top, as `openCheckIn` does. The owner chose that for "Add person" (S632); it is built as
+  `AppNavigator.navigateUnlessOnTop`, judged in the queued change (S635). Opening a person's editor from the list is
+  not guarded yet (`UNVERIFIED.md`).
 
 **5. Predictive back** (the visible part confirmed by the owner, 2026-12-14: no preview on a form that would ask, S631).
 
@@ -691,6 +694,11 @@ Common tests, fakes only (TEST-01). Each names the plant that must fail it.
 `PersonEditorProcessorTest` and the screen test: the Processor and the screen's `enabled` use one function, so a
 table of State and pending input gives the same answer to both. Plant: `enabled` true only for changes, not while a
 write runs.
+
+As built (2026-12-14, S640): detekt's limit of 11 functions per class left no room for two new members on
+`AppNavigator`, so the class has one, `goBackIf(applies)`, judged in the queued change, and the two `goBackFrom` above
+are extension functions on `AppNavigator` built on it, with the same names and behaviour. `goBack()` is
+`goBackIf { true }`.
 
 ### What the implementer changes
 
