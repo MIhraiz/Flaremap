@@ -696,7 +696,7 @@ Device checks are in `UNVERIFIED.md`.
 
 ### Accepted: a menu is a surface of the layer (ADR 0004, amendment of 2026-12-17; owner, 2026-12-17)
 
-Accepted by the owner with that amendment; not built yet. The design and its tests are in ADR 0004. A menu (`ModalMenuContainer`, Material's `DropdownMenu`) draws
+Accepted by the owner with that amendment; built in lane `app` on 2026-12-17 (ADR 0004, "As built"). The design and its tests are in ADR 0004. A menu (`ModalMenuContainer`, Material's `DropdownMenu`) draws
 the copy and nests the layer as a sheet and a dialog do: depth 1 for the person switcher's menu, one deeper for a
 menu opened inside a sheet or dialog. It has no scrim, but its popup takes every press outside it, so without the
 copy a press on a toast would only close the menu. Decision 6 (S659) reaches menus too (owner, 2026-12-17, S720):

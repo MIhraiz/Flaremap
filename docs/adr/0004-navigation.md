@@ -5,7 +5,7 @@
   Accepted by the owner, 2026-12-14 (S630): a back belongs to one entry (the amendment of that date; it replaces the
   shape of S593).
   Accepted by the owner, 2026-12-17: the menu role, `AppModalRole.menu()` (the amendment of that date; S719, S720
-  and S722; S721 is the integrator's choice; not built yet).
+  and S722; S721 is the integrator's choice; built in lane `app` on 2026-12-17).
 - Date: 2026-11-25
 - Rules: NAV-01 to NAV-06, MVI-14, UI-02, UI-09, MOD-02, BUILD-05.
 
@@ -740,11 +740,11 @@ owner accepts. No dependency is added: `navigationevent-compose` is already used
   `core:designsystem` (content keys only), content keys stay out of the navigator (routes only), and the host is the
   one place that maps one to the other.
 
-## Amendment, 2026-12-17: the menu role (accepted; not built)
+## Amendment, 2026-12-17: the menu role (accepted; built)
 
 - Status: Accepted by the owner, 2026-12-17, with the answers under "Answered by the owner" below (S719, S720 and
   S722; S721 is the integrator's choice).
-  Nothing here is built. The owner decided the behaviour it starts from on 2026-12-17: the person
+  Built in lane `app` on 2026-12-17 (see "As built" below). The owner decided the behaviour it starts from on 2026-12-17: the person
   switcher is a bottom sheet at Compact and a 320dp menu from Medium up, styled as a Material menu (level 2 shadow,
   `surfaceContainerHighest`), under Today's avatar (03-b7); Today is not built, so until it is the menu opens at the
   window's top-start corner. The small choices are S710 to S718 in `docs/DECISIONS-TO-REVIEW.md`; the two questions
@@ -1126,6 +1126,28 @@ above; in `:composeApp`, `appEntryRole` and the shell's rule. Then ADR 0007's co
   inversion, Today and the switcher both depend on the name, not on each other.
 - Clean Architecture: presentation only, no domain type or use case. The boundaries hold: no Material type leaves
   `core:designsystem` (UI-02), no route or bounds cross features (NAV-01), and the role stays a metadata map.
+
+### As built (2026-12-17, lane `app`)
+
+Built in `core:designsystem` and `:composeApp` as decided above, with the tests above. Where the build differs from
+the text, or the text could not be proven as written:
+
+- Tall content (section 5): a menu taller than the window less 48dp above and below is centred and as tall as the
+  window, and its rows scroll (`MenuPosition.kt`, the last vertical candidate). The 48dp margins hold only for a menu
+  that fits. Pinned by `MenuTest`; S723, an open question for the owner.
+- Escape (section 6): the Escape test failed without `rememberBackOnEscape`, so the menu scene has it, as the form
+  scenes do (S724). With no row focused, the key reaches the popup's own handlers, and an unused Escape becomes a back
+  only in the desktop window; `UNVERIFIED.md`.
+- Plants that cannot fail on the JVM: "the menu strategy after the list-detail one" (the list-detail strategy gives
+  no scene with a menu on top, so the order makes no difference there; the order itself is pinned by
+  `ModalSceneStrategyTest`), replaced by a menu scene that overlays nothing; and "the copy composed outside the
+  popup" after the menu (a press on a later layer is the toast's on desktop either way), replaced by the copy
+  composed before the menu, which `ToastLayerTest` catches. The Android difference is in `UNVERIFIED.md`.
+- Focus return: the window keeps its focused control while the popup has the keys, so the test sends keys (Enter with
+  the menu open does not reach the opener; after it closes it does).
+- The 1300dp placement is tested with the Large size class and a 1000dp host, the test window being 1024 pixels wide
+  (S727).
+- `MenuAnchorOwner` (internal): the register tells two controls with one name apart by identity (S725).
 
 ## Options rejected
 
