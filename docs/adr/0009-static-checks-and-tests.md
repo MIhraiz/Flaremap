@@ -148,6 +148,13 @@ Result: the trial passes on Kotlin 2.4.21, AGP 9.3.3 and Gradle 9.5.1, and detek
   how many sheets and dialogs deep it is read; `AppToastLayer` provides it at the app's root and each sheet's and
   dialog's content one level deeper; the toast host and the two modal containers read it. A local, because the
   containers sit in screens that know nothing of the toasts.
+  Accepted and not built yet (ADR 0004, amendment of 2026-12-17; S711, S718): two more of `core:designsystem`, both
+  internal, join the list in the commit that declares them, which makes it eighteen, seventeen of `core:designsystem`.
+  `LocalInMenu`, set by `ModalMenuContainer` and read only by `AppModalMenu`, which then leaves out its title row and
+  names the menu for screen readers; the content cannot know its container otherwise, because an entry's content
+  takes no parameters. `LocalAppMenuAnchors`, the window's registry of the controls a menu can open under, which
+  `AppWindowSizeProvider` provides, `Modifier.appMenuAnchor` writes to and the menu scene reads; a local, because the
+  control and the menu are in two entries that know nothing of each other.
   It switches nothing off: any other name still fails
   (seen on a plant), and since the list matches names only, a local with one of those names elsewhere
   passes (`UNVERIFIED.md`). `UnusedPrivateFunction` ignores functions annotated `@Preview` (C19), because UI-07

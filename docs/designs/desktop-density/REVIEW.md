@@ -186,8 +186,8 @@ fits that. Only Today is shown at 200%.
 | Docked rail | 220 wide; items 56 | 200 wide; items 36 |
 | Extended "Log" | 56 | 40 |
 | Top bar | 64; title `headlineSmall` 24 | 48; title `headlineSmall` 20 |
-| Menu | items 48 | items 32, 4dp top and bottom padding |
-| Person switcher | bottom sheet | menu under the avatar; 40dp rows, 24dp avatar, tick on current, "Manage people" last |
+| Menu | items 48 | items 32, 4dp top and bottom padding (8dp is built: owner, 2026-12-17, S719) |
+| Person switcher | bottom sheet | menu under the avatar; list rows of 44dp at least, 28dp avatar, tick on current, "Add person" last (corrected 2026-12-17: owner, S671 and S721; the frame drew 40dp rows, a 24dp avatar and "Manage people") |
 | Rail at 150% text and up | n/a | labels dropped, tooltips name the items |
 
 ### 3.5 Hover, tooltips, cursor

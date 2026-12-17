@@ -694,13 +694,13 @@ Design check (PROC-03):
 
 Device checks are in `UNVERIFIED.md`.
 
-### Proposed: a menu is a surface of the layer (ADR 0004, amendment of 2026-12-17)
+### Accepted: a menu is a surface of the layer (ADR 0004, amendment of 2026-12-17; owner, 2026-12-17)
 
-Not built; the design and its tests are in ADR 0004. A menu (`ModalMenuContainer`, Material's `DropdownMenu`) draws
+Accepted by the owner with that amendment; not built yet. The design and its tests are in ADR 0004. A menu (`ModalMenuContainer`, Material's `DropdownMenu`) draws
 the copy and nests the layer as a sheet and a dialog do: depth 1 for the person switcher's menu, one deeper for a
 menu opened inside a sheet or dialog. It has no scrim, but its popup takes every press outside it, so without the
-copy a press on a toast would only close the menu. Decision 6 (S659) would then reach menus too: while one is open,
-Tab does not reach the toasts; that is an open question for the owner there. On Android the copy is a popup inside
+copy a press on a toast would only close the menu. Decision 6 (S659) reaches menus too (owner, 2026-12-17, S720):
+while one is open, Tab does not reach the toasts. On Android the copy is a popup inside
 the menu's popup, which finding 11 does not cover, and whether a touch on it also closes the menu is not known: both
 are device checks listed there.
 

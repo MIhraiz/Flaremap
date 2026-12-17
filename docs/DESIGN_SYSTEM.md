@@ -450,7 +450,7 @@ b3, b4, b9); the owner's changes to the design follow the tables.
 | Minimum target (A11Y-01) | 48 x 48 at Default | 40 x 40 at Compact (automatic with a pointer, or by the Display size setting) |
 | Icon in screen states | 48 | 40 |
 | Extended "Log" corner | per phone | 12 |
-| Menu vertical padding | per phone | 4 top and bottom |
+| Menu vertical padding | per phone | 8 top and bottom, Material's own (owner, 2026-12-17, S719; the design drew 4: section 14, M5) |
 | Tooltip | n/a | 24 high, 8 side padding, 4 from the control |
 | Toast (owner, 2026-12-03; proof slice step 21 review n8) | 56 min; action 48 ("Undo" 40, section 12); close 48; icon 24; text 14 / 20 | 44 min; action and close 36 (target 40); icon 20; text 13 / 18; start padding 12 |
 | "Copy" in the crash record (debug builds; same source) | 56 high, 96 minimum width | 40 high, 84 minimum width, so "Copied" does not resize it. A failed copy reads "Couldn't copy" for 2 s (owner, 2026-12-05). Built as `AppCopyButton` on Material 3's tonal button: `surfaceContainerHigh`, `onSurface` `labelLarge`, side padding 24 (16 at Compact), as wide as its widest label in the language shown, one polite live region read as its current label |
@@ -482,8 +482,9 @@ in a pane), `rowGap`, `sectionPadding` and `sectionGap`, the list pane's width a
 **Navigation.** Floating rail (Medium and Expanded): 72 wide (owner, 2026-12-07), indicator 48 x 28, label
 `labelSmall`. Docked rail (Large, from 1200dp): 200 wide, items 36. Top bar 48, title
 `headlineSmall` at 20sp. Rail at 150% text and up drops its labels and uses tooltips. The person
-switcher is a menu under the avatar from Medium up (rows 40, avatar 24, tick on the current person,
-"Manage people" last) and a bottom sheet below that, chosen by window size class, not by pointer.
+switcher is a menu under the avatar from Medium up (list rows of 44 at least, avatar 28, tick on the current person,
+"Add person" last; owner, 2026-12-10 and 2026-12-17, S671 and S721) and a bottom sheet below that, chosen by window
+size class, not by pointer.
 
 **Hover, tooltips, cursor.** State layers 8% hover, 10% focus, 10% pressed, 16% dragged. Cards and
 rows take the 8% layer whole; no lift or shadow. A tooltip on every icon-only button and every rail
@@ -831,7 +832,7 @@ after the fold instead of 400dp, and the screen ends at the hinge (owner, 2026-1
 | Flare track | A 16dp track across the chart's range with a `secondary` band per flare episode (owner, 2026-11-30; design review 14-b9) |
 | Updating pill | A small `surfaceContainerHighest` pill with the progress indicator under the top bar while content stays visible: the refreshing state (owner, 2026-11-30; design review 12-b7). Built as `AppUpdatingPill`: `full` corners, 32dp minimum height and a 20dp indicator at both densities (proof slice review a6; Compact checked in C34 step 37), the label ("Updating") in `labelMedium`. Values taken from the proof slice frames, which no document gave (C34 step 7): 8dp before the indicator, 6dp between it and the label, 12dp after the label, and the label in `onSurface`. The pill is one node that carries the label and is marked as a polite live region; the indicator inside it is silent |
 | Failed-save banner | `errorContainer` / `onErrorContainer`, `large` corners, `ic_warning` in the on-container colour, at the top of the form; the input is kept (owner, 2026-11-30; design review 04-b9). At Compact density (`REVIEW.md` d41; `HANDOFF-21.md` 3.4): padding 12, a 20dp icon, the title in 14 / 20 and the line in 13 / 18 (the type scale), 12 between the icon and the text, Dismiss a 36dp circle 8 from the top and end edges in a 40dp target, "Details" 40 high, 12 before the action and 12 between it and Dismiss's circle; 62dp high on one row with a line, 560 at most |
-| Person switcher | A bottom sheet "People" on compact windows; a 320dp menu under the avatar on wider ones (a menu: level 2 shadow, `surfaceContainerHighest`). The active person has a 3dp `primary` ring and `ic_check`, with no row tint. Each person has a status dot with its label, "Logged today" (at least one entry dated today) or "Not yet today" (owner, 2026-11-30; design review 03-b6, 03-b7, 03-b9) |
+| Person switcher | A bottom sheet "People" on compact windows; a 320dp menu under the avatar on wider ones (a menu: level 2 shadow, `surfaceContainerHighest`). The active person has a 3dp `primary` ring, `ic_check` and a 4% `onSurface` row tint, in the sheet and in the menu (owner, 2026-12-17, S722, replacing "no row tint"); the tint is for the active row of a switcher only. The last row is "Add person" (S671). Each person has a status dot with its label, "Logged today" (at least one entry dated today) or "Not yet today" (owner, 2026-11-30; design review 03-b6, 03-b7, 03-b9) |
 | Onboarding progress | A 24 x 8dp `primary` bar for the current step, 8dp `outlineVariant` dots for the others, always with "N of 3" (owner, 2026-11-30; design review 07-b6). Built as `AppOnboardingProgress`; the caller gives the visible and spoken text (DS3e; S139) |
 | Onboarding template row | 56dp-minimum row with `large` corners; selected `primaryContainer` with `ic_check` (owner, 2026-11-30; design review 07-b7). Built as `AppTemplateRow` on Material's checkable `ListItem`, `surfaceContainer` when not chosen and the check at the end; 44dp at Compact (DS3e; S140, S141) |
 | Avatar | A person's identity shape (section 5.3) in their accent `container` with their initial in `onContainer`, 40dp, 28dp at Compact density; as a button, 40dp in a 48dp target, or 28dp in a 36dp button with a 40dp target at Compact (owner, 2026-12-10). Every avatar is outlined 1.5dp in its accent, so the shape's edge reads against `surface` (owner, 2026-12-13; S535). Built as `AppAvatar` and `AppAvatarButton`; the list row's letter mark is the same mark with neutral colours in the rounded square and has no outline, because it is not an identity (DS3f; S142 to S145, S590) |
@@ -1061,6 +1062,12 @@ Deliberate deviations from Material 3 (owner, 2026-11-30):
 | M2 | A toolbar is at a low elevation level | The floating navigation pill (the floating toolbar's geometry, section 9.1) is level 3 | It floats over scrolling content with no scrim and no docked edge |
 | M3 | Switch is 52 x 32dp, fixed | At Compact density the switch is 40 x 24dp (thumb 16 to 12), custom | A 52dp switch is out of scale beside 13sp text and 36dp rows; it needs its own touch and 200% checks (owner, 2026-12-02; desktop density review b10) |
 | M4 | Text field is 56dp high | At Compact density 40dp, label above | Matches the 40dp control height; the label stays above, as at Default (owner, 2026-12-02; desktop density review b2) |
+
+The other way round, where Material is kept against the design (owner, 2026-12-17, S719):
+
+| # | The design | Material, kept | Why |
+|---|---|---|---|
+| M5 | A menu has 4dp above and below its rows at Compact density (desktop density sheet) | 8dp at both densities | Material's `DropdownMenu` has the 8dp built in and takes no parameter for it; the menu is not rebuilt for 4dp (UI-17; ADR 0004, amendment of 2026-12-17) |
 
 ## 15. Open decisions
 

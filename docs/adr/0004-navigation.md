@@ -4,7 +4,8 @@
   from the Processor through `<Feature>Navigation`. Proposed for the contract and the adaptive wiring. Back stack restore through saved state is accepted (plan, D3).
   Accepted by the owner, 2026-12-14 (S630): a back belongs to one entry (the amendment of that date; it replaces the
   shape of S593).
-  Proposed, 2026-12-17: the menu role, `AppModalRole.menu()` (the amendment of that date; not built).
+  Accepted by the owner, 2026-12-17: the menu role, `AppModalRole.menu()` (the amendment of that date; S719 to S722;
+  not built yet).
 - Date: 2026-11-25
 - Rules: NAV-01 to NAV-06, MVI-14, UI-02, UI-09, MOD-02, BUILD-05.
 
@@ -739,13 +740,14 @@ owner accepts. No dependency is added: `navigationevent-compose` is already used
   `core:designsystem` (content keys only), content keys stay out of the navigator (routes only), and the host is the
   one place that maps one to the other.
 
-## Amendment, 2026-12-17: the menu role (Proposed)
+## Amendment, 2026-12-17: the menu role (accepted; not built)
 
-- Status: Proposed. Nothing here is built. The owner decided the behaviour it starts from on 2026-12-17: the person
+- Status: Accepted by the owner, 2026-12-17, with the answers under "Answered by the owner" below (S719 to S722).
+  Nothing here is built. The owner decided the behaviour it starts from on 2026-12-17: the person
   switcher is a bottom sheet at Compact and a 320dp menu from Medium up, styled as a Material menu (level 2 shadow,
   `surfaceContainerHighest`), under Today's avatar (03-b7); Today is not built, so until it is the menu opens at the
-  window's top-start corner. The small choices are S710 to S718 in `docs/DECISIONS-TO-REVIEW.md`; two questions and
-  three disagreements between documents are open for the owner (below).
+  window's top-start corner. The small choices are S710 to S718 in `docs/DECISIONS-TO-REVIEW.md`; the two questions
+  and three disagreements between documents it raised are answered (below).
 - Rules: PROC-01 to PROC-03, NAV-01 to NAV-03, NAV-06, MVI-14, UI-02, UI-05, UI-09, UI-13, UI-17, A11Y-01, A11Y-03,
   A11Y-06, MOD-01, KT-02, KT-03, TEST-01.
 - Sources: `DESIGN_SYSTEM.md` sections 3.2, 5, 6, 6.1 and 11 (person switcher); app-shell `REVIEW.md` a1, b6, b7;
@@ -791,7 +793,7 @@ owner accepts. No dependency is added: `navigationevent-compose` is already used
 | Risk | None new; the same code path on Android, iOS and desktop | Newer API in an alpha library; the group morphs its shape on hover, which must be turned off by passing one shape twice | Everything |
 
 Recommended: **(a)**. It is the component Material ships for this, with nothing of ours inside it. Its one gap is the
-Compact padding (8dp where `DESIGN_SYSTEM.md` section 6.1 says 4dp), which is the open question below. (c) is rejected.
+Compact padding (8dp where `DESIGN_SYSTEM.md` section 6.1 said 4dp), which the owner accepted (S719). (c) is rejected.
 
 **Where the menu lives:**
 
@@ -813,7 +815,7 @@ its own; it is wrong for the switcher. (3) is the plan's fallback and is not a m
 - (iii) The screen passes its bounds or a callback down: against MVI-14 and NAV-03.
 - (iv) "Whatever was pressed last": nothing to restore from after the back stack is restored.
 
-### Decision (proposed)
+### Decision
 
 **1. The role.** In `AppPaneRole.kt` (already on the KT-03 allowlist):
 
@@ -974,8 +976,7 @@ nothing, an entry with an enabled `AppBackInterceptor` is asked, and the screen 
 - When the menu closes, focus is back on the control that had it in the window. If the popup does not restore it by
   itself, `MenuScene` does, as the supporting pane does.
 - The toasts' copy takes no focus, so under this design Tab does not reach the toasts while a menu is open; a
-  pointer does. The owner accepted that for dialogs (S601) and for sheets (S659), each time when asked; for menus it
-  is open question 2.
+  pointer does. The owner accepted that for dialogs (S601), for sheets (S659) and, on 2026-12-17, for menus (S720).
 - Screen readers: the popup is announced as a popup, named by `title`.
 
 **8. The toast layer** (ADR 0011, "Accepted: option A′").
@@ -1001,8 +1002,8 @@ nothing, an entry with an enabled `AppBackInterceptor` is asked, and the screen 
 **9. Compact density and sizes.**
 
 - 320dp wide at both densities: the density sheet has no row for it (S713).
-- Padding above and below the rows: Material's 8dp at both densities under option (a). `DESIGN_SYSTEM.md` section
-  6.1 says 4dp at Compact: the open question.
+- Padding above and below the rows: Material's 8dp at both densities (owner, 2026-12-17, S719), a recorded
+  deviation from the 4dp `DESIGN_SYSTEM.md` section 6.1 gave at Compact (its section 14, M5).
 - Rows keep their own density rules (`AvatarAppListRow` as built: a 44dp minimum and the 28dp avatar at Compact,
   A11Y-01). No fixed height anywhere (UI-15): at 200% text the rows grow and the menu scrolls.
 - The sheet at Compact width is `ModalSheetContainer` unchanged, at either density.
@@ -1055,13 +1056,23 @@ Common tests, fakes only (TEST-01), in `core:designsystem` unless named. Each na
 - A menu over a form's dialog shows the toasts from the menu's copy, and a dialog opened from a menu's content from
   the dialog's. Plant: content not wrapped in `ToastLayerNested`.
 - Scrolling the menu's rows leaves the toast's window bounds unchanged. Plant: the copy placed once.
-- Tab with the menu open never focuses a toast (if the owner accepts question 2).
+- Tab with the menu open never focuses a toast (S720).
 
 `:composeApp`, the shell's tests: a menu above the root keeps the rail and counts as a form for the pill. Plant:
 `isMenu` not read. The architecture tests: the two new locals are on the allowlist and nothing outside
 `core:designsystem` imports a Material menu (UI-02, already checked).
 
-### Open for the owner (PROC-01)
+### Answered by the owner (2026-12-17)
+
+The questions below were put to the owner and are kept as the record. The answers:
+
+1. Padding: (a), Material's 8dp at both densities, recorded as a deviation (S719).
+2. Tab and the toasts while a menu is open: (a), accepted; S659 widens to menus (S720).
+3. The last row is "Add person" at every size (S671, logged by the people lane). The Compact sizes are the built
+   ones, a 44dp minimum row and the 28dp avatar (S721). The active person's row has both the 4% tint and the check
+   (S722). `DESIGN_SYSTEM.md` sections 6.1, 11 and 14 and desktop-density `REVIEW.md` 3.4 are corrected to match.
+
+### The questions as asked (PROC-01)
 
 1. **The padding above and below the menu's rows at Compact density.** `DESIGN_SYSTEM.md` section 6.1 says 4dp;
    Material's `DropdownMenu` has 8dp built in. Options: (a) keep Material's 8dp at both densities and record the
@@ -1117,7 +1128,7 @@ above; in `:composeApp`, `appEntryRole` and the shell's rule. Then ADR 0007's co
 
 ## Options rejected
 
-- Menu role (2026-12-17, proposed): a hand-built `Popup` and `Surface`; a menu owned by the avatar's screen as State;
+- Menu role (2026-12-17): a hand-built `Popup` and `Surface`; a menu owned by the avatar's screen as State;
   the form dialog scene at 320dp; the anchor's bounds in the route or handed down by the screen (amendment above,
   "Options").
 - Back interception (2026-12-14), keeping S593's list where the latest registered is asked: not tied to the entry a
