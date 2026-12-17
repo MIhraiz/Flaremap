@@ -12,6 +12,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -276,6 +277,143 @@ class ModalToastLayerSpikeTest {
     }
 
     /**
+     * Option C on desktop's scene: one host in a window-level top layer (a popup composed in the window's content),
+     * attached again each time a modal opens or closes, so it is always the last layer. Over a dialog it then takes
+     * its taps as the popup inside the dialog does (finding 1); without being attached again it is under the scrim
+     * (the control test above).
+     */
+    @Test
+    fun optionCATopLayerAttachedAgainAfterTheDialogIsAboveIt() = runComposeUiTest {
+        val taps = Taps()
+        val top = TopLayer()
+        var open by mutableStateOf(false)
+        setContent {
+            Themed {
+                Window {
+                    key(top.open.size) { ToastAtWindowBottom(taps) }
+                    if (open) {
+                        ModalDialogContainer(
+                            onDismissRequest = { taps.dismissed++ },
+                            modifier = Modifier.width(480.dp),
+                        ) {
+                            Column(Modifier.padding(16.dp)) { Control(FIRST) { taps.first++ } }
+                            Register(top, DIALOG_LAYER)
+                        }
+                    }
+                }
+            }
+        }
+        open = true
+        waitForIdle()
+
+        onNodeWithText(UNDO).performClick()
+        assertEquals(1, taps.undo, "The top layer, attached after the dialog, takes the tap")
+        assertEquals(0, taps.dismissed)
+        onNodeWithTag(WINDOW).performTouchInput { click(Offset(8f, 8f)) }
+        assertEquals(1, taps.dismissed, "A tap outside it still reaches the scrim")
+    }
+
+    /** Option C over a sheet: the top layer is above the sheet, at the window's bottom, not inside the sheet. */
+    @Test
+    fun optionCOverASheetTheTopLayerSitsOverTheSheetsBottom() = runComposeUiTest {
+        val taps = Taps()
+        val top = TopLayer()
+        var open by mutableStateOf(false)
+        setContent {
+            Themed {
+                Window {
+                    key(top.open.size) { ToastAtWindowBottom(taps) }
+                    if (open) {
+                        ModalSheetContainer(
+                            onDismissRequest = { taps.dismissed++ },
+                            sheetState = rememberModalSheetState(),
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                                Box(Modifier.size(160.dp))
+                                Control(FIRST) { taps.first++ }
+                            }
+                            Register(top, SHEET_LAYER)
+                        }
+                    }
+                }
+            }
+        }
+        open = true
+        waitForIdle()
+
+        onNodeWithText(UNDO).performClick()
+        assertEquals(1, taps.undo)
+        assertEquals(0, taps.dismissed)
+        val toast = onNodeWithText(MESSAGE).getBoundsInRoot()
+        val button = onNodeWithTag(FIRST).getBoundsInRoot()
+        assertTrue(toast.bottom > button.top, "It covers the sheet's bottom row, where the hand-off puts the buttons")
+    }
+
+    /**
+     * Option C's layer takes no keys: with no modal open, Tab from the window's content never reaches a toast in it,
+     * where today's host, drawn in the window's content, is in the Tab order (stack rule 15).
+     */
+    @Test
+    fun optionCTheTopLayerIsOutOfTheTabOrderEvenWithNoModal() = runComposeUiTest {
+        val taps = Taps()
+        setContent {
+            Themed {
+                Window {
+                    Column {
+                        Control(FIRST) {}
+                        Control(SECOND) {}
+                    }
+                    ToastAtWindowBottom(taps)
+                }
+            }
+        }
+
+        onNodeWithTag(FIRST).requestFocus()
+        repeat(TABS) { onNodeWithTag(WINDOW).performKeyInput { pressKey(Key.Tab) } }
+        onNodeWithText(UNDO).assertIsNotFocused()
+        onNodeWithContentDescription(DISMISS).assertIsNotFocused()
+    }
+
+    /** Option C attaching its layer again: frame by frame through a sheet and a dialog over it, one host throughout. */
+    @Test
+    fun optionCAttachingTheTopLayerAgainLeavesNoFrameWithoutTheHost() = runComposeUiTest {
+        val top = TopLayer()
+        val hosts = HostCount()
+        var sheet by mutableStateOf(false)
+        var dialog by mutableStateOf(false)
+        mainClock.autoAdvance = false
+        setContent {
+            Themed {
+                Window {
+                    key(top.open.size) { Popup(popupPositionProvider = WindowBottom) { CountedHost(hosts, WINDOW) } }
+                    if (sheet) {
+                        ModalSheetContainer(onDismissRequest = {}, sheetState = rememberModalSheetState()) {
+                            Box(Modifier.fillMaxWidth().size(200.dp)) {
+                                Register(top, SHEET_LAYER)
+                                if (dialog) {
+                                    ModalDialogContainer(onDismissRequest = {}, modifier = Modifier.width(480.dp)) {
+                                        Register(top, DIALOG_LAYER)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        for (change in listOf({ sheet = true }, { dialog = true }, { dialog = false }, { sheet = false })) {
+            change()
+            repeat(FRAMES) {
+                mainClock.advanceTimeByFrame()
+                hosts.frame()
+            }
+        }
+        assertEquals(1, hosts.most, "Never two")
+        assertEquals(0, hosts.emptyFrames, "Never none")
+    }
+
+    /**
      * The slot the amendment proposes, sketched: only the topmost open modal draws the host, and the window draws it
      * when none is open. Frame by frame, through a sheet, a dialog over it, and both closing, at most one host exists,
      * and the frames with none are counted.
@@ -333,6 +471,7 @@ private const val SHEET_LAYER = "sheet"
 private const val DIALOG_LAYER = "dialog"
 private const val FRAMES = 30
 private const val DRAG_PX = 1500f
+private const val TABS = 4
 
 /** The sheet's top edge at its highest: 40dp below the window's top (`AppBottomSheet`). */
 private val SHEET_TOP_STOP = 40.dp
@@ -453,6 +592,15 @@ private fun LayerSlot(top: TopLayer, layer: String, content: @Composable () -> U
         onDispose { top.open.remove(layer) }
     }
     if (top.open.lastOrNull() == layer) content()
+}
+
+/** Registers [layer] as open while it is composed, without drawing anything. */
+@Composable
+private fun Register(top: TopLayer, layer: String) {
+    DisposableEffect(layer) {
+        top.open.add(layer)
+        onDispose { top.open.remove(layer) }
+    }
 }
 
 /** The hosts alive at the end of each frame. */

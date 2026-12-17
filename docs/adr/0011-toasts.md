@@ -11,8 +11,8 @@
   (one plain and one action toast, displacement, S17 and S19). The owner decided S537 (above the scrim), S600 (the
   stack), S601 (the keyboard over a dialog), S608 (undo offers and Errors wait at the front) and S604 (room, with the
   keyboard counted; 2026-12-14). The `awaitEnded` and stack amendments are accepted (owner, 2026-12-13/14); how the
-  layer is built is proposed (status Proposed); its spike ran on 2026-12-17 ("Spike result", in the layer amendment),
-  and the design waits for the owner before it is built.
+  layer is built is proposed (status Proposed); its spike ran on 2026-12-17 ("Spike result" and "Option C spiked",
+  in the layer amendment), and the design waits for the owner before it is built.
 
 ## Context
 
@@ -323,7 +323,7 @@ Design check (PROC-03):
 ### Spike result (lane `toast`, 2026-12-17; Proposed)
 
 What ran, on the JVM only (`:core:designsystem:jvmTest` and `:core:toast:jvmTest`, all passing):
-`ModalToastLayerSpikeTest` (`core:designsystem` `commonTest`, 12 tests) puts real `AppToast` cards, placed by hand,
+`ModalToastLayerSpikeTest` (`core:designsystem` `commonTest`, 16 tests, 4 of them for option C below) puts real `AppToast` cards, placed by hand,
 into the real `ModalSheetContainer` and `ModalDialogContainer`; `ToastHostMoveSpikeTest` (`core:toast` `commonTest`,
 2 tests) moves the real `ToastHost` with the real `ToastCenter` between two parents. No production code changed. Test
 input goes through the scene's own input handler (`RootNodeOwner.skiko.kt`, `ComposeSceneInputHandler`), so taps and
@@ -459,6 +459,86 @@ Design check (PROC-03), the corrections:
   again per layer. Dependency inversion unchanged: the modals draw a slot, not toasts.
 - Clean Architecture: unchanged; everything stays in `core:designsystem` and `:composeApp`, with `core:toast`'s
   contract as it is.
+
+### Option C spiked: a toast layer on the platform window (owner's request, 2026-12-17; Proposed)
+
+The owner asked for option C to be spiked before choosing: one host attached to the platform window, above every
+sheet and dialog, as the owner has built before (on Android, a window on the main activity). Graded as above (T, S,
+D). No production code; no dependency (Robolectric is not in the catalogue, so Android was read, not run).
+
+What each platform offers:
+
+- **Desktop** (T). By default Compose draws every dialog and popup as a layer on the window's one canvas, hit-tested
+  from the last attached (finding 1). A top layer for the toasts is a popup composed in the window's content; it is
+  above a modal only if it is attached after it. Attached again each time a modal opens or closes (a key on the list
+  of open modals), it took its taps over a dialog and over a sheet, a tap outside it still closed the dialog, and
+  frame by frame through a sheet, a dialog over it and both closing there was always exactly one host and no frame
+  without one. Planted: the same layer not attached again went under the scrim and failed. The `compose.layers.type`
+  setting only changes what each layer is drawn on (`OnSameCanvas`, `OnComponent`, `OnWindow`;
+  `ComposeFeatureFlags.desktop.kt`); layers still stack in the order they are attached, so it does not help (S). A
+  separate undecorated, always-on-top window owned by the main window would be above the one canvas without being
+  attached again, but whether its clear pixels pass clicks through, and whether it keeps focus away, differs by
+  operating system, and it must follow the main window's moves and size (D; a test has no window).
+- **Android** (S, then D). The documented window types allow three things without a permission. A sub-window
+  (`TYPE_APPLICATION_PANEL` and the like) is "kept next to its attached window in Z-order"
+  (`WindowManager.java`): attached to the activity's window it is under every dialog window, and attached to the top
+  dialog's window it is option A's popup. A second application window (`TYPE_APPLICATION`) with the activity's token
+  is ordered among the activity's windows, dialogs included; by the order they were added, as far as the public
+  sources say (the window manager's own ordering code is not in the SDK, so D). So a toast window added after a
+  dialog is above it, and a dialog opened after it covers it: the window must be removed and added again whenever a
+  sheet or dialog opens, which needs the same list of open modals as A, and its Compose content must outlive that
+  (the view-tree owners set by hand and a composition strategy that does not dispose on detach). `TYPE_TOAST` is
+  deprecated for apps and `TYPE_APPLICATION_OVERLAY` needs a permission (rejected above). The window would be
+  `FLAG_NOT_FOCUSABLE` (which brings `FLAG_NOT_TOUCH_MODAL`, so touches outside it go to the window below) and as
+  large as the stack. A window that is not focusable is "Z-ordered on top of the input method" and can cover the
+  keyboard unless `FLAG_ALT_FOCUSABLE_IM` is set (`WindowManager.java`), so placing it above an open keyboard needs
+  its own insets read (D). A window added when a toast is shown is above any modal already open, which fits the
+  owner's earlier build; a toast already open when a modal opens is the case that needs adding it again.
+- **iOS** (S, then D). Compose puts its dialog and popup layers in a full-screen view inside the app's own window
+  (`ComposeLayersViewController.ios.kt`, `layersContainerView`), so a second `UIWindow` in the same scene at a higher
+  `windowLevel` is above them all without being added again. It needs a second `ComposeUIViewController` (a second
+  Compose scene, so the theme, language and density are provided again), a `UIWindow` subclass that returns no view
+  from `hitTest` outside the toasts (Compose's own pass-through, `transparentForTouches`, is internal), and never
+  being made key, so focus stays in the app's window. The keyboard's window is above it, so the toasts must sit
+  above the keyboard from their own insets (D). Whether VoiceOver offers a second window while a Compose dialog is
+  open is D.
+
+Shared by C on every platform (T on desktop): the layer takes no keys. With no modal open, Tab from the window's
+content never reached a toast in it, where today's host is in the Tab order (stack rule 15). So C keeps the keyboard
+only as a hybrid: the host in the window's content while no modal is open, and in the top layer while one is, which
+moves the host as A does (finding 9 covers the timer and pause for both). Over a sheet the top layer sits at the
+window's bottom and covered the sheet's bottom row, where the hand-off puts the buttons (T); keeping the hand-off's
+place (8dp above the button row) means the sheet reporting its footer's position to the top layer.
+
+A against C (C as the hybrid above):
+
+| Point | A: the top modal draws the host | C: a layer on the platform window |
+|---|---|---|
+| One stack, room (S604, keyboard) | One host. Over a sheet room is the sheet's content above the button row, as rule 10 says; over a dialog the window's, from insets read at the window root (S651) | One host. Room is always the window's; rule 10's "over a sheet" changes unless the sheet reports its size. Android and iOS read the keyboard in their own window (D) |
+| Timers, focus (S601) | Timer and pause survive the move (T). Over a sheet the keyboard reaches toasts; over a dialog not (S601), toasts take no focus (S652) | The same move. Over any modal the keyboard never reaches toasts: S601 widens to sheets |
+| Touch | A tap on a toast is the toast's, outside goes to the modal (T desktop, S Android and iOS) | The same (T desktop); Android by `FLAG_NOT_TOUCH_MODAL` (S); iOS by a `hitTest` override (S) |
+| Sheet dragged or closed | Toasts ride with the sheet; a drag down from a toast drags the sheet (T; open question 2) | Toasts stay put at the window's bottom, over the sheet's footer, unless the footer's place is passed up |
+| Escape (rule 15) | Over a sheet Escape reaches a focused toast; the unused press still closes the modal in a desktop window (open question 1) | Toasts are never focused under a modal, so Escape always goes to the modal; open question 1 still applies with no modal |
+| Accessibility | Over a sheet the toasts are in the sheet's order; over a dialog a popup layer or window (D) | Always a separate window or layer while a modal is open; TalkBack and VoiceOver reaching it is D |
+| Platform code | None: common code in `core:designsystem` (the slot, two placements) | Android: a window, its view-tree owners and adding it again; iOS: a second window and Compose scene and a `UIWindow` subclass; desktop: the re-attached layer (common) or an owned window. Plus the list of open modals, as in A |
+| Frames | One frame without a host when a modal closes (sketch, T) | None on desktop (T); adding an Android window again may blink (D) |
+| Risk | Android popup position over a dialog (finding 11) and insets (finding 10) | Android window ordering is not in the public sources, and a dialog opened while the window is not added again covers the toasts; iOS's second scene and VoiceOver; three platform builds to keep working |
+
+Recommendation: **A**, unchanged. C buys toasts that stay put while a sheet moves and, on iOS, a layer above
+Compose's whatever the order. It costs code on every platform, still needs A's list of open modals, and either moves
+the host as A does or drops the keyboard's reach of toasts altogether. Over a sheet it also covers the buttons the
+hand-off keeps clear, unless the sheet reports its footer. Choose C if the owner prefers toasts that stay put while
+the sheet moves, or if A's Android device checks fail. On Android, C's window is then the fallback for a dialog only.
+
+Device checks still open:
+
+- A: Android, where the popup lands over a dialog (finding 11) and whether the keyboard's inset is seen while a
+  dialog has focus (finding 10); touch on Android and iOS; a screen reader on each platform, a toast not announced
+  again when the host moves; the frame without a host when a modal closes.
+- C: Android, that a `TYPE_APPLICATION` window added after a dialog is above it and one added before is under it, that
+  adding it again does not blink, and where it sits with the keyboard open; iOS, a second window above a Compose
+  dialog, touches passing through it, the keyboard and VoiceOver; desktop, if an owned window is used, click pass-
+  through and focus on Windows, macOS and Linux.
 
 ## Amendment: toasts stack (owner, 2026-12-13, S600; accepted, owner, 2026-12-13/14)
 
