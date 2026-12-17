@@ -274,20 +274,32 @@ class MenuSceneTest {
         onNodeWithTag(MENU).assertDoesNotExist()
     }
 
+    /**
+     * Keys go to the focused layer: while the menu is open they reach the menu, not the opener under it; Down focuses
+     * the first row; once the menu is closed they reach the opener again, so focus is back on it.
+     */
     @Test
-    fun downFocusesTheFirstRowAndFocusGoesBackToTheOpener() = runComposeUiTest {
+    fun keysGoToTheMenuWhileItIsOpenAndBackToTheOpenerAfter() = runComposeUiTest {
         host.show(this, MEDIUM_DP, keys = listOf(SCREEN))
         onNodeWithTag(OPENER).requestFocus().performKeyInput { pressKey(Key.Enter) }
         waitForIdle()
         assertEquals(listOf(SCREEN, MENU), host.stack.toList())
+        assertEquals(1, host.opened)
 
-        onNode(isFocused()).performKeyInput { pressKey(Key.DirectionDown) }
+        onNodeWithTag(OPENER).performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertEquals(1, host.opened, "Enter with the menu open does not reach the opener")
+        onNodeWithTag(OPENER).performKeyInput { pressKey(Key.DirectionDown) }
         waitForIdle()
         onNodeWithTag(ROW).assertIsFocused()
+
         host.back.backCompleted()
         waitForIdle()
-
         onNodeWithTag(OPENER).assertIsFocused()
+        onNodeWithTag(OPENER).performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertEquals(2, host.opened, "Enter after it closed reaches the opener")
+        assertEquals(listOf(SCREEN, MENU), host.stack.toList())
     }
 
     @Test
