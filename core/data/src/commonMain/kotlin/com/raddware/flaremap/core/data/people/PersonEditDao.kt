@@ -28,6 +28,10 @@ internal interface PersonEditDao {
     @Query("UPDATE person SET hidden = :hidden WHERE id = :id")
     suspend fun setHidden(id: String, hidden: Boolean): Int
 
+    /** Shows every hidden person, in one statement, so none is left hidden by a failure part-way (S767). */
+    @Query("UPDATE person SET hidden = 0 WHERE hidden = 1")
+    suspend fun showEveryone()
+
     @Query("SELECT COALESCE(MAX(position) + 1, 0) FROM person")
     suspend fun nextPosition(): Int
 
@@ -93,12 +97,15 @@ internal interface PersonEditDao {
             }
         }
     }
+}
 
-    /** Whether [id] may now be "Me": nobody else is, or [takeMe] and they were just made "Someone I care for". */
-    private suspend fun takeOverMe(id: String, takeMe: Boolean): Boolean {
-        val me = Relation.Me.storedName
-        val taken = countWithRelationExcept(me, id) > 0
-        if (taken && takeMe) moveRelationExcept(me, Relation.CaredFor.storedName, id)
-        return !taken || takeMe
-    }
+/**
+ * Whether [id] may now be "Me": nobody else is, or [takeMe] and they were just made "Someone I care for". Outside the
+ * interface, so the DAO keeps to detekt's function limit; it runs inside the caller's transaction.
+ */
+private suspend fun PersonEditDao.takeOverMe(id: String, takeMe: Boolean): Boolean {
+    val me = Relation.Me.storedName
+    val taken = countWithRelationExcept(me, id) > 0
+    if (taken && takeMe) moveRelationExcept(me, Relation.CaredFor.storedName, id)
+    return !taken || takeMe
 }

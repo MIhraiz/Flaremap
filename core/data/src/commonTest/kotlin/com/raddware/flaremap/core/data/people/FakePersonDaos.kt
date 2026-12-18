@@ -24,6 +24,8 @@ internal class FailingPersonEditDao(private val failure: () -> Nothing) : Person
 
     override suspend fun setHidden(id: String, hidden: Boolean): Int = failure()
 
+    override suspend fun showEveryone() = failure()
+
     override suspend fun nextPosition(): Int = failure()
 
     override suspend fun insert(person: PersonEntity) = failure()
@@ -44,6 +46,8 @@ internal class SlowPersonEditDao(private val writeTime: Duration) : PersonEditDa
         inserted.firstOrNull { it.id == id }?.let { PersonFlags(it.relation, it.hidden) }
 
     override suspend fun setHidden(id: String, hidden: Boolean): Int = 0
+
+    override suspend fun showEveryone() = Unit
 
     override suspend fun nextPosition(): Int = inserted.size
 
