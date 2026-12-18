@@ -31,7 +31,7 @@ class ScanTest {
     @Test
     fun `every allowlist entry exists and names its ADR`() {
         val missing = ALLOWED_FILES.filterNot { Sources.exists(it.path) } +
-            ALLOWED_TEST_MODULES.filterNot { Sources.hasModule(it.path) }
+            ALLOWED_TEST_MODULES.filterNot { allowed -> Sources.files.any { it.module == allowed.path } }
         val unjustified = (ALLOWED_FILES + ALLOWED_TEST_MODULES).filterNot { Regex("""\d{4}""").matches(it.adr) }
 
         assertNone(missing.map { "${it.path} does not exist" } + unjustified.map { "${it.path} names no ADR" })

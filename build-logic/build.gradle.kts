@@ -12,6 +12,9 @@ dependencies {
     compileOnly(artifactOf(libs.plugins.detekt))
     compileOnly(artifactOf(libs.plugins.ksp))
     compileOnly(artifactOf(libs.plugins.room3))
+
+    // The pure logic of build tasks, such as the desktop lock's .deb repack (TEST-01 exception, ADR 0013).
+    testImplementation(libs.kotlin.testJunit)
 }
 
 gradlePlugin {

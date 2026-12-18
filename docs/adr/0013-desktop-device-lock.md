@@ -252,6 +252,13 @@ Touch ID for a self-authentication right; LocalAuthentication is the API Apple d
   later answers `NoCredential` or `NotAvailable` (the screen lock was removed, the policy file is gone). The same
   question exists on Android and iOS.
 
+## Tests of build-logic
+
+The `.deb` repack's pure logic (its `dpkg-deb` command lines, the `md5sums` line and the checksum) is tested in
+`build-logic/src/test`, a named TEST-01 exception (owner, 2026-12-18): `build-logic` is plain JVM build code that
+no platform test source set can reach. The exception covers `build-logic`'s own tests only. They run with
+`gradlew -p build-logic test`; the root build's tasks do not run them.
+
 ## Design check
 
 - Patterns: Strategy, as a `when` over `os.name` choosing one `DesktopUnlocker` (the idiom `desktopMotionReader`

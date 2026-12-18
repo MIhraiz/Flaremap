@@ -216,7 +216,11 @@ internal val ALLOWED_CATCH_ALL = listOf(
 )
 
 /** TEST-01: modules whose tests cannot be common. */
-internal val ALLOWED_TEST_MODULES = listOf(Allowed(ARCHITECTURE_TESTS, adr = "0009"))
+internal val ALLOWED_TEST_MODULES = listOf(
+    Allowed(ARCHITECTURE_TESTS, adr = "0009"),
+    // The pure logic of build tasks (owner, 2026-12-18).
+    Allowed(BUILD_LOGIC, adr = "0013"),
+)
 
 internal val ALLOWED_FILES: List<Allowed> = ALLOWED_SUPPRESSIONS.map { it.file } + ALLOWED_ANY + ALLOWED_DISPATCHERS +
     ALLOWED_KOIN_LOOKUPS + ALLOWED_EXPECTS + ALLOWED_PUBLIC_IN_IMPL + ALLOWED_WITHOUT_PERSON +
