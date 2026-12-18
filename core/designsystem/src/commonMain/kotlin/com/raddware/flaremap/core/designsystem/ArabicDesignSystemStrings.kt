@@ -22,6 +22,8 @@ internal object ArabicDesignSystemStrings : DesignSystemStrings {
     override val sampleSheetTitle: String = "سجل العطل"
     override val sampleClose: String = "إغلاق"
     override val dragHandle: String = "مقبض السحب"
+    override val moveUp: String = "نقل للأعلى"
+    override val moveDown: String = "نقل للأسفل"
     override val sampleTrace: String = "تتبّع المكدّس"
     override val sampleCopy: String = "نسخ"
     override val sampleCopied: String = "تم النسخ"

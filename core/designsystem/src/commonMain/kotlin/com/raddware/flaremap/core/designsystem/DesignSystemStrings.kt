@@ -67,6 +67,12 @@ public interface DesignSystemStrings {
     /** Spoken name of the bottom sheet's drag handle. */
     public val dragHandle: String
 
+    /** The spoken action that moves a reorderable row one place up (`AppMetricRow`). */
+    public val moveUp: String
+
+    /** The spoken action that moves a reorderable row one place down (`AppMetricRow`). */
+    public val moveDown: String
+
     /** A code block's spoken name. */
     public val sampleTrace: String
 
