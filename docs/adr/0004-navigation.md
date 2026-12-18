@@ -706,6 +706,12 @@ implementation and tests (owner, 2026-12-17, S638), so `AppDemoNavigation` has n
 on KT-03's allowlist for `Any` (S639): Navigation 3's content keys are typed `Any`, and the interceptors are keyed by
 them.
 
+Amended (2026-12-18, illnesses row 3, S806): `goBackIf` now takes `pops`, which reads the stack in the queued change
+and says how many entries to pop, 0 for none; the two `goBackFrom` above give 1 or 0. A third extension,
+`goBackFrom(leaving, alsoLeaving)`, pops the top named by `leaving` and, when the entry directly under it is named by
+`alsoLeaving`, that one too, so a saved new illness's editor and the templates that opened it leave together in one
+change. NAV-06's rule and its review check name the third (`AppNavigatorTest`).
+
 ### What the implementer changes
 
 `AppBackInterception.kt`, `AppModalSceneStrategy.kt` and their tests; `AppNavHost.kt`, `AppNavigator.kt` and the three
