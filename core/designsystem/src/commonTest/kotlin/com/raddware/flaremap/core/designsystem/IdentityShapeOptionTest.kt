@@ -11,6 +11,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.semantics.Role
@@ -18,6 +20,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
@@ -92,6 +95,24 @@ class IdentityShapeOptionTest {
         assertTrue(ringed[ringed.width / 2, 1].isNear(primary, EDGE_TOLERANCE), "ring at the top")
         assertTrue(ringed[ringed.width / 2, 2].isNear(primary, EDGE_TOLERANCE), "3dp thick")
         assertFalse(plain[plain.width / 2, 1].isNear(primary, EDGE_TOLERANCE), "no ring")
+    }
+
+    @Test
+    fun anOptionWithNoClickIsDisabledKeepsItsSelectionAndFadesWhole() = runComposeUiTest {
+        var colors: AppColors? = null
+        setContent {
+            Themed {
+                colors = AppTheme.colors
+                AppIdentityShapeOption(AppIdentity(NAME, Accent, AppIdentityShape.Square), SQUARE, true, onClick = null)
+            }
+        }
+        val primary = colors?.primary ?: error("no theme")
+
+        onNode(IsRadio and hasText(SQUARE)).assertIsNotEnabled().assertIsSelected()
+        val tile = onNodeWithTag(SHAPE_OPTION_TILE_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
+        val ring = tile[tile.width / 2, 1].compositeOver(Color.White)
+        val faded = primary.copy(alpha = DISABLED_ALPHA).compositeOver(Color.White)
+        assertTrue(ring.isNear(faded, EDGE_TOLERANCE), "the ring at Material's disabled opacity: $ring")
     }
 
     @Test

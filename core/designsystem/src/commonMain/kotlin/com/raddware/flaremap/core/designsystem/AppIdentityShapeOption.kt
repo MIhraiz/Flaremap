@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -44,13 +45,17 @@ internal val ShapeOptionRingWidth = 3.dp
  * state (A11Y-03). Put the options of one choice in [AppRadioGroup], so they are read as a group. Choosing one calls
  * [onClick]; the caller keeps the choice. Pressing and hovering show Material's indication (UI-17). The label wraps
  * and the option grows with it at 200% text (UI-15). Keyboard focus draws the focus ring around the tile.
+ *
+ * With no [onClick] (an archived illness's shape), the option is disabled: it ignores taps and focus, screen readers
+ * read it as disabled with its selected state, and the whole option fades to Material's disabled opacity in its own
+ * colours, so the chosen ring still shows (illness profiles design, deviation 3).
  */
 @Composable
 public fun AppIdentityShapeOption(
     identity: AppIdentity,
     label: String,
     selected: Boolean,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.colors
@@ -65,9 +70,11 @@ public fun AppIdentityShapeOption(
             .selectable(
                 selected = selected,
                 interactionSource = interaction,
+                enabled = onClick != null,
                 role = Role.RadioButton,
-                onClick = onClick,
-            ),
+                onClick = { onClick?.invoke() },
+            )
+            .alpha(if (onClick == null) DISABLED_ALPHA else 1f),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1),
     ) {
@@ -93,7 +100,7 @@ public fun AppIdentityShapeOption(
     }
 }
 
-/** The four shapes in one accent, the first chosen. */
+/** The four shapes in one accent, the first chosen, enabled and then disabled. */
 @Preview
 @Composable
 private fun AppIdentityShapeOptionPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
@@ -101,15 +108,19 @@ private fun AppIdentityShapeOptionPreview(@PreviewParameter(PreviewConfigProvide
         val strings = currentDesignSystemStrings()
         val accent = AppTheme.accents.rose
         val shapes = AppIdentityShape.entries
-        AppRadioGroup {
-            Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)) {
-                shapes.forEachIndexed { index, shape ->
-                    AppIdentityShapeOption(
-                        identity = AppIdentity(strings.sampleValue, accent, shape),
-                        label = strings.sampleRowTitle,
-                        selected = index == 0,
-                        onClick = {},
-                    )
+        Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)) {
+            for (enabled in listOf(true, false)) {
+                AppRadioGroup {
+                    Row(horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)) {
+                        shapes.forEachIndexed { index, shape ->
+                            AppIdentityShapeOption(
+                                identity = AppIdentity(strings.sampleValue, accent, shape),
+                                label = strings.sampleRowTitle,
+                                selected = index == 0,
+                                onClick = if (enabled) ({}) else null,
+                            )
+                        }
+                    }
                 }
             }
         }
