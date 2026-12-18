@@ -28,7 +28,8 @@ internal object IllnessEditorReducer : Reducer<IllnessEditorState, IllnessEditor
         IllnessEditorPartial.Removed ->
             IllnessEditorState(phase = ScreenPhase.Error(IllnessEditorFailure.Removed), illnessId = state.illnessId)
 
-        is IllnessEditorPartial.NameChanged -> state.edited { it.copy(name = partial.name) }
+        is IllnessEditorPartial.NameChanged ->
+            if (partial.revision != state.revision) state else state.edited { it.copy(name = partial.name) }
 
         is IllnessEditorPartial.AccentChosen -> state.edited { it.copy(accent = partial.accent) }
 
@@ -60,7 +61,7 @@ internal object IllnessEditorReducer : Reducer<IllnessEditorState, IllnessEditor
 
         is IllnessEditorPartial.Asked -> if (state.isBusy) state else state.copy(confirm = partial.confirm)
 
-        IllnessEditorPartial.Reverted -> state.copy(form = state.loaded, confirm = null)
+        IllnessEditorPartial.Reverted -> state.copy(form = state.loaded, confirm = null, revision = state.revision + 1)
 
         IllnessEditorPartial.ConfirmDismissed -> state.copy(confirm = null)
 

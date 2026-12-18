@@ -136,6 +136,8 @@ class IllnessEditorReducerTest {
             shown.copy(form = typedForm.copy(shape = IdentityShape.Diamond)),
             reduce(shown, IllnessEditorPartial.ShapeChosen(IdentityShape.Diamond)),
         )
+        val putBack = shown.copy(revision = 1)
+        assertEquals(putBack, reduce(putBack, IllnessEditorPartial.NameChanged("Hives", revision = 0)), "typed before")
         for (state in notEditable) {
             assertEquals(state, reduce(state, IllnessEditorPartial.NameChanged("Hives")))
             assertEquals(state, reduce(state, IllnessEditorPartial.AccentChosen(Accent.Olive)))
@@ -233,11 +235,11 @@ class IllnessEditorReducerTest {
     }
 
     @Test
-    fun discardingBeforeTheArchiveQuestionPutsTheFormBackAsItWasFilled() {
-        val asked = shown.copy(confirm = IllnessEditorConfirm.Discard(thenArchive = true))
+    fun discardingBeforeTheArchiveQuestionPutsTheFormBackAsItWasFilledAndCountsIt() {
+        val asked = shown.copy(confirm = IllnessEditorConfirm.Discard(thenArchive = true), revision = 2)
 
         assertEquals(
-            shown.copy(form = storedForm),
+            shown.copy(form = storedForm, revision = 3),
             reduce(asked, IllnessEditorPartial.Reverted),
         )
     }

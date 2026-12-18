@@ -51,7 +51,7 @@ internal class IllnessEditorProcessor(
 
             IllnessEditorIntent.WatchMetrics -> watchMetrics()
 
-            is IllnessEditorIntent.NameChanged -> emit(IllnessEditorPartial.NameChanged(intent.name))
+            is IllnessEditorIntent.NameChanged -> emit(IllnessEditorPartial.NameChanged(intent.name, intent.revision))
 
             is IllnessEditorIntent.AccentChosen -> emit(IllnessEditorPartial.AccentChosen(intent.accent))
 

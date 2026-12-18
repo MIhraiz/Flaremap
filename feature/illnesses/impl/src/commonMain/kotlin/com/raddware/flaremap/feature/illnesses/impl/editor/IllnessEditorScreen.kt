@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -17,6 +18,7 @@ import com.raddware.flaremap.core.designsystem.AppModalClose
 import com.raddware.flaremap.core.designsystem.AppModalForm
 import com.raddware.flaremap.core.designsystem.AppPreview
 import com.raddware.flaremap.core.designsystem.AppTheme
+import com.raddware.flaremap.core.designsystem.BusyPrimaryAppButton
 import com.raddware.flaremap.core.designsystem.PrimaryAppButton
 import com.raddware.flaremap.core.designsystem.ThemedPreviewParameter
 import com.raddware.flaremap.core.mvi.ScreenPhase
@@ -34,8 +36,9 @@ import com.raddware.flaremap.feature.illnesses.impl.currentIllnessesStrings
  * row and Close are there in every phase, with the phase drawn through `ScreenStateLayout` in its body (UI-06). Its
  * own failures are worded by [IllnessEditorFailureState] (UI-16). The form is a name, a colour, a shape, the metrics
  * with "Add metric", the good-day line, the flare threshold and "Archive illness" for a saved illness, and Save at the
- * bottom. A failed write is a banner at the top (`DESIGN_SYSTEM.md` section 11). An archived illness is read-only:
- * its mark and words, "Restore" and its metrics without actions, and no Save. Save and the name's keyboard action go
+ * bottom. A failed write is a banner at the top (`DESIGN_SYSTEM.md` section 11). An archived illness is read-only
+ * (04-b4, S812): the archived line and "Restore" first, then the form disabled, its metrics without actions, and no
+ * Save; while Save runs, the form is disabled and Save is the busy button. Save and the name's keyboard action go
  * through the [InputSync] (UI-12), and a back while the field holds typing counts it as a change. While a back would
  * not simply leave ([backAction]), every back, the host's included, reaches the Back intent through
  * [AppBackInterceptor] (MVI-11). Archiving and discarding each ask first (UI-11).
@@ -68,15 +71,20 @@ private fun IllnessEditorState.title(editor: IllnessesStrings.Editor): String = 
     else -> editor.editTitle
 }
 
+/** Save, or while it runs the busy button saying "Saving" (illness profiles design, `editor-saving`; S812). */
 @Composable
 private fun SaveButton(state: IllnessEditorState, sync: InputSync) {
     val editor = currentIllnessesStrings().editor
-    PrimaryAppButton(
-        text = if (state.work == IllnessEditorWork.Saving) editor.saving else editor.save,
-        onClick = sync::submit,
-        modifier = Modifier.fillMaxWidth(),
-        enabled = sync.isSettled && state.isNameValid && state.isEditable,
-    )
+    if (state.work == IllnessEditorWork.Saving) {
+        BusyPrimaryAppButton(text = editor.saving, modifier = Modifier.fillMaxWidth())
+    } else {
+        PrimaryAppButton(
+            text = editor.save,
+            onClick = sync::submit,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = sync.isSettled && state.isNameValid && state.isEditable,
+        )
+    }
 }
 
 @Composable
@@ -107,19 +115,25 @@ private fun IllnessEditorFields(state: IllnessEditorState, sync: InputSync, onIn
                 modifier = Modifier.fillMaxWidth().padding(bottom = AppTheme.spacing.x2),
             )
         }
-        if (state.archived) {
-            ArchivedHeader(state.form, onIntent)
-        } else {
+        if (state.archived) ArchivedNotice(onIntent)
+        // Filled again from State when the form is put back (UI-12); disabled, it shows State's name anyway.
+        // Its typing carries the revision it was filled in, so typing it sends as it leaves is not applied.
+        val revision = state.revision
+        key(revision) {
             DebouncedTextField(
                 value = state.form.name,
-                onValueChange = { onIntent(IllnessEditorIntent.NameChanged(it)) },
+                onValueChange = if (state.isEditable) {
+                    { onIntent(IllnessEditorIntent.NameChanged(it, revision)) }
+                } else {
+                    null
+                },
                 sync = sync,
                 label = editor.nameLabel,
                 modifier = Modifier.fillMaxWidth(),
             )
-            ColourChoice(state.form, onIntent)
-            ShapeChoice(state.form, onIntent)
         }
+        ColourChoice(state.form, state.isEditable, onIntent)
+        ShapeChoice(state.form, state.isEditable, onIntent)
         MetricsSection(state, onIntent)
         if (!state.archived) AddMetricButton(state.isEditable, onIntent)
         GoodDayAndThreshold(state, onIntent)

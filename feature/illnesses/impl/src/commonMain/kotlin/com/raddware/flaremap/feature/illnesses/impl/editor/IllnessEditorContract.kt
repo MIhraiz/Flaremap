@@ -15,6 +15,8 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
  *
  * [form] is what the fields hold; [loaded] is what they were filled with, so [isChanged] tells whether Close would drop
  * something. [archived] is whether the stored illness is archived: the form is then read-only, with Restore (04-b4).
+ * [revision] counts the times the form was put back to [loaded] (discarded before archiving), so the name field, which
+ * keeps its own text (UI-12), is filled again.
  */
 internal data class IllnessEditorState(
     val phase: ScreenPhase = ScreenPhase.Loading,
@@ -25,6 +27,7 @@ internal data class IllnessEditorState(
     val work: IllnessEditorWork? = null,
     val confirm: IllnessEditorConfirm? = null,
     val error: IllnessEditorError? = null,
+    val revision: Int = 0,
 ) {
     /** Whether the fields differ from what they were filled with. */
     val isChanged: Boolean get() = form != loaded
@@ -140,8 +143,11 @@ internal sealed interface IllnessEditorIntent {
     /** A start intent: applies each metric the metric editor hands back to the draft (S802). */
     data object WatchMetrics : IllnessEditorIntent
 
-    /** The name field's text, as typed. */
-    data class NameChanged(val name: String) : IllnessEditorIntent
+    /**
+     * The name field's text, as typed in the form's [revision] (`IllnessEditorState.revision`): typing from a form
+     * since put back is not applied, so nothing typed before reaches it.
+     */
+    data class NameChanged(val name: String, val revision: Int = 0) : IllnessEditorIntent
 
     data class AccentChosen(val accent: Accent) : IllnessEditorIntent
 
@@ -212,7 +218,7 @@ internal sealed interface IllnessEditorPartial {
     /** The illness is gone (MVI-02's exception). */
     data object Removed : IllnessEditorPartial
 
-    data class NameChanged(val name: String) : IllnessEditorPartial
+    data class NameChanged(val name: String, val revision: Int = 0) : IllnessEditorPartial
 
     data class AccentChosen(val accent: Accent) : IllnessEditorPartial
 

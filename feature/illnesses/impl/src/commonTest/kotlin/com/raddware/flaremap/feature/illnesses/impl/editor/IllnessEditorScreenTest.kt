@@ -1,8 +1,10 @@
 package com.raddware.flaremap.feature.illnesses.impl.editor
 
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.ProgressBarRangeInfo.Companion.Indeterminate
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -13,7 +15,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -37,6 +38,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 private const val SWITCH_TAG = "AppMetricRow.switch"
+private val IsInProgress = SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, Indeterminate)
 private const val MOVE_UP = "Move up"
 private const val MOVE_DOWN = "Move down"
 
@@ -63,9 +65,13 @@ class IllnessEditorScreenTest {
     private fun draft(key: String, name: String, required: Boolean) =
         DraftMetric(key, key, MetricDetails(MetricType.Scale, name, required, MetricDirection.Lower, unit = null))
 
-    /** Shows [initial] with the form's field intents applied to it, as a Store would, and every intent recorded. */
-    private fun ComposeUiTest.show(initial: IllnessEditorState) {
-        var state by mutableStateOf(initial)
+    /**
+     * Shows [initial] with the form's field intents applied to it, as a Store would, and every intent recorded; the
+     * State shown is returned, for a test to change.
+     */
+    private fun ComposeUiTest.show(initial: IllnessEditorState): MutableState<IllnessEditorState> {
+        val shown = mutableStateOf(initial)
+        var state by shown
         setContent {
             AppTheme(darkTheme = false) {
                 IllnessEditorScreen(
@@ -74,7 +80,10 @@ class IllnessEditorScreenTest {
                         intents += intent
                         state = when (intent) {
                             is IllnessEditorIntent.NameChanged ->
-                                IllnessEditorReducer.reduce(state, IllnessEditorPartial.NameChanged(intent.name))
+                                IllnessEditorReducer.reduce(
+                                    state,
+                                    IllnessEditorPartial.NameChanged(intent.name, intent.revision),
+                                )
 
                             is IllnessEditorIntent.AccentChosen ->
                                 IllnessEditorReducer.reduce(state, IllnessEditorPartial.AccentChosen(intent.accent))
@@ -89,9 +98,10 @@ class IllnessEditorScreenTest {
             }
         }
         waitForIdle()
+        return shown
     }
 
-    private fun ComposeUiTest.nameField() = onNode(hasSetTextAction())
+    private fun ComposeUiTest.nameField() = onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText))
 
     private fun selected(text: String) = SemanticsMatcher.expectValue(SemanticsProperties.Selected, true) and
         hasText(text)
@@ -162,13 +172,66 @@ class IllnessEditorScreenTest {
     }
 
     @Test
-    fun saveIsOffWhileSavingAndSaysSo() = runComposeUiTest {
+    fun whileSavingSaveIsTheBusyButtonAndTheFormIsDisabled() = runComposeUiTest {
+        mainClock.autoAdvance = false
         show(editing.copy(work = IllnessEditorWork.Saving))
 
-        onNodeWithText(editor.saving).assertIsNotEnabled()
+        onNode(hasText(editor.saving) and IsInProgress).assertIsNotEnabled()
         onNodeWithText(editor.save).assertDoesNotExist()
+        nameField().assertIsNotEnabled().assertTextContains("Eczema")
+        onNodeWithText(editor.accentName(Accent.Rose)).assertIsNotEnabled()
+        onNodeWithText(editor.shapeName(IdentityShape.Diamond)).assertIsNotEnabled()
         onNodeWithText(editor.addMetric).assertIsNotEnabled()
         onNodeWithText(editor.archiveIllness).assertIsNotEnabled()
+    }
+
+    @Test
+    fun theNameIsFilledAgainWhenTheFormIsPutBack() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val state = show(editing)
+
+        nameField().performTextReplacement("Asthma")
+        mainClock.advanceTimeBy(400)
+        assertEquals("Asthma", state.value.form.name)
+        state.value = IllnessEditorReducer.reduce(state.value, IllnessEditorPartial.Reverted)
+        mainClock.advanceTimeByFrame()
+
+        nameField().assertTextContains("Eczema")
+        onNodeWithText(editor.save).assertIsEnabled()
+    }
+
+    /** UI-12: typing still in the field when the form is put back leaves with it and does not reach State. */
+    @Test
+    fun typingLeftInTheFieldWhenTheFormIsPutBackDoesNotReachState() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val state = show(editing)
+
+        nameField().performTextReplacement("Asthma")
+        state.value = IllnessEditorReducer.reduce(state.value, IllnessEditorPartial.Reverted)
+        mainClock.advanceTimeBy(400)
+
+        assertEquals(IllnessEditorIntent.NameChanged("Asthma", revision = 0), intents.last(), "sent as it left")
+        assertEquals("Eczema", state.value.form.name)
+        nameField().assertTextContains("Eczema")
+        nameField().performTextReplacement("Hives")
+        mainClock.advanceTimeBy(400)
+        assertEquals("Hives", state.value.form.name, "typing in the form put back is applied")
+    }
+
+    @Test
+    fun anArchivedAndRestoredIllnessShowsTheNameStateHolds() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val state = show(editing)
+
+        state.value = state.value.copy(archived = true, form = form.copy(name = "Atopic eczema"))
+        mainClock.advanceTimeBy(400)
+        nameField().assertIsNotEnabled().assertTextContains("Atopic eczema")
+        state.value = state.value.copy(archived = false)
+        mainClock.advanceTimeBy(400)
+
+        nameField().assertIsEnabled().assertTextContains("Atopic eczema")
+        onNodeWithText(editor.save).assertIsEnabled()
+        assertEquals(emptyList(), intents.toList(), "nothing typed is sent")
     }
 
     @Test
@@ -274,16 +337,15 @@ class IllnessEditorScreenTest {
     }
 
     @Test
-    fun anArchivedIllnessIsReadOnlyWithRestore() = runComposeUiTest {
+    fun anArchivedIllnessIsItsFormDisabledWithRestore() = runComposeUiTest {
         show(archived)
 
         onNodeWithText(editor.archivedLine).assertIsDisplayed()
-        onNodeWithText("Eczema").assertIsDisplayed()
-        onNodeWithText(editor.accentName(Accent.Blue) + " · " + editor.shapeName(IdentityShape.Arch))
-            .assertIsDisplayed()
-        onNode(hasSetTextAction()).assertDoesNotExist()
-        onNodeWithText(editor.accentName(Accent.Rose)).assertDoesNotExist()
-        onNodeWithText(editor.shapeName(IdentityShape.Diamond)).assertDoesNotExist()
+        nameField().assertIsNotEnabled().assertTextContains("Eczema")
+        onNode(selected(editor.accentName(Accent.Blue))).assertIsNotEnabled()
+        onNodeWithText(editor.accentName(Accent.Rose)).assertIsNotEnabled().performClick()
+        onNode(selected(editor.shapeName(IdentityShape.Arch))).assertIsNotEnabled()
+        onNodeWithText(editor.shapeName(IdentityShape.Diamond)).assertIsNotEnabled().performClick()
         onNodeWithText(editor.save).assertDoesNotExist()
         onNodeWithText(editor.addMetric).assertDoesNotExist()
         onNodeWithText(editor.archiveIllness).assertDoesNotExist()
