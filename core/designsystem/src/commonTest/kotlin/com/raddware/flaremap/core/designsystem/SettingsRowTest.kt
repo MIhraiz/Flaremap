@@ -11,6 +11,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -24,6 +25,7 @@ import kotlin.test.assertTrue
 private const val ROW = "settings-row"
 private const val TITLE = "Appearance sample"
 private const val VALUE = "System sample"
+private const val LINE = "Line sample"
 
 /** The settings list row and the switch row (settings design, `HANDOFF.md` part 2; A11Y-03, UI-15). */
 class SettingsRowTest {
@@ -91,6 +93,25 @@ class SettingsRowTest {
         }
 
         onNodeWithTag(ROW).assertIsOn()
+    }
+
+    @Test
+    fun aSwitchRowWithALineReadsTheLabelThenTheLine() = runComposeUiTest {
+        setContent {
+            Themed {
+                IconAppSwitchRow(
+                    AppSwitchRowContent(TITLE, AppIcons.Lock, LINE),
+                    checked = true,
+                    onCheckedChange = {},
+                    modifier = Modifier.testTag(ROW),
+                )
+            }
+        }
+
+        onNodeWithTag(ROW)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+            .assertIsOn()
+            .assertTextEquals(TITLE, LINE)
     }
 
     @Test
