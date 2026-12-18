@@ -3,13 +3,10 @@ package com.raddware.flaremap.feature.illnesses.impl.editor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.raddware.flaremap.core.designsystem.AppAvatar
 import com.raddware.flaremap.core.designsystem.AppIcons
 import com.raddware.flaremap.core.designsystem.AppIdentityChip
 import com.raddware.flaremap.core.designsystem.AppIdentityShapeOption
@@ -23,7 +20,12 @@ import com.raddware.flaremap.core.ui.identityOf
 import com.raddware.flaremap.feature.illnesses.impl.currentIllnessesStrings
 
 @Composable
-internal fun ColourChoice(form: IllnessForm, onIntent: (IllnessEditorIntent) -> Unit, modifier: Modifier = Modifier) {
+internal fun ColourChoice(
+    form: IllnessForm,
+    enabled: Boolean,
+    onIntent: (IllnessEditorIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val editor = currentIllnessesStrings().editor
     Column(modifier) {
         SectionHeading(editor.colourLabel)
@@ -36,6 +38,7 @@ internal fun ColourChoice(form: IllnessForm, onIntent: (IllnessEditorIntent) -> 
                     identity = identityOf(editor.accentName(accent), accent, form.shape),
                     selected = accent == form.accent,
                     onClick = { onIntent(IllnessEditorIntent.AccentChosen(accent)) },
+                    enabled = enabled,
                 )
             }
         }
@@ -43,7 +46,12 @@ internal fun ColourChoice(form: IllnessForm, onIntent: (IllnessEditorIntent) -> 
 }
 
 @Composable
-internal fun ShapeChoice(form: IllnessForm, onIntent: (IllnessEditorIntent) -> Unit, modifier: Modifier = Modifier) {
+internal fun ShapeChoice(
+    form: IllnessForm,
+    enabled: Boolean,
+    onIntent: (IllnessEditorIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val editor = currentIllnessesStrings().editor
     Column(modifier) {
         SectionHeading(editor.shapeLabel)
@@ -57,7 +65,7 @@ internal fun ShapeChoice(form: IllnessForm, onIntent: (IllnessEditorIntent) -> U
                         identity = identityOf(form.name, form.accent, shape),
                         label = editor.shapeName(shape),
                         selected = shape == form.shape,
-                        onClick = { onIntent(IllnessEditorIntent.ShapeChosen(shape)) },
+                        onClick = if (enabled) ({ onIntent(IllnessEditorIntent.ShapeChosen(shape)) }) else null,
                     )
                 }
             }
@@ -65,32 +73,14 @@ internal fun ShapeChoice(form: IllnessForm, onIntent: (IllnessEditorIntent) -> U
     }
 }
 
-/**
- * An archived illness, read-only (04-b4): its mark, name, colour and shape as words, then "Restore". No field is drawn,
- * because the fields have no disabled state; this is what shows instead.
- */
+/** What heads an archived illness's form (04-b4): the archived line, then the filled "Restore". */
 @Composable
-internal fun ArchivedHeader(
-    form: IllnessForm,
-    onIntent: (IllnessEditorIntent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+internal fun ArchivedNotice(onIntent: (IllnessEditorIntent) -> Unit, modifier: Modifier = Modifier) {
     val editor = currentIllnessesStrings().editor
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x3),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AppAvatar(identityOf(form.name, form.accent, form.shape))
-            Column {
-                AppText(text = form.name, style = AppTheme.typography.titleLarge)
-                AppText(
-                    text = editor.accentName(form.accent) + IDENTITY_SEPARATOR + editor.shapeName(form.shape),
-                    style = AppTheme.typography.bodyMedium,
-                    color = AppTheme.colors.onSurfaceVariant,
-                )
-            }
-        }
+    Column(
+        modifier = modifier.fillMaxWidth().padding(bottom = AppTheme.spacing.x4),
+        verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2),
+    ) {
         AppText(text = editor.archivedLine, style = AppTheme.typography.bodyMedium)
         PrimaryAppButton(
             text = editor.restore,
@@ -99,8 +89,6 @@ internal fun ArchivedHeader(
         )
     }
 }
-
-private const val IDENTITY_SEPARATOR = " · "
 
 @Composable
 internal fun SectionHeading(text: String, modifier: Modifier = Modifier) {
