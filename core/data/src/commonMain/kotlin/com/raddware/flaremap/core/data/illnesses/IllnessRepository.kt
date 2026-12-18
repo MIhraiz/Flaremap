@@ -34,6 +34,16 @@ public interface IllnessRepository {
     /** Replaces the name, accent and shape. `AppError.Invalid` for a blank name, `AppError.NotFound` if unknown. */
     public suspend fun update(illnessId: String, details: IllnessDetails): Outcome<Unit>
 
+    /**
+     * Saves an edit of the illness in one step, so a failure leaves nothing half saved: its [details], and its active
+     * metrics as [metrics] lists them, in that order. A metric with an id is saved over that metric as
+     * [MetricRepository.update] saves it (in place, or retired and replaced in its place); one without an id is added;
+     * an active metric not listed is retired, kept for history. `AppError.Invalid` for a blank name, a metric that
+     * cannot be saved ([IllnessRules.validMetric]), an id listed twice or that is not an active metric of this illness,
+     * or an archived illness; `AppError.NotFound` for an unknown illness. Nothing is stored on a failure.
+     */
+    public suspend fun saveEdits(illnessId: String, details: IllnessDetails, metrics: List<EditedMetric>): Outcome<Unit>
+
     /** Archives the illness; one already archived is left as it is. `AppError.NotFound` for an unknown id. */
     public suspend fun archive(illnessId: String): Outcome<Unit>
 

@@ -215,6 +215,7 @@ class RoomIllnessRepositoryTest {
         assertEquals(STORAGE, repository.archive("i1"))
         assertEquals(STORAGE, repository.restore("i1"))
         assertEquals(STORAGE, repository.reorder("p1", listOf("i1")))
+        assertEquals(STORAGE, repository.saveEdits("i1", ECZEMA, listOf(EditedMetric(null, ITCH))))
         assertEquals(listOf<Outcome<List<Illness>>>(STORAGE), repository.observeActive("p1").toList())
         assertEquals(listOf<Outcome<List<Illness>>>(STORAGE), repository.observeArchived("p1").toList())
         assertEquals(listOf<Outcome<Illness?>>(STORAGE), repository.observe("i1").toList())
@@ -229,8 +230,8 @@ class RoomIllnessRepositoryTest {
         assertFailsWith<IllegalStateException> { repository.observeActive("p1").first() }
     }
 
-    private fun TestScope.repository(dao: IllnessDao) =
-        RoomIllnessRepository(dao, SequentialIdGenerator("i"), TestClock(START), applicationScope())
+    private fun TestScope.repository(dao: IllnessDao, metricDao: MetricDao = FailingMetricDao { sqliteFailure() }) =
+        RoomIllnessRepository(dao, metricDao, SequentialIdGenerator("i"), TestClock(START), applicationScope())
 
     private companion object {
         val STORAGE = Outcome.Failure(AppError.Storage)

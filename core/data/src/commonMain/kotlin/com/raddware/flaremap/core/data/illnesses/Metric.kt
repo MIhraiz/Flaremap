@@ -59,3 +59,9 @@ public data class MetricDetails(
     val direction: MetricDirection,
     val unit: String?,
 )
+
+/**
+ * One metric of an illness being edited, in its new place ([IllnessRepository.saveEdits]): [metricId] names the active
+ * metric it saves over, or is `null` for a metric to add.
+ */
+public data class EditedMetric(val metricId: String?, val details: MetricDetails)

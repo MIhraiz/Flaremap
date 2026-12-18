@@ -29,6 +29,13 @@ public object IllnessRules {
     public fun needsReplacement(current: Metric, edited: MetricDetails): Boolean =
         current.type != edited.type || current.unit != edited.unit
 
+    /**
+     * Whether the ids an edit lists ([IllnessRepository.saveEdits]) can be saved over [activeIds]: each names an active
+     * metric and none is listed twice. An active metric left out is retired, so the edit need not list them all.
+     */
+    public fun isValidEdit(activeIds: List<String>, editedIds: List<String>): Boolean =
+        editedIds.toSet().size == editedIds.size && activeIds.containsAll(editedIds)
+
     /** Whether [orderedIds] lists every id of [activeIds] exactly once and nothing else, in any order. */
     public fun isCompleteOrder(activeIds: List<String>, orderedIds: List<String>): Boolean =
         orderedIds.size == activeIds.size && orderedIds.toSet() == activeIds.toSet()

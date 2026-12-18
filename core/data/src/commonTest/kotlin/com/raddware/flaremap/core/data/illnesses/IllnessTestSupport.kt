@@ -40,7 +40,7 @@ internal suspend fun TestScope.fixture(database: AppDatabase): IllnessFixture {
     val ids = SequentialIdGenerator("i")
     return IllnessFixture(
         clock = clock,
-        illnesses = RoomIllnessRepository(database.illnessDao(), ids, clock, scope),
+        illnesses = RoomIllnessRepository(database.illnessDao(), database.metricDao(), ids, clock, scope),
         metrics = RoomMetricRepository(database.metricDao(), ids, clock, scope),
         sam = people.create(SAM).value(),
         alex = people.create(ALEX).value(),

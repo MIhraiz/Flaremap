@@ -3,6 +3,7 @@ package com.raddware.flaremap.core.testing
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.IdGenerator
 import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.data.illnesses.EditedMetric
 import com.raddware.flaremap.core.data.illnesses.Illness
 import com.raddware.flaremap.core.data.illnesses.IllnessDetails
 import com.raddware.flaremap.core.data.illnesses.IllnessRepository
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * An [IllnessRepository] in memory for feature tests, applying the same [IllnessRules] as the real one. Its metrics
@@ -106,6 +108,34 @@ public class FakeIllnessRepository(
         }
     }
 
+    override suspend fun saveEdits(
+        illnessId: String,
+        details: IllnessDetails,
+        metrics: List<EditedMetric>,
+    ): Outcome<Unit> = unlessFailing {
+        val data = stored.value
+        val illness = data.illnesses.firstOrNull { it.id == illnessId }
+        val name = IllnessRules.validName(details.name)
+        val valid = metrics.map { edited ->
+            IllnessRules.validMetric(edited.details)?.let { edited.copy(details = it) }
+        }
+        val active = data.metricsOf(illnessId).filterNot { it.isRetired }
+        when {
+            name == null || valid.any { it == null } -> Outcome.Failure(AppError.Invalid)
+
+            illness == null -> Outcome.Failure(AppError.NotFound)
+
+            illness.isArchived || !IllnessRules.isValidEdit(active.map { it.id }, metrics.mapNotNull { it.metricId }) ->
+                Outcome.Failure(AppError.Invalid)
+
+            else -> {
+                stored.value = data.edited(illness.copy(name = name, accent = details.accent, shape = details.shape))
+                    .withMetricEdits(illnessId, valid.filterNotNull(), ids, clock.now())
+                Outcome.Success(Unit)
+            }
+        }
+    }
+
     override suspend fun archive(illnessId: String): Outcome<Unit> = unlessFailing {
         changeIllness(illnessId) { it.copy(archivedAt = it.archivedAt ?: clock.now()) }
     }
@@ -140,13 +170,6 @@ public class FakeIllnessRepository(
         }
     }
 
-    private fun changeIllness(illnessId: String, edit: (Illness) -> Illness): Outcome<Unit> {
-        val data = stored.value
-        if (data.illnesses.none { it.id == illnessId }) return Outcome.Failure(AppError.NotFound)
-        stored.value = data.copy(illnesses = data.illnesses.map { if (it.id == illnessId) edit(it) else it })
-        return Outcome.Success(Unit)
-    }
-
     /** The set [failure], else what [work] returns. */
     private inline fun <T> unlessFailing(work: () -> Outcome<T>): Outcome<T> =
         failure?.let { Outcome.Failure(it) } ?: work()
@@ -157,6 +180,13 @@ public class FakeIllnessRepository(
     }
 }
 
+private fun FakeIllnessRepository.changeIllness(illnessId: String, edit: (Illness) -> Illness): Outcome<Unit> {
+    val data = stored.value
+    if (data.illnesses.none { it.id == illnessId }) return Outcome.Failure(AppError.NotFound)
+    stored.value = data.copy(illnesses = data.illnesses.map { if (it.id == illnessId) edit(it) else it })
+    return Outcome.Success(Unit)
+}
+
 /** What the fakes share: the illnesses and their metrics, swapped as one so a reader never sees half a change. */
 internal data class FakeIllnessData(
     val illnesses: List<Illness> = emptyList(),
@@ -164,6 +194,48 @@ internal data class FakeIllnessData(
 ) {
     fun metricsOf(illnessId: String): List<Metric> =
         metrics.filter { it.illnessId == illnessId }.sortedWith(compareBy({ it.position }, { it.isRetired }, { it.id }))
+
+    fun edited(illness: Illness): FakeIllnessData =
+        copy(illnesses = illnesses.map { if (it.id == illness.id) illness else it })
+
+    /** These data after [edits] of the illness's metrics, as `IllnessRepository.saveEdits` makes them. */
+    fun withMetricEdits(illnessId: String, edits: List<EditedMetric>, ids: IdGenerator, now: Instant): FakeIllnessData {
+        val listed = edits.mapNotNull { it.metricId }.toSet()
+        val replaced = mutableListOf<Metric>()
+        val positions = mutableMapOf<String, Pair<Int, MetricDetails>>()
+        edits.forEachIndexed { index, edited ->
+            val current = metrics.firstOrNull { it.id == edited.metricId }
+            when {
+                current == null -> replaced += edited.details.toMetric(ids.next(), illnessId, index)
+
+                IllnessRules.needsReplacement(current, edited.details) -> {
+                    val replacement = edited.details.toMetric(ids.next(), illnessId, index)
+                    replaced += replacement.copy(replacesMetricId = current.id)
+                }
+
+                else -> positions[current.id] = index to edited.details
+            }
+        }
+        val replacedIds = replaced.mapNotNull { it.replacesMetricId }.toSet()
+        val kept = metrics.map { metric ->
+            val edit = positions[metric.id]
+            when {
+                metric.illnessId != illnessId || metric.isRetired -> metric
+
+                edit != null -> metric.copy(
+                    name = edit.second.name,
+                    required = edit.second.required,
+                    direction = edit.second.direction,
+                    position = edit.first,
+                )
+
+                metric.id in replacedIds || metric.id !in listed -> metric.copy(retiredAt = now)
+
+                else -> metric
+            }
+        }
+        return copy(metrics = kept + replaced)
+    }
 
     fun nextIllnessPosition(personId: String): Int =
         (illnesses.filter { it.personId == personId && !it.isArchived }.maxOfOrNull { it.position } ?: -1) + 1
