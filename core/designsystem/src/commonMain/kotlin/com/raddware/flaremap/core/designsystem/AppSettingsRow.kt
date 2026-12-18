@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -65,6 +66,13 @@ public fun IconAppListRow(
     }
 }
 
+/** What a switch row says: its [label], the [icon] in the disc before it and an optional second [line] under it. */
+public class AppSwitchRowContent(
+    public val label: String,
+    public val icon: AppIconSource,
+    public val line: String? = null,
+)
+
 /**
  * A settings row with a switch and no screen of its own (settings design, `HANDOFF.md` part 2, Haptics): the icon disc,
  * the [label] in `titleMedium`, then Material's `Switch` at the end. Built on Material's toggleable `ListItem` (UI-17),
@@ -72,7 +80,6 @@ public fun IconAppListRow(
  * or off state (A11Y-03), at least 64dp high (44dp at Compact density) and growing with its label (UI-15). Keyboard
  * focus draws the focus ring around the row.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 public fun IconAppSwitchRow(
     icon: AppIconSource,
@@ -81,6 +88,52 @@ public fun IconAppSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    IconAppSwitchRow(AppSwitchRowContent(label, icon), checked, onCheckedChange, modifier)
+}
+
+/**
+ * The same switch row with the [content]'s second line under the label in `bodyMedium` and `onSurfaceVariant`
+ * (follow-ups design, F3: "App lock" over "The device's own unlock"); screen readers read the label, then the line.
+ */
+@Composable
+public fun IconAppSwitchRow(
+    content: AppSwitchRowContent,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val gap = if (AppTheme.density == AppDensity.Compact) 0.dp else AppTheme.spacing.x1
+    SwitchListRow(
+        SwitchRowSpec(content.label, content.line, checked, enabled = true, mark = null),
+        onCheckedChange,
+        modifier,
+    ) {
+        Box(Modifier.padding(end = gap)) { IconDisc(content.icon, false) }
+    }
+}
+
+/** What [SwitchListRow] draws besides its leading mark. */
+internal class SwitchRowSpec(
+    val label: String,
+    val line: String?,
+    val checked: Boolean,
+    val enabled: Boolean,
+    val mark: AppRowMark?,
+)
+
+/**
+ * The switch row every switch row variant draws: Material's toggleable `ListItem` with the switch role, the [leading]
+ * mark, the label and its line, then the optional mark and the switch at the end. Disabled, Material greys the row and
+ * its switch, ignores taps and screen readers announce it as disabled.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun SwitchListRow(
+    spec: SwitchRowSpec,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    leading: @Composable () -> Unit,
+) {
     val colors = AppTheme.colors
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -88,16 +141,25 @@ public fun IconAppSwitchRow(
     val spacing = AppTheme.spacing
     val compact = AppTheme.density == AppDensity.Compact
     ListItem(
-        checked = checked,
+        checked = spec.checked,
         onCheckedChange = onCheckedChange,
         modifier = modifier
             .fillMaxWidth()
             .focusRing(visible = focused, shape = shape, color = colors.onSurface)
             .heightIn(min = if (compact) CompactSwitchRowMinHeight else SwitchRowMinHeight)
             .semantics { role = Role.Switch },
-        leadingContent = { Box(Modifier.padding(end = if (compact) 0.dp else spacing.x1)) { IconDisc(icon, false) } },
+        enabled = spec.enabled,
+        leadingContent = leading,
         // No handler of its own: the row toggles, so the switch is not a second control.
-        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                spec.mark?.let { RowMark(it) }
+                Switch(checked = spec.checked, onCheckedChange = null, enabled = spec.enabled)
+            }
+        },
+        supportingContent = spec.line?.let { line ->
+            { AppText(text = line, style = AppTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
+        },
         verticalAlignment = Alignment.CenterVertically,
         shapes = ListItemDefaults.shapes(
             shape = shape,
@@ -113,11 +175,27 @@ public fun IconAppSwitchRow(
             selectedContainerColor = Color.Transparent,
             selectedContentColor = colors.onSurface,
             trailingContentColor = colors.onSurfaceVariant,
+            supportingContentColor = colors.onSurfaceVariant,
         ),
         contentPadding = PaddingValues(horizontal = if (compact) spacing.x3 else spacing.x4, vertical = spacing.x1Half),
         interactionSource = interaction,
     ) {
-        AppText(text = label, style = AppTheme.typography.titleMedium)
+        AppText(text = spec.label, style = AppTheme.typography.titleMedium)
+    }
+}
+
+/** A mark before a row's switch: the small [icon] and its [label] in `bodyMedium`, read as part of the row. */
+@Composable
+private fun RowMark(mark: AppRowMark) {
+    val spacing = AppTheme.spacing
+    Row(Modifier.padding(end = spacing.x3), verticalAlignment = Alignment.CenterVertically) {
+        AppIcon(mark.icon, contentDescription = null, tint = AppTheme.colors.onSurfaceVariant, size = AppIconSize.Small)
+        AppText(
+            text = mark.label,
+            modifier = Modifier.padding(start = spacing.x1),
+            style = AppTheme.typography.bodyMedium,
+            color = AppTheme.colors.onSurfaceVariant,
+        )
     }
 }
 
@@ -175,6 +253,11 @@ private fun AppSettingsRowPreview(
                         AppIcons.Haptics,
                         strings.sampleRowTitleSecond,
                         checked = false,
+                        onCheckedChange = {},
+                    )
+                    IconAppSwitchRow(
+                        AppSwitchRowContent(strings.sampleRowTitle, AppIcons.Lock, strings.sampleRowLine),
+                        checked = true,
                         onCheckedChange = {},
                     )
                 }
