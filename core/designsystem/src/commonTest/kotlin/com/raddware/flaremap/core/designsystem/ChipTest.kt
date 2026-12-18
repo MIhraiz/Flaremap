@@ -233,6 +233,27 @@ class ChipTest {
     }
 
     @Test
+    fun aDisabledIdentityChipIgnoresTapsAndFadesWholeInItsOwnColours() = runComposeUiTest {
+        val accent = LightAccents.terracotta
+        var selected by mutableStateOf(false)
+        var clicks = 0
+        setContent {
+            Themed { AppIdentityChip(identity(accent), selected, onClick = { clicks++ }, enabled = false) }
+        }
+
+        chip().assertIsNotEnabled().performClick()
+        assertEquals(0, clicks)
+        val mark = onNodeWithTag(CHIP_LEADING_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
+        assertFaded(mark[mark.width / 2, mark.height / 2], accent.color, "the mark")
+
+        selected = true
+        waitForIdle()
+        chip().assertIsSelected()
+        onNodeWithTag(CHIP_CHECK_TAG, useUnmergedTree = true).assertExists()
+        assertFaded(fill(), accent.container, "the accent container")
+    }
+
+    @Test
     fun theIdentityChipMarkIsItsShapeNotADot() = runComposeUiTest {
         val accent = LightAccents.blue
         var shape by mutableStateOf(AppIdentityShape.Diamond)
@@ -304,6 +325,12 @@ class ChipTest {
         return (0 until pixels.width).flatMap { x -> (0 until pixels.height).map { y -> pixels[x, y] } }
             .map { it.compositeOver(Color.White) }
             .minBy { it.red + it.green + it.blue }
+    }
+
+    /** That [pixel], seen over white, is [colour] at Material's disabled opacity, seen over white. */
+    private fun assertFaded(pixel: Color, colour: Color, what: String) {
+        val expected = colour.copy(alpha = DISABLED_ALPHA).compositeOver(Color.White)
+        assertTrue(pixel.compositeOver(Color.White).isNear(expected, FILL_TOLERANCE), "$what: $pixel")
     }
 
     /** The chip's fill, 4dp in from its start edge at mid height: inside the pill, before any icon or text. */

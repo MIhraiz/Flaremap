@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.SelectableChipColors
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -22,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
@@ -115,6 +117,10 @@ public fun AppChip(
  * `surfaceContainerHigh`, as it sits in a sheet, with the identity's shape at 12dp in its accent where the dot was
  * (owner, 2026-12-13, S536); selected it is the accent's container pair with `ic_check` and a 2dp outline in the
  * accent, so neither the accent nor the selection is colour alone (A11Y-04). Several can be selected.
+ *
+ * Not [enabled] (an archived illness's colour), it ignores taps and screen readers read it as disabled; the whole chip
+ * fades to Material's disabled opacity in its own colours, so the accent, the mark and the check still show which
+ * colour it is (illness profiles design, deviation 3).
  */
 @Composable
 public fun AppIdentityChip(
@@ -122,6 +128,7 @@ public fun AppIdentityChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val colors = AppTheme.colors
     val accent = identity.accent
@@ -129,7 +136,7 @@ public fun AppIdentityChip(
         chip = ChipSpec(
             label = identity.name,
             selected = selected,
-            enabled = true,
+            enabled = enabled,
             look = ChipLook(
                 container = if (selected) accent.container else colors.surfaceContainerHigh,
                 content = if (selected) accent.onContainer else colors.onSurface,
@@ -140,6 +147,7 @@ public fun AppIdentityChip(
             } else {
                 { IdentityMark(accent.color, identity.shape) }
             },
+            fadesWhole = true,
         ),
         onClick = onClick,
         modifier = modifier,
@@ -149,14 +157,22 @@ public fun AppIdentityChip(
 /** A chip's colours in its current state; [outline] null draws none. */
 private class ChipLook(val container: Color, val content: Color, val outline: BorderStroke?)
 
-/** What a chip shows; [leading] draws in the content colour Material gives it, which follows [enabled]. */
+/**
+ * What a chip shows; [leading] draws in the content colour Material gives it, which follows [enabled]. With
+ * [fadesWhole], a disabled chip keeps its [look] and fades whole to [DISABLED_ALPHA] in place of Material's disabled
+ * colours.
+ */
 private class ChipSpec(
     val label: String,
     val selected: Boolean,
     val enabled: Boolean,
     val look: ChipLook,
     val leading: (@Composable () -> Unit)?,
+    val fadesWhole: Boolean = false,
 )
+
+/** Material's opacity for disabled content, given to a control that fades whole in its own colours when disabled. */
+internal const val DISABLED_ALPHA = 0.38f
 
 /**
  * Material's `FilterChip` showing [chip], inside a box that keeps the touch target (A11Y-01). The chip itself is given
@@ -173,6 +189,7 @@ private fun ChipFrame(chip: ChipSpec, onClick: () -> Unit, modifier: Modifier = 
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = AppTheme.shapes.full
+    val fades = chip.fadesWhole && !chip.enabled
     Box(modifier.minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
             FilterChip(
@@ -182,7 +199,8 @@ private fun ChipFrame(chip: ChipSpec, onClick: () -> Unit, modifier: Modifier = 
                 label = { AppText(text = chip.label, style = AppTheme.typography.labelMedium) },
                 modifier = Modifier
                     .focusRing(visible = focused, shape = shape, color = AppTheme.colors.onSurface)
-                    .heightIn(min = if (AppTheme.density == AppDensity.Compact) CompactChipHeight else ChipHeight),
+                    .heightIn(min = if (AppTheme.density == AppDensity.Compact) CompactChipHeight else ChipHeight)
+                    .alpha(if (fades) DISABLED_ALPHA else 1f),
                 enabled = chip.enabled,
                 leadingIcon = chip.leading,
                 shape = shape,
@@ -193,7 +211,7 @@ private fun ChipFrame(chip: ChipSpec, onClick: () -> Unit, modifier: Modifier = 
                     selectedContainerColor = container,
                     selectedLabelColor = content,
                     selectedLeadingIconColor = content,
-                ),
+                ).let { if (chip.fadesWhole) it.keptWhenDisabled(container, content) else it },
                 border = look.outline,
                 horizontalArrangement = FilterChipDefaults.horizontalArrangement(AppTheme.spacing.x1Half),
                 interactionSource = interaction,
@@ -201,6 +219,14 @@ private fun ChipFrame(chip: ChipSpec, onClick: () -> Unit, modifier: Modifier = 
         }
     }
 }
+
+/** These colours with the disabled ones the same as the enabled [container] and [content]. */
+private fun SelectableChipColors.keptWhenDisabled(container: Color, content: Color): SelectableChipColors = copy(
+    disabledContainerColor = container,
+    disabledLabelColor = content,
+    disabledLeadingIconColor = content,
+    disabledSelectedContainerColor = container,
+)
 
 /** The check of a selected chip, as a chip's leading content. */
 private fun checkIcon(): @Composable () -> Unit = { ChipIcon(AppIcons.Check, CHIP_CHECK_TAG) }
@@ -226,7 +252,7 @@ private fun AppChipPlacement.container(): Color = when (this) {
     AppChipPlacement.Sheet -> AppTheme.colors.surfaceContainerHigh
 }
 
-/** Chips unselected and selected, with an icon, disabled, and identity chips in two accents and shapes. */
+/** Chips unselected and selected, with an icon and disabled; identity chips in two accents and shapes, and disabled. */
 @Preview
 @Composable
 private fun AppChipPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
@@ -247,6 +273,11 @@ private fun AppChipPreview(@PreviewParameter(PreviewConfigProvider::class) confi
                 AppIdentityChip(AppIdentity(first, accents.terracotta, AppIdentityShape.Arch), true, onClick = {})
                 AppIdentityChip(AppIdentity(second, accents.blue, AppIdentityShape.Diamond), false, onClick = {})
                 AppIdentityChip(AppIdentity(second, accents.blue, AppIdentityShape.Diamond), true, onClick = {})
+            }
+            FlowRow {
+                val disabled = AppIdentity(first, accents.terracotta, AppIdentityShape.Arch)
+                AppIdentityChip(disabled, false, onClick = {}, enabled = false)
+                AppIdentityChip(disabled, true, onClick = {}, enabled = false)
             }
         }
     }

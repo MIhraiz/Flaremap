@@ -17,6 +17,9 @@ import androidx.compose.ui.text.style.TextAlign
 
 internal const val BUTTON_ICON_TAG = "AppButton.icon"
 
+/** Test tag on a busy button's progress indicator. */
+internal const val BUTTON_BUSY_TAG = "AppButton.busy"
+
 /**
  * The tonal button for every action that is not the screen's one primary action (UI-10,
  * `DESIGN_SYSTEM.md` section 11): `surfaceContainer` with `full` corners. It is at least 48dp high and grows
@@ -51,8 +54,11 @@ public fun OnCardAppButton(
     TonalButton(ButtonLabel(text, leadingIcon), onClick, AppTheme.colors.surface, modifier, enabled)
 }
 
-/** What a button shows; the filled buttons of `AppActionButtons.kt` share it. */
-internal class ButtonLabel(val text: String, val leadingIcon: AppIconSource?)
+/**
+ * What a button shows; the filled buttons of `AppActionButtons.kt` share it. [busy] shows the progress indicator in
+ * place of the icon.
+ */
+internal class ButtonLabel(val text: String, val leadingIcon: AppIconSource?, val busy: Boolean = false)
 
 @Composable
 private fun TonalButton(

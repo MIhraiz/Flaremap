@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo.Companion.Indeterminate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -13,7 +14,9 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -27,7 +30,7 @@ private const val PRIMARY = "primary"
 private const val DESTRUCTIVE = "destructive"
 private val NarrowWidth = 200.dp
 
-/** A11Y-01, A11Y-05, UI-10, UI-11 and UI-15 for the primary and the destructive button. */
+/** A11Y-01, A11Y-03, A11Y-05, UI-10, UI-11 and UI-15 for the primary, the busy and the destructive button. */
 class ActionButtonsTest {
     @Test
     fun theButtonsAreButtonsOfAtLeastTheTouchTargetThatClick() = runComposeUiTest {
@@ -73,6 +76,24 @@ class ActionButtonsTest {
             destructive[destructive.height / 2, destructive.height / 2].isNear(theme.error, FILL_TOLERANCE),
             "error",
         )
+    }
+
+    @Test
+    fun aBusyButtonIsADisabledButtonReadAsAProgressWithItsSilentIndicatorBeforeTheLabel() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        setContent { Themed { BusyPrimaryAppButton("Saving", Modifier.testTag(PRIMARY)) } }
+
+        onNodeWithTag(PRIMARY)
+            .assertIsNotEnabled()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, Indeterminate))
+            .assert(hasText("Saving"))
+        val indicator = onNodeWithTag(BUTTON_BUSY_TAG, useUnmergedTree = true)
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+            .getBoundsInRoot()
+        val label = onNodeWithText("Saving", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals(20.dp, indicator.right - indicator.left, "the small indicator")
+        assertTrue(indicator.right <= label.left, "the indicator before the label")
     }
 
     @Test

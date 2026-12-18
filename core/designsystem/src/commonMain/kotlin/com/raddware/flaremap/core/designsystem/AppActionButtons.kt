@@ -15,6 +15,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -35,6 +38,25 @@ public fun PrimaryAppButton(
 ) {
     val colors = AppTheme.colors
     FilledAction(ButtonLabel(text, leadingIcon), onClick, colors.primary to colors.onPrimary, modifier, enabled)
+}
+
+/**
+ * The screen's primary action while it runs (illness profiles design, "Saving"): the [PrimaryAppButton] disabled, with
+ * the small [AppProgressIndicator] before [text], which says what is happening ("Saving"). Material has no loading
+ * button, so this is its filled `Button` with `enabled = false` (UI-17): it ignores taps and keeps Material's disabled
+ * colours. The indicator is silent, because the label already says it (A11Y-03); the button reads as an
+ * indeterminate progress as well as disabled. A screen shows it in place of its primary button while the action runs.
+ */
+@Composable
+public fun BusyPrimaryAppButton(text: String, modifier: Modifier = Modifier) {
+    val colors = AppTheme.colors
+    FilledAction(
+        label = ButtonLabel(text, leadingIcon = null, busy = true),
+        onClick = {},
+        colors = colors.primary to colors.onPrimary,
+        modifier = modifier.semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
+        enabled = false,
+    )
 }
 
 /**
@@ -75,14 +97,21 @@ private fun FilledAction(
         enabled = enabled,
         shape = shape,
         colors = ButtonDefaults.buttonColors(containerColor = colors.first, contentColor = colors.second),
-        contentPadding = if (leadingIcon == null) {
+        contentPadding = if (leadingIcon == null && !label.busy) {
             ButtonDefaults.ContentPadding
         } else {
             ButtonDefaults.ButtonWithIconContentPadding
         },
         interactionSource = interaction,
     ) {
-        if (leadingIcon != null) {
+        if (label.busy) {
+            AppProgressIndicator(
+                contentDescription = null,
+                modifier = Modifier.testTag(BUTTON_BUSY_TAG),
+                size = AppProgressIndicatorSize.Small,
+            )
+            Spacer(Modifier.width(AppTheme.spacing.x2))
+        } else if (leadingIcon != null) {
             AppIcon(leadingIcon, contentDescription = null, modifier = Modifier.testTag(BUTTON_ICON_TAG))
             Spacer(Modifier.width(AppTheme.spacing.x2))
         }
@@ -90,7 +119,7 @@ private fun FilledAction(
     }
 }
 
-/** The primary and the destructive button, each enabled and disabled. */
+/** The primary button enabled, disabled and busy, and the destructive one enabled and disabled. */
 @Preview
 @Composable
 private fun AppActionButtonsPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
@@ -99,6 +128,7 @@ private fun AppActionButtonsPreview(@PreviewParameter(PreviewConfigProvider::cla
         Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2)) {
             PrimaryAppButton(strings.sampleAction, onClick = {})
             PrimaryAppButton(strings.sampleAction, onClick = {}, enabled = false)
+            BusyPrimaryAppButton(strings.sampleAction)
             DestructiveAppButton(strings.sampleAction, onClick = {}, leadingIcon = AppIcons.Delete)
             DestructiveAppButton(strings.sampleAction, onClick = {}, enabled = false)
         }
