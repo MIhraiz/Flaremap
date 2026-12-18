@@ -11,6 +11,7 @@ import com.raddware.flaremap.feature.illnesses.api.AddIllnessRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessEditorRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.illnesses.api.MetricEditorRoute
+import com.raddware.flaremap.feature.illnesses.api.ThresholdRoute
 import com.raddware.flaremap.feature.illnesses.impl.list.IllnessesPlaceholder
 import com.raddware.flaremap.feature.illnesses.impl.list.IllnessesScreen
 import com.raddware.flaremap.feature.illnesses.impl.list.IllnessesViewModel
@@ -29,6 +30,7 @@ public fun EntryProviderScope<NavKey>.illnessesEntries() {
     entry<AddIllnessRoute> { TemplatesEntry() }
     entry<IllnessEditorRoute> { NotBuiltYet() }
     entry<MetricEditorRoute> { NotBuiltYet() }
+    entry<ThresholdRoute> { NotBuiltYet() }
 }
 
 /**
@@ -56,8 +58,8 @@ private fun TemplatesEntry() {
 }
 
 /**
- * Blank until the feature's other screens land (P1 plan, section 7.7, `illnesses` rows 3 and 4). A template, Blank and
- * an archived illness open the editor, and the owner keeps it reachable until then (2026-12-13).
+ * Blank until the feature's other screens land (P1 plan, section 7.7, `illnesses` rows 3 and 4, and the threshold's
+ * row): the metric editor and the flare threshold, which the illness editor opens (owner, 2026-12-18, S801, S802).
  */
 @Composable
 private fun NotBuiltYet() {

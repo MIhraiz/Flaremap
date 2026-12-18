@@ -4,6 +4,8 @@ import com.raddware.flaremap.feature.illnessdetail.api.IllnessDetailRoute
 import com.raddware.flaremap.feature.illnesses.api.AddIllnessRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessEditorRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesNavigation
+import com.raddware.flaremap.feature.illnesses.api.MetricEditorRoute
+import com.raddware.flaremap.feature.illnesses.api.ThresholdRoute
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -45,5 +47,22 @@ internal class AppIllnessesNavigation(private val navigator: AppNavigator) : Ill
 
     override fun closeTemplates() {
         navigator.goBackFrom { it is AddIllnessRoute }
+    }
+
+    override fun openMetric(requestKey: String) {
+        navigator.navigateUnlessOnTop(MetricEditorRoute(requestKey)) { it is MetricEditorRoute }
+    }
+
+    override fun openThreshold(illnessId: String) {
+        navigator.navigateUnlessOnTop(ThresholdRoute(illnessId)) { it is ThresholdRoute }
+    }
+
+    /** After adding, the templates under the editor leave with it; a screen not opened from them stays. */
+    override fun closeEditor(afterAdding: Boolean) {
+        if (afterAdding) {
+            navigator.goBackFrom(leaving = { it is IllnessEditorRoute }, alsoLeaving = { it is AddIllnessRoute })
+        } else {
+            navigator.goBackFrom { it is IllnessEditorRoute }
+        }
     }
 }

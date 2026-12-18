@@ -30,4 +30,20 @@ public interface IllnessesNavigation {
 
     /** Leaves the templates screen for the screen below it; the one way out of it (NAV-06). */
     public fun closeTemplates()
+
+    /**
+     * Opens the metric editor for the illness editor's request [requestKey]; nothing happens while a metric editor is
+     * already on top.
+     */
+    public fun openMetric(requestKey: String)
+
+    /** Opens the flare threshold of the saved illness [illnessId]; nothing happens while one is already on top. */
+    public fun openThreshold(illnessId: String)
+
+    /**
+     * Leaves the illness editor; the one way out of it (NAV-06). With [afterAdding], once a new illness is saved, the
+     * templates screen it was opened from leaves with it in the same change, so the user lands on the Illnesses list
+     * (owner, 2026-12-18, S803).
+     */
+    public fun closeEditor(afterAdding: Boolean = false)
 }

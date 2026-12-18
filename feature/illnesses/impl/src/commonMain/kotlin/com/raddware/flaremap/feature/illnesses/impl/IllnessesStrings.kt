@@ -2,11 +2,15 @@ package com.raddware.flaremap.feature.illnesses.impl
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import com.raddware.flaremap.core.data.illnesses.MetricDirection
+import com.raddware.flaremap.core.data.illnesses.MetricType
 import com.raddware.flaremap.core.designsystem.LocalAppLanguage
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.localization.pick
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
 
-/** The texts of `feature:illnesses`: the Illnesses list (ADR 0012, L10N-02). */
+/** The texts of `feature:illnesses`: the Illnesses list, the templates and the illness editor (ADR 0012, L10N-02). */
 public interface IllnessesStrings {
     /** The top bar's title. */
     public val title: String
@@ -86,6 +90,9 @@ public interface IllnessesStrings {
     /** Illness names for the previews (L10N-03). */
     public val samples: Samples
 
+    /** The illness editor's texts (SPEC A2; design 04). */
+    public val editor: Editor
+
     /** Three sample illnesses, shown only in previews. */
     public interface Samples {
         public val eczema: String
@@ -93,6 +100,105 @@ public interface IllnessesStrings {
         public val migraine: String
 
         public val asthma: String
+    }
+
+    /** The illness editor: its form, its metrics, its questions and its failures. */
+    public interface Editor {
+        /** The title for a new illness, from a template or blank. */
+        public val newTitle: String
+
+        /** The title for a saved illness. */
+        public val editTitle: String
+
+        /** The title for an archived illness, shown read-only (04-b4). */
+        public val archivedTitle: String
+
+        public val nameLabel: String
+
+        public val colourLabel: String
+
+        public val shapeLabel: String
+
+        /** An accent's name, on its chip. */
+        public fun accentName(accent: Accent): String
+
+        /** An identity shape's name, beside its tile. */
+        public fun shapeName(shape: IdentityShape): String
+
+        /** The heading over the metrics. */
+        public val metricsHeading: String
+
+        /** The line where the metrics would be when there are none. */
+        public val noMetrics: String
+
+        /** A metric row's line: its type, with its unit and its direction where it has them (design 04). */
+        public fun metricLine(type: MetricType, direction: MetricDirection, unit: String?): String
+
+        /** The spoken name of a metric row's reorder handle, such as "Reorder Itch". */
+        public fun reorder(metric: String): String
+
+        /** The spoken name of a metric row's Required switch, such as "Itch required in check-in". */
+        public fun requiredInCheckIn(metric: String): String
+
+        public val addMetric: String
+
+        /** The line on a good day (owner, 2026-12-18, S800): computed, never set. */
+        public val goodDay: String
+
+        /** The flare threshold row's title (owner, 2026-12-18, S801). */
+        public val flareThreshold: String
+
+        /** The flare threshold row's line, such as "Suggested at 7 or higher". */
+        public fun suggestedAtOrHigher(level: Int): String
+
+        public val save: String
+
+        /** The Save button's label while the save runs. */
+        public val saving: String
+
+        public val archiveIllness: String
+
+        /** The archive question's title, such as "Archive Eczema?". */
+        public fun archiveTitle(name: String): String
+
+        public val archiveBody: String
+
+        public val archive: String
+
+        public val cancel: String
+
+        /** The line over an archived illness's read-only form. */
+        public val archivedLine: String
+
+        public val restore: String
+
+        public val discardTitle: String
+
+        public val discardBody: String
+
+        public val keepEditing: String
+
+        public val discard: String
+
+        /** The banner's close button. */
+        public val dismiss: String
+
+        public val saveFailed: String
+
+        public val nameMissing: String
+
+        public val archiveFailed: String
+
+        public val restoreFailed: String
+
+        /** The banner when loading again failed while the form is shown. */
+        public val illnessDidNotUpdate: String
+
+        /** The editor's own failure: the illness, or its template, did not load. */
+        public val illnessDidNotLoad: String
+
+        /** The editor's own failure: the template it was opened with is no longer offered. */
+        public val templateGone: String
     }
 }
 

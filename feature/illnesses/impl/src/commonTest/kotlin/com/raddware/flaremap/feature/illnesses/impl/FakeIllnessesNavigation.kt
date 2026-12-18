@@ -28,6 +28,12 @@ internal class FakeIllnessesNavigation : IllnessesNavigation {
         data object AddBlankIllness : Call
 
         data object CloseTemplates : Call
+
+        data class OpenMetric(val requestKey: String) : Call
+
+        data class OpenThreshold(val illnessId: String) : Call
+
+        data class CloseEditor(val afterAdding: Boolean) : Call
     }
 
     private val recorded = mutableListOf<Call>()
@@ -56,5 +62,17 @@ internal class FakeIllnessesNavigation : IllnessesNavigation {
 
     override fun closeTemplates() {
         recorded += Call.CloseTemplates
+    }
+
+    override fun openMetric(requestKey: String) {
+        recorded += Call.OpenMetric(requestKey)
+    }
+
+    override fun openThreshold(illnessId: String) {
+        recorded += Call.OpenThreshold(illnessId)
+    }
+
+    override fun closeEditor(afterAdding: Boolean) {
+        recorded += Call.CloseEditor(afterAdding)
     }
 }
