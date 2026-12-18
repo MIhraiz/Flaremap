@@ -69,6 +69,24 @@ class SettingsListProcessorTest {
         assertEquals(defaults.copy(theme = ThemeChoice.Dark, haptics = false), harness.state)
     }
 
+    /** The Privacy row's value: only "on" stored is the lock on, anything else, or nothing, is off (S775). */
+    @Test
+    fun onlyAStoredOnIsTheLockOnAndAChangeShows() = runTest {
+        for ((text, on) in listOf("on" to true, "off" to false, "" to false, "ON" to false)) {
+            val harness = harness(FakeSettingsStore(mapOf(SettingKey.LockOn to text)))
+            advanceUntilIdle()
+
+            assertEquals(on, harness.state.lockOn, "Stored: $text")
+        }
+        val harness = harness()
+        advanceUntilIdle()
+
+        store.put(SettingKey.LockOn, "on")
+        advanceUntilIdle()
+
+        assertEquals(true, harness.state.lockOn)
+    }
+
     /** Only "off" turns haptics off: anything else stored, or nothing, is on (SPEC H4). */
     @Test
     fun anyOtherStoredHapticsTextIsOn() = runTest {
@@ -183,8 +201,9 @@ class SettingsListProcessorTest {
         store.put(SettingKey.Haptics, "off")
         advanceUntilIdle()
 
-        assertEquals(4, counting.subscriptions)
-        assertEquals(2, counting.active)
+        // Each load reads three keys: the theme, Haptics and the lock.
+        assertEquals(6, counting.subscriptions)
+        assertEquals(3, counting.active)
         assertEquals(false, harness.state.haptics)
     }
 
@@ -496,6 +515,8 @@ class SettingsListProcessorTest {
         advanceUntilIdle()
         harness.dispatch(SettingsListIntent.OpenTrackers)
         advanceUntilIdle()
+        harness.dispatch(SettingsListIntent.OpenPrivacy)
+        advanceUntilIdle()
         harness.dispatch(SettingsListIntent.OpenAbout)
         advanceUntilIdle()
         harness.dispatch(SettingsListIntent.Back)
@@ -505,6 +526,7 @@ class SettingsListProcessorTest {
             listOf(
                 FakeSettingsNavigation.Call.OpenAppearance,
                 FakeSettingsNavigation.Call.OpenTrackers,
+                FakeSettingsNavigation.Call.OpenPrivacy,
                 FakeSettingsNavigation.Call.OpenAbout,
                 FakeSettingsNavigation.Call.LeaveList,
             ),
@@ -541,6 +563,11 @@ class SettingsListProcessorTest {
         assertEquals(SettingsSection.Trackers, harness.state.openSection)
 
         navigation.trackersOpen.value = false
+        navigation.privacyOpen.value = true
+        advanceUntilIdle()
+        assertEquals(SettingsSection.Privacy, harness.state.openSection)
+
+        navigation.privacyOpen.value = false
         navigation.aboutOpen.value = true
         advanceUntilIdle()
         assertEquals(SettingsSection.About, harness.state.openSection)

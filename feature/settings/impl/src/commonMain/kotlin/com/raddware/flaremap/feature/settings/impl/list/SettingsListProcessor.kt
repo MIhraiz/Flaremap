@@ -18,6 +18,7 @@ import com.raddware.flaremap.feature.settings.impl.choice.save
 import com.raddware.flaremap.feature.settings.impl.choice.text
 import com.raddware.flaremap.feature.settings.impl.choice.texts
 import com.raddware.flaremap.feature.settings.impl.choice.themeChoiceOf
+import com.raddware.flaremap.feature.settings.impl.privacy.privacyOn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.combine
@@ -61,6 +62,8 @@ internal class SettingsListProcessor(
 
             SettingsListIntent.OpenTrackers -> navigation.openTrackers()
 
+            SettingsListIntent.OpenPrivacy -> navigation.openPrivacy()
+
             SettingsListIntent.OpenAbout -> navigation.openAbout()
 
             is SettingsListIntent.SetHaptics -> saveHaptics(intent.on)
@@ -84,6 +87,7 @@ internal class SettingsListProcessor(
             SettingsListIntent.WatchSection,
             SettingsListIntent.OpenAppearance,
             SettingsListIntent.OpenTrackers,
+            SettingsListIntent.OpenPrivacy,
             SettingsListIntent.OpenAbout,
             is SettingsListIntent.DismissNotice,
             SettingsListIntent.Back,
@@ -116,29 +120,34 @@ internal class SettingsListProcessor(
         }
     }
 
-    /** The stored theme and Haptics together; a failed read ends the stream with its failure. */
+    /** The stored theme, Haptics and lock together; a failed read ends the stream with its failure. */
     private fun values(): Flow<SettingsListPartial> = combine(
         settings.texts(SettingKey.ThemeMode),
         settings.texts(SettingKey.Haptics),
-    ) { theme, haptics ->
-        failureOf(theme, haptics) ?: Outcome.Success(Pair(themeChoiceOf(theme.text()), hapticsOn(haptics.text())))
+        settings.texts(SettingKey.LockOn),
+    ) { theme, haptics, lock ->
+        failureOf(theme, haptics, lock) ?: Outcome.Success(
+            SettingsListPartial.Loaded(themeChoiceOf(theme.text()), hapticsOn(haptics.text()), privacyOn(lock.text())),
+        )
     }.transformWhile { outcome ->
         when (outcome) {
-            is Outcome.Success -> emit(SettingsListPartial.Loaded(outcome.value.first, outcome.value.second))
+            is Outcome.Success -> emit(outcome.value)
             is Outcome.Failure -> emit(SettingsListPartial.Failed(outcome.error.toFailure()))
         }
         outcome is Outcome.Success
     }
 
-    /** The section open beside the list, from the navigation's three open flags. */
+    /** The section open beside the list, from the navigation's open flags. */
     private fun sections(): Flow<SettingsListPartial> = combine(
         navigation.appearanceIsOpen,
         navigation.trackersIsOpen,
+        navigation.privacyIsOpen,
         navigation.aboutIsOpen,
-    ) { appearance, trackers, about ->
+    ) { appearance, trackers, privacy, about ->
         val section = when {
             appearance -> SettingsSection.Appearance
             trackers -> SettingsSection.Trackers
+            privacy -> SettingsSection.Privacy
             about -> SettingsSection.About
             else -> null
         }
@@ -167,6 +176,7 @@ internal fun settingsListPolicy(intent: SettingsListIntent): IntentPolicy = when
 
     SettingsListIntent.OpenAppearance,
     SettingsListIntent.OpenTrackers,
+    SettingsListIntent.OpenPrivacy,
     SettingsListIntent.OpenAbout,
     SettingsListIntent.Back,
     -> IntentPolicy.Once(NAVIGATE_KEY)

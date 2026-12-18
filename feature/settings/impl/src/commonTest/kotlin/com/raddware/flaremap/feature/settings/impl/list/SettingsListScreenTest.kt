@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,7 +25,7 @@ class SettingsListScreenTest {
     private val content = SettingsListState(phase = ScreenPhase.Content(), hapticsAvailable = true)
     private val intents = mutableListOf<SettingsListIntent>()
 
-    /** Only the built rows are shown (owner, 2026-12-13): Appearance and its theme, Haptics, Trackers, About. */
+    /** Only the built rows show (owner, 2026-12-13): Appearance and its theme, Haptics, Trackers, Privacy, About. */
     @Test
     fun theBuiltRowsAreShownAndNoOther() = runComposeUiTest {
         show(content.copy(theme = ThemeChoice.Dark))
@@ -34,9 +35,11 @@ class SettingsListScreenTest {
         onNodeWithText(strings.themeDark).assertIsDisplayed()
         onNodeWithText(strings.haptics).assertIsDisplayed()
         onNodeWithText(strings.trackers).assertIsDisplayed()
+        onNodeWithText(strings.privacy.title).assertIsDisplayed()
+        onNodeWithText(strings.privacy.lockOff).assertIsDisplayed()
         onNodeWithText(strings.about).assertIsDisplayed()
-        // Back, Appearance, the Haptics switch row, Trackers, About.
-        onAllNodes(hasClickAction()).assertCountEquals(5)
+        // Back, Appearance, the Haptics switch row, Trackers, Privacy and lock, About.
+        onAllNodes(hasClickAction()).assertCountEquals(6)
     }
 
     @Test
@@ -45,6 +48,7 @@ class SettingsListScreenTest {
 
         onNodeWithText(strings.appearance).performClick()
         onNodeWithText(strings.trackers).performClick()
+        onNodeWithText(strings.privacy.title).performClick()
         onNodeWithText(strings.about).performClick()
         onNodeWithContentDescription(strings.back).performClick()
 
@@ -52,11 +56,21 @@ class SettingsListScreenTest {
             listOf(
                 SettingsListIntent.OpenAppearance,
                 SettingsListIntent.OpenTrackers,
+                SettingsListIntent.OpenPrivacy,
                 SettingsListIntent.OpenAbout,
                 SettingsListIntent.Back,
             ),
             intents.toList(),
         )
+    }
+
+    /** The Privacy and lock row reads the lock's position as its value (handoff: "Privacy and lock, Lock off"). */
+    @Test
+    fun thePrivacyRowShowsTheLocksPosition() = runComposeUiTest {
+        show(content.copy(lockOn = true))
+
+        onNodeWithText(strings.privacy.lockOn).assertIsDisplayed()
+        onAllNodesWithText(strings.privacy.lockOff).assertCountEquals(0)
     }
 
     @Test
