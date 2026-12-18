@@ -15,6 +15,10 @@ import com.raddware.flaremap.core.logging.LoggingModule
 import com.raddware.flaremap.core.logging.ThrowableFrames
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -29,6 +33,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -56,13 +61,19 @@ internal class LoggingSwitchTestApplication
 
 private enum class SwitchTestEvent : LogEvent { BeforeTheRead, AfterTheRead }
 
-/** Each [observe] gives [reads], in order, then completes, as the store does after a failure. */
-private class FakeSettingsStore(private vararg val reads: Outcome<String?>) : SettingsStore {
+/**
+ * Each [observe] gives the next of [collections], in order, then completes, as the store does after a failure; the
+ * last one is given again to every later [observe].
+ */
+private class FakeSettingsStore(private val collections: List<List<Outcome<String?>>>) : SettingsStore {
+    constructor(vararg reads: Outcome<String?>) : this(listOf(reads.toList()))
+
     val observed = mutableListOf<SettingKey>()
 
     override fun observe(key: SettingKey): Flow<Outcome<String?>> {
+        val reads = collections[minOf(observed.size, collections.lastIndex)]
         observed += key
-        return flowOf(*reads)
+        return flowOf(*reads.toTypedArray())
     }
 
     override suspend fun put(key: SettingKey, value: String?): Outcome<Unit> = Outcome.Success(Unit)
@@ -100,10 +111,39 @@ class LoggingSwitchTest {
         try {
             val koin: Koin = application.koin
             val reads = FakeSettingsStore(Outcome.Success(LOGGING_ON), Outcome.Failure(AppError.Storage))
-            LoggingSwitch(reads, koin.get<LogControl>()).follow()
+            val following = launch { LoggingSwitch(reads, koin.get<LogControl>()).follow() }
+            runCurrent()
+            following.cancel()
 
             koin.get<AppLogger>().info(LogTag.App, SwitchTestEvent.AfterTheRead)
 
+            assertTrue(awaitLogContains(koin.get<AppDirectories>().logs, SwitchTestEvent.AfterTheRead.name))
+        } finally {
+            application.close()
+        }
+    }
+
+    /** S797: a failed read no longer stops the switch: the setting is read again after the pause, and then applies. */
+    @Test
+    fun aFailedReadIsReadAgainAfterThePauseAndThenApplies() = runTest {
+        val application = koinApplication<LoggingSwitchTestApplication>()
+        try {
+            val koin: Koin = application.koin
+            val reads = FakeSettingsStore(
+                listOf(listOf(Outcome.Failure(AppError.Storage)), listOf(Outcome.Success(LOGGING_ON))),
+            )
+            val following = launch { LoggingSwitch(reads, koin.get<LogControl>()).follow() }
+            runCurrent()
+            advanceTimeBy(SETTING_READ_PAUSE - 1.milliseconds)
+            runCurrent()
+            assertEquals(1, reads.observed.size, "not before the pause")
+
+            advanceTimeBy(1.milliseconds)
+            runCurrent()
+            koin.get<AppLogger>().info(LogTag.App, SwitchTestEvent.AfterTheRead)
+            following.cancel()
+
+            assertEquals(2, reads.observed.size)
             assertTrue(awaitLogContains(koin.get<AppDirectories>().logs, SwitchTestEvent.AfterTheRead.name))
         } finally {
             application.close()
@@ -125,7 +165,9 @@ class LoggingSwitchTest {
         val settings = FakeSettingsStore(Outcome.Success(LOGGING_OFF))
         val application = koinApplication<LoggingSwitchTestApplication>()
         try {
-            LoggingSwitch(settings, application.koin.get<LogControl>()).follow()
+            val following = launch { LoggingSwitch(settings, application.koin.get<LogControl>()).follow() }
+            runCurrent()
+            following.cancel()
         } finally {
             application.close()
         }
@@ -149,14 +191,16 @@ class LoggingSwitchTest {
     }
 
     /** Logs a line before the setting is read and one after it, with a cause; true if the logs directory exists. */
-    private suspend fun startLoggingWith(vararg reads: Outcome<String?>): Boolean {
+    private fun TestScope.startLoggingWith(vararg reads: Outcome<String?>): Boolean {
         val application = koinApplication<LoggingSwitchTestApplication>()
         try {
             val koin: Koin = application.koin
             val logger = koin.get<AppLogger>()
             logger.info(LogTag.App, SwitchTestEvent.BeforeTheRead)
 
-            LoggingSwitch(FakeSettingsStore(*reads), koin.get<LogControl>()).follow()
+            val following = launch { LoggingSwitch(FakeSettingsStore(*reads), koin.get<LogControl>()).follow() }
+            runCurrent()
+            following.cancel()
             logger.error(LogTag.App, SwitchTestEvent.AfterTheRead, IllegalStateException("failed"), id = 1)
 
             return SystemFileSystem.exists(Path(koin.get<AppDirectories>().logs))
