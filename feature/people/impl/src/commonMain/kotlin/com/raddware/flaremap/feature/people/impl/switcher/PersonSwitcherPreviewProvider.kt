@@ -11,7 +11,8 @@ import com.raddware.flaremap.feature.people.impl.peopleStrings
 /**
  * The switcher's frames (UI-07), as the sheet, the way a preview shows an entry alone: several people first (the
  * primary state: the active one logged today, one not yet, one whose day did not load), then one person, loading, its
- * own failure and the unknown failure.
+ * own failure, the unknown failure and nobody (the default empty slot, as the people list has; "Me" is never hidden, so
+ * it shows only if the people were deleted under it).
  */
 internal class PersonSwitcherPreviewProvider : ThemedPreviewParameterProvider<PersonSwitcherState>() {
     override fun parameters(language: AppLanguage): Set<PersonSwitcherState> {
@@ -27,6 +28,7 @@ internal class PersonSwitcherPreviewProvider : ThemedPreviewParameterProvider<Pe
             PersonSwitcherState(phase = ScreenPhase.Loading),
             PersonSwitcherState(phase = ScreenPhase.Error(PersonSwitcherFailure.DidNotLoad)),
             PersonSwitcherState(phase = ScreenPhase.Error(ScreenError.Unexpected)),
+            PersonSwitcherState(phase = ScreenPhase.Empty),
         )
     }
 }

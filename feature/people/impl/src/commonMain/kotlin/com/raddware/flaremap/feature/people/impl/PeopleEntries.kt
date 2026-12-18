@@ -15,9 +15,8 @@ import com.raddware.flaremap.feature.people.impl.editor.PersonEditorViewModel
 import com.raddware.flaremap.feature.people.impl.list.PeopleListScreen
 import com.raddware.flaremap.feature.people.impl.list.PeopleListViewModel
 import com.raddware.flaremap.feature.people.impl.list.SendPeopleListNotice
-import com.raddware.flaremap.feature.people.impl.switcher.PersonSwitcherScreen
+import com.raddware.flaremap.feature.people.impl.switcher.PersonSwitcherEntryContent
 import com.raddware.flaremap.feature.people.impl.switcher.PersonSwitcherViewModel
-import com.raddware.flaremap.feature.people.impl.switcher.SendPersonSwitcherNotices
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -52,14 +51,13 @@ private fun PersonEditorEntry(route: PersonEditorRoute) {
 }
 
 /**
- * The person switcher's entry wrapper (DI-02, MVI-14): it owns the ViewModel, shows the screen with its State and sends
- * the switcher's notices as toasts. The entry is a menu under Today's avatar (S731), at the top-start corner while
- * nothing marks that avatar.
+ * The person switcher's entry wrapper (DI-02, MVI-14): it owns the ViewModel and shows the screen with its State and
+ * its notices as toasts ([PersonSwitcherEntryContent]). The entry is a menu under Today's avatar (S732), at the
+ * top-start corner while nothing marks that avatar.
  */
 @Composable
 private fun PersonSwitcherEntry() {
     val viewModel = koinViewModel<PersonSwitcherViewModel>()
     val state by viewModel.state.collectAsState()
-    SendPersonSwitcherNotices(state.notices, viewModel.toasts, viewModel::dispatch)
-    PersonSwitcherScreen(state = state, onIntent = viewModel::dispatch)
+    PersonSwitcherEntryContent(state, viewModel.toasts, viewModel::dispatch)
 }
