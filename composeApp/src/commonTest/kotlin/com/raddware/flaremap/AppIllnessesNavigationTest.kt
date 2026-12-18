@@ -6,6 +6,8 @@ import com.raddware.flaremap.feature.illnessdetail.api.IllnessDetailRoute
 import com.raddware.flaremap.feature.illnesses.api.AddIllnessRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessEditorRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
+import com.raddware.flaremap.feature.illnesses.api.MetricEditorRoute
+import com.raddware.flaremap.feature.illnesses.api.ThresholdRoute
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -181,6 +183,94 @@ class AppIllnessesNavigationTest {
 
         assertEquals(
             listOf(IllnessesRoute, AddIllnessRoute, IllnessEditorRoute()),
+            navigator.shownStackFlow.value,
+        )
+    }
+
+    /** A saved new illness lands on the list: its editor and the templates leave together (owner, 2026-12-18). */
+    @Test
+    fun closingTheEditorAfterAddingLeavesTheTemplatesTooAndLandsOnTheList() = runTest {
+        val navigator = navigator()
+        val navigation = AppIllnessesNavigation(navigator)
+        navigation.addIllness()
+        navigation.addBlankIllness()
+        testScheduler.runCurrent()
+
+        navigation.closeEditor(afterAdding = true)
+        navigation.closeEditor(afterAdding = true)
+        testScheduler.runCurrent()
+
+        assertEquals(listOf<NavKey>(IllnessesRoute), navigator.shownStackFlow.value)
+    }
+
+    @Test
+    fun closingTheEditorWithoutAddingReturnsToTheTemplates() = runTest {
+        val navigator = navigator()
+        val navigation = AppIllnessesNavigation(navigator)
+        navigation.addIllness()
+        navigation.addIllnessFromTemplate("eczema")
+        testScheduler.runCurrent()
+
+        navigation.closeEditor()
+        navigation.closeEditor()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(IllnessesRoute, AddIllnessRoute), navigator.shownStackFlow.value)
+    }
+
+    /** An editor opened from elsewhere, such as an archived illness, leaves alone even after a save. */
+    @Test
+    fun closingAnEditorNotOpenedFromTheTemplatesLeavesOnlyIt() = runTest {
+        val navigator = navigator()
+        val navigation = AppIllnessesNavigation(navigator)
+        navigation.openArchived("i3")
+        testScheduler.runCurrent()
+
+        navigation.closeEditor(afterAdding = true)
+        testScheduler.runCurrent()
+
+        assertEquals(listOf<NavKey>(IllnessesRoute), navigator.shownStackFlow.value)
+    }
+
+    @Test
+    fun closingTheEditorNeverClosesAScreenAboveIt() = runTest {
+        val navigator = navigator()
+        val navigation = AppIllnessesNavigation(navigator)
+        navigation.openArchived("i3")
+        navigation.openThreshold("i3")
+        testScheduler.runCurrent()
+
+        navigation.closeEditor()
+        navigation.closeEditor(afterAdding = true)
+        testScheduler.runCurrent()
+
+        assertEquals(
+            listOf(IllnessesRoute, IllnessEditorRoute(illnessId = "i3"), ThresholdRoute("i3")),
+            navigator.shownStackFlow.value,
+        )
+    }
+
+    @Test
+    fun aMetricOrTheThresholdOpensOverTheEditorOnceEvenQueuedTwice() = runTest {
+        val navigator = navigator()
+        val navigation = AppIllnessesNavigation(navigator)
+        navigation.openArchived("i3")
+        testScheduler.runCurrent()
+
+        navigation.openMetric("r1")
+        navigation.openMetric("r2")
+        testScheduler.runCurrent()
+        assertEquals(
+            listOf(IllnessesRoute, IllnessEditorRoute(illnessId = "i3"), MetricEditorRoute("r1")),
+            navigator.shownStackFlow.value,
+        )
+
+        navigator.goBack()
+        navigation.openThreshold("i3")
+        navigation.openThreshold("i3")
+        testScheduler.runCurrent()
+        assertEquals(
+            listOf(IllnessesRoute, IllnessEditorRoute(illnessId = "i3"), ThresholdRoute("i3")),
             navigator.shownStackFlow.value,
         )
     }
