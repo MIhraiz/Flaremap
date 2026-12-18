@@ -63,6 +63,9 @@ internal class SlowPersonEditDao(private val writeTime: Duration) : PersonEditDa
         inserted.count { it.relation == relation && it.id != exceptId }
 
     override suspend fun moveRelationExcept(from: String, to: String, exceptId: String) {
-        inserted.replaceAll { if (it.relation == from && it.id != exceptId) it.copy(relation = to) else it }
+        for (index in inserted.indices) {
+            val person = inserted[index]
+            if (person.relation == from && person.id != exceptId) inserted[index] = person.copy(relation = to)
+        }
     }
 }
