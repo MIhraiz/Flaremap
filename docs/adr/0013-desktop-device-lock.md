@@ -1,7 +1,8 @@
 # 0013: Desktop device lock: the OS's own unlock through the foreign function API
 
 - Status: Accepted by the owner on 2026-12-18, who answered all five questions with the recommendation ("Owner
-  answers", at the end; S780 to S784). Nothing is built yet. No library is added (PROC-04).
+  answers", at the end; S780 to S784). Built on 2026-12-18 (S820 to S831) and corrected on 2026-12-19 (S832); no
+  real prompt has been seen on any system yet (`UNVERIFIED.md`). No library is added (PROC-04).
 - Date: 2026-12-18
 - Rules: ARCH-02, KMP-01, KMP-02, KMP-04, TEST-01, TEST-02, UI-03, PROC-01, PROC-03, PROC-04, PROC-05, and "never
   crash" (owner, 2026-12-02).
@@ -42,15 +43,20 @@ and the `pkcheck` program on Linux. No library, no native helper, nothing to com
 
 - `DesktopDeviceLock` (`:composeApp` `jvmMain`, annotated for Koin scanning) implements `DeviceLock`. It picks one
   `DesktopUnlocker` by `os.name`, as `desktopMotionReader` does; an unknown system answers `NotAvailable`.
-- `DesktopUnlocker` is an internal interface with blocking calls: availability, unlock (reason, window handle) and
-  cancel. One implementation per OS. Each takes a thin native seam (an interface over the raw calls, returning raw
+- `DesktopUnlocker` is an internal interface with suspend calls: availability and unlock (reason, window handle),
+  run on the lock thread. Cancellation is the coroutine's own: each unlocker polls the OS's answer and, when
+  cancelled, dismisses the prompt and waits for it to end (amended 2026-12-18, S820; it first said blocking calls
+  plus a separate cancel). One implementation per OS. Each takes a thin native seam (an interface over the raw calls, returning raw
   codes) so the mapping to the four results is a pure function.
 - Threading: every native call runs on one dedicated thread behind an injected dispatcher (TEST-02), never on the AWT
   event thread, so the window keeps painting while the prompt is open. A `Mutex` allows one prompt at a time; a
   second `unlock` waits. Results come back through the suspend function; `Dispatchers.Main` is not blocked (KMP-04).
 - Coroutine cancellation dismisses the prompt where the OS allows it (per OS below) and never reports `Unlocked`.
-- Never crash: every call is wrapped; any `Throwable` from linking or calling becomes `NotAvailable` and is logged
-  (ADR 0008). An upcall's target catches everything itself, because an exception leaving an upcall ends the JVM
+- Never crash: every call is wrapped; each exception type that linking or calling is documented to throw (the
+  foreign function API, `ProcessBuilder`, the method-handle lookup) becomes `NotAvailable` and is logged by type
+  (ADR 0008); any other exception goes on to the caller, as KT-08 asks (amended 2026-12-18, S821; it first said
+  any `Throwable`). An upcall's target catches the documented types itself, because an exception leaving an upcall
+  ends the JVM
   ([Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)). What
   cannot be caught is a wrong descriptor or pointer: that is a native crash. It is the cost of this option and the
   reason every descriptor is checked on a real machine before the row leaves `UNVERIFIED.md`.
@@ -76,7 +82,7 @@ and the `pkcheck` program on Linux. No library, no native helper, nothing to com
    which that page names for every call that needs no `SeTcbPrivilege`; this one needs none (no
    subauthentication package, no S4U logon, `LocalGroups` null). Compare the
    SID of the resulting token with the process token's (`EqualSid`), because the prompt lets the person pick
-   another account; then `SecureZeroMemory` and `CoTaskMemFree` the buffer, as the prompt's page requires, and close
+   another account; then zero the buffer and `CoTaskMemFree` it, as the prompt's page requires, and close
    the token. A wrong password shows the prompt again with the error code in `dwAuthError`, at most three times.
    This is the flow Chromium uses to re-authenticate on Windows
    ([`password_manager_util_win.cc`](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/chrome/browser/password_manager/password_manager_util_win.cc),
@@ -86,11 +92,14 @@ and the `pkcheck` program on Linux. No library, no native helper, nothing to com
   a table of function pointers, each callable through a downcall handle. Strings are `WindowsCreateString`. The
   asynchronous result is read by polling
   [IAsyncInfo](https://learn.microsoft.com/en-us/windows/win32/api/asyncinfo/nn-asyncinfo-iasyncinfo) `get_Status`
-  (a short suspend delay between reads) and then `GetResults`, so no COM callback object is built. `GetLastError`
-  is read with the linker's
-  [captureCallState](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.Option.html)
-  option. The interface IDs, the method order, `GetResults` and `RoInitialize` come from the Windows SDK headers
-  when the class is written; their pages were not read for this ADR.
+  (a short suspend delay between reads) and then `GetResults`, so no COM callback object is built. No call reads
+  `GetLastError`: every error comes from a return value (an `HRESULT`, the prompt's code, or an `NTSTATUS` turned
+  into a Win32 error by `LsaNtStatusToWinError`), and a failed `BOOL` call of the account check is read as another
+  account. The buffer is zeroed through its memory segment, because `SecureZeroMemory` is an inline function of
+  `winnt.h`, not an export the foreign function API can call (corrected 2026-12-19 to match the code; it first said
+  `GetLastError` read with the linker's `captureCallState` option, and `SecureZeroMemory`). The interface IDs, the
+  method order, `GetResults` and `RoInitialize` come from the Windows SDK headers when the class is written; their
+  pages were not read for this ADR.
 - The lock thread initialises the Windows Runtime once (`RoInitialize`, multithreaded).
 - Window handle: `ComposeWindow.windowHandle` ("returns HWND on Windows", Compose sources) of the showing window.
 - Cancellation: `IAsyncInfo::Cancel` for Hello. The credential prompt has no documented way to be closed by the
@@ -157,10 +166,11 @@ and the `pkcheck` program on Linux. No library, no native helper, nothing to com
   policy file, translated with
   `xml:lang`. That is one English and one Arabic sentence in XML, outside ADR 0012's string classes; it is a named
   exception (owner, 2026-12-18, answer 3): "Authentication is needed to unlock Flaremap".
-- `availability()`: `pkcheck` and `pkaction` are found and `pkaction --action-id` knows the action, else
-  `NotAvailable`. So a development run, or any install that is not the `.deb`, has no lock and the Privacy row
-  degrades (ARCH-02). An account with no password cannot be told apart beforehand; `NoCredential` is never
-  reported on Linux (unverified what the agent does for such an account).
+- `availability()`: `pkcheck` and `pkaction` are found in `/usr/bin`, or else `/bin`, and `pkaction --action-id`
+  knows the action, else `NotAvailable`. They are never looked up on `PATH`, where a folder the user can write may
+  come first and a program there that exits with 0 would unlock with no prompt (amended 2026-12-19, S832). So a
+  development run, or any install that is not the `.deb`, has no lock and the Privacy row degrades (ARCH-02). An
+  account with no password cannot be told apart beforehand; `NoCredential` is never reported on Linux (unverified what the agent does for such an account).
 - Cancellation: the child process is destroyed. That the agent's dialog then closes is unverified.
 
 ### Failure mapping
@@ -173,7 +183,7 @@ There is no "failed" result. A failed unlock and a cancelled one are handled ali
 | `Unlocked` | Hello `Verified`; or `LsaLogonUser` succeeds and the SID is the process's | reply `success` | `pkcheck` exit 0 |
 | `Cancelled` | Hello `Canceled`, `RetriesExhausted`, `DeviceBusy`; prompt `ERROR_CANCELLED`; three wrong passwords; another account's credentials | `userCancel`, `systemCancel`, `appCancel`, `authenticationFailed`, `userFallback` | exit 3 (dismissed); exit 1 (not authorized) when the action is installed |
 | `NoCredential` | the logon fails with `ERROR_ACCOUNT_RESTRICTION` (a blank password, per Chromium's `LogonUser` check; unverified through `LsaLogonUser`) | `passcodeNotSet`, from `canEvaluatePolicy` or the reply | never |
-| `NotAvailable` | the prompt fails to load; any other `HRESULT` or error; any `Throwable` | `notInteractive`; any other error; any `Throwable` | exit 2 (no agent), 126, 127; action or `pkcheck` missing; any `Throwable` |
+| `NotAvailable` | the prompt fails to load; any other `HRESULT` or error; a documented exception | `notInteractive`; any other error; a documented exception | exit 2 (no agent), 126, 127; action or `pkcheck` missing; a documented exception |
 
 Hello's `DeviceNotPresent`, `NotConfiguredForUser` and `DisabledByPolicy` are not results: they send the flow to
 the password prompt. Enum values:
@@ -186,8 +196,8 @@ the password prompt. Enum values:
 - macOS: nothing added to the bundle and no new executable to sign. No LocalAuthentication entitlement or
   `Info.plist` key was found in the pages read; whether a signed, notarised, hardened-runtime build needs one is
   unverified (the app is not signed yet).
-- Linux: the policy file in the `.deb` (above). A dependency on `polkitd` in the package's control file is wanted
-  and has the same repacking route; without it the lock is `NotAvailable`, not broken.
+- Linux: the policy file in the `.deb` (above). No dependency on `polkitd` is added for now (S831); it would take
+  the same repacking route. Without polkit the lock is `NotAvailable`, not broken.
 - The native-access flag is already in both launchers (ADR 0002). No new module in the runtime image is expected.
 - The release build runs ProGuard (ADR 0002). The macOS upcall target is the first method in the app reached only
   by name, through a method-handle lookup; if shrinking removes it, the lookup fails and the release Mac app alone
