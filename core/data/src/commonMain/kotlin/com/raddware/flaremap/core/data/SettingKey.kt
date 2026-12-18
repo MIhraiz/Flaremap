@@ -23,4 +23,13 @@ public enum class SettingKey(internal val storedName: String) {
 
     /** Set once the starter food tags have been added, so a starter tag the users remove does not return. */
     StarterTagsSeeded("starter_tags_seeded"),
+
+    /** Whether the app lock is on: `on`, or not set or `off` (SPEC I1; off by default). */
+    LockOn("lock_on"),
+
+    /** How long after the app leaves the screen it locks: at once, or 1, 5 or 15 minutes (SPEC I1; default 1). */
+    LockTimeout("lock_timeout"),
+
+    /** Whether the app's screens are masked in the app switcher and, where possible, screenshots (SPEC I1; S9: off). */
+    MaskScreens("mask_screens"),
 }
