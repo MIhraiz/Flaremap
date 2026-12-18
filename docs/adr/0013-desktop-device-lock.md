@@ -1,16 +1,16 @@
 # 0013: Desktop device lock: the OS's own unlock through the foreign function API
 
-- Status: Proposed, 2026-12-18. Nothing is built. The owner questions at the end are open; no library is assumed
-  approved (PROC-04).
+- Status: Accepted by the owner on 2026-12-18, who answered all five questions with the recommendation ("Owner
+  answers", at the end; S780 to S784). Nothing is built yet. No library is added (PROC-04).
 - Date: 2026-12-18
 - Rules: ARCH-02, KMP-01, KMP-02, KMP-04, TEST-01, TEST-02, UI-03, PROC-01, PROC-03, PROC-04, PROC-05, and "never
   crash" (owner, 2026-12-02).
 - Implements: plan `2026-12-05-p1-features.md` 7.6 P5, the desktop part. Android (`BiometricPrompt`) and iOS
   (`LAContext`) are another lane's and are not decided here.
-- Documents to reword on acceptance (they predate S527, which ranks above them as an owner decision):
-  `SPEC.md` Platforms table, row I1 ("Not available on desktop in P1"); the plan's 7.6 P5 ("desktop not available")
-  and section 12 ("an app passcode on Linux"); the KDoc of `DeviceLock` ("where there is none"). Not changed by this
-  commit.
+- Documents reworded with the acceptance (they predated S527, which ranks above them as an owner decision):
+  `SPEC.md` Platforms table, row I1 ("Not available on desktop in P1") and the I1 notes; the plan's 7.6 P5
+  ("desktop not available") and section 12 ("an app passcode on Linux"). The KDoc of `DeviceLock` stays: it is
+  still true (a system with no lock answers `NotAvailable`).
 
 ## Context
 
@@ -33,10 +33,10 @@ What makes this harder than reduced motion: every prompt is asynchronous or bloc
 a WinRT (COM) API; LocalAuthentication answers through an Objective-C block; and polkit only asks for the user's own
 password for an action that a root-owned policy file declares.
 
-## Decision (proposed)
+## Decision
 
-Option A below: **the foreign function API in the app's own process on Windows and macOS, and the `pkcheck`
-program on Linux. No library, no native helper, nothing to compile outside Kotlin.**
+Option A below (owner, 2026-12-18): **the foreign function API in the app's own process on Windows and macOS,
+and the `pkcheck` program on Linux. No library, no native helper, nothing to compile outside Kotlin.**
 
 ### Shape
 
@@ -96,7 +96,8 @@ program on Linux. No library, no native helper, nothing to compile outside Kotli
 - Cancellation: `IAsyncInfo::Cancel` for Hello. The credential prompt has no documented way to be closed by the
   caller; a cancelled coroutine's prompt stays until the person closes it, and its answer is dropped.
 - `availability()`: Hello `Available` gives `Available`. Otherwise `Available` as well, because the password
-  prompt exists on every Windows; whether the account has a password is found at unlock (question 5).
+  prompt exists on every Windows; whether the account has a password is found at unlock (owner, 2026-12-18,
+  answer 5).
 - Side effect to know: a wrong password typed in the prompt is a real failed logon; it is written to the security
   log and counts toward the machine's account lockout policy, hence the limit of three tries.
 
@@ -155,7 +156,7 @@ program on Linux. No library, no native helper, nothing to compile outside Kotli
 - The prompt cannot show `reason` (details are refused, above): its text is the action's `message` element in the
   policy file, translated with
   `xml:lang`. That is one English and one Arabic sentence in XML, outside ADR 0012's string classes; it is a named
-  exception (question 3).
+  exception (owner, 2026-12-18, answer 3): "Authentication is needed to unlock Flaremap".
 - `availability()`: `pkcheck` and `pkaction` are found and `pkaction --action-id` knows the action, else
   `NotAvailable`. So a development run, or any install that is not the `.deb`, has no lock and the Privacy row
   degrades (ARCH-02). An account with no password cannot be told apart beforehand; `NoCredential` is never
@@ -165,7 +166,7 @@ program on Linux. No library, no native helper, nothing to compile outside Kotli
 ### Failure mapping
 
 There is no "failed" result. A failed unlock and a cancelled one are handled alike (S528), so both are
-`Cancelled` (question 4).
+`Cancelled`, on all platforms (owner, 2026-12-18, answer 4).
 
 | Result | Windows | macOS | Linux |
 |---|---|---|---|
@@ -216,7 +217,7 @@ the password prompt. Enum values:
 
 ## Options
 
-| | A. Foreign function API (proposed) | B. Native helper per OS | C. JNA |
+| | A. Foreign function API (chosen) | B. Native helper per OS | C. JNA |
 |---|---|---|---|
 | What | Kotlin only; `pkcheck` on Linux | A small `.exe` (C++ or C#) and a Swift command-line tool, run as child processes that exit with a code; `pkcheck` on Linux | `net.java.dev.jna:jna` 5.19.1 and `jna-platform` 5.19.1 (LGPL-2.1-or-later or Apache-2.0, the user's choice; ships in the app; `jna` jar 1.9 MB) |
 | Dependency | none | none in the catalog; two toolchains (MSVC or .NET, Xcode) and two more build steps | two artifacts, each needing approval (PROC-04) |
@@ -226,7 +227,7 @@ the password prompt. Enum values:
 | Hard parts | COM by hand; a hand-built block | written in each platform's own language, the easy way | the same two: it has no WinRT projection and no block support, so the same hand work on another API |
 | Dialog | names the app | may name the helper (unverified) | names the app |
 
-- **A is proposed** because it adds nothing to approve, build, bundle or sign, it is the pattern ADR 0002 already
+- **A is chosen** because it adds nothing to approve, build, bundle or sign, it is the pattern ADR 0002 already
   chose, and its Windows half can be proven on the owner's machine. Its cost is hand-written COM and block code
   whose faults cannot be caught, and a macOS half nobody can run yet.
 - **B** is the honest alternative: crash-isolated and simpler per platform, at the price of native toolchains and
@@ -265,6 +266,8 @@ Touch ID for a self-authentication right; LocalAuthentication is the API Apple d
 
 ## Owner questions
 
+Answered on 2026-12-18; see "Owner answers" below.
+
 1. **How is the desktop unlock built?**
    - (a) Recommended: the foreign function API, as ADR 0002 does for reduced motion. No library and no helper; if
      the macOS half fails on a real Mac, a small Swift helper for macOS only comes back for approval.
@@ -293,3 +296,16 @@ Touch ID for a self-authentication right; LocalAuthentication is the API Apple d
      start and counts once toward the lockout policy.
 
    Either way Linux never shows the note: polkit cannot say beforehand that an account has no password.
+
+## Owner answers (2026-12-18)
+
+The owner took the recommendation on each question, relayed by the coordinating session:
+
+1. (a) The foreign function API. A Swift helper for macOS alone comes back for approval if the macOS half fails
+   on a real Mac (S780).
+2. (a) The sealed credential on Windows is within "the app holds no secret" (S781).
+3. (a) The fixed sentence "Authentication is needed to unlock Flaremap", with its Arabic translation, as a named
+   exception to ADR 0012 (S782). The Arabic text is still to be written and reviewed.
+4. (a) A failed unlock is reported the same as cancel, on all platforms (S783).
+5. (a) On Windows with no password and no Hello, the person finds out when turning the lock on, through the
+   toast (S784).
