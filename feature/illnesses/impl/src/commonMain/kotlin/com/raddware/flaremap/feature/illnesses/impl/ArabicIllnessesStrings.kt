@@ -21,6 +21,8 @@ internal object ArabicIllnessesStrings : IllnessesStrings, IllnessesStrings.Samp
     override val updating: String = "جارٍ التحديث"
     override val pickAnIllness: String = "اختر مرضًا"
     override val didNotLoad: String = "تعذّر تحميل الأمراض"
+    override val templatesDidNotLoad: String = "تعذّر تحميل القوالب"
+    override val blank: String = "فارغ"
     override val tryAgain: String = "حاول مرة أخرى"
     override val didNotUpdate: String = "لم تُحدَّث قائمة الأمراض"
     override val illnessRemoved: String = "أُزيل هذا المرض"
