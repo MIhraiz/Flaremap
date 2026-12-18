@@ -22,7 +22,11 @@ internal object ArabicIllnessesStrings : IllnessesStrings, IllnessesStrings.Samp
     override val pickAnIllness: String = "اختر مرضًا"
     override val didNotLoad: String = "تعذّر تحميل الأمراض"
     override val templatesDidNotLoad: String = "تعذّر تحميل القوالب"
+    override val templatesDidNotUpdate: String = "لم تُحدَّث القوالب"
     override val blank: String = "فارغ"
+
+    override fun metricNames(names: List<String>): String = names.joinToString("، ")
+
     override val tryAgain: String = "حاول مرة أخرى"
     override val didNotUpdate: String = "لم تُحدَّث قائمة الأمراض"
     override val illnessRemoved: String = "أُزيل هذا المرض"

@@ -15,6 +15,9 @@ import com.raddware.flaremap.feature.illnesses.impl.list.IllnessesPlaceholder
 import com.raddware.flaremap.feature.illnesses.impl.list.IllnessesScreen
 import com.raddware.flaremap.feature.illnesses.impl.list.IllnessesViewModel
 import com.raddware.flaremap.feature.illnesses.impl.list.SendIllnessesNotice
+import com.raddware.flaremap.feature.illnesses.impl.templates.SendTemplatesNotice
+import com.raddware.flaremap.feature.illnesses.impl.templates.TemplatesScreen
+import com.raddware.flaremap.feature.illnesses.impl.templates.TemplatesViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -23,7 +26,7 @@ import org.koin.compose.viewmodel.koinViewModel
  */
 public fun EntryProviderScope<NavKey>.illnessesEntries() {
     entry<IllnessesRoute>(metadata = AppPaneRole.list { IllnessesPlaceholder() }) { IllnessesEntry() }
-    entry<AddIllnessRoute> { NotBuiltYet() }
+    entry<AddIllnessRoute> { TemplatesEntry() }
     entry<IllnessEditorRoute> { NotBuiltYet() }
     entry<MetricEditorRoute> { NotBuiltYet() }
 }
@@ -41,8 +44,20 @@ private fun IllnessesEntry() {
 }
 
 /**
- * Blank until the feature's other screens land (P1 plan, section 7.7, `illnesses` rows 2 to 4). "Add illness" and an
- * archived illness open it, and the owner keeps it reachable until then (2026-12-13).
+ * The templates' entry wrapper (DI-02, MVI-14): it owns the ViewModel, shows the screen with its State and sends the
+ * screen's notice as a toast. The screen has no Effect type; its notice is State until sent (MVI-10).
+ */
+@Composable
+private fun TemplatesEntry() {
+    val viewModel = koinViewModel<TemplatesViewModel>()
+    val state by viewModel.state.collectAsState()
+    SendTemplatesNotice(state.notice, viewModel.toasts, viewModel::dispatch)
+    TemplatesScreen(state = state, onIntent = viewModel::dispatch)
+}
+
+/**
+ * Blank until the feature's other screens land (P1 plan, section 7.7, `illnesses` rows 3 and 4). A template, Blank and
+ * an archived illness open the editor, and the owner keeps it reachable until then (2026-12-13).
  */
 @Composable
 private fun NotBuiltYet() {

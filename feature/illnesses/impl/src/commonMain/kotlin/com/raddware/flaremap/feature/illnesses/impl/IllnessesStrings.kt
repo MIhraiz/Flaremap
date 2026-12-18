@@ -50,8 +50,14 @@ public interface IllnessesStrings {
     /** The templates screen's own failure: no template could be shown. */
     public val templatesDidNotLoad: String
 
+    /** The toast when loading the templates again failed while they are shown. */
+    public val templatesDidNotUpdate: String
+
     /** The templates screen's last row: an illness with no template and no metrics. */
     public val blank: String
+
+    /** A template's metric names, in order, as the one supporting line under its row; the language joins them. */
+    public fun metricNames(names: List<String>): String
 
     /** The failure's action, and the refresh toast's: loads again. */
     public val tryAgain: String

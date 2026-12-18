@@ -19,7 +19,11 @@ internal object EnglishIllnessesStrings : IllnessesStrings, IllnessesStrings.Sam
     override val pickAnIllness: String = "Pick an illness"
     override val didNotLoad: String = "Illnesses did not load"
     override val templatesDidNotLoad: String = "Templates did not load"
+    override val templatesDidNotUpdate: String = "Templates did not update"
     override val blank: String = "Blank"
+
+    override fun metricNames(names: List<String>): String = names.joinToString(", ")
+
     override val tryAgain: String = "Try again"
     override val didNotUpdate: String = "Illnesses did not update"
     override val illnessRemoved: String = "This illness was removed"

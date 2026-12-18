@@ -20,4 +20,12 @@ class IllnessesStringsTest {
         assertEquals(isolate("7–8"), ArabicIllnessesStrings.band(7, 8))
         assertEquals("7–8", EnglishIllnessesStrings.band(7, 8))
     }
+
+    /** The language joins a template's metric names: the Arabic comma in Arabic, the Latin one in English. */
+    @Test
+    fun theMetricNamesAreJoinedByTheLanguage() {
+        assertEquals("Itch, Notes", EnglishIllnessesStrings.metricNames(listOf("Itch", "Notes")))
+        assertEquals("الحكة، ملاحظات", ArabicIllnessesStrings.metricNames(listOf("الحكة", "ملاحظات")))
+        assertEquals("Itch", EnglishIllnessesStrings.metricNames(listOf("Itch")))
+    }
 }
