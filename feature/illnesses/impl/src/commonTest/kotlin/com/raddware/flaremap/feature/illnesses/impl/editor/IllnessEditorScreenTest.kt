@@ -1,0 +1,399 @@
+package com.raddware.flaremap.feature.illnesses.impl.editor
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.v2.runComposeUiTest
+import com.raddware.flaremap.core.data.illnesses.MetricDetails
+import com.raddware.flaremap.core.data.illnesses.MetricDirection
+import com.raddware.flaremap.core.data.illnesses.MetricType
+import com.raddware.flaremap.core.designsystem.AppTheme
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
+import com.raddware.flaremap.core.mvi.ScreenError
+import com.raddware.flaremap.core.mvi.ScreenPhase
+import com.raddware.flaremap.feature.illnesses.impl.EnglishIllnessesStrings
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+private const val SWITCH_TAG = "AppMetricRow.switch"
+private const val MOVE_UP = "Move up"
+private const val MOVE_DOWN = "Move down"
+
+/** The editor draws each phase and sends its intents (UI-06, UI-11, UI-12, UI-16, A11Y-03), in English. */
+class IllnessEditorScreenTest {
+    private val strings = EnglishIllnessesStrings
+    private val editor = strings.editor
+    private val form = IllnessForm(
+        name = "Eczema",
+        accent = Accent.Blue,
+        shape = IdentityShape.Arch,
+        metrics = listOf(
+            draft("m1", "Itch", required = true),
+            draft("m2", "Rash", required = false),
+            draft("m3", "Sleep", required = false),
+        ),
+    )
+    private val editing =
+        IllnessEditorState(phase = ScreenPhase.Content(), illnessId = "i1", form = form, loaded = form)
+    private val adding = IllnessEditorState(phase = ScreenPhase.Content())
+    private val archived = editing.copy(archived = true)
+    private val intents = mutableListOf<IllnessEditorIntent>()
+
+    private fun draft(key: String, name: String, required: Boolean) =
+        DraftMetric(key, key, MetricDetails(MetricType.Scale, name, required, MetricDirection.Lower, unit = null))
+
+    /** Shows [initial] with the form's field intents applied to it, as a Store would, and every intent recorded. */
+    private fun ComposeUiTest.show(initial: IllnessEditorState) {
+        var state by mutableStateOf(initial)
+        setContent {
+            AppTheme(darkTheme = false) {
+                IllnessEditorScreen(
+                    state = state,
+                    onIntent = { intent ->
+                        intents += intent
+                        state = when (intent) {
+                            is IllnessEditorIntent.NameChanged ->
+                                IllnessEditorReducer.reduce(state, IllnessEditorPartial.NameChanged(intent.name))
+
+                            is IllnessEditorIntent.AccentChosen ->
+                                IllnessEditorReducer.reduce(state, IllnessEditorPartial.AccentChosen(intent.accent))
+
+                            is IllnessEditorIntent.ShapeChosen ->
+                                IllnessEditorReducer.reduce(state, IllnessEditorPartial.ShapeChosen(intent.shape))
+
+                            else -> state
+                        }
+                    },
+                )
+            }
+        }
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.nameField() = onNode(hasSetTextAction())
+
+    private fun selected(text: String) = SemanticsMatcher.expectValue(SemanticsProperties.Selected, true) and
+        hasText(text)
+
+    private fun ComposeUiTest.handleActions(name: String) = onNodeWithContentDescription(editor.reorder(name))
+        .fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+
+    @Test
+    fun titlesFollowTheIllness() = runComposeUiTest {
+        show(adding)
+        onNodeWithText(editor.newTitle).assertIsDisplayed()
+        show(editing)
+        onNodeWithText(editor.editTitle).assertIsDisplayed()
+    }
+
+    @Test
+    fun theArchivedTitleShowsForAnArchivedIllness() = runComposeUiTest {
+        show(archived)
+        onNodeWithText(editor.archivedTitle).assertIsDisplayed()
+    }
+
+    @Test
+    fun closeSendsBack() = runComposeUiTest {
+        show(editing)
+        onNodeWithContentDescription(strings.close).performClick()
+        assertEquals(listOf<IllnessEditorIntent>(IllnessEditorIntent.Back()), intents.toList())
+    }
+
+    @Test
+    fun theFieldsSendTheirIntents() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        show(editing)
+
+        nameField().assertTextContains("Eczema")
+        nameField().performTextReplacement("Asthma")
+        mainClock.advanceTimeBy(400)
+        mainClock.autoAdvance = true
+        waitForIdle()
+        onNodeWithText(editor.accentName(Accent.Rose)).performClick()
+        onNodeWithText(editor.shapeName(IdentityShape.Diamond)).performClick()
+
+        assertEquals(
+            listOf(
+                IllnessEditorIntent.NameChanged("Asthma"),
+                IllnessEditorIntent.AccentChosen(Accent.Rose),
+                IllnessEditorIntent.ShapeChosen(IdentityShape.Diamond),
+            ),
+            intents.toList(),
+        )
+        onNode(selected(editor.accentName(Accent.Rose))).assertExists()
+        onNode(selected(editor.shapeName(IdentityShape.Diamond))).assertExists()
+    }
+
+    @Test
+    fun saveIsOffWithABlankNameAndOnceTypedTextReachesState() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        show(adding)
+        onNodeWithText(editor.save).assertIsNotEnabled()
+
+        nameField().performTextReplacement("Eczema")
+        waitForIdle()
+        onNodeWithText(editor.save).assertIsNotEnabled()
+        mainClock.advanceTimeBy(400)
+        waitForIdle()
+
+        onNodeWithText(editor.save).assertIsEnabled().performClick()
+        assertEquals(IllnessEditorIntent.Save, intents.last())
+    }
+
+    @Test
+    fun saveIsOffWhileSavingAndSaysSo() = runComposeUiTest {
+        show(editing.copy(work = IllnessEditorWork.Saving))
+
+        onNodeWithText(editor.saving).assertIsNotEnabled()
+        onNodeWithText(editor.save).assertDoesNotExist()
+        onNodeWithText(editor.addMetric).assertIsNotEnabled()
+        onNodeWithText(editor.archiveIllness).assertIsNotEnabled()
+    }
+
+    @Test
+    fun theMetricsAreShownInOrderWithTheirLines() = runComposeUiTest {
+        show(editing)
+
+        onNodeWithText(editor.metricsHeading).assertIsDisplayed()
+        listOf("Itch", "Rash", "Sleep").forEach { onNodeWithText(it).assertIsDisplayed() }
+        onNodeWithText("Itch", useUnmergedTree = true).assertExists()
+        onNodeWithText(editor.noMetrics).assertDoesNotExist()
+    }
+
+    @Test
+    fun withNoMetricsTheLineSaysSo() = runComposeUiTest {
+        show(adding)
+        onNodeWithText(editor.noMetrics).assertIsDisplayed()
+    }
+
+    @Test
+    fun theFirstRowCannotMoveUpAndTheLastCannotMoveDown() = runComposeUiTest {
+        show(editing)
+
+        assertEquals(listOf(MOVE_DOWN), handleActions("Itch").map { it.label })
+        assertEquals(listOf(MOVE_UP, MOVE_DOWN), handleActions("Rash").map { it.label })
+        assertEquals(listOf(MOVE_UP), handleActions("Sleep").map { it.label })
+    }
+
+    @Test
+    fun theSpokenMovesSendMoveMetricWithTheRowsKey() = runComposeUiTest {
+        show(editing)
+
+        handleActions("Rash").single { it.label == MOVE_DOWN }.action()
+        handleActions("Rash").single { it.label == MOVE_UP }.action()
+
+        assertEquals(
+            listOf<IllnessEditorIntent>(
+                IllnessEditorIntent.MoveMetric("m2", MetricMove.Down),
+                IllnessEditorIntent.MoveMetric("m2", MetricMove.Up),
+            ),
+            intents.toList(),
+        )
+    }
+
+    @Test
+    fun aTapOnARowOpensItsMetric() = runComposeUiTest {
+        show(editing)
+        onNodeWithText("Rash").performClick()
+        assertEquals(listOf<IllnessEditorIntent>(IllnessEditorIntent.OpenMetric("m2")), intents.toList())
+    }
+
+    @Test
+    fun theRequiredSwitchSendsRequiredChanged() = runComposeUiTest {
+        show(editing)
+
+        onNodeWithContentDescription(editor.requiredInCheckIn("Itch"), useUnmergedTree = true).performClick()
+
+        assertEquals(listOf<IllnessEditorIntent>(IllnessEditorIntent.RequiredChanged("m1", false)), intents.toList())
+    }
+
+    @Test
+    fun addMetricAndArchiveSendTheirIntents() = runComposeUiTest {
+        show(editing)
+
+        onNodeWithText(editor.addMetric).performClick()
+        onNodeWithText(editor.archiveIllness).performScrollTo().performClick()
+
+        assertEquals(
+            listOf(IllnessEditorIntent.AddMetric, IllnessEditorIntent.AskArchive(pendingInput = false)),
+            intents.toList(),
+        )
+    }
+
+    /** UI-12: typing not yet in State goes with the archive request, so the discard question comes first. */
+    @Test
+    fun archiveSaysWhenTypingIsNotYetInState() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        show(editing)
+
+        nameField().performTextReplacement("Asthma")
+        // Its click action, as a scroll would need the clock this test holds still.
+        onNodeWithText(editor.archiveIllness).performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals(IllnessEditorIntent.AskArchive(pendingInput = true), intents.last())
+    }
+
+    @Test
+    fun aNewIllnessHasNoArchiveAndNoThreshold() = runComposeUiTest {
+        show(adding)
+
+        onNodeWithText(editor.archiveIllness).assertDoesNotExist()
+        onNodeWithText(editor.flareThreshold).assertDoesNotExist()
+        onNodeWithText(editor.goodDay).assertIsDisplayed()
+    }
+
+    @Test
+    fun aSavedIllnessHasTheThresholdRowWithItsLine() = runComposeUiTest {
+        show(editing)
+
+        onNodeWithText(editor.suggestedAtOrHigher(7), substring = true).assertIsDisplayed()
+        onNodeWithText(editor.flareThreshold).performScrollTo().performClick()
+
+        assertEquals(listOf<IllnessEditorIntent>(IllnessEditorIntent.OpenThreshold), intents.toList())
+    }
+
+    @Test
+    fun anArchivedIllnessIsReadOnlyWithRestore() = runComposeUiTest {
+        show(archived)
+
+        onNodeWithText(editor.archivedLine).assertIsDisplayed()
+        onNodeWithText("Eczema").assertIsDisplayed()
+        onNodeWithText(editor.accentName(Accent.Blue) + " · " + editor.shapeName(IdentityShape.Arch))
+            .assertIsDisplayed()
+        onNode(hasSetTextAction()).assertDoesNotExist()
+        onNodeWithText(editor.accentName(Accent.Rose)).assertDoesNotExist()
+        onNodeWithText(editor.shapeName(IdentityShape.Diamond)).assertDoesNotExist()
+        onNodeWithText(editor.save).assertDoesNotExist()
+        onNodeWithText(editor.addMetric).assertDoesNotExist()
+        onNodeWithText(editor.archiveIllness).assertDoesNotExist()
+        onNodeWithText(editor.flareThreshold).assertDoesNotExist()
+        onNodeWithText(editor.goodDay).assertIsDisplayed()
+        onNodeWithText(editor.restore).assertIsEnabled().performClick()
+        assertEquals(listOf<IllnessEditorIntent>(IllnessEditorIntent.Restore), intents.toList())
+    }
+
+    @Test
+    fun anArchivedIllnesssRowsOfferNoActions() = runComposeUiTest {
+        show(archived)
+
+        listOf("Itch", "Rash", "Sleep").forEach { name ->
+            assertTrue(handleActions(name).isEmpty(), name)
+            onNodeWithText(name).assertIsNotEnabled()
+        }
+        onNodeWithContentDescription(editor.requiredInCheckIn("Itch"), useUnmergedTree = true).assertIsNotEnabled()
+        onAllNodesWithTag(SWITCH_TAG, useUnmergedTree = true).assertCountEquals(3)
+    }
+
+    @Test
+    fun eachErrorBannerHasItsOwnWordsAndDismissClearsIt() = runComposeUiTest {
+        val words = mapOf(
+            IllnessEditorError.SaveFailed to editor.saveFailed,
+            IllnessEditorError.NameMissing to editor.nameMissing,
+            IllnessEditorError.ArchiveFailed to editor.archiveFailed,
+            IllnessEditorError.RestoreFailed to editor.restoreFailed,
+            IllnessEditorError.RefreshFailed to editor.illnessDidNotUpdate,
+        )
+        var shown by mutableStateOf<IllnessEditorError?>(null)
+        setContent {
+            AppTheme(darkTheme = false) {
+                IllnessEditorScreen(editing.copy(error = shown), onIntent = { intents += it })
+            }
+        }
+        for ((error, text) in words) {
+            shown = error
+            waitForIdle()
+            onNodeWithText(text).assertIsDisplayed()
+        }
+        onNodeWithContentDescription(editor.dismiss).performClick()
+
+        assertEquals(listOf<IllnessEditorIntent>(IllnessEditorIntent.DismissError), intents.toList())
+    }
+
+    @Test
+    fun theArchiveQuestionNamesTheIllnessAndEachAnswerSendsItsIntent() = runComposeUiTest {
+        show(editing.copy(confirm = IllnessEditorConfirm.Archive("Eczema")))
+
+        onNodeWithText(editor.archiveTitle("Eczema")).assertIsDisplayed()
+        onNodeWithText(editor.archiveBody).assertIsDisplayed()
+        onNodeWithText(editor.cancel).performClick()
+        onNodeWithText(editor.archive).performClick()
+
+        assertEquals(
+            listOf<IllnessEditorIntent>(IllnessEditorIntent.DismissConfirm, IllnessEditorIntent.ConfirmArchive),
+            intents.toList(),
+        )
+    }
+
+    @Test
+    fun theDiscardQuestionKeepsEditingOrDiscards() = runComposeUiTest {
+        show(editing.copy(confirm = IllnessEditorConfirm.Discard()))
+
+        onNodeWithText(editor.discardTitle).assertIsDisplayed()
+        onNodeWithText(editor.discardBody).assertIsDisplayed()
+        onNodeWithText(editor.keepEditing).performClick()
+        onNodeWithText(editor.discard).performClick()
+
+        assertEquals(
+            listOf<IllnessEditorIntent>(IllnessEditorIntent.DismissConfirm, IllnessEditorIntent.ConfirmDiscard),
+            intents.toList(),
+        )
+    }
+
+    @Test
+    fun aFailedLoadIsWordedAndTryAgainLoads() = runComposeUiTest {
+        show(IllnessEditorState(phase = ScreenPhase.Error(IllnessEditorFailure.DidNotLoad), illnessId = "i1"))
+
+        onNodeWithText(editor.illnessDidNotLoad).assertIsDisplayed()
+        onNodeWithText(editor.save).assertDoesNotExist()
+        onNodeWithText(strings.tryAgain).performClick()
+
+        assertEquals(listOf<IllnessEditorIntent>(IllnessEditorIntent.Load), intents.toList())
+    }
+
+    @Test
+    fun aRemovedIllnessAndAGoneTemplateAreWordedAndCloseGoesBack() = runComposeUiTest {
+        show(IllnessEditorState(phase = ScreenPhase.Error(IllnessEditorFailure.Removed), illnessId = "i1"))
+        onNodeWithText(strings.illnessRemoved).assertIsDisplayed()
+        onNodeWithText(strings.close).performClick()
+
+        show(IllnessEditorState(phase = ScreenPhase.Error(IllnessEditorFailure.TemplateGone)))
+        onNodeWithText(editor.templateGone).assertIsDisplayed()
+        onNodeWithText(strings.close).performClick()
+
+        assertEquals(
+            listOf<IllnessEditorIntent>(IllnessEditorIntent.Back(), IllnessEditorIntent.Back()),
+            intents.toList(),
+        )
+    }
+
+    @Test
+    fun anUnknownFailureAndLoadingShowNoForm() = runComposeUiTest {
+        show(IllnessEditorState(phase = ScreenPhase.Error(ScreenError.Unexpected), illnessId = "i1"))
+        onNodeWithText(editor.illnessDidNotLoad).assertDoesNotExist()
+        onNodeWithText(editor.save).assertDoesNotExist()
+
+        show(IllnessEditorState(illnessId = "i1"))
+        onNodeWithText(editor.save).assertDoesNotExist()
+    }
+}

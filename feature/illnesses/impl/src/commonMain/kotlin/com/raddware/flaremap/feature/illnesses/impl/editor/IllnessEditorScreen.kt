@@ -1,0 +1,155 @@
+package com.raddware.flaremap.feature.illnesses.impl.editor
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import com.raddware.flaremap.core.designsystem.AppBackInterceptor
+import com.raddware.flaremap.core.designsystem.AppBanner
+import com.raddware.flaremap.core.designsystem.AppBannerDismiss
+import com.raddware.flaremap.core.designsystem.AppButton
+import com.raddware.flaremap.core.designsystem.AppIcons
+import com.raddware.flaremap.core.designsystem.AppModalClose
+import com.raddware.flaremap.core.designsystem.AppModalForm
+import com.raddware.flaremap.core.designsystem.AppPreview
+import com.raddware.flaremap.core.designsystem.AppTheme
+import com.raddware.flaremap.core.designsystem.PrimaryAppButton
+import com.raddware.flaremap.core.designsystem.ThemedPreviewParameter
+import com.raddware.flaremap.core.mvi.ScreenPhase
+import com.raddware.flaremap.core.ui.DebouncedTextField
+import com.raddware.flaremap.core.ui.InputSync
+import com.raddware.flaremap.core.ui.ScreenStateLayout
+import com.raddware.flaremap.core.ui.ScreenStateSlots
+import com.raddware.flaremap.core.ui.rememberInputSync
+import com.raddware.flaremap.core.ui.specificErrorSlot
+import com.raddware.flaremap.feature.illnesses.impl.IllnessesStrings
+import com.raddware.flaremap.feature.illnesses.impl.currentIllnessesStrings
+
+/**
+ * The illness editor (SPEC A2; illness profiles design 04): a form in the modal the entry's role gives it, so its title
+ * row and Close are there in every phase, with the phase drawn through `ScreenStateLayout` in its body (UI-06). Its
+ * own failures are worded by [IllnessEditorFailureState] (UI-16). The form is a name, a colour, a shape, the metrics
+ * with "Add metric", the good-day line, the flare threshold and "Archive illness" for a saved illness, and Save at the
+ * bottom. A failed write is a banner at the top (`DESIGN_SYSTEM.md` section 11). An archived illness is read-only:
+ * its mark and words, "Restore" and its metrics without actions, and no Save. Save and the name's keyboard action go
+ * through the [InputSync] (UI-12), and a back while the field holds typing counts it as a change. While a back would
+ * not simply leave ([backAction]), every back, the host's included, reaches the Back intent through
+ * [AppBackInterceptor] (MVI-11). Archiving and discarding each ask first (UI-11).
+ */
+@Composable
+internal fun IllnessEditorScreen(
+    state: IllnessEditorState,
+    onIntent: (IllnessEditorIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val strings = currentIllnessesStrings()
+    val sync = rememberInputSync(onSubmit = { onIntent(IllnessEditorIntent.Save) })
+    val back = { onIntent(IllnessEditorIntent.Back(pendingInput = !sync.isSettled)) }
+    val intercepts = state.backAction(pendingInput = !sync.isSettled) != IllnessEditorBack.Leave
+    AppBackInterceptor(enabled = intercepts, onBack = back)
+    AppModalForm(
+        title = state.title(strings.editor),
+        close = AppModalClose(strings.close, back),
+        footer = { if (state.phase is ScreenPhase.Content && !state.archived) SaveButton(state, sync) },
+        modifier = modifier,
+    ) {
+        IllnessEditorBody(state, sync, onIntent)
+    }
+    IllnessEditorDialogs(state, onIntent)
+}
+
+private fun IllnessEditorState.title(editor: IllnessesStrings.Editor): String = when {
+    illnessId == null -> editor.newTitle
+    archived -> editor.archivedTitle
+    else -> editor.editTitle
+}
+
+@Composable
+private fun SaveButton(state: IllnessEditorState, sync: InputSync) {
+    val editor = currentIllnessesStrings().editor
+    PrimaryAppButton(
+        text = if (state.work == IllnessEditorWork.Saving) editor.saving else editor.save,
+        onClick = sync::submit,
+        modifier = Modifier.fillMaxWidth(),
+        enabled = sync.isSettled && state.isNameValid && state.isEditable,
+    )
+}
+
+@Composable
+private fun ColumnScope.IllnessEditorBody(
+    state: IllnessEditorState,
+    sync: InputSync,
+    onIntent: (IllnessEditorIntent) -> Unit,
+) {
+    ScreenStateLayout(
+        phase = state.phase,
+        onRetry = { onIntent(IllnessEditorIntent.Load) },
+        slots = ScreenStateSlots(
+            error = specificErrorSlot<IllnessEditorFailure> { failure -> IllnessEditorFailureState(failure, onIntent) },
+        ),
+    ) {
+        IllnessEditorFields(state, sync, onIntent)
+    }
+}
+
+@Composable
+private fun IllnessEditorFields(state: IllnessEditorState, sync: InputSync, onIntent: (IllnessEditorIntent) -> Unit) {
+    val editor = currentIllnessesStrings().editor
+    Column {
+        state.error?.let { error ->
+            AppBanner(
+                title = error.message(editor),
+                dismiss = AppBannerDismiss(editor.dismiss) { onIntent(IllnessEditorIntent.DismissError) },
+                modifier = Modifier.fillMaxWidth().padding(bottom = AppTheme.spacing.x2),
+            )
+        }
+        if (state.archived) {
+            ArchivedHeader(state.form, onIntent)
+        } else {
+            DebouncedTextField(
+                value = state.form.name,
+                onValueChange = { onIntent(IllnessEditorIntent.NameChanged(it)) },
+                sync = sync,
+                label = editor.nameLabel,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            ColourChoice(state.form, onIntent)
+            ShapeChoice(state.form, onIntent)
+        }
+        MetricsSection(state, onIntent)
+        if (!state.archived) AddMetricButton(state.isEditable, onIntent)
+        GoodDayAndThreshold(state, onIntent)
+        if (state.illnessId != null && !state.archived) {
+            AppButton(
+                text = editor.archiveIllness,
+                onClick = { onIntent(IllnessEditorIntent.AskArchive(pendingInput = !sync.isSettled)) },
+                modifier = Modifier.padding(top = AppTheme.spacing.x4),
+                enabled = state.isEditable,
+                leadingIcon = AppIcons.Archive,
+            )
+        }
+    }
+}
+
+/** Each error's words (UI-16); a new error must be worded here. */
+private fun IllnessEditorError.message(editor: IllnessesStrings.Editor): String = when (this) {
+    IllnessEditorError.SaveFailed -> editor.saveFailed
+    IllnessEditorError.NameMissing -> editor.nameMissing
+    IllnessEditorError.ArchiveFailed -> editor.archiveFailed
+    IllnessEditorError.RestoreFailed -> editor.restoreFailed
+    IllnessEditorError.RefreshFailed -> editor.illnessDidNotUpdate
+}
+
+@Preview
+@Composable
+private fun IllnessEditorScreenPreview(
+    @PreviewParameter(IllnessEditorPreviewProvider::class) preview: ThemedPreviewParameter<IllnessEditorState>,
+) {
+    AppPreview(preview.config) {
+        IllnessEditorScreen(state = preview.value, onIntent = {})
+    }
+}

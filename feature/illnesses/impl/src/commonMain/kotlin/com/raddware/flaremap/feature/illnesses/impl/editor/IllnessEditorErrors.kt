@@ -2,20 +2,17 @@ package com.raddware.flaremap.feature.illnesses.impl.editor
 
 import androidx.compose.runtime.Composable
 import com.raddware.flaremap.core.designsystem.AppIcons
-import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.ui.ErrorState
 import com.raddware.flaremap.core.ui.ErrorStateAction
-import com.raddware.flaremap.core.ui.specificErrorSlot
 import com.raddware.flaremap.feature.illnesses.impl.currentIllnessesStrings
 
 /**
- * The illness editor's error slot (UI-16): each of its own failures with its own message and the action that fits it,
- * "Try again" when loading again can help and Close when it cannot. It lands with the contract because the
- * architecture tests need every failure kind worded in the commit that declares it (S403, S582).
+ * One of the illness editor's own failures with its own message and the action that fits it (UI-16), "Try again" when
+ * loading again can help and Close when it cannot. The screen puts it in its `specificErrorSlot<IllnessEditorFailure>`,
+ * because the architecture tests need the slot in the screen that draws the phase (S403, S582).
  */
-internal fun illnessEditorErrorSlot(
-    onIntent: (IllnessEditorIntent) -> Unit,
-): @Composable (error: ScreenError, onRetry: () -> Unit) -> Unit = specificErrorSlot<IllnessEditorFailure> { failure ->
+@Composable
+internal fun IllnessEditorFailureState(failure: IllnessEditorFailure, onIntent: (IllnessEditorIntent) -> Unit) {
     val strings = currentIllnessesStrings()
     val close = ErrorStateAction(strings.close, onClick = { onIntent(IllnessEditorIntent.Back()) })
     when (failure) {

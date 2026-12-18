@@ -42,6 +42,9 @@ internal object EnglishIllnessesStrings : IllnessesStrings, IllnessesStrings.Sam
     override val eczema: String = "Eczema"
     override val migraine: String = "Migraine"
     override val asthma: String = "Asthma"
+    override val itch: String = "Itch"
+    override val redness: String = "Redness"
+    override val sleep: String = "Sleep"
 
     override val editor: IllnessesStrings.Editor = this
     override val newTitle: String = "New illness"
