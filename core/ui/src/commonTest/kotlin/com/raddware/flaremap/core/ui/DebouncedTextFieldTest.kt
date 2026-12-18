@@ -41,6 +41,7 @@ private class FormState(text: String = "", private val appliesLater: Boolean = f
     var text by mutableStateOf(text)
     var saveFailed by mutableStateOf(false)
     var fieldShown by mutableStateOf(true)
+    var fieldEnabled by mutableStateOf(true)
     val changes = mutableListOf<String>()
     val submits = mutableListOf<String>()
     private val pending = mutableListOf<String>()
@@ -72,7 +73,7 @@ private fun Form(state: FormState) {
         if (state.fieldShown) {
             DebouncedTextField(
                 value = state.text,
-                onValueChange = state::change,
+                onValueChange = if (state.fieldEnabled) state::change else null,
                 sync = sync,
                 label = "Name",
                 modifier = Modifier.testTag(FIELD),
@@ -270,6 +271,26 @@ class DebouncedTextFieldTest {
         advanceBy(Pause)
         assertEquals("Ada", state.text)
         onNodeWithTag(SUBMIT).assertIsEnabled()
+    }
+
+    @Test
+    fun aFieldWithNoChangeHandlerIsDisabledFollowsStateAndNeverHoldsTheSync() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val state = FormState("Ada")
+        setContent { Themed { Form(state) } }
+
+        state.fieldEnabled = false
+        state.text = "Grace"
+        // From the first frame on.
+        mainClock.advanceTimeByFrame()
+        onNodeWithTag(FIELD).assertIsNotEnabled().assertTextContains("Grace")
+        onNodeWithTag(SUBMIT).assertIsEnabled()
+
+        state.fieldEnabled = true
+        advanceBy(TextInputDebounce + Pause)
+        onNodeWithTag(FIELD).assertIsEnabled().assertTextContains("Grace")
+        onNodeWithTag(SUBMIT).assertIsEnabled()
+        assertEquals(emptyList(), state.changes, "nothing sent")
     }
 
     /** Advances the clock by [duration], rounded up to whole frames, running each frame on the way. */
