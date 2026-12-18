@@ -153,7 +153,9 @@ library (owner choice; ADR 0007, C23). JDK 21, the daemon's, has it only as a pr
   foojay resolver provisioned `jbrsdk_jcef-25-JetBrains-25.0.5.1-windows-x64-b635.102` (JBRSDK 25.0.5.1+1, build
   b635.102, the JCEF variant the resolver offers). It ships `jmods`, unlike the first try with an unpinned vendor
   (Temurin 25.0.5.1, none, JEP 493), which broke Compose's ProGuard step of the release build ("can't find
-  superclass java.lang.Object"). With the JBR no ProGuard setting or added tool is needed.
+  superclass java.lang.Object"). With the JBR no ProGuard setting or added tool is needed. (Amended 2026-12-19:
+  `desktopApp/proguard-rules.pro` now adds project rules to Compose's defaults, a keep for ProGuard 7.8.0's
+  optimizer (S840) and the macOS lock's upcall target (ADR 0013).)
 - Measured on Windows (`createDistributable`, the debug image; the release image after it): the runtime image was
   Zulu 21.0.11, 75 MB, on `main`; Temurin 25.0.5.1, 77 MB, unpinned; and is JBR 25.0.5.1 b635.102, 87 MB, now, with
   the same modules (`java.base java.datatransfer java.xml java.prefs java.desktop java.logging jdk.crypto.ec`; JCEF is
