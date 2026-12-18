@@ -36,12 +36,14 @@ import flaremap.core.designsystem.generated.resources.ic_filter
 import flaremap.core.designsystem.generated.resources.ic_flare
 import flaremap.core.designsystem.generated.resources.ic_forward
 import flaremap.core.designsystem.generated.resources.ic_haptics
+import flaremap.core.designsystem.generated.resources.ic_hidden
 import flaremap.core.designsystem.generated.resources.ic_illnesses
 import flaremap.core.designsystem.generated.resources.ic_illnesses_filled
 import flaremap.core.designsystem.generated.resources.ic_info
 import flaremap.core.designsystem.generated.resources.ic_insights
 import flaremap.core.designsystem.generated.resources.ic_insights_filled
 import flaremap.core.designsystem.generated.resources.ic_lock
+import flaremap.core.designsystem.generated.resources.ic_mask
 import flaremap.core.designsystem.generated.resources.ic_meal
 import flaremap.core.designsystem.generated.resources.ic_medication
 import flaremap.core.designsystem.generated.resources.ic_more
@@ -49,6 +51,7 @@ import flaremap.core.designsystem.generated.resources.ic_note
 import flaremap.core.designsystem.generated.resources.ic_offline
 import flaremap.core.designsystem.generated.resources.ic_people
 import flaremap.core.designsystem.generated.resources.ic_person
+import flaremap.core.designsystem.generated.resources.ic_privacy
 import flaremap.core.designsystem.generated.resources.ic_reminder
 import flaremap.core.designsystem.generated.resources.ic_remove
 import flaremap.core.designsystem.generated.resources.ic_retry
@@ -146,6 +149,9 @@ public object AppIcons {
     public val Theme: AppIconSource = AppIconSource(Res.drawable.ic_theme, mirrorsInRtl = false)
     public val Haptics: AppIconSource = AppIconSource(Res.drawable.ic_haptics, mirrorsInRtl = false)
     public val Trackers: AppIconSource = AppIconSource(Res.drawable.ic_trackers, mirrorsInRtl = false)
+    public val Privacy: AppIconSource = AppIconSource(Res.drawable.ic_privacy, mirrorsInRtl = false)
+    public val Mask: AppIconSource = AppIconSource(Res.drawable.ic_mask, mirrorsInRtl = false)
+    public val Hidden: AppIconSource = AppIconSource(Res.drawable.ic_hidden, mirrorsInRtl = false)
 
     // Filled variants, for the active navigation item only (`DESIGN_SYSTEM.md` section 8.1).
     public val TodayFilled: AppIconSource = AppIconSource(Res.drawable.ic_today_filled, mirrorsInRtl = false)
@@ -205,6 +211,9 @@ public object AppIcons {
         Theme,
         Haptics,
         Trackers,
+        Privacy,
+        Mask,
+        Hidden,
         TodayFilled,
         IllnessesFilled,
         InsightsFilled,
