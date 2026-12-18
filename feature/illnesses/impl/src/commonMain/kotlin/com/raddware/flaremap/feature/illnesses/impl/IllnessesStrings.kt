@@ -47,6 +47,12 @@ public interface IllnessesStrings {
     /** The list's own failure: nothing could be shown. */
     public val didNotLoad: String
 
+    /** The templates screen's own failure: no template could be shown. */
+    public val templatesDidNotLoad: String
+
+    /** The templates screen's last row: an illness with no template and no metrics. */
+    public val blank: String
+
     /** The failure's action, and the refresh toast's: loads again. */
     public val tryAgain: String
 

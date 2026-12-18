@@ -22,6 +22,12 @@ internal class FakeIllnessesNavigation : IllnessesNavigation {
         data class OpenArchived(val illnessId: String) : Call
 
         data object AddIllness : Call
+
+        data class AddIllnessFromTemplate(val templateKey: String) : Call
+
+        data object AddBlankIllness : Call
+
+        data object CloseTemplates : Call
     }
 
     private val recorded = mutableListOf<Call>()
@@ -38,5 +44,17 @@ internal class FakeIllnessesNavigation : IllnessesNavigation {
 
     override fun addIllness() {
         recorded += Call.AddIllness
+    }
+
+    override fun addIllnessFromTemplate(templateKey: String) {
+        recorded += Call.AddIllnessFromTemplate(templateKey)
+    }
+
+    override fun addBlankIllness() {
+        recorded += Call.AddBlankIllness
+    }
+
+    override fun closeTemplates() {
+        recorded += Call.CloseTemplates
     }
 }

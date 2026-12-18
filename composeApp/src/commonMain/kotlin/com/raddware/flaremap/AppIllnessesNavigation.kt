@@ -32,4 +32,17 @@ internal class AppIllnessesNavigation(private val navigator: AppNavigator) : Ill
     override fun addIllness() {
         navigator.navigate(AddIllnessRoute)
     }
+
+    /** Pushes the editor over the templates, so Back returns to them; a second tap queued with it does nothing. */
+    override fun addIllnessFromTemplate(templateKey: String) {
+        navigator.navigateUnlessOnTop(IllnessEditorRoute(templateKey = templateKey)) { it is IllnessEditorRoute }
+    }
+
+    override fun addBlankIllness() {
+        navigator.navigateUnlessOnTop(IllnessEditorRoute()) { it is IllnessEditorRoute }
+    }
+
+    override fun closeTemplates() {
+        navigator.goBackFrom { it is AddIllnessRoute }
+    }
 }

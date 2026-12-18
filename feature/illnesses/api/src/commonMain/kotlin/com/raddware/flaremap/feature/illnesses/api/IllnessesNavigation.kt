@@ -18,4 +18,16 @@ public interface IllnessesNavigation {
 
     /** Starts adding an illness: the templates and "Blank". */
     public fun addIllness()
+
+    /**
+     * Opens the illness editor prefilled with the template whose key is [templateKey] (an `IllnessTemplate.key`), from
+     * the templates screen. Nothing happens while an editor is already on top.
+     */
+    public fun addIllnessFromTemplate(templateKey: String)
+
+    /** Opens the illness editor with no template, from the templates screen; nothing happens while one is on top. */
+    public fun addBlankIllness()
+
+    /** Leaves the templates screen for the screen below it; the one way out of it (NAV-06). */
+    public fun closeTemplates()
 }
