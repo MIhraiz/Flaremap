@@ -49,4 +49,8 @@ internal class FailingMetricDao(private val failure: () -> Nothing) : MetricDao 
     override suspend fun update(metric: MetricEntity): Int = failure()
 
     override suspend fun retire(id: String, at: Long): Int = failure()
+
+    override suspend fun illnessArchived(id: String): Boolean = failure()
+
+    override suspend fun updateIllnessDetails(id: String, name: String, accent: String, shape: String): Int = failure()
 }

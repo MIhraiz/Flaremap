@@ -5,6 +5,7 @@ import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Update
+import com.raddware.flaremap.core.data.storedName
 import kotlinx.coroutines.flow.Flow
 
 /** What [MetricDao.edit] did. */
@@ -18,6 +19,9 @@ internal sealed interface MetricEdit {
 
     data class Saved(val metric: MetricEntity) : MetricEdit
 }
+
+/** What [MetricDao.saveEdits] did. */
+internal enum class IllnessEditSave { Done, NotFound, Invalid, Unreadable }
 
 /** What [MetricDao.reorder] did. */
 internal enum class MetricReorder { Done, NotFound, Invalid }
@@ -55,6 +59,13 @@ internal interface MetricQueries {
     /** Keeps the time of an earlier retirement. The number of rows matched: 0 for an unknown id. */
     @Query("UPDATE metric SET retired_at = COALESCE(retired_at, :at) WHERE id = :id")
     suspend fun retire(id: String, at: Long): Int
+
+    /** Whether the illness is archived; `false` for an unknown one too. */
+    @Query("SELECT EXISTS(SELECT 1 FROM illness WHERE id = :id AND archived_at IS NOT NULL)")
+    suspend fun illnessArchived(id: String): Boolean
+
+    @Query("UPDATE illness SET name = :name, accent = :accent, shape = :shape WHERE id = :id")
+    suspend fun updateIllnessDetails(id: String, name: String, accent: String, shape: String): Int
 }
 
 @Dao
@@ -111,6 +122,44 @@ internal interface MetricDao : MetricQueries {
         }
     }
 
+    /**
+     * Saves an edit of the illness in one transaction ([IllnessRepository.saveEdits]): the details, then [metrics]
+     * (each already through [IllnessRules.validMetric]) in their order, each listed one saved over its metric as
+     * [edit] does, each new one added with its id from [newIds] (one per metric, by index), and every active metric
+     * not listed retired at [now]. Everything is checked before the first write, so a refusal writes nothing.
+     */
+    @Transaction
+    suspend fun saveEdits(
+        illnessId: String,
+        details: IllnessDetails,
+        metrics: List<EditedMetric>,
+        newIds: List<String>,
+        now: Long,
+    ): IllnessEditSave {
+        val owner = illnessOwner(illnessId)
+        val listed = metrics.mapNotNull { it.metricId }
+        val current = listed.associateWith { id -> get(id) }
+        val result = when {
+            owner == null -> IllnessEditSave.NotFound
+
+            illnessArchived(illnessId) || !IllnessRules.isValidEdit(activeIds(illnessId), listed) ->
+                IllnessEditSave.Invalid
+
+            current.values.any { it?.toMetricOrNull() == null } -> IllnessEditSave.Unreadable
+
+            else -> IllnessEditSave.Done
+        }
+        if (result == IllnessEditSave.Done && owner != null) {
+            updateIllnessDetails(illnessId, details.name, details.accent.storedName, details.shape.storedName)
+            activeIds(illnessId).filterNot { it in listed }.forEach { retire(it, now) }
+            metrics.forEachIndexed { index, edited ->
+                val row = edited.metricId?.let { current[it] }
+                writeEdited(row, edited.details, MetricPlace(newIds[index], owner, illnessId, index), now)
+            }
+        }
+        return result
+    }
+
     /** Puts the illness's active metrics in the order of [metricIds] ([IllnessRules.isCompleteOrder]). */
     @Transaction
     suspend fun reorder(illnessId: String, metricIds: List<String>): MetricReorder = when {
@@ -122,5 +171,32 @@ internal interface MetricDao : MetricQueries {
             metricIds.forEachIndexed { index, id -> get(id)?.let { update(it.copy(position = index)) } }
             MetricReorder.Done
         }
+    }
+}
+
+/** Where a saved metric goes: the id it gets if it is new or replaced, its person, its illness and its position. */
+private class MetricPlace(val newId: String, val personId: String, val illnessId: String, val position: Int)
+
+/** Adds [details] at [place] when [row] is `null`; otherwise saves them over [row] as [MetricDao.edit] does. */
+private suspend fun MetricDao.writeEdited(row: MetricEntity?, details: MetricDetails, place: MetricPlace, now: Long) {
+    val model = row?.toMetricOrNull()
+    when {
+        row == null || model == null ->
+            insert(details.toEntity(place.newId, place.personId, place.illnessId, place.position))
+
+        IllnessRules.needsReplacement(model, details) -> {
+            retire(row.id, now)
+            val replacement = details.toEntity(place.newId, place.personId, place.illnessId, place.position, row.id)
+            insert(replacement)
+        }
+
+        else -> update(
+            row.copy(
+                name = details.name,
+                required = details.required,
+                direction = details.direction.storedName,
+                position = place.position,
+            ),
+        )
     }
 }

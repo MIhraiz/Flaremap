@@ -2,6 +2,7 @@ package com.raddware.flaremap.core.testing
 
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.data.illnesses.EditedMetric
 import com.raddware.flaremap.core.data.illnesses.Illness
 import com.raddware.flaremap.core.data.illnesses.IllnessDetails
 import com.raddware.flaremap.core.data.illnesses.MetricDetails
@@ -192,10 +193,62 @@ class FakeIllnessRepositoryTest {
         assertEquals(Outcome.Success(listOf(illness)), repository.observeActive("p1").first())
     }
 
+    @Test
+    fun anEditSavesDetailsOrderAndMetricsAndRetiresTheOnesLeftOutAsTheRealOneDoes() = runTest {
+        val illness = repository.create("p1", ECZEMA, listOf(SCALE, YES_NO, COUNT)).value()
+        val (itch, flare, puffs) = metrics.observeActive(illness.id).first().value()
+        clock.advanceBy(5.seconds)
+
+        val saved = repository.saveEdits(
+            illness.id,
+            ECZEMA.copy(name = " Skin "),
+            listOf(
+                EditedMetric(puffs.id, COUNT.copy(unit = "doses")),
+                EditedMetric(null, SCALE.copy(name = " Rash ")),
+                EditedMetric(itch.id, SCALE.copy(required = false)),
+            ),
+        )
+
+        assertEquals(Outcome.Success(Unit), saved)
+        assertEquals("Skin", repository.illnesses.single().name)
+        val active = metrics.observeActive(illness.id).first().value()
+        assertEquals(listOf("Rescue inhaler", "Rash", "Itch"), active.map { it.name })
+        assertEquals(listOf(0, 1, 2), active.map { it.position })
+        assertEquals(listOf(puffs.id, null, null), active.map { it.replacesMetricId })
+        assertEquals(itch.id, active[2].id)
+        assertEquals(false, active[2].required)
+        assertEquals(clock.now, metrics.metric(flare.id).value().retiredAt)
+        assertEquals(clock.now, metrics.metric(puffs.id).value().retiredAt)
+    }
+
+    @Test
+    fun aRefusedEditStoresNothing() = runTest {
+        val illness = repository.create("p1", ECZEMA, listOf(SCALE)).value()
+        val other = repository.create("p1", ECZEMA, listOf(YES_NO)).value()
+        val itch = metrics.observeActive(illness.id).first().value().single()
+        val foreign = metrics.observeActive(other.id).first().value().single()
+        val before = repository.metrics
+        val invalid = Outcome.Failure(AppError.Invalid)
+
+        assertEquals(invalid, repository.saveEdits(illness.id, ECZEMA.copy(name = ""), emptyList()))
+        val blankMetric = listOf(EditedMetric(null, SCALE.copy(name = "")))
+        assertEquals(invalid, repository.saveEdits(illness.id, ECZEMA, blankMetric))
+        val twice = listOf(EditedMetric(itch.id, SCALE), EditedMetric(itch.id, SCALE))
+        assertEquals(invalid, repository.saveEdits(illness.id, ECZEMA, twice))
+        assertEquals(invalid, repository.saveEdits(illness.id, ECZEMA, listOf(EditedMetric(foreign.id, YES_NO))))
+        assertEquals(Outcome.Failure(AppError.NotFound), repository.saveEdits("nothing", ECZEMA, emptyList()))
+        repository.archive(other.id).value()
+        assertEquals(invalid, repository.saveEdits(other.id, ECZEMA.copy(name = "Skin"), emptyList()))
+
+        assertEquals(before, repository.metrics)
+        assertEquals(listOf("Eczema", "Eczema"), repository.illnesses.map { it.name })
+    }
+
     private companion object {
         val ECZEMA = IllnessDetails("Eczema", Accent.Rose, IdentityShape.Arch)
         val SCALE = MetricDetails(MetricType.Scale, "Itch", true, MetricDirection.Lower, null)
         val YES_NO = MetricDetails(MetricType.YesNo, "Flare today", false, MetricDirection.None, null)
+        val COUNT = MetricDetails(MetricType.Count, "Rescue inhaler", true, MetricDirection.Lower, "puffs")
     }
 }
 

@@ -20,6 +20,7 @@ import kotlin.time.Clock
 @Single
 internal class RoomIllnessRepository(
     private val dao: IllnessDao,
+    private val metricDao: MetricDao,
     private val ids: IdGenerator,
     private val clock: Clock,
     private val applicationScope: ApplicationScope,
@@ -76,6 +77,28 @@ internal class RoomIllnessRepository(
         val name = IllnessRules.validName(details.name) ?: return Outcome.Failure(AppError.Invalid)
         return write {
             dao.updateDetails(illnessId, name, details.accent.storedName, details.shape.storedName).toOutcome()
+        }
+    }
+
+    override suspend fun saveEdits(
+        illnessId: String,
+        details: IllnessDetails,
+        metrics: List<EditedMetric>,
+    ): Outcome<Unit> {
+        val name = IllnessRules.validName(details.name)
+        val valid = metrics.map { edited ->
+            IllnessRules.validMetric(edited.details)?.let { edited.copy(details = it) }
+        }
+        if (name == null || valid.any { it == null }) return Outcome.Failure(AppError.Invalid)
+        val newIds = metrics.map { ids.next() }
+        val now = clock.now().toEpochMilliseconds()
+        return write {
+            when (metricDao.saveEdits(illnessId, details.copy(name = name), valid.filterNotNull(), newIds, now)) {
+                IllnessEditSave.Done -> Outcome.Success(Unit)
+                IllnessEditSave.NotFound -> Outcome.Failure(AppError.NotFound)
+                IllnessEditSave.Invalid -> Outcome.Failure(AppError.Invalid)
+                IllnessEditSave.Unreadable -> Outcome.Failure(AppError.Storage)
+            }
         }
     }
 
