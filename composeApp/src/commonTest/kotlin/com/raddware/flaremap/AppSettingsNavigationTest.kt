@@ -5,6 +5,7 @@ import com.raddware.flaremap.core.testing.TestAppDispatchers
 import com.raddware.flaremap.feature.settings.api.AboutRoute
 import com.raddware.flaremap.feature.settings.api.AppearanceRoute
 import com.raddware.flaremap.feature.settings.api.LicencesRoute
+import com.raddware.flaremap.feature.settings.api.PrivacyRoute
 import com.raddware.flaremap.feature.settings.api.SettingsRoute
 import com.raddware.flaremap.feature.settings.api.TrackersRoute
 import kotlinx.coroutines.flow.first
@@ -243,5 +244,77 @@ class AppSettingsNavigationTest {
         navigation.leaveAbout()
         testScheduler.runCurrent()
         assertEquals(false, navigation.trackersIsOpen.first())
+    }
+
+    @Test
+    fun privacyOpensAboveTheListAndReplacesAnotherSection() = runTest {
+        val navigator = navigator()
+        val navigation = AppSettingsNavigation(navigator)
+
+        navigation.openPrivacy()
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute, PrivacyRoute), navigator.backStack)
+
+        navigation.openAbout()
+        navigation.openLicences()
+        testScheduler.runCurrent()
+        navigation.openPrivacy()
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute, PrivacyRoute), navigator.backStack)
+
+        navigation.openTrackers()
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute, TrackersRoute), navigator.backStack)
+    }
+
+    /** NAV-06: two leaves of Privacy give one pop, and the other screens' leaves pop nothing while it is on top. */
+    @Test
+    fun twoLeavesOfPrivacyGiveOnePopAndAStaleLeaveFromAnotherScreenPopsNothing() = runTest {
+        val navigator = navigator()
+        val navigation = AppSettingsNavigation(navigator)
+        navigation.openPrivacy()
+        testScheduler.runCurrent()
+
+        navigation.leaveList()
+        navigation.leaveAppearance()
+        navigation.leaveTrackers()
+        navigation.leaveAbout()
+        navigation.leaveLicences()
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute, PrivacyRoute), navigator.backStack)
+
+        navigation.leavePrivacy()
+        navigation.leavePrivacy()
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute), navigator.backStack)
+    }
+
+    @Test
+    fun thePrivacyLeaveDoesNothingWhileAnotherScreenIsOnTop() = runTest {
+        val navigator = navigator()
+        val navigation = AppSettingsNavigation(navigator)
+        navigation.openTrackers()
+        testScheduler.runCurrent()
+
+        navigation.leavePrivacy()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(StartRoute, SettingsRoute, TrackersRoute), navigator.backStack)
+    }
+
+    @Test
+    fun theOpenPrivacyFlagFollowsTheTopOfTheStack() = runTest {
+        val navigator = navigator()
+        val navigation = AppSettingsNavigation(navigator)
+        assertEquals(false, navigation.privacyIsOpen.first())
+
+        navigation.openPrivacy()
+        testScheduler.runCurrent()
+        assertEquals(true, navigation.privacyIsOpen.first())
+        assertEquals(false, navigation.trackersIsOpen.first())
+
+        navigation.openAppearance()
+        testScheduler.runCurrent()
+        assertEquals(false, navigation.privacyIsOpen.first())
     }
 }

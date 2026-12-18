@@ -18,7 +18,12 @@ internal object SettingsListReducer : Reducer<SettingsListState, SettingsListPar
             if (state.phase is ScreenPhase.Content) state else state.copy(phase = ScreenPhase.Loading)
 
         is SettingsListPartial.Loaded ->
-            state.copy(phase = ScreenPhase.Content(), theme = partial.theme, haptics = partial.haptics)
+            state.copy(
+                phase = ScreenPhase.Content(),
+                theme = partial.theme,
+                haptics = partial.haptics,
+                lockOn = partial.lockOn,
+            )
 
         is SettingsListPartial.Failed ->
             if (state.phase is ScreenPhase.Content) {

@@ -56,10 +56,15 @@ class SettingsListReducerTest {
         for (notice in notices) {
             for (state in all) {
                 assertEquals(
-                    state.with(notice).copy(phase = ScreenPhase.Content(), theme = ThemeChoice.Dark, haptics = false),
+                    state.with(notice).copy(
+                        phase = ScreenPhase.Content(),
+                        theme = ThemeChoice.Dark,
+                        haptics = false,
+                        lockOn = true,
+                    ),
                     SettingsListReducer.reduce(
                         state.with(notice),
-                        SettingsListPartial.Loaded(ThemeChoice.Dark, haptics = false),
+                        SettingsListPartial.Loaded(ThemeChoice.Dark, haptics = false, lockOn = true),
                     ),
                 )
             }
@@ -105,7 +110,7 @@ class SettingsListReducerTest {
     @Test
     fun theOpenSectionChangesWhateverTheOtherState() {
         for (state in all) {
-            for (section in listOf(SettingsSection.Appearance, SettingsSection.Trackers, SettingsSection.About, null)) {
+            for (section in SettingsSection.entries + null) {
                 assertEquals(
                     state.copy(openSection = section),
                     SettingsListReducer.reduce(state, SettingsListPartial.SectionChanged(section)),

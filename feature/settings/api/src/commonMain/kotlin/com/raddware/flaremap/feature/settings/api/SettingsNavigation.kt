@@ -17,11 +17,17 @@ public interface SettingsNavigation {
     /** Whether Trackers is the screen open above the Settings list; as [appearanceIsOpen]. */
     public val trackersIsOpen: Flow<Boolean>
 
+    /** Whether Privacy and lock is the screen open above the Settings list; as [appearanceIsOpen]. */
+    public val privacyIsOpen: Flow<Boolean>
+
     /** Opens Appearance: the theme, the language, the display size and the motion. */
     public fun openAppearance()
 
     /** Opens Trackers: the switches of the trackers for the active person. */
     public fun openTrackers()
+
+    /** Opens Privacy and lock: the app lock, its timeout, the masking and the hidden people. */
+    public fun openPrivacy()
 
     /** Opens About: the version and what the app is. */
     public fun openAbout()
@@ -37,6 +43,9 @@ public interface SettingsNavigation {
 
     /** Leaves Trackers, and does nothing unless it is the screen on top (NAV-06). */
     public fun leaveTrackers()
+
+    /** Leaves Privacy and lock, and does nothing unless it is the screen on top (NAV-06). */
+    public fun leavePrivacy()
 
     /** Leaves About, and does nothing unless it is the screen on top (NAV-06). */
     public fun leaveAbout()
