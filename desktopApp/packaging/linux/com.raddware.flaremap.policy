@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!--
+  Flaremap's app lock on Linux (ADR 0013): the app asks polkit, through pkcheck, about its own process, and the
+  session's agent asks for the user's own password. Every default is auth_self, never auth_self_keep, so each unlock
+  asks again. The action grants no privilege. The message is fixed (S782); the Arabic texts are drafts.
+-->
+<policyconfig>
+  <action id="com.raddware.flaremap.unlock">
+    <description>Unlock Flaremap</description>
+    <description xml:lang="ar">فتح قفل Flaremap</description>
+    <message>Authentication is needed to unlock Flaremap</message>
+    <message xml:lang="ar">يلزم التحقق من هويتك لفتح قفل Flaremap</message>
+    <defaults>
+      <allow_any>auth_self</allow_any>
+      <allow_inactive>auth_self</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

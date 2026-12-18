@@ -35,7 +35,8 @@ private val PACKAGED_RUNS = setOf(
 /**
  * The desktop shell, `:desktopApp` (plan section 0, item 8; ADR 0001): Kotlin JVM with Compose, compiled, run, hot
  * run and packaged on the [DesktopJdk] with native access (owner, 2026-11-30; ADR 0002), and `flaremap.checks`. The
- * run and hot run tasks set [DEBUG_PROPERTY]. The module's build file keeps its dependencies and its application (main
+ * run and hot run tasks set [DEBUG_PROPERTY]. Each `.deb` is repacked with the desktop lock's polkit policy
+ * ([PolkitDeb]). The module's build file keeps its dependencies and its application (main
  * class, distributions).
  */
 class DesktopAppPlugin : Plugin<Project> {
@@ -67,5 +68,7 @@ class DesktopAppPlugin : Plugin<Project> {
             .configureEach { task -> task.systemProperty(DEBUG_PROPERTY, "true") }
         // Every packaged app is a release build (above), so all packaging is guarded, not only the `Release` tasks.
         DebugTools.guard(target) { name -> PACKAGING_PREFIXES.any(name::startsWith) || name in PACKAGED_RUNS }
+        // The desktop lock's polkit policy goes into each `.deb` after Compose builds it (ADR 0013).
+        PolkitDeb.register(target)
     }
 }
