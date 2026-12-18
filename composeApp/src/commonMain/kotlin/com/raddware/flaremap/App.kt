@@ -46,6 +46,7 @@ internal fun AppRoot(entries: EntryProviderScope<NavKey>.() -> Unit, modifier: M
     val navigator = remember { KoinPlatform.getKoin().get<AppNavigator>() }
     val logger = remember { KoinPlatform.getKoin().get<AppLogger>() }
     val loggingSwitch = remember { KoinPlatform.getKoin().get<LoggingSwitch>() }
+    val maskingSwitch = remember { KoinPlatform.getKoin().get<MaskingSwitch>() }
     val appearance = remember { KoinPlatform.getKoin().get<AppearanceSettings>() }
     val languageSetting = remember { KoinPlatform.getKoin().get<LanguageSetting>() }
     val systemBack = remember { KoinPlatform.getKoin().get<SystemBack>() }
@@ -58,6 +59,7 @@ internal fun AppRoot(entries: EntryProviderScope<NavKey>.() -> Unit, modifier: M
     // Collected, so the logo's spoken name and direction follow a language read during the hold.
     val shownLanguage by languageSetting.language.collectAsState()
     LaunchedEffect(loggingSwitch) { loggingSwitch.follow() }
+    LaunchedEffect(maskingSwitch) { maskingSwitch.follow() }
     LaunchedEffect(undoOffers) { undoOffers.follow() }
     SideEffect { startup.onRootShown() }
     SavedBackStack(navigator, logger)
