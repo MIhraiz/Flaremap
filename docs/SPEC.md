@@ -167,7 +167,7 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 - **Spec:** Header with accent shape, current status and delta from baseline. Tabs: Timeline, Patterns, Treatments, Photos (only if the illness has a photo metric). Timeline merges entries, meals, sleep, meds and flares. Patterns has a heatmap calendar, weekday and time-of-day views. Range selector 7/30/90/all.
 - **Done when:** any entry type is reachable and editable from the timeline.
 - **v1.2 note:** Delta from baseline uses D8, now P1. The Photos tab uses the capture and grid pulled forward from E7. The range selector follows C4, including a custom range.
-- **Owner note, 2026-11-30 (design reviews):** The tabs are text only (owner, 2026-11-30; design review 13-b1). With several scale metrics, the header, heatmap and charts show the first required scale metric and name it; a metric switcher may come later (owner, 2026-11-30; design review 13-b7). The delta reads "+2 vs usual", signed, with no colour and no better or worse wording (owner, 2026-11-30; design review 13-b5). In P1 the good day (D8) is one value per illness for the metric the header shows, "at or under N" (owner, 2026-11-30; design review 13-b4). The Treatments tab lists the treatments linked to this illness (B5) (owner, 2026-11-30; design review 13-b6). The minimum-data gate for Patterns is not set yet (open item below).
+- **Owner note, 2026-11-30 (design reviews):** The tabs are text only (owner, 2026-11-30; design review 13-b1). With several scale metrics, the header, heatmap and charts show the first required scale metric and name it; a metric switcher may come later (owner, 2026-11-30; design review 13-b7). The delta reads "+2 vs usual", signed, with no colour and no better or worse wording (owner, 2026-11-30; design review 13-b5). In P1 the good day (D8) is not set by the user: a day is good for an illness when its level is below that person's baseline for it (owner, 2026-12-10, Q14, replacing the "at or under N" value of design review 13-b4), and the illness editor says so in one read-only line, "A good day is below your usual." (owner, 2026-12-18). The Treatments tab lists the treatments linked to this illness (B5) (owner, 2026-11-30; design review 13-b6). The minimum-data gate for Patterns is not set yet (open item below).
 
 ### C3 · Person switcher and household overview `P1` (overview `P2`)
 
@@ -229,6 +229,7 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 - **Spec:** Rolling 28-day median per metric plus a user-defined 'good day'. Values are shown relative to baseline and the flare threshold derives from it.
 - **Done when:** new users see absolute values until enough data exists.
 - **v1.2 note:** Moved to P1 in full, because C2 and B6 depend on it.
+- **Owner note, 2026-12-10 and 2026-12-18:** The good day is computed, not user-defined: a day is good for an illness when its level is below the person's baseline for it (owner, 2026-12-10, Q14); with no baseline yet no day is good (S110). The illness editor shows it as one read-only line, "A good day is below your usual." (owner, 2026-12-18; S800). The flare threshold, which derives from the baseline, is set per illness from the illness editor (11-b8).
 
 ### D9 · Period compare `P2`
 
@@ -477,6 +478,7 @@ Added:
 - v1.2 notes added to 23 features: A2, A3, B1, B2, B3, B4, B6, C1, C2, D1, D2, D3, D8, D10, E1, E2, E7, G1, H4, I1, J2, J3, J4.
 - J2 gained a P1 constraint (build on window size classes from the start) without changing its phase.
 - Open items: first extra language resolved as Arabic; six added.
+- 2026-12-18: the good day in C2 and D8 follows the owner's Q14 answer (below the baseline, computed) and the illness editor's read-only line (S800), as owner notes; the C2 note's "at or under N" is replaced.
 - 2026-12-18: I1 and its Platforms row say the lock is on desktop in P1 through the OS unlock (S527, S528, ADR 0013 with S780 to S784), as an owner note.
 - 2026-12-02: Display size setting (Automatic, Compact, Default) added to H4 as an owner note, from the desktop density review.
 - 2026-11-30: motion setting (System, Reduced, Full) added to H4 as an owner note.
