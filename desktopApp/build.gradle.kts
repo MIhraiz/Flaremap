@@ -16,6 +16,11 @@ compose.desktop {
     application {
         mainClass = "com.raddware.flaremap.MainKt"
 
+        // The project's ProGuard rules, added to Compose's defaults for the release build (S840).
+        buildTypes.release.proguard {
+            configurationFiles.from(project.file("proguard-rules.pro"))
+        }
+
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "com.raddware.flaremap"
