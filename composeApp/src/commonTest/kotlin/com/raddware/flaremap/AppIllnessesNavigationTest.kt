@@ -69,6 +69,21 @@ class AppIllnessesNavigationTest {
         assertEquals(listOf(IllnessesRoute, AddIllnessRoute), navigator.shownStackFlow.value)
     }
 
+    /** Two taps on "Add illness", queued together or one after the other, open one templates screen. */
+    @Test
+    fun aSecondAddIllnessWhileTheTemplatesAreOnTopIsIgnoredEvenQueuedWithTheFirst() = runTest {
+        val navigator = navigator()
+        val navigation = AppIllnessesNavigation(navigator)
+
+        navigation.addIllness()
+        navigation.addIllness()
+        testScheduler.runCurrent()
+        navigation.addIllness()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(IllnessesRoute, AddIllnessRoute), navigator.shownStackFlow.value)
+    }
+
     /** The editor opens over the templates, so Back from it returns to them (S740). */
     @Test
     fun aTemplateOpensTheEditorWithItOverTheTemplates() = runTest {

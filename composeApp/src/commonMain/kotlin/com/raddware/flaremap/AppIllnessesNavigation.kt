@@ -29,8 +29,9 @@ internal class AppIllnessesNavigation(private val navigator: AppNavigator) : Ill
         navigator.navigate(IllnessEditorRoute(illnessId = illnessId))
     }
 
+    /** A second tap while the templates are on top does nothing, as "Add person" does, even queued with the first. */
     override fun addIllness() {
-        navigator.navigate(AddIllnessRoute)
+        navigator.navigateUnlessOnTop(AddIllnessRoute) { it is AddIllnessRoute }
     }
 
     /** Pushes the editor over the templates, so Back returns to them; a second tap queued with it does nothing. */
