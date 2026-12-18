@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.RememberObserver
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateListOf
@@ -69,17 +70,18 @@ public fun rememberInputSync(onSubmit: (() -> Unit)? = null): InputSync {
  * One field's place in an [InputSync]: its own [text], the text State [held] for it, and the text it last sent. It
  * joins the sync while the field is composed, and leaves when the field is forgotten or its composition abandoned. A
  * field that leaves with unsent text sends it first, so the sync never settles over text State has not been given.
+ * With no [send] the field is disabled: it never differs and sends nothing.
  */
 internal class FieldInput(
     private val sync: InputSync,
     private val text: State<String>,
     private val held: State<String>,
-    private val send: State<(String) -> Unit>,
+    private val send: State<((String) -> Unit)?>,
 ) : RememberObserver {
     /** The fill-time text, then each text sent; typing is sent only when it differs from this, not from [held]. */
     private var lastSent: String = held.value
 
-    val differs: Boolean get() = text.value != held.value
+    val differs: Boolean get() = send.value != null && text.value != held.value
 
     init {
         sync.add(this)
@@ -88,8 +90,14 @@ internal class FieldInput(
     fun isUnsent(typed: String): Boolean = typed != lastSent
 
     fun sendNow(typed: String) {
+        val to = send.value ?: return
         lastSent = typed
-        send.value(typed)
+        to(typed)
+    }
+
+    /** The field, disabled, was filled again with [filled], the text State holds; it counts as sent. */
+    fun refill(filled: String) {
+        lastSent = filled
     }
 
     override fun onRemembered() = Unit
@@ -114,11 +122,16 @@ internal class FieldInput(
  * nothing, and with a Store that applies changes later, typing back to an earlier text is still sent. Text still
  * pending when the field leaves the composition is sent at once. The keyboard action is [InputSync.submit], ignored
  * while [sync] is not settled.
+ *
+ * With no [onValueChange] the field is disabled (an archived illness's name, a form while it saves): Material's
+ * disabled text field (UI-17), which takes no typing and is read as disabled. It shows [value] and follows it, so it
+ * is enabled again showing the text State holds, and it never holds [sync] unsettled. A screen disables a field once
+ * [sync] is settled; typing not yet sent when a field is disabled is dropped.
  */
 @Composable
 public fun DebouncedTextField(
     value: String,
-    onValueChange: (String) -> Unit,
+    onValueChange: ((String) -> Unit)?,
     sync: InputSync,
     label: String,
     modifier: Modifier = Modifier,
@@ -126,6 +139,7 @@ public fun DebouncedTextField(
     val text: MutableState<String> = rememberSaveable { mutableStateOf(value) }
     val held = rememberUpdatedState(value)
     val send = rememberUpdatedState(onValueChange)
+    val enabled = onValueChange != null
     // Created, and so joined to the sync, while composing: a submit button composed after the field is already
     // disabled on the first frame when restored text differs from State.
     val input = remember(sync) { FieldInput(sync, text, held, send) }
@@ -137,12 +151,20 @@ public fun DebouncedTextField(
             }
         }
     }
+    // Disabled, the field takes State's text as its own, as sent, so it is enabled again showing it.
+    SideEffect {
+        if (!enabled && text.value != value) {
+            text.value = value
+            input.refill(value)
+        }
+    }
     AppTextField(
-        value = text.value,
+        value = if (enabled) text.value else value,
         onValueChange = { text.value = it },
         label = label,
         modifier = modifier,
         options = AppTextFieldOptions(
+            enabled = enabled,
             keyboardOptions = KeyboardOptions(imeAction = if (sync.hasSubmit) ImeAction.Done else ImeAction.Default),
             keyboardActions = KeyboardActions(onDone = { sync.submit() }),
         ),
