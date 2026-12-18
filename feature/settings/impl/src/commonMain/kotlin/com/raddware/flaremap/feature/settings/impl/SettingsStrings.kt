@@ -98,6 +98,9 @@ public interface SettingsStrings {
     /** The toast when the Haptics switch did not turn off. */
     public val hapticsDidNotTurnOff: String
 
+    /** Privacy and lock's texts. */
+    public val privacy: Privacy
+
     /** About's name line. */
     public val appName: String
 
@@ -109,6 +112,86 @@ public interface SettingsStrings {
 
     /** About's button. */
     public val licences: String
+
+    /** The part for Privacy and lock (SPEC I1; follow-ups F3). */
+    public interface Privacy {
+        /** The list's row and the screen's title. */
+        public val title: String
+
+        /** The list's value of the Privacy and lock row while the lock is on. */
+        public val lockOn: String
+
+        /** The list's value of the Privacy and lock row while the lock is off. */
+        public val lockOff: String
+
+        /** The lock's switch, and the name in its toasts. */
+        public val appLock: String
+
+        /** The line under the lock's switch, the same on every platform (owner, 2026-12-18, S764). */
+        public val appLockLine: String
+
+        /** The label over the timeout's chips, and the name in its toast. */
+        public val lockAfter: String
+        public val lockAtOnce: String
+        public val lockOneMinute: String
+        public val lockFiveMinutes: String
+        public val lockFifteenMinutes: String
+
+        /** The masking switch, and the name in its toasts. */
+        public val maskPreview: String
+
+        /** The line under the masking switch where screenshots are blocked too (Android; owner, 16-b6). */
+        public val maskLineScreenshots: String
+
+        /** The line under the masking switch where only the app switcher's preview is hidden (iOS; owner, 16-b6). */
+        public val maskLineSwitcher: String
+
+        /** The hidden people's heading, the line under it and the mark of a hidden person. */
+        public val hiddenPeople: String
+        public val hiddenPeopleLine: String
+        public val hidden: String
+
+        /** The note in place of the lock's switch where the device has no lock the app can use. */
+        public val lockNotAvailable: String
+
+        /** The note in place of the lock's switch where no screen lock is set (owner, 2026-12-18, S763). */
+        public val lockNoCredential: String
+
+        /** Privacy and lock's own failure: nothing is shown. */
+        public val privacyDidNotLoad: String
+
+        /** The lock-off dialog's title, its two buttons. */
+        public val lockOffTitle: String
+        public val turnOffLock: String
+        public val keepLockOn: String
+
+        /** The dialog's line with one hidden person; [person] is a name the user wrote. */
+        public fun lockOffOne(person: String): String
+
+        /** The dialog's line with two hidden people. */
+        public fun lockOffTwo(first: String, second: String): String
+
+        /** The dialog's line with three or more hidden people, as a count (owner, 2026-12-18, S765). */
+        public fun lockOffMany(count: Int): String
+
+        /** The reason the device's own prompt shows when the lock is turned on, and when it is turned off. */
+        public val unlockToTurnOn: String
+        public val unlockToTurnOff: String
+
+        /** The toasts when the device unlock answers that there is no screen lock, or no lock at all (S766). */
+        public val noScreenLock: String
+        public val lockNotAvailableToast: String
+
+        /** The toast when a switch did not turn on, for example "App lock did not turn on". */
+        public fun switchDidNotTurnOn(setting: String): String
+
+        /** The toast when a switch did not turn off. */
+        public fun switchDidNotTurnOff(setting: String): String
+
+        /** The toasts when a person was not hidden, or not shown again. */
+        public fun personNotHidden(person: String): String
+        public fun personNotShown(person: String): String
+    }
 }
 
 /** This module's texts in [language]. */
