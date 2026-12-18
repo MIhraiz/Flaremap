@@ -19,6 +19,8 @@ import flaremap.core.designsystem.generated.resources.ic_add
 import flaremap.core.designsystem.generated.resources.ic_alcohol
 import flaremap.core.designsystem.generated.resources.ic_archive
 import flaremap.core.designsystem.generated.resources.ic_back
+import flaremap.core.designsystem.generated.resources.ic_body_area
+import flaremap.core.designsystem.generated.resources.ic_bristol
 import flaremap.core.designsystem.generated.resources.ic_caffeine
 import flaremap.core.designsystem.generated.resources.ic_calendar
 import flaremap.core.designsystem.generated.resources.ic_camera
@@ -26,9 +28,12 @@ import flaremap.core.designsystem.generated.resources.ic_check
 import flaremap.core.designsystem.generated.resources.ic_close
 import flaremap.core.designsystem.generated.resources.ic_coach
 import flaremap.core.designsystem.generated.resources.ic_coach_filled
+import flaremap.core.designsystem.generated.resources.ic_count
 import flaremap.core.designsystem.generated.resources.ic_date_range
 import flaremap.core.designsystem.generated.resources.ic_delete
+import flaremap.core.designsystem.generated.resources.ic_drag_handle
 import flaremap.core.designsystem.generated.resources.ic_drink
+import flaremap.core.designsystem.generated.resources.ic_duration
 import flaremap.core.designsystem.generated.resources.ic_edit
 import flaremap.core.designsystem.generated.resources.ic_exercise
 import flaremap.core.designsystem.generated.resources.ic_export
@@ -54,7 +59,9 @@ import flaremap.core.designsystem.generated.resources.ic_person
 import flaremap.core.designsystem.generated.resources.ic_privacy
 import flaremap.core.designsystem.generated.resources.ic_reminder
 import flaremap.core.designsystem.generated.resources.ic_remove
+import flaremap.core.designsystem.generated.resources.ic_restore
 import flaremap.core.designsystem.generated.resources.ic_retry
+import flaremap.core.designsystem.generated.resources.ic_scale
 import flaremap.core.designsystem.generated.resources.ic_settings
 import flaremap.core.designsystem.generated.resources.ic_sleep
 import flaremap.core.designsystem.generated.resources.ic_sleep_quality_1
@@ -69,6 +76,7 @@ import flaremap.core.designsystem.generated.resources.ic_today_filled
 import flaremap.core.designsystem.generated.resources.ic_trackers
 import flaremap.core.designsystem.generated.resources.ic_warning
 import flaremap.core.designsystem.generated.resources.ic_water
+import flaremap.core.designsystem.generated.resources.ic_yes_no
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -153,6 +161,16 @@ public object AppIcons {
     public val Mask: AppIconSource = AppIconSource(Res.drawable.ic_mask, mirrorsInRtl = false)
     public val Hidden: AppIconSource = AppIconSource(Res.drawable.ic_hidden, mirrorsInRtl = false)
 
+    // Illness profiles (design 04): the reorder handle, Restore and the metric types.
+    public val DragHandle: AppIconSource = AppIconSource(Res.drawable.ic_drag_handle, mirrorsInRtl = false)
+    public val Restore: AppIconSource = AppIconSource(Res.drawable.ic_restore, mirrorsInRtl = false)
+    public val Scale: AppIconSource = AppIconSource(Res.drawable.ic_scale, mirrorsInRtl = false)
+    public val YesNo: AppIconSource = AppIconSource(Res.drawable.ic_yes_no, mirrorsInRtl = false)
+    public val Count: AppIconSource = AppIconSource(Res.drawable.ic_count, mirrorsInRtl = false)
+    public val Duration: AppIconSource = AppIconSource(Res.drawable.ic_duration, mirrorsInRtl = false)
+    public val Bristol: AppIconSource = AppIconSource(Res.drawable.ic_bristol, mirrorsInRtl = false)
+    public val BodyArea: AppIconSource = AppIconSource(Res.drawable.ic_body_area, mirrorsInRtl = false)
+
     // Filled variants, for the active navigation item only (`DESIGN_SYSTEM.md` section 8.1).
     public val TodayFilled: AppIconSource = AppIconSource(Res.drawable.ic_today_filled, mirrorsInRtl = false)
     public val IllnessesFilled: AppIconSource = AppIconSource(Res.drawable.ic_illnesses_filled, mirrorsInRtl = false)
@@ -214,6 +232,14 @@ public object AppIcons {
         Privacy,
         Mask,
         Hidden,
+        DragHandle,
+        Restore,
+        Scale,
+        YesNo,
+        Count,
+        Duration,
+        Bristol,
+        BodyArea,
         TodayFilled,
         IllnessesFilled,
         InsightsFilled,
