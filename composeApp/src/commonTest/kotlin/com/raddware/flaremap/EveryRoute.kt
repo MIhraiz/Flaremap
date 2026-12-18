@@ -12,6 +12,7 @@ import com.raddware.flaremap.feature.illnesses.api.AddIllnessRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessEditorRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.illnesses.api.MetricEditorRoute
+import com.raddware.flaremap.feature.illnesses.api.ThresholdRoute
 import com.raddware.flaremap.feature.insights.api.ChartRoute
 import com.raddware.flaremap.feature.insights.api.InsightsRoute
 import com.raddware.flaremap.feature.lock.api.LockRoute
@@ -58,7 +59,8 @@ internal val everyRoute: List<NavKey> = listOf(
     IllnessesRoute,
     AddIllnessRoute,
     IllnessEditorRoute(illnessId = "i1", templateKey = "t1"),
-    MetricEditorRoute(illnessId = "i1", metricId = "m1"),
+    MetricEditorRoute(requestKey = "r1"),
+    ThresholdRoute(illnessId = "i1"),
     IllnessDetailRoute(illnessId = "i1"),
     PhotoRoute(photoId = "ph1"),
     CheckInRoute(checkInId = "c1", epochDay = 20_000L, opening = 2),
