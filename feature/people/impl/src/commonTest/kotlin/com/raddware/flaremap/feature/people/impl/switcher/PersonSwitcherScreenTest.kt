@@ -101,6 +101,17 @@ class PersonSwitcherScreenTest {
         onNodeWithContentDescription(strings.close).assertDoesNotExist()
     }
 
+    /** Nobody to show is the default empty slot, as in the people list (S401): the title and Close stay. */
+    @Test
+    fun nobodyIsTheDefaultEmptySlotWithTheTitleAndClose() = runComposeUiTest {
+        show(PersonSwitcherState(phase = ScreenPhase.Empty))
+
+        onNodeWithText(strings.title).assertIsDisplayed()
+        onNodeWithContentDescription(strings.close).assertIsDisplayed()
+        onNodeWithText(strings.addPerson).assertDoesNotExist()
+        onAllNodes(hasClickAction()).assertCountEquals(1)
+    }
+
     @Test
     fun whileLoadingTheTitleAndCloseStayAndNoRowOrAddPersonShows() = runComposeUiTest {
         show(PersonSwitcherState(phase = ScreenPhase.Loading))

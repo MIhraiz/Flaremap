@@ -3,12 +3,17 @@ package com.raddware.flaremap.feature.people.impl.switcher
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
+import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.core.mvi.StoreConfig
 import com.raddware.flaremap.core.testing.FakeActivePerson
 import com.raddware.flaremap.core.testing.FakePersonRepository
@@ -89,6 +94,34 @@ class PersonSwitcherNoticesTest {
         waitForIdle()
         assertEquals(2, toaster.shown.size)
         assertEquals(2, intents.size)
+    }
+
+    /**
+     * The entry sends the switcher's notices: a State with today's failure shows the toast "Today's entries did not
+     * load" once and dismisses the notice by its number, with the people still shown.
+     */
+    @Test
+    fun theEntrySendsTheSwitchersNoticesAsToasts() = runComposeUiTest {
+        val toaster = RecordingToaster()
+        val intents = mutableListOf<PersonSwitcherIntent>()
+        val sam = SwitcherRow("p1", "Sam", Accent.Blue, IdentityShape.Square, true, TodayStatus.Unknown)
+        val state = PersonSwitcherState(
+            phase = ScreenPhase.Content(),
+            people = listOf(sam),
+            notices = listOf(NoticeEntry(0, PersonSwitcherNotice.TodayDidNotLoad)),
+            noticeCount = 1,
+        )
+        setContent {
+            AppTheme(darkTheme = false) {
+                PersonSwitcherEntryContent(state, PersonSwitcherToasts(toaster)) { intents += it }
+            }
+        }
+        waitForIdle()
+
+        val toast = assertIs<Toast.Error>(toaster.shown.single())
+        assertEquals(EnglishPeopleStrings.todayDidNotLoad, toast.message.resolve(AppLanguage.English))
+        assertEquals(listOf<PersonSwitcherIntent>(PersonSwitcherIntent.DismissNotice(0)), intents)
+        onNodeWithText("Sam").assertExists()
     }
 
     /** Leaving the switcher clears the ViewModel, which dismisses its toasts (NAV-05). */
