@@ -7,6 +7,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.designsystem.AppPaneRole
 import com.raddware.flaremap.core.designsystem.AppScaffold
+import com.raddware.flaremap.core.ui.OnStartedAgain
 import com.raddware.flaremap.feature.settings.api.AboutRoute
 import com.raddware.flaremap.feature.settings.api.AppearanceRoute
 import com.raddware.flaremap.feature.settings.api.DataRoute
@@ -24,6 +25,10 @@ import com.raddware.flaremap.feature.settings.impl.appearance.SendAppearanceNoti
 import com.raddware.flaremap.feature.settings.impl.list.SendSettingsListNotices
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListScreen
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListViewModel
+import com.raddware.flaremap.feature.settings.impl.privacy.PrivacyIntent
+import com.raddware.flaremap.feature.settings.impl.privacy.PrivacyScreen
+import com.raddware.flaremap.feature.settings.impl.privacy.PrivacyViewModel
+import com.raddware.flaremap.feature.settings.impl.privacy.SendPrivacyNotices
 import com.raddware.flaremap.feature.settings.impl.trackers.SendTrackersNotices
 import com.raddware.flaremap.feature.settings.impl.trackers.TrackersScreen
 import com.raddware.flaremap.feature.settings.impl.trackers.TrackersViewModel
@@ -34,7 +39,7 @@ public fun EntryProviderScope<NavKey>.settingsEntries() {
     entry<SettingsRoute>(metadata = AppPaneRole.list { SettingsDetailPlaceholder() }) { SettingsListEntry() }
     entry<AppearanceRoute>(metadata = AppPaneRole.detail()) { AppearanceEntry() }
     entry<TrackersRoute>(metadata = AppPaneRole.detail()) { TrackersEntry() }
-    entry<PrivacyRoute> { SettingsPlaceholder() }
+    entry<PrivacyRoute>(metadata = AppPaneRole.detail()) { PrivacyEntry() }
     entry<DataRoute> { SettingsPlaceholder() }
     entry<LogsRoute> { SettingsPlaceholder() }
     entry<AboutRoute>(metadata = AppPaneRole.detail()) { AboutEntry() }
@@ -66,6 +71,19 @@ private fun TrackersEntry() {
     val state by viewModel.state.collectAsState()
     SendTrackersNotices(state.notices, viewModel.toasts, viewModel::dispatch)
     TrackersScreen(state = state, onIntent = viewModel::dispatch)
+}
+
+/**
+ * Privacy's entry wrapper: the same, with its own notices; back after a stop, it reads the device's lock again, so a
+ * screen lock set meanwhile in the system's settings shows (S796).
+ */
+@Composable
+private fun PrivacyEntry() {
+    val viewModel = koinViewModel<PrivacyViewModel>()
+    val state by viewModel.state.collectAsState()
+    OnStartedAgain { viewModel.dispatch(PrivacyIntent.StartedAgain) }
+    SendPrivacyNotices(state.notices, viewModel.toasts, viewModel::dispatch)
+    PrivacyScreen(state = state, onIntent = viewModel::dispatch)
 }
 
 /** About's entry wrapper: the same, with no notices. */

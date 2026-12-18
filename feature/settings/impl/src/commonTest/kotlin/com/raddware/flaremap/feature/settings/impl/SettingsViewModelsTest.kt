@@ -10,13 +10,18 @@ import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.data.trackers.InputStyle
 import com.raddware.flaremap.core.data.trackers.TrackerDefinition
 import com.raddware.flaremap.core.data.trackers.TrackerKey
+import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.core.localization.LanguageSource
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.mvi.StoreConfig
 import com.raddware.flaremap.core.testing.FakeActivePerson
+import com.raddware.flaremap.core.testing.FakeDeviceLock
 import com.raddware.flaremap.core.testing.FakeHaptics
 import com.raddware.flaremap.core.testing.FakePersonRepository
+import com.raddware.flaremap.core.testing.FakeScreenMasking
 import com.raddware.flaremap.core.testing.FakeSettingsStore
+import com.raddware.flaremap.core.testing.FakeShowEveryone
 import com.raddware.flaremap.core.testing.FakeTrackerDefinitionRepository
 import com.raddware.flaremap.core.testing.FakeTrackerRepository
 import com.raddware.flaremap.core.testing.TestAppDispatchers
@@ -33,6 +38,13 @@ import com.raddware.flaremap.feature.settings.impl.list.SettingsListNotice
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListToasts
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListViewModel
 import com.raddware.flaremap.feature.settings.impl.list.toast
+import com.raddware.flaremap.feature.settings.impl.privacy.LockTimeout
+import com.raddware.flaremap.feature.settings.impl.privacy.PrivacyChange
+import com.raddware.flaremap.feature.settings.impl.privacy.PrivacyIntent
+import com.raddware.flaremap.feature.settings.impl.privacy.PrivacyToasts
+import com.raddware.flaremap.feature.settings.impl.privacy.PrivacyUnlock
+import com.raddware.flaremap.feature.settings.impl.privacy.PrivacyViewModel
+import com.raddware.flaremap.feature.settings.impl.privacy.StoredPrivacySettings
 import com.raddware.flaremap.feature.settings.impl.trackers.RepositoryTrackerSwitches
 import com.raddware.flaremap.feature.settings.impl.trackers.TrackerChange
 import com.raddware.flaremap.feature.settings.impl.trackers.TrackersIntent
@@ -40,6 +52,7 @@ import com.raddware.flaremap.feature.settings.impl.trackers.TrackersNotice
 import com.raddware.flaremap.feature.settings.impl.trackers.TrackersToasts
 import com.raddware.flaremap.feature.settings.impl.trackers.TrackersViewModel
 import com.raddware.flaremap.feature.settings.impl.trackers.toast
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -268,5 +281,75 @@ class SettingsViewModelsTest {
         advanceUntilIdle()
 
         assertEquals(setOf(TrackerKey.Stress), viewModel.state.value.enabled)
+    }
+
+    private fun TestScope.privacy(
+        settings: FakeSettingsStore,
+        toaster: RecordingToaster,
+        store: ViewModelStore,
+    ): PrivacyViewModel {
+        val factory = viewModelFactory {
+            initializer {
+                val lock = FakeDeviceLock()
+                val people = FakePersonRepository()
+                val languages = object : LanguageSource {
+                    override val language = MutableStateFlow(AppLanguage.English)
+                }
+                PrivacyViewModel(
+                    StoredPrivacySettings(
+                        settings,
+                        people,
+                        FakeShowEveryone(people, settings),
+                        lock,
+                        FakeScreenMasking(),
+                    ),
+                    PrivacyUnlock(lock, languages),
+                    FakeSettingsNavigation(),
+                    StoreConfig(failFast = true) {},
+                    TestAppDispatchers(testScheduler),
+                    PrivacyToasts(toaster),
+                )
+            }
+        }
+        return ViewModelProvider.create(store, factory)[PrivacyViewModel::class]
+    }
+
+    /** Privacy's toasts end with its entry, and its wait for a failed save's toast ends with it too (MVI-10). */
+    @Test
+    fun clearingPrivacyDismissesItsToastsAndEndsItsWait() = runTest {
+        val settings = FakeSettingsStore()
+        val toaster = RecordingToaster()
+        val store = ViewModelStore()
+        val viewModel = privacy(settings, toaster, store)
+        advanceUntilIdle()
+        settings.writeFailure = AppError.Storage
+        viewModel.dispatch(PrivacyIntent.Change(PrivacyChange.Mask(on = true)))
+        advanceUntilIdle()
+        assertEquals(1, toaster.waiting)
+
+        store.clear()
+        advanceUntilIdle()
+
+        assertEquals(0, toaster.waiting)
+        assertEquals(toaster.shown, toaster.dismissed)
+    }
+
+    /** "Try again" on a failed save's toast reaches the ViewModel's Store. */
+    @Test
+    fun thePrivacyFailureToastsTryAgainSavesAgainThroughTheViewModel() = runTest {
+        val settings = FakeSettingsStore()
+        val toaster = RecordingToaster()
+        val viewModel = privacy(settings, toaster, ViewModelStore())
+        advanceUntilIdle()
+        settings.writeFailure = AppError.Storage
+        viewModel.dispatch(PrivacyIntent.Change(PrivacyChange.Timeout(LockTimeout.AtOnce)))
+        advanceUntilIdle()
+
+        settings.writeFailure = null
+        toaster.end(ToastEnd.Acted)
+        checkNotNull(toaster.action()).onAction()
+        advanceUntilIdle()
+
+        assertEquals(LockTimeout.AtOnce, viewModel.state.value.timeout)
     }
 }

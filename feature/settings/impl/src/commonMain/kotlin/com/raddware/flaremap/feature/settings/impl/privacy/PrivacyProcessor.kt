@@ -2,19 +2,16 @@ package com.raddware.flaremap.feature.settings.impl.privacy
 
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
-import com.raddware.flaremap.core.localization.LanguageSource
 import com.raddware.flaremap.core.mvi.IntentPolicy
 import com.raddware.flaremap.core.mvi.Output
 import com.raddware.flaremap.core.mvi.Processor
 import com.raddware.flaremap.core.mvi.ScreenError
-import com.raddware.flaremap.core.platform.DeviceLock
 import com.raddware.flaremap.core.platform.UnlockResult
 import com.raddware.flaremap.core.toast.Toast
 import com.raddware.flaremap.core.toast.ToastEnd
 import com.raddware.flaremap.core.toast.ToastHandle
 import com.raddware.flaremap.feature.settings.api.SettingsNavigation
 import com.raddware.flaremap.feature.settings.impl.SettingsToasts
-import com.raddware.flaremap.feature.settings.impl.settingsStrings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
@@ -31,14 +28,13 @@ private typealias PrivacyOutput = FlowCollector<Output<PrivacyPartial, Nothing>>
 /**
  * Observes what Privacy shows, stores what the user changes and goes where the user asks through [navigation]
  * (NAV-03); it never writes State (MVI-07). A save that fails is a partial that names the change (S520), never a
- * throw. Turning the lock on or off asks for the device's own unlock first, with the reason in the app's language
- * (S528, S761); a cancelled unlock changes nothing, and a device with no screen lock, or no lock the app can use, has
- * its own Error toast and the lock stays as it was (owner, 2026-12-18, S766).
+ * throw. Turning the lock on or off asks for the device's own unlock first through [unlock] (S528, S761); a cancelled
+ * unlock changes nothing, and a device with no screen lock, or no lock the app can use, has its own Error toast and
+ * the lock stays as it was (owner, 2026-12-18, S766).
  */
 internal class PrivacyProcessor(
     private val settings: PrivacySettings,
-    private val lock: DeviceLock,
-    private val languages: LanguageSource,
+    private val unlock: PrivacyUnlock,
     private val navigation: SettingsNavigation,
     private val toasts: SettingsToasts<PrivacyIntent>,
 ) : Processor<PrivacyIntent, PrivacyState, PrivacyPartial, Nothing> {
@@ -108,8 +104,7 @@ internal class PrivacyProcessor(
     /** Turns the lock as [change] says once the device is unlocked; the other answers leave the lock as it was. */
     private suspend fun PrivacyOutput.changeLock(change: PrivacyChange.Lock) {
         val failed = unlocks.withLock {
-            val strings = settingsStrings(languages.language.value).privacy
-            when (lock.unlock(if (change.on) strings.unlockToTurnOn else strings.unlockToTurnOff)) {
+            when (unlock.unlock(change.on)) {
                 UnlockResult.Unlocked -> saves.withLock { store(change) }
 
                 UnlockResult.Cancelled -> null
