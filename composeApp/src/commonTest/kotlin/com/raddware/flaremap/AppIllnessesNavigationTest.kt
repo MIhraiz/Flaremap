@@ -69,6 +69,107 @@ class AppIllnessesNavigationTest {
         assertEquals(listOf(IllnessesRoute, AddIllnessRoute), navigator.shownStackFlow.value)
     }
 
+    /** The editor opens over the templates, so Back from it returns to them (S740). */
+    @Test
+    fun aTemplateOpensTheEditorWithItOverTheTemplates() = runTest {
+        val navigator = navigator()
+        val navigation = AppIllnessesNavigation(navigator)
+        navigation.addIllness()
+        testScheduler.runCurrent()
+
+        navigation.addIllnessFromTemplate("ibs")
+        testScheduler.runCurrent()
+
+        assertEquals(
+            listOf(IllnessesRoute, AddIllnessRoute, IllnessEditorRoute(templateKey = "ibs")),
+            navigator.shownStackFlow.value,
+        )
+    }
+
+    @Test
+    fun blankOpensTheEditorWithNoTemplateOverTheTemplates() = runTest {
+        val navigator = navigator()
+        val navigation = AppIllnessesNavigation(navigator)
+        navigation.addIllness()
+        testScheduler.runCurrent()
+
+        navigation.addBlankIllness()
+        testScheduler.runCurrent()
+
+        assertEquals(
+            listOf(IllnessesRoute, AddIllnessRoute, IllnessEditorRoute()),
+            navigator.shownStackFlow.value,
+        )
+    }
+
+    /** A second tap queued with the first, or after it while an editor is on top, opens no second editor (S740). */
+    @Test
+    fun aSecondChoiceWhileAnEditorIsOnTopIsIgnoredEvenQueuedWithTheFirst() = runTest {
+        val navigator = navigator()
+        val navigation = AppIllnessesNavigation(navigator)
+        navigation.addIllness()
+        testScheduler.runCurrent()
+
+        navigation.addIllnessFromTemplate("ibs")
+        navigation.addBlankIllness()
+        navigation.addIllnessFromTemplate("eczema")
+        testScheduler.runCurrent()
+        navigation.addBlankIllness()
+        testScheduler.runCurrent()
+
+        assertEquals(
+            listOf(IllnessesRoute, AddIllnessRoute, IllnessEditorRoute(templateKey = "ibs")),
+            navigator.shownStackFlow.value,
+        )
+    }
+
+    @Test
+    fun closingTheTemplatesLeavesTheList() = runTest {
+        val navigator = navigator()
+        val navigation = AppIllnessesNavigation(navigator)
+        navigation.addIllness()
+        testScheduler.runCurrent()
+
+        navigation.closeTemplates()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf<NavKey>(IllnessesRoute), navigator.shownStackFlow.value)
+    }
+
+    /** NAV-06: two closes queued before the main dispatcher runs close the templates only, never the list under it. */
+    @Test
+    fun twoClosesOfTheTemplatesQueuedTogetherLeaveTheList() = runTest {
+        val navigator = navigator()
+        val navigation = AppIllnessesNavigation(navigator)
+        navigation.addIllness()
+        testScheduler.runCurrent()
+
+        navigation.closeTemplates()
+        navigation.closeTemplates()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf<NavKey>(IllnessesRoute), navigator.shownStackFlow.value)
+    }
+
+    /** NAV-06: the templates' close is theirs alone, so it never closes an editor opened above them. */
+    @Test
+    fun closingTheTemplatesNeverClosesTheEditorAbove() = runTest {
+        val navigator = navigator()
+        val navigation = AppIllnessesNavigation(navigator)
+        navigation.addIllness()
+        testScheduler.runCurrent()
+        navigation.addBlankIllness()
+        testScheduler.runCurrent()
+
+        navigation.closeTemplates()
+        testScheduler.runCurrent()
+
+        assertEquals(
+            listOf(IllnessesRoute, AddIllnessRoute, IllnessEditorRoute()),
+            navigator.shownStackFlow.value,
+        )
+    }
+
     /** Navigate, run the main dispatcher, expect an emission: no composition is needed (ADR 0010, "Not verified"). */
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
