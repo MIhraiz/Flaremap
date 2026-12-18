@@ -22,6 +22,8 @@ internal object EnglishDesignSystemStrings : DesignSystemStrings {
     override val sampleSheetTitle: String = "Crash record"
     override val sampleClose: String = "Close"
     override val dragHandle: String = "Drag handle"
+    override val moveUp: String = "Move up"
+    override val moveDown: String = "Move down"
     override val sampleTrace: String = "Stack trace"
     override val sampleCopy: String = "Copy"
     override val sampleCopied: String = "Copied"
