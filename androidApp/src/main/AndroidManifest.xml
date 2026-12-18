@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- The app lock asks through BiometricPrompt and BiometricManager, which need it (S771). -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+
     <application
             android:name=".FlaremapApplication"
             android:allowBackup="true"
