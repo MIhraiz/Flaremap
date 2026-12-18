@@ -87,8 +87,7 @@ class PrivacyProcessorTest {
         StoreLogic(
             PrivacyProcessor(
                 settings,
-                deviceLock,
-                languages,
+                PrivacyUnlock(deviceLock, languages),
                 navigation,
                 SettingsToasts(toaster),
             ),
