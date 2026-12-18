@@ -686,6 +686,9 @@ next design round is in `docs/designs/FOLLOW-UPS.md`.
 | `ic_theme` | Appearance row in the Settings list (settings design, `HANDOFF.md` part 2) | no |
 | `ic_haptics` | Haptics row in the Settings list (settings design, `HANDOFF.md` part 2) | no |
 | `ic_trackers` | Trackers row in the Settings list: Material Symbols Outlined `checklist`, weight 400, Apache License 2.0, its path scaled from the 960 box to 24 (S694, S697) | no |
+| `ic_privacy` | Privacy and lock row in the Settings list: a shield (settings design, `icons/`) | no |
+| `ic_mask` | "Mask the app preview" in Privacy and lock: a hatched square (settings design, `icons/`) | no |
+| `ic_hidden` | A hidden person in Privacy and lock: a person with a slash (settings design, `icons/`) | no |
 | `ic_sleep_quality_1` to `ic_sleep_quality_5` | The lit part of each sleep moon, drawn over a `surface` disc in code | no |
 
 ## 9. Navigation shell
