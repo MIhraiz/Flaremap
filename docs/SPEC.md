@@ -44,7 +44,7 @@ Capabilities to settle in that later pass:
 | B9, F4 | Widgets, tiles, lock-screen surfaces, App Intents | Desktop equivalent, if any |
 | G1 | On-device model | Platform order; desktop support |
 | H4 | Haptics | None on desktop |
-| I1 | Biometric or device-credential lock | Desktop mechanism. Not available on desktop in P1; open after P1 (owner, 2026-11-30; design review 16-b5) |
+| I1 | Biometric or device-credential lock | The OS unlock, in P1: Windows Hello or Touch ID where the device has it, otherwise the OS account password through the OS's own prompt, Linux included; the app holds no secret of its own (owner, 2026-12-13, S527; ADR 0013). This replaces "not available on desktop in P1" (owner, 2026-11-30; design review 16-b5) |
 | I2 | Alternate name and icon | Per-platform support |
 | J5 | Health Connect, HealthKit | No desktop source |
 
@@ -382,6 +382,7 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 - **Done when:** nothing leaves the device by default and hidden people never appear while locked.
 - **v1.2 note:** Nothing leaves the device unless the user opts in: crash reporting (Crashlytics, or a GitHub issue the user submits), the E5 weather fetch and the G1 model download are the only network uses in this spec.
 - **Owner note, 2026-11-30 (design reviews):** The lock timeout is At once, 1, 5 or 15 minutes, default 1 minute (owner, 2026-11-30; design review 16-b4). A hidden person is left out of the switcher and Today until the app is unlocked in that session, and turning the lock off unhides everyone after a confirmation (owner, 2026-11-30; design review 16-b3). Whether a hidden person's reminders still fire while locked is open. The masking option is worded per platform: Android "Hides Flaremap in the app switcher and blocks screenshots", iOS "Hides Flaremap in the app switcher", and on desktop the row is hidden (owner, 2026-11-30; design review 16-b6).
+- **Owner note, 2026-12-13 and 2026-12-18 (ADR 0013):** The lock is on desktop in P1 and uses the OS unlock: Windows Hello or Touch ID where the device has it, otherwise the OS account password through the OS's own prompt, Linux included (polkit). The app holds no secret of its own (S527). Turning the lock on or off asks for the device unlock; turning it off asks after "Turn off lock" is pressed, and a failed or cancelled unlock leaves the lock on (S528). An unlock that fails without the person cancelling is treated as a cancel on all platforms (S783). On Linux the system prompt shows one fixed sentence, "Authentication is needed to unlock Flaremap" (S782), and the lock exists only in the installed package. On Windows with no account password and no Hello, the person finds out when turning the lock on (S784).
 
 ### I2 · Discreet mode `P2`
 
@@ -476,6 +477,7 @@ Added:
 - v1.2 notes added to 23 features: A2, A3, B1, B2, B3, B4, B6, C1, C2, D1, D2, D3, D8, D10, E1, E2, E7, G1, H4, I1, J2, J3, J4.
 - J2 gained a P1 constraint (build on window size classes from the start) without changing its phase.
 - Open items: first extra language resolved as Arabic; six added.
+- 2026-12-18: I1 and its Platforms row say the lock is on desktop in P1 through the OS unlock (S527, S528, ADR 0013 with S780 to S784), as an owner note.
 - 2026-12-02: Display size setting (Automatic, Compact, Default) added to H4 as an owner note, from the desktop density review.
 - 2026-11-30: motion setting (System, Reduced, Full) added to H4 as an owner note.
 - 2026-11-30: owner notes from the design reviews of steps 3 to 17 (`docs/designs/REVIEWS-03-07.md`, `REVIEWS-08-12.md`, `REVIEWS-13-17.md`) added to A1, A2, A3, B1, B2, B3, B4, B5, B6, B10, C1, C2, C3, C4, D1, E1, E2, H4, I1 and I3, to the crash-reporting locked decision, the Platforms table and the navigation section; three open items resolved and one added. Spec and done-when text is unchanged.
