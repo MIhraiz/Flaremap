@@ -348,6 +348,7 @@ decision.
 
 ## Needs a Mac; no planned commit proves it
 
+- The device lock on iOS (P5, S773): `IosDeviceLock` and `IosDeviceLockTest` compile for iOS on Windows; the test never ran. Never run on a device: Face ID, Touch ID and the passcode through `LAPolicyDeviceOwnerAuthentication`, the caller's reason shown, the user's cancel, and above all the check without a prompt (`interactionNotAllowed`), which is expected to answer "passcode not set" on a device with no passcode and "not interactive" otherwise, without showing anything. If it answers otherwise, a device without a passcode shows the App lock switch and only the tap's toast says there is no screen lock. Its `NSFaceIDUsageDescription` (S774) is English only and was never seen in the Face ID prompt.
 - Reduced motion on iOS (C23): `UIAccessibilityIsReduceMotionEnabled()` and its change notification only compile;
   Reduce Motion read at start and followed while the app runs.
 - The macOS reduced-motion reads' exception list (KT-08, 2026-12-03): taken from the JDK documentation of the FFM
