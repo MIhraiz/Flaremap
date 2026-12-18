@@ -1,6 +1,10 @@
 package com.raddware.flaremap.feature.settings.impl
 
 import com.raddware.flaremap.core.localization.isolate
+import com.raddware.flaremap.core.localization.pluralEnglish
+
+/** The end of the lock-off dialog's line, after who will show again. */
+private const val SHOW_AGAIN = "will show again in the switcher and on Today."
 
 /** [SettingsStrings] in English. */
 internal object EnglishSettingsStrings : SettingsStrings {
@@ -36,6 +40,7 @@ internal object EnglishSettingsStrings : SettingsStrings {
     override val trackersDidNotLoad: String = "Couldn't load trackers"
     override val hapticsDidNotTurnOn: String = "Haptics did not turn on"
     override val hapticsDidNotTurnOff: String = "Haptics did not turn off"
+    override val privacy: SettingsStrings.Privacy = EnglishPrivacy
     override val appName: String = "Flaremap"
     override val aboutLine: String = "Flaremap is a personal tracker. It is not medical advice and does not diagnose."
     override val licences: String = "Open-source licences"
@@ -49,4 +54,50 @@ internal object EnglishSettingsStrings : SettingsStrings {
     override fun trackerDidNotTurnOff(tracker: String): String = "$tracker did not turn off"
 
     override fun version(version: String): String = "Version $version"
+}
+
+/** [SettingsStrings.Privacy] in English. */
+private object EnglishPrivacy : SettingsStrings.Privacy {
+    override val title: String = "Privacy and lock"
+    override val lockOn: String = "Lock on"
+    override val lockOff: String = "Lock off"
+    override val appLock: String = "App lock"
+    override val appLockLine: String = "The device's own unlock"
+    override val lockAfter: String = "Lock after"
+    override val lockAtOnce: String = "At once"
+    override val lockOneMinute: String = "1 min"
+    override val lockFiveMinutes: String = "5 min"
+    override val lockFifteenMinutes: String = "15 min"
+    override val maskPreview: String = "Mask the app preview"
+    override val maskLineScreenshots: String = "Hides Flaremap in the app switcher and blocks screenshots"
+    override val maskLineSwitcher: String = "Hides Flaremap in the app switcher"
+    override val hiddenPeople: String = "Hidden people"
+    override val hiddenPeopleLine: String = "Hidden people show only after unlocking."
+    override val hidden: String = "Hidden"
+    override val lockNotAvailable: String = "App lock is not available on this device."
+    override val lockNoCredential: String = "Set a screen lock on this device to use App lock."
+    override val privacyDidNotLoad: String = "Couldn't load privacy settings"
+    override val lockOffTitle: String = "Turn off the lock?"
+    override val turnOffLock: String = "Turn off lock"
+    override val keepLockOn: String = "Keep lock on"
+    override val unlockToTurnOn: String = "Turn on App lock"
+    override val unlockToTurnOff: String = "Turn off App lock"
+    override val noScreenLock: String = "No screen lock on this device"
+    override val lockNotAvailableToast: String = "App lock is not available on this device"
+
+    override fun lockOffOne(person: String): String = "${isolate(person)} $SHOW_AGAIN"
+
+    override fun lockOffTwo(first: String, second: String): String =
+        "${isolate(first)} and ${isolate(second)} $SHOW_AGAIN"
+
+    override fun lockOffMany(count: Int): String =
+        pluralEnglish(count, one = "$count person $SHOW_AGAIN", other = "$count people $SHOW_AGAIN")
+
+    override fun switchDidNotTurnOn(setting: String): String = "$setting did not turn on"
+
+    override fun switchDidNotTurnOff(setting: String): String = "$setting did not turn off"
+
+    override fun personNotHidden(person: String): String = "${isolate(person)} was not hidden"
+
+    override fun personNotShown(person: String): String = "${isolate(person)} was not shown"
 }

@@ -1,6 +1,10 @@
 package com.raddware.flaremap.feature.settings.impl
 
+import com.raddware.flaremap.core.localization.ArabicPlural
 import com.raddware.flaremap.core.localization.isolate
+
+/** The end of the lock-off dialog's line, after who will show again. */
+private const val SHOW_AGAIN = "مجددًا في المبدّل وفي صفحة اليوم."
 
 /** [SettingsStrings] in Arabic, a machine draft for the owner's review (`docs/UNVERIFIED.md`). */
 internal object ArabicSettingsStrings : SettingsStrings {
@@ -35,6 +39,7 @@ internal object ArabicSettingsStrings : SettingsStrings {
     override val trackersDidNotLoad: String = "تعذّر تحميل المتتبعات"
     override val hapticsDidNotTurnOn: String = "تعذّر تشغيل الاهتزاز"
     override val hapticsDidNotTurnOff: String = "تعذّر إيقاف الاهتزاز"
+    override val privacy: SettingsStrings.Privacy = ArabicPrivacy
     override val appName: String = isolate("Flaremap")
     override val aboutLine: String = "${isolate("Flaremap")} أداة تتبّع شخصية. ليست نصيحة طبية ولا تُشخّص الأمراض."
     override val licences: String = "تراخيص المصادر المفتوحة"
@@ -49,4 +54,56 @@ internal object ArabicSettingsStrings : SettingsStrings {
     override fun trackerDidNotTurnOff(tracker: String): String = "تعذّر إيقاف ${isolate(tracker)}"
 
     override fun version(version: String): String = "الإصدار ${isolate(version)}"
+}
+
+/** [SettingsStrings.Privacy] in Arabic. */
+private object ArabicPrivacy : SettingsStrings.Privacy {
+    override val title: String = "الخصوصية والقفل"
+    override val lockOn: String = "القفل مفعّل"
+    override val lockOff: String = "القفل متوقف"
+    override val appLock: String = "قفل التطبيق"
+    override val appLockLine: String = "فتح القفل الخاص بالجهاز"
+    override val lockAfter: String = "القفل بعد"
+    override val lockAtOnce: String = "فورًا"
+    override val lockOneMinute: String = "دقيقة"
+    override val lockFiveMinutes: String = "5 دقائق"
+    override val lockFifteenMinutes: String = "15 دقيقة"
+    override val maskPreview: String = "إخفاء معاينة التطبيق"
+    override val maskLineScreenshots: String = "يُخفي ${isolate("Flaremap")} في مبدّل التطبيقات ويمنع لقطات الشاشة"
+    override val maskLineSwitcher: String = "يُخفي ${isolate("Flaremap")} في مبدّل التطبيقات"
+    override val hiddenPeople: String = "الأشخاص المخفيّون"
+    override val hiddenPeopleLine: String = "لا يظهر الأشخاص المخفيّون إلا بعد فتح القفل."
+    override val hidden: String = "مخفي"
+    override val lockNotAvailable: String = "قفل التطبيق غير متاح على هذا الجهاز."
+    override val lockNoCredential: String = "اضبط قفل شاشة على هذا الجهاز لاستخدام قفل التطبيق."
+    override val privacyDidNotLoad: String = "تعذّر تحميل إعدادات الخصوصية"
+    override val lockOffTitle: String = "إيقاف القفل؟"
+    override val turnOffLock: String = "إيقاف القفل"
+    override val keepLockOn: String = "إبقاء القفل"
+    override val unlockToTurnOn: String = "تشغيل قفل التطبيق"
+    override val unlockToTurnOff: String = "إيقاف قفل التطبيق"
+    override val noScreenLock: String = "لا يوجد قفل شاشة على هذا الجهاز"
+    override val lockNotAvailableToast: String = "قفل التطبيق غير متاح على هذا الجهاز"
+
+    override fun lockOffOne(person: String): String = "سيظهر ${isolate(person)} $SHOW_AGAIN"
+
+    override fun lockOffTwo(first: String, second: String): String =
+        "سيظهر ${isolate(first)} و${isolate(second)} $SHOW_AGAIN"
+
+    override fun lockOffMany(count: Int): String = ArabicPlural(
+        zero = "لن يظهر أحد $SHOW_AGAIN",
+        one = "سيظهر شخص واحد $SHOW_AGAIN",
+        two = "سيظهر شخصان $SHOW_AGAIN",
+        few = "سيظهر $count أشخاص $SHOW_AGAIN",
+        many = "سيظهر $count شخصًا $SHOW_AGAIN",
+        other = "سيظهر $count شخص $SHOW_AGAIN",
+    ).forCount(count)
+
+    override fun switchDidNotTurnOn(setting: String): String = "تعذّر تشغيل ${isolate(setting)}"
+
+    override fun switchDidNotTurnOff(setting: String): String = "تعذّر إيقاف ${isolate(setting)}"
+
+    override fun personNotHidden(person: String): String = "تعذّر إخفاء ${isolate(person)}"
+
+    override fun personNotShown(person: String): String = "تعذّر إظهار ${isolate(person)}"
 }
