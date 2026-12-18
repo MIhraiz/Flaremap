@@ -168,8 +168,11 @@ internal sealed interface IllnessEditorIntent {
     /** "Save": creates or updates the illness and its metrics in one step, then leaves. */
     data object Save : IllnessEditorIntent
 
-    /** "Archive illness": asks first, after the discard question when the form has changes (S808). */
-    data object AskArchive : IllnessEditorIntent
+    /**
+     * "Archive illness": asks first, after the discard question when the form has changes or a field holds typing not
+     * yet in State ([pendingInput], UI-12), as Back does (S808).
+     */
+    data class AskArchive(val pendingInput: Boolean) : IllnessEditorIntent
 
     /** The dialog's "Archive": archives the illness; the editor stays, read-only with Restore (S808). */
     data object ConfirmArchive : IllnessEditorIntent
