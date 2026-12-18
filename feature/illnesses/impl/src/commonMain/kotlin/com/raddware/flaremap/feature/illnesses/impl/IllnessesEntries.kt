@@ -5,6 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.raddware.flaremap.core.designsystem.AppModalRole
 import com.raddware.flaremap.core.designsystem.AppPaneRole
 import com.raddware.flaremap.core.designsystem.AppScaffold
 import com.raddware.flaremap.feature.illnesses.api.AddIllnessRoute
@@ -12,6 +13,8 @@ import com.raddware.flaremap.feature.illnesses.api.IllnessEditorRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.illnesses.api.MetricEditorRoute
 import com.raddware.flaremap.feature.illnesses.api.ThresholdRoute
+import com.raddware.flaremap.feature.illnesses.impl.editor.IllnessEditorScreen
+import com.raddware.flaremap.feature.illnesses.impl.editor.IllnessEditorViewModel
 import com.raddware.flaremap.feature.illnesses.impl.list.IllnessesPlaceholder
 import com.raddware.flaremap.feature.illnesses.impl.list.IllnessesScreen
 import com.raddware.flaremap.feature.illnesses.impl.list.IllnessesViewModel
@@ -20,6 +23,7 @@ import com.raddware.flaremap.feature.illnesses.impl.templates.SendTemplatesNotic
 import com.raddware.flaremap.feature.illnesses.impl.templates.TemplatesScreen
 import com.raddware.flaremap.feature.illnesses.impl.templates.TemplatesViewModel
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /**
  * Adds this feature's entries; the `:composeApp` host calls it (ADR 0004). The list is the list pane, with an illness's
@@ -28,7 +32,7 @@ import org.koin.compose.viewmodel.koinViewModel
 public fun EntryProviderScope<NavKey>.illnessesEntries() {
     entry<IllnessesRoute>(metadata = AppPaneRole.list { IllnessesPlaceholder() }) { IllnessesEntry() }
     entry<AddIllnessRoute> { TemplatesEntry() }
-    entry<IllnessEditorRoute> { NotBuiltYet() }
+    entry<IllnessEditorRoute>(metadata = AppModalRole.form()) { route -> IllnessEditorEntry(route) }
     entry<MetricEditorRoute> { NotBuiltYet() }
     entry<ThresholdRoute> { NotBuiltYet() }
 }
@@ -55,6 +59,17 @@ private fun TemplatesEntry() {
     val state by viewModel.state.collectAsState()
     SendTemplatesNotice(state.notice, viewModel.toasts, viewModel::dispatch)
     TemplatesScreen(state = state, onIntent = viewModel::dispatch)
+}
+
+/**
+ * The illness editor's entry wrapper (DI-02, MVI-14): it owns the ViewModel for the route's illness, template or blank
+ * form and shows the screen with its State. It sends no toast: the editor's errors are banners in the form.
+ */
+@Composable
+private fun IllnessEditorEntry(route: IllnessEditorRoute) {
+    val viewModel = koinViewModel<IllnessEditorViewModel> { parametersOf(route) }
+    val state by viewModel.state.collectAsState()
+    IllnessEditorScreen(state = state, onIntent = viewModel::dispatch)
 }
 
 /**

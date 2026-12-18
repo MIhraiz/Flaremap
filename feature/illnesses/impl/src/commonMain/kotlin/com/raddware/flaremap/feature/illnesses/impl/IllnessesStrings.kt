@@ -100,6 +100,13 @@ public interface IllnessesStrings {
         public val migraine: String
 
         public val asthma: String
+
+        /** Metric names for the editor's previews. */
+        public val itch: String
+
+        public val redness: String
+
+        public val sleep: String
     }
 
     /** The illness editor: its form, its metrics, its questions and its failures. */
