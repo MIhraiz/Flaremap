@@ -16,7 +16,8 @@ compose.desktop {
     application {
         mainClass = "com.raddware.flaremap.MainKt"
 
-        // The project's ProGuard rules, added to Compose's defaults for the release build (S840).
+        // The project's ProGuard rules, added to Compose's defaults for the release build (S840; the macOS lock's
+        // upcall target, ADR 0013).
         buildTypes.release.proguard {
             configurationFiles.from(project.file("proguard-rules.pro"))
         }
