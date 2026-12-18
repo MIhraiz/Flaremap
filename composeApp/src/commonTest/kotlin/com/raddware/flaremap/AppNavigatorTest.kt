@@ -385,6 +385,78 @@ class AppNavigatorTest {
     }
 
     @Test
+    fun aLeaveWithTheScreenUnderItPopsBothInOneChange() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.navigate(TestDetailRoute(itemId = "templates"))
+        navigator.navigate(TestDetailRoute(itemId = "editor"))
+        testScheduler.runCurrent()
+        val seen = mutableListOf<List<NavKey>>()
+        val everyValue = UnconfinedTestDispatcher(testScheduler)
+        backgroundScope.launch(everyValue) { navigator.backStackFlow.collect { seen += it } }
+
+        navigator.goBackFrom(leaving = { it == EDITOR }, alsoLeaving = { it == TEMPLATES })
+        testScheduler.runCurrent()
+
+        assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
+        assertEquals(listOf(listOf(DemoListRoute, TEMPLATES, EDITOR), listOf<NavKey>(DemoListRoute)), seen)
+    }
+
+    @Test
+    fun aLeaveWithTheScreenUnderItAtAnotherDestinationReturnsToThatDestinationsRoot() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.switchTo(Illnesses)
+        navigator.navigate(TEMPLATES)
+        navigator.navigate(EDITOR)
+        testScheduler.runCurrent()
+
+        navigator.goBackFrom(leaving = { it == EDITOR }, alsoLeaving = { it == TEMPLATES })
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoListRoute, Illnesses), navigator.backStack)
+        assertEquals(Illnesses, navigator.activeDestination.value)
+    }
+
+    @Test
+    fun aLeaveWithTheScreenUnderItPopsOnlyItselfWhenAnotherScreenIsUnderIt() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.navigate(TestDetailRoute(itemId = "list"))
+        navigator.navigate(EDITOR)
+        testScheduler.runCurrent()
+
+        navigator.goBackFrom(leaving = { it == EDITOR }, alsoLeaving = { it == TEMPLATES })
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "list")), navigator.backStack)
+    }
+
+    @Test
+    fun aLeaveWithTheScreenUnderItWhoseScreenIsNotOnTopPopsNothing() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.navigate(TEMPLATES)
+        testScheduler.runCurrent()
+
+        navigator.goBackFrom(leaving = { it == EDITOR }, alsoLeaving = { it == TEMPLATES })
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoListRoute, TEMPLATES), navigator.backStack)
+    }
+
+    @Test
+    fun twoLeavesWithTheScreenUnderItQueuedTogetherPopTheTwoScreensOnce() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.navigate(TestDetailRoute(itemId = "list"))
+        navigator.navigate(TEMPLATES)
+        navigator.navigate(EDITOR)
+        testScheduler.runCurrent()
+
+        navigator.goBackFrom(leaving = { it == EDITOR }, alsoLeaving = { it == TEMPLATES })
+        navigator.goBackFrom(leaving = { it == EDITOR }, alsoLeaving = { it == TEMPLATES })
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "list")), navigator.backStack)
+    }
+
+    @Test
     fun withEqualRoutesOneAboveTheOtherTheRouteAndSizeFormPopsOne() = runTest {
         val navigator = AppNavigator(TestAppDispatchers(testScheduler))
         navigator.navigate(TestDetailRoute(itemId = "1"))
@@ -461,3 +533,6 @@ private class RecordingMainDispatchers(scheduler: TestCoroutineScheduler) : AppD
     override val default: CoroutineDispatcher = delegate.default
     override val io: CoroutineDispatcher = delegate.io
 }
+
+private val TEMPLATES = TestDetailRoute(itemId = "templates")
+private val EDITOR = TestDetailRoute(itemId = "editor")

@@ -140,13 +140,14 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
     }
 
     /**
-     * Pops as [goBack] does, but only if [applies] accepts the host's list when this change runs (ADR 0004, amendment
-     * of 2026-12-14; NAV-06): judged after every change queued before it (NAV-04), never when called, so two backs for
-     * one entry give one pop. Only the two [goBackFrom] in this file call it (NAV-06): Kotlin has no file-private
-     * member, and detekt's limit of 11 functions leaves no room for them as members (S640).
+     * Pops as [goBack] does, as many times as [pops] gives for the host's list when this change runs (ADR 0004,
+     * amendment of 2026-12-14; NAV-06), all in that one change: judged after every change queued before it (NAV-04),
+     * never when called, so two backs for one entry give one pop. Only the three [goBackFrom] in this file call it
+     * (NAV-06): Kotlin has no file-private member, and detekt's limit of 11 functions leaves no room for them as
+     * members (S640).
      */
-    internal fun goBackIf(applies: (List<NavKey>) -> Boolean) {
-        change { if (applies(stacks.flatten())) stacks = stacks.popped() }
+    internal fun goBackIf(pops: (List<NavKey>) -> Int) {
+        change { repeat(pops(stacks.flatten())) { stacks = stacks.popped() } }
     }
 
     override fun snapshot(): NavigationSnapshot = NavigationSnapshot(stacks)
@@ -197,7 +198,7 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
  * with two equal routes one above the other.
  */
 internal fun AppNavigator.goBackFrom(route: NavKey, size: Int) {
-    goBackIf { it.size == size && it.last() == route }
+    goBackIf { if (it.size == size && it.last() == route) 1 else 0 }
 }
 
 /**
@@ -205,7 +206,23 @@ internal fun AppNavigator.goBackFrom(route: NavKey, size: Int) {
  * own route type, so a second leave queued before the first ran pops nothing more.
  */
 internal fun AppNavigator.goBackFrom(leaving: (NavKey) -> Boolean) {
-    goBackIf { leaving(it.last()) }
+    goBackIf { if (leaving(it.last())) 1 else 0 }
+}
+
+/**
+ * Pops the shown stack's top only if [leaving] accepts it when the change runs, as the other [goBackFrom] does, and in
+ * the same change the screen directly under it too when [alsoLeaving] accepts that one (NAV-06; S806): a screen that
+ * leaves together with the one that opened it, such as a saved new illness's editor with the templates under it,
+ * names both, so a second leave queued before the first ran pops nothing more, and a screen not under it stays.
+ */
+internal fun AppNavigator.goBackFrom(leaving: (NavKey) -> Boolean, alsoLeaving: (NavKey) -> Boolean) {
+    goBackIf { list ->
+        when {
+            !leaving(list.last()) -> 0
+            list.size > 2 && alsoLeaving(list[list.lastIndex - 1]) -> 2
+            else -> 1
+        }
+    }
 }
 
 /** The start destination's stack, or a new one. */
