@@ -149,12 +149,26 @@ Design check:
 
 ## Amendment, 2026-12-19: the export format (design note; for the owner to review)
 
-- Status: the owner decided one JSON file with everything and a CSV file per category (S875); the format below is the
-  integrator's choice (S893 to S896).
+- Status: the owner decided one JSON file with everything and a CSV file per category (S875), in one ZIP (S898); the
+  format below is the integrator's choice (S893 to S896, S940).
 - Rules: ARCH-03, DATA-02, DATA-04 (named exception, S887), KT-08, L10N-06, TEST-01.
 
-`DataInventory.export` returns the files in memory; saving them is `core:platform`'s `FileExport`.
-Once asked, the export runs to its end on the `ApplicationScope` (MVI-11).
+`DataInventory.export` returns one `ExportedFile`, `flaremap-YYYY-MM-DD.zip`, which writes itself in pieces when asked;
+saving it is `core:platform`'s `FileExport`. Once asked, the export runs to its end on the `ApplicationScope`
+(MVI-11).
+
+- ZIP: written by one small common function (`writeZip`), because no platform API covers all three and no library was
+  added: Android and the desktop have `java.util.zip`, iOS has no public API that writes a ZIP to a stream, so there
+  would be two writers, and the one for iOS would need the files on disk first. Entries are stored, not compressed, with UTF-8 names and a CRC-32. The directory comes last, so a file cut off
+  before its end does not open as a ZIP. Each entry's content is asked for when the writer reaches it and then let go,
+  so photos join as one more entry each, whose content reads that photo's file. The JSON and CSV texts are still
+  built in memory. There is no ZIP64: an entry that would pass 4 GiB is refused before it is written, with an
+  `ExportTooLargeException` from `ExportedFile.writeTo`, the one failure that crosses the module as an exception,
+  because the bytes are written long after `export` returned. `ExportWriter` in `:composeApp` maps it to `NotSaved` by
+  type (ARCH-03). The photo work gives it a result and a message of its own and can check the size before the first byte,
+  since a photo's size is known without reading it (S949).
+- Test: `ZipReaderTest` is a JVM test and a named exception to TEST-01, because it reads the common writer's ZIP with
+  Java's own readers, which no other target has; the bytes themselves are tested in common (`ZipArchiveTest`).
 
 - JSON: `app`, `format` (1), `schema` (`PRAGMA user_version`), `exported` (UTC), and `tables`: each table by name with
   its rows, each row an object of its columns as SQLite stores them. `format` goes up when this layout changes;
@@ -164,13 +178,15 @@ Once asked, the export runs to its end on the `ApplicationScope` (MVI-11).
   itself. `ExportTable` lists the tables, and a test compares it with `sqlite_master`, so a new table fails the test
   until it is listed.
 - Everything is read in one read transaction, so the files agree with each other.
-- The CSV files are built from the same rows by pure code and are for reading, not for a restore.
+- The CSV files in it are built from the same rows by pure code and are for reading, not for a restore.
 
 Design check:
 
-- Patterns: none added; one reader and pure functions over its rows. An exporter class per category was rejected: six
+- Patterns: none added; one reader and pure functions over its rows, and the ZIP writer is one function over a list of
+  entries that make their content when asked. An exporter class per category was rejected: six
   fixed sheets with one caller.
-- SOLID: single responsibility, the reader knows SQLite, the sheets know the words, `csvText` knows CSV. The reader is an
+- SOLID: single responsibility, the reader knows SQLite, the sheets know the words, `csvText` knows CSV, `writeZip`
+  knows ZIP and nothing of what is in it. The reader is an
   interface only so that a storage failure can be tested.
 - Clean Architecture: the rows stay inside `core:data`; callers see names, types and bytes.
 
