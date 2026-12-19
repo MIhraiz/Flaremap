@@ -1,8 +1,9 @@
 # 0014: Onboarding and the app's start
 
-- Status: Accepted (owner, 2026-12-19). Nothing here is built. The owner answered Q1 to Q4 and Q7 on 2026-12-19 and
-  the text follows those answers; Q5, Q6 and the other integrator's choices listed below are for the owner to review;
-  Q8 stays open until the check-in is built.
+- Status: Accepted (owner, 2026-12-19). Stage 2 of the build order, the data, is built; nothing in the app uses it
+  yet. Amended on 2026-12-19 (the last section): the start is one read, and any record that names an illness stops its
+  removal. The owner answered Q1 to Q4 and Q7 on 2026-12-19 and the text follows those answers; Q5, Q6 and the other
+  integrator's choices listed below are for the owner to review; Q8 stays open until the check-in is built.
 - Date: 2026-12-19
 - Rules: PROC-01 to PROC-04, ARCH-01, ARCH-03, MVI-01, MVI-02, MVI-06, MVI-10, MVI-11, MVI-13, NAV-01 to NAV-06,
   MOD-01, KT-06, DATA-03, DATA-04, UI-12, UI-13, UI-16.
@@ -550,3 +551,19 @@ others belong to the lane that owns the file.
 - Clean Architecture: one rule object and one small interface in `core:data`, where `PersonRules` and `ActivePerson`
   live, earn their cost because two modules need the same answer. No use-case layer and no domain module. Only
   `:composeApp` changes the stacks; onboarding and the lock do not know each other.
+
+## Amendment, 2026-12-19: one read for the start, and a wider guard on the removal
+
+Found while building stage 2. Where the text above says otherwise, this section holds.
+
+- **The start is one read (integrator's choice, for the owner to review, S980).** Decision 1 says two reads, whether
+  anyone exists and the marker, with the existence read as a query of its own; "Consequences" counts two local reads.
+  Both are one SQL statement, observed as one flow. With two, a write between them could pair the new person with the old
+  marker for a moment. The table of decision 1 is unchanged; its rows for one failed read now mean that the one read
+  failed, which is the start error.
+- **Any record that names the illness stops its removal (owner, 2026-12-19, S982).** Decision 2 and Q2's guard check
+  only that it has no entries. The removal is also refused for flare mode, an episode, "Not a flare" days, a link to a
+  treatment, and a night that gives the illness as the reason for waking. Changed flare settings refuse it
+  too (integrator's choice, for the owner to review): they are stored only when someone changes them, which means real
+  use. All are checked in the transaction of the delete. Only the illness's metrics are no bar and go with it. The other
+  two conditions, the marker and the person being set up, stay as they are.
