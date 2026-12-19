@@ -90,7 +90,7 @@ class DataStringsTest {
 
         languages.forEach { strings ->
             assertEquals("Oats", strings.export.list(listOf("Oats")))
-            assertEquals("\u2068ألبان\u2069; \u2068Oats\u2069", strings.export.list(listOf("ألبان", "Oats")))
+            assertEquals("ألبان; Oats", strings.export.list(listOf("ألبان", "Oats")))
         }
     }
 

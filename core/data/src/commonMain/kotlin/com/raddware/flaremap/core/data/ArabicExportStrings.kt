@@ -11,7 +11,6 @@ import com.raddware.flaremap.core.data.sleep.DayKind
 import com.raddware.flaremap.core.data.sleep.SleepTag
 import com.raddware.flaremap.core.data.treatments.DoseStatus
 import com.raddware.flaremap.core.data.treatments.TreatmentKind
-import com.raddware.flaremap.core.localization.isolate
 
 /** [DataStrings.Export] in Arabic. Every text is a draft the owner reviews (S897). */
 internal object ArabicExportStrings : DataStrings.Export {
@@ -75,8 +74,7 @@ internal object ArabicExportStrings : DataStrings.Export {
         return "$tracker: $amount"
     }
 
-    override fun list(items: List<String>): String =
-        items.singleOrNull() ?: items.joinToString("; ", transform = ::isolate)
+    override fun list(items: List<String>): String = items.joinToString("; ")
 
     override fun region(key: BodyRegion): String = when (key) {
         BodyRegion.FrontHead -> "الرأس (من الأمام)"
