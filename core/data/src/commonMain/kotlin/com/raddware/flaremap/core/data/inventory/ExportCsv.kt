@@ -3,8 +3,11 @@ package com.raddware.flaremap.core.data.inventory
 /** What a spreadsheet takes for the start of a formula. */
 private val FORMULA_STARTS = setOf('=', '+', '-', '@', '\t', '\r')
 
-/** The same after a mark that can end a cell in a spreadsheet that splits on `;` or a tab instead of the comma. */
-private val FORMULA_INSIDE = Regex("([;\t\r\n] *)(?=[=+\\-@])")
+/**
+ * The same after a mark that can end a cell in a spreadsheet that splits on `;` or a tab instead of the comma, also
+ * with spaces or quotes between the two: such a spreadsheet takes the quotes away.
+ */
+private val FORMULA_INSIDE = Regex("([;\t\r\n][ \"]*)(?=[=+\\-@])")
 
 /** What a cell is quoted for, the `;` and the tab included for such a spreadsheet. */
 private val QUOTED = setOf(',', ';', '"', '\t', '\n', '\r')

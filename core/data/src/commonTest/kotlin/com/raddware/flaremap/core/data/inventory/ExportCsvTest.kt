@@ -38,6 +38,22 @@ class ExportCsvTest {
         )
     }
 
+    /** Read with `;`, the quotes around the sign would be taken away and leave a cell that is exactly `=1+1`. */
+    @Test
+    fun aQuoteBeforeTheSignDoesNotGetAFormulaThrough() {
+        assertEquals("\uFEFF\"x;\"\"'=1+1;y\"\r\n", csvText(listOf(listOf("x;\"=1+1;y"))))
+        assertEquals("\uFEFF\"x\t \"\"\"\" '-1\"\r\n", csvText(listOf(listOf("x\t \"\" -1"))))
+    }
+
+    /** The price of the guard: every line of a list typed with dashes gets the apostrophe, the first one too (S895). */
+    @Test
+    fun aListTypedWithDashesGetsAnApostropheOnEachOfItsLines() {
+        assertEquals(
+            "\uFEFF\"'- rash\n'- itch\",\"Today:\n'- rash\"\r\n",
+            csvText(listOf(listOf("- rash\n- itch", "Today:\n- rash"))),
+        )
+    }
+
     @Test
     fun thePeopleFile() = withDatabase { database ->
         database.assertSheet(
