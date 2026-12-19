@@ -27,7 +27,17 @@ public object IllnessRules {
      * unit retires [current] and starts one that replaces it; anything else changes [current] in place (Q7).
      */
     public fun needsReplacement(current: Metric, edited: MetricDetails): Boolean =
-        current.type != edited.type || current.unit != edited.unit
+        replaces(current.type, current.unit, edited)
+
+    /**
+     * The same rule for a metric known by its details, as a form that is not saved yet has it: whether saving [edited]
+     * over [current] starts a new metric (S860). Both units are as [validMetric] gives them.
+     */
+    public fun needsReplacement(current: MetricDetails, edited: MetricDetails): Boolean =
+        replaces(current.type, current.unit, edited)
+
+    private fun replaces(type: MetricType, unit: String?, edited: MetricDetails): Boolean =
+        type != edited.type || unit != edited.unit
 
     /**
      * The first of [names], the metrics of one illness that are active together, that names two of them, trimmed, or

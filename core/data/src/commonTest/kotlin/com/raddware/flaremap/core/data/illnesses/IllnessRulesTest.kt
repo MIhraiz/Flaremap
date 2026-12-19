@@ -79,6 +79,18 @@ class IllnessRulesTest {
         assertFalse(IllnessRules.needsReplacement(count, renamed))
     }
 
+    /** A form compares the details it was filled with by the same rule. */
+    @Test
+    fun theRuleIsTheSameForAMetricKnownByItsDetails() {
+        val count = details(MetricType.Count, unit = "puffs")
+
+        assertTrue(IllnessRules.needsReplacement(count, details(MetricType.Scale, unit = "puffs")))
+        assertTrue(IllnessRules.needsReplacement(count, details(MetricType.Count, unit = "doses")))
+        assertTrue(IllnessRules.needsReplacement(count, details(MetricType.Count, unit = null)))
+        val renamed = details(MetricType.Count, "Renamed", false, MetricDirection.Higher, unit = "puffs")
+        assertFalse(IllnessRules.needsReplacement(count, renamed))
+    }
+
     @Test
     fun anOrderMustListEveryActiveIdOnce() {
         assertTrue(IllnessRules.isCompleteOrder(listOf("a", "b", "c"), listOf("c", "a", "b")))
