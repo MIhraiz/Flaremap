@@ -548,8 +548,9 @@ icon button; a touch there lands. Proof slice `REVIEW.md` d37.
 - Haptics (phones only): a light tick on each severity value, a confirm on save.
 - Design briefs: a brief for a screen asks for motion where it improves the screen and suits it,
   without overdoing it. Every animation still needs its reduced-motion form.
-- Every screen brief written from 2026-12-03 includes desktop Compact-density frames (section 6.1)
-  beside the phone and tablet frames (owner, 2026-12-03).
+- Every screen brief and draft has phone frames and desktop Compact-density frames (section 6.1). Tablet
+  frames are drawn only when this document does not already settle how the screen looks at that width (owner,
+  2026-12-19; S960; this replaces the line of 2026-12-03, which asked for tablet frames every time).
 
 ## 8. Icons and drawables
 

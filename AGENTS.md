@@ -9,6 +9,7 @@ Read before working:
 2. `docs/SPEC.md`: what the app does.
 3. `docs/DESIGN_SYSTEM.md`: how it looks and behaves.
 4. `docs/ARCHITECTURE_REFERENCES.md`: the target architecture and reference repositories.
+5. `docs/DRAFTING_SCREENS.md`, before drafting a screen: how a draft is drawn, checked and handed over.
 
 Decisions are recorded in `docs/adr/`, plans in `docs/plans/`, and anything not yet verified in
 `docs/UNVERIFIED.md`. Create each when it is first needed.
