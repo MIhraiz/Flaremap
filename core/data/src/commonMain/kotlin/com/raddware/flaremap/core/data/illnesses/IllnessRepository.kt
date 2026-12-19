@@ -21,15 +21,16 @@ public interface IllnessRepository {
     /**
      * Adds an illness after the person's others, with [metrics] in the order given, in one step. The metrics may be
      * empty: an illness can be saved with none. [templateKey] names the template it came from, `null` for a blank
-     * one. `AppError.Invalid` for a blank name or a metric that cannot be saved ([IllnessRules.validMetric]), and
-     * nothing is stored; `AppError.NotFound` for an unknown person.
+     * one. `AppError.Invalid` for a blank name or a metric that cannot be saved ([IllnessRules.validMetric]);
+     * [MetricSave.NameTaken] when two of the metrics have the same name ([IllnessRules.repeatedName]);
+     * `AppError.NotFound` for an unknown person. Nothing is stored then.
      */
     public suspend fun create(
         personId: String,
         details: IllnessDetails,
         metrics: List<MetricDetails> = emptyList(),
         templateKey: String? = null,
-    ): Outcome<Illness>
+    ): Outcome<MetricSave<Illness>>
 
     /** Replaces the name, accent and shape. `AppError.Invalid` for a blank name, `AppError.NotFound` if unknown. */
     public suspend fun update(illnessId: String, details: IllnessDetails): Outcome<Unit>
@@ -40,9 +41,14 @@ public interface IllnessRepository {
      * [MetricRepository.update] saves it (in place, or retired and replaced in its place); one without an id is added;
      * an active metric not listed is retired, kept for history. `AppError.Invalid` for a blank name, a metric that
      * cannot be saved ([IllnessRules.validMetric]), an id listed twice or that is not an active metric of this illness,
-     * or an archived illness; `AppError.NotFound` for an unknown illness. Nothing is stored on a failure.
+     * or an archived illness; `AppError.NotFound` for an unknown illness; [MetricSave.NameTaken] when two of [metrics]
+     * have the same name ([IllnessRules.repeatedName]). Nothing is stored on a failure or a refusal.
      */
-    public suspend fun saveEdits(illnessId: String, details: IllnessDetails, metrics: List<EditedMetric>): Outcome<Unit>
+    public suspend fun saveEdits(
+        illnessId: String,
+        details: IllnessDetails,
+        metrics: List<EditedMetric>,
+    ): Outcome<MetricSave<Unit>>
 
     /** Archives the illness; one already archived is left as it is. `AppError.NotFound` for an unknown id. */
     public suspend fun archive(illnessId: String): Outcome<Unit>

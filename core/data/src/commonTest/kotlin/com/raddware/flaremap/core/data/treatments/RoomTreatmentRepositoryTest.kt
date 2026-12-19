@@ -5,6 +5,7 @@ import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.illnesses.ECZEMA
 import com.raddware.flaremap.core.data.illnesses.count
 import com.raddware.flaremap.core.data.illnesses.persons
+import com.raddware.flaremap.core.data.illnesses.saved
 import com.raddware.flaremap.core.data.people.execute
 import com.raddware.flaremap.core.data.people.value
 import com.raddware.flaremap.core.data.sleep.TODAY
@@ -34,7 +35,7 @@ class RoomTreatmentRepositoryTest {
 
     @Test
     fun aTreatmentIsStoredWithItsTimesWeekdaysAndLinks() = withTreatments { t ->
-        val illness = t.people.illnesses.create(t.people.sam.id, ECZEMA, emptyList()).value()
+        val illness = t.people.illnesses.create(t.people.sam.id, ECZEMA, emptyList()).saved()
         val details = cream(times = listOf(EVENING, MORNING), weekdays = setOf(Weekday.Monday, Weekday.Friday))
             .copy(doseNote = " both arms ", reminderOn = true, illnessIds = listOf(illness.id), stopDay = TODAY + 5)
 
@@ -60,7 +61,7 @@ class RoomTreatmentRepositoryTest {
 
     @Test
     fun badTreatmentsAreInvalidAndUnknownThingsAreNotFound() = withTreatments { t ->
-        val alexIllness = t.people.illnesses.create(t.people.alex.id, ECZEMA, emptyList()).value()
+        val alexIllness = t.people.illnesses.create(t.people.alex.id, ECZEMA, emptyList()).saved()
         val sam = t.people.sam.id
 
         assertEquals(Outcome.Failure(AppError.Invalid), t.treatments.create(sam, cream(times = emptyList())))
@@ -84,7 +85,7 @@ class RoomTreatmentRepositoryTest {
 
     @Test
     fun anUpdateReplacesTimesAndLinksAndKeepsTheLoggedDoses() = withTreatments { t ->
-        val illness = t.people.illnesses.create(t.people.sam.id, ECZEMA, emptyList()).value()
+        val illness = t.people.illnesses.create(t.people.sam.id, ECZEMA, emptyList()).saved()
         val created = t.treatments.create(t.people.sam.id, cream().copy(illnessIds = listOf(illness.id))).value()
         t.mark(created.id, TODAY, MORNING).value()
 
@@ -244,7 +245,7 @@ class RoomTreatmentRepositoryTest {
     @Test
     fun everyTableCarriesThePersonAndGoesWhenThePersonOrIllnessDoes() = withTreatments { t ->
         val sam = t.people.sam.id
-        val illness = t.people.illnesses.create(sam, ECZEMA, emptyList()).value()
+        val illness = t.people.illnesses.create(sam, ECZEMA, emptyList()).saved()
         val a = t.treatments.create(sam, cream().copy(illnessIds = listOf(illness.id))).value()
         t.mark(a.id, TODAY, MORNING).value()
         t.treatments.create(t.people.alex.id, cream()).value()

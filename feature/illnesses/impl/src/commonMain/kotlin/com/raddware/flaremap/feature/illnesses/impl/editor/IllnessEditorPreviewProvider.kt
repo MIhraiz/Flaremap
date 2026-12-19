@@ -38,6 +38,7 @@ internal class IllnessEditorPreviewProvider : ThemedPreviewParameterProvider<Ill
             editing.copy(work = IllnessEditorWork.Saving),
             editing.copy(error = IllnessEditorError.SaveFailed),
             editing.copy(error = IllnessEditorError.NameMissing),
+            editing.copy(error = IllnessEditorError.MetricNameTaken(samples.itch)),
             editing.copy(error = IllnessEditorError.ArchiveFailed),
             editing.copy(archived = true, error = IllnessEditorError.RestoreFailed),
             editing.copy(error = IllnessEditorError.RefreshFailed),

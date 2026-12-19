@@ -13,6 +13,7 @@ import com.raddware.flaremap.core.data.illnesses.Illness
 import com.raddware.flaremap.core.data.illnesses.IllnessDetails
 import com.raddware.flaremap.core.data.illnesses.MetricDetails
 import com.raddware.flaremap.core.data.illnesses.MetricDirection
+import com.raddware.flaremap.core.data.illnesses.MetricSave
 import com.raddware.flaremap.core.data.illnesses.MetricType
 import com.raddware.flaremap.core.data.people.PersonDetails
 import com.raddware.flaremap.core.data.people.Relation
@@ -92,7 +93,7 @@ class IllnessesProcessorTest {
         name: String,
         metricList: List<MetricDetails> = listOf(ITCH),
         accent: Accent = Accent.Olive,
-    ): Illness = illnesses.create(personId, IllnessDetails(name, accent, IdentityShape.Arch), metricList).value()
+    ): Illness = illnesses.create(personId, IllnessDetails(name, accent, IdentityShape.Arch), metricList).saved()
 
     private fun metricId(illness: Illness, name: String): String =
         illnesses.metrics.first { it.illnessId == illness.id && it.name == name }.id
@@ -600,3 +601,9 @@ private fun <T> Outcome<T>.value(): T = when (this) {
 
 /** 2026-12-12, the test clock's day, in days since 1970-01-01. */
 private const val DEC_12 = 20_799L
+
+/** What a save stored; fails the test on a failure or a refused name. */
+private fun <T> Outcome<MetricSave<T>>.saved(): T = when (val result = value()) {
+    is MetricSave.Saved -> result.value
+    is MetricSave.NameTaken -> error("expected a save, got $result")
+}

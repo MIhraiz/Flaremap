@@ -52,7 +52,7 @@ class BuiltInTemplatesTest {
                     assertEquals(it, IllnessRules.validMetric(it), "$language ${template.key}: ${it.name}")
                 }
                 val names = template.metrics.map { it.name }
-                assertEquals(names.size, names.toSet().size, "$language ${template.key} repeats a metric name")
+                assertEquals(null, IllnessRules.repeatedName(names), "$language ${template.key} repeats a metric name")
             }
         }
     }
@@ -80,7 +80,7 @@ class BuiltInTemplatesTest {
         val template = repository.templates(AppLanguage.Arabic).value().first { it.key == "ibs" }
         val details = ECZEMA.copy(name = template.name)
 
-        val illness = f.illnesses.create(f.sam.id, details, template.metrics, template.key).value()
+        val illness = f.illnesses.create(f.sam.id, details, template.metrics, template.key).saved()
 
         assertEquals("ibs", illness.templateKey)
         assertEquals(ArabicDataStrings.templates.template(TemplateKey.Ibs), illness.name)
@@ -94,7 +94,7 @@ class BuiltInTemplatesTest {
     fun blankIsAnIllnessWithNoTemplateAndNoMetrics() = withDatabase { database ->
         val f = fixture(database)
 
-        val illness = f.illnesses.create(f.sam.id, ECZEMA).value()
+        val illness = f.illnesses.create(f.sam.id, ECZEMA).saved()
 
         assertEquals(null, illness.templateKey)
         assertEquals(Outcome.Success(emptyList()), f.metrics.observeActive(illness.id).first())

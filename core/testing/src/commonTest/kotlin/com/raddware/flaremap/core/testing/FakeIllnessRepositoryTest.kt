@@ -7,6 +7,7 @@ import com.raddware.flaremap.core.data.illnesses.Illness
 import com.raddware.flaremap.core.data.illnesses.IllnessDetails
 import com.raddware.flaremap.core.data.illnesses.MetricDetails
 import com.raddware.flaremap.core.data.illnesses.MetricDirection
+import com.raddware.flaremap.core.data.illnesses.MetricSave
 import com.raddware.flaremap.core.data.illnesses.MetricType
 import com.raddware.flaremap.core.data.people.PersonDetails
 import com.raddware.flaremap.core.data.people.Relation
@@ -29,9 +30,9 @@ class FakeIllnessRepositoryTest {
 
     @Test
     fun aCreatedIllnessHasTheTrimmedNameTheClockTimeAndComesLast() = runTest {
-        val first = repository.create("p1", ECZEMA).value()
+        val first = repository.create("p1", ECZEMA).saved()
         clock.advanceBy(5.seconds)
-        val second = repository.create("p1", ECZEMA.copy(name = "  Asthma "), templateKey = "asthma").value()
+        val second = repository.create("p1", ECZEMA.copy(name = "  Asthma "), templateKey = "asthma").saved()
 
         val created = clock.now - 5.seconds
         val expected = Illness("i1", "p1", "Eczema", Accent.Rose, IdentityShape.Arch, null, 0, null, created)
@@ -44,7 +45,7 @@ class FakeIllnessRepositoryTest {
 
     @Test
     fun anIllnessMayBeSavedWithNoMetrics() = runTest {
-        val illness = repository.create("p1", ECZEMA).value()
+        val illness = repository.create("p1", ECZEMA).saved()
 
         assertEquals(Outcome.Success(emptyList()), metrics.observeActive(illness.id).first())
     }
@@ -55,7 +56,7 @@ class FakeIllnessRepositoryTest {
             "p1",
             ECZEMA,
             listOf(SCALE.copy(name = " Itch "), YES_NO.copy(direction = MetricDirection.Higher)),
-        ).value()
+        ).saved()
 
         val stored = metrics.observeActive(illness.id).first().value()
         assertEquals(listOf("Itch", "Flare today"), stored.map { it.name })
@@ -73,7 +74,7 @@ class FakeIllnessRepositoryTest {
         assertEquals(emptyList(), repository.illnesses)
         assertEquals(emptyList(), repository.metrics)
 
-        val illness = repository.create("p1", ECZEMA).value()
+        val illness = repository.create("p1", ECZEMA).saved()
         assertEquals(Outcome.Failure(AppError.Invalid), repository.update(illness.id, ECZEMA.copy(name = "")))
     }
 
@@ -89,7 +90,7 @@ class FakeIllnessRepositoryTest {
 
     @Test
     fun anUpdateReplacesTheDetailsAndKeepsTheRest() = runTest {
-        val illness = repository.create("p1", ECZEMA, templateKey = "eczema").value()
+        val illness = repository.create("p1", ECZEMA, templateKey = "eczema").saved()
 
         val details = IllnessDetails(" Skin ", Accent.Blue, IdentityShape.Pill)
         assertEquals(Outcome.Success(Unit), repository.update(illness.id, details))
@@ -110,9 +111,9 @@ class FakeIllnessRepositoryTest {
 
     @Test
     fun anArchivedIllnessLeavesTheActiveListAndRestoreSendsItToTheEnd() = runTest {
-        val first = repository.create("p1", ECZEMA).value()
-        val second = repository.create("p1", ECZEMA.copy(name = "IBS")).value()
-        val other = repository.create("p2", ECZEMA).value()
+        val first = repository.create("p1", ECZEMA).saved()
+        val second = repository.create("p1", ECZEMA.copy(name = "IBS")).saved()
+        val other = repository.create("p2", ECZEMA).saved()
 
         clock.advanceBy(1.seconds)
         repository.archive(first.id)
@@ -123,7 +124,7 @@ class FakeIllnessRepositoryTest {
         assertEquals(Outcome.Success(listOf(other)), repository.observeActive("p2").first())
 
         repository.restore(first.id)
-        val third = repository.create("p1", ECZEMA.copy(name = "Acne")).value()
+        val third = repository.create("p1", ECZEMA.copy(name = "Acne")).saved()
 
         val active = repository.observeActive("p1").first().value()
         assertEquals(listOf("IBS", "Eczema", "Acne"), active.map { it.name })
@@ -134,7 +135,7 @@ class FakeIllnessRepositoryTest {
 
     @Test
     fun archivingTwiceKeepsTheFirstTimeAndRestoringAnActiveIllnessChangesNothing() = runTest {
-        val illness = repository.create("p1", ECZEMA).value()
+        val illness = repository.create("p1", ECZEMA).saved()
         repository.restore(illness.id)
         assertEquals(listOf(illness), repository.illnesses)
 
@@ -149,10 +150,10 @@ class FakeIllnessRepositoryTest {
 
     @Test
     fun reorderingNeedsEveryActiveIllnessOfThePersonOnceAndTheListFollowsIt() = runTest {
-        val eczema = repository.create("p1", ECZEMA).value()
-        val ibs = repository.create("p1", ECZEMA.copy(name = "IBS")).value()
-        val acne = repository.create("p1", ECZEMA.copy(name = "Acne")).value()
-        val other = repository.create("p2", ECZEMA).value()
+        val eczema = repository.create("p1", ECZEMA).saved()
+        val ibs = repository.create("p1", ECZEMA.copy(name = "IBS")).saved()
+        val acne = repository.create("p1", ECZEMA.copy(name = "Acne")).saved()
+        val other = repository.create("p2", ECZEMA).saved()
         repository.archive(acne.id)
 
         assertEquals(Outcome.Failure(AppError.Invalid), repository.reorder("p1", listOf(eczema.id)))
@@ -175,7 +176,7 @@ class FakeIllnessRepositoryTest {
 
     @Test
     fun aSetFailureFailsEveryCallAndAFlowEndsAfterIt() = runTest {
-        val illness = repository.create("p1", ECZEMA).value()
+        val illness = repository.create("p1", ECZEMA).saved()
         repository.failure = AppError.Storage
         val storage = Outcome.Failure(AppError.Storage)
 
@@ -195,7 +196,7 @@ class FakeIllnessRepositoryTest {
 
     @Test
     fun anEditSavesDetailsOrderAndMetricsAndRetiresTheOnesLeftOutAsTheRealOneDoes() = runTest {
-        val illness = repository.create("p1", ECZEMA, listOf(SCALE, YES_NO, COUNT)).value()
+        val illness = repository.create("p1", ECZEMA, listOf(SCALE, YES_NO, COUNT)).saved()
         val (itch, flare, puffs) = metrics.observeActive(illness.id).first().value()
         clock.advanceBy(5.seconds)
 
@@ -209,7 +210,7 @@ class FakeIllnessRepositoryTest {
             ),
         )
 
-        assertEquals(Outcome.Success(Unit), saved)
+        assertEquals(Outcome.Success(MetricSave.Saved(Unit)), saved)
         assertEquals("Skin", repository.illnesses.single().name)
         val active = metrics.observeActive(illness.id).first().value()
         assertEquals(listOf("Rescue inhaler", "Rash", "Itch"), active.map { it.name })
@@ -222,9 +223,30 @@ class FakeIllnessRepositoryTest {
     }
 
     @Test
+    fun twoMetricsOfOneNameAreRefusedAsTheRealOneRefusesThem() = runTest {
+        val taken = Outcome.Success(MetricSave.NameTaken("itch"))
+        val again = YES_NO.copy(name = " itch ")
+        assertEquals(taken, repository.create("p1", ECZEMA, listOf(SCALE, again)))
+        assertEquals(emptyList(), repository.illnesses)
+
+        val illness = repository.create("p1", ECZEMA, listOf(SCALE, COUNT)).saved()
+        val (itch, puffs) = metrics.observeActive(illness.id).first().value()
+        val before = repository.metrics
+        val edit = listOf(EditedMetric(itch.id, SCALE), EditedMetric(null, again))
+        assertEquals(taken, repository.saveEdits(illness.id, ECZEMA, edit))
+        assertEquals(taken, metrics.add(illness.id, again))
+        assertEquals(taken, metrics.update(puffs.id, COUNT.copy(name = "itch")))
+        assertEquals(before, repository.metrics)
+
+        metrics.update(itch.id, SCALE.copy(type = MetricType.YesNo, direction = MetricDirection.None)).saved()
+        metrics.remove(puffs.id).value()
+        assertEquals(COUNT.name, metrics.add(illness.id, COUNT).saved().name, "a retired name is free")
+    }
+
+    @Test
     fun aRefusedEditStoresNothing() = runTest {
-        val illness = repository.create("p1", ECZEMA, listOf(SCALE)).value()
-        val other = repository.create("p1", ECZEMA, listOf(YES_NO)).value()
+        val illness = repository.create("p1", ECZEMA, listOf(SCALE)).saved()
+        val other = repository.create("p1", ECZEMA, listOf(YES_NO)).saved()
         val itch = metrics.observeActive(illness.id).first().value().single()
         val foreign = metrics.observeActive(other.id).first().value().single()
         val before = repository.metrics
@@ -255,4 +277,10 @@ class FakeIllnessRepositoryTest {
 internal fun <T> Outcome<T>.value(): T = when (this) {
     is Outcome.Success -> value
     is Outcome.Failure -> error("expected a success, got $error")
+}
+
+/** What a save stored; fails the test on a failure or a refused name. */
+internal fun <T> Outcome<MetricSave<T>>.saved(): T = when (val result = value()) {
+    is MetricSave.Saved -> result.value
+    is MetricSave.NameTaken -> error("expected a save, got $result")
 }

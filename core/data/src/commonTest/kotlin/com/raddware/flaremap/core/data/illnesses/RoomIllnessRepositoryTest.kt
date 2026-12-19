@@ -25,9 +25,9 @@ class RoomIllnessRepositoryTest {
     @Test
     fun aCreatedIllnessIsStoredTrimmedWithTheNextIdTheClockTimeAndComesLast() = withDatabase { database ->
         val f = fixture(database)
-        val first = f.illnesses.create(f.sam.id, ECZEMA.copy(name = " Eczema ")).value()
+        val first = f.illnesses.create(f.sam.id, ECZEMA.copy(name = " Eczema ")).saved()
         f.clock.advanceBy(5.seconds)
-        val second = f.illnesses.create(f.sam.id, ECZEMA.copy(name = "Asthma"), templateKey = "asthma").value()
+        val second = f.illnesses.create(f.sam.id, ECZEMA.copy(name = "Asthma"), templateKey = "asthma").saved()
 
         assertEquals(
             Illness("i1", f.sam.id, "Eczema", Accent.Rose, IdentityShape.Arch, null, 0, null, START),
@@ -42,8 +42,8 @@ class RoomIllnessRepositoryTest {
     @Test
     fun anIllnessMayBeSavedWithNoMetricsAndOtherwiseGetsItsMetricsInOrder() = withDatabase { database ->
         val f = fixture(database)
-        val bare = f.illnesses.create(f.sam.id, ECZEMA).value()
-        val full = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH.copy(name = " Itch "), FLARE_TODAY)).value()
+        val bare = f.illnesses.create(f.sam.id, ECZEMA).saved()
+        val full = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH.copy(name = " Itch "), FLARE_TODAY)).saved()
 
         assertEquals(Outcome.Success(emptyList()), f.metrics.observeActive(bare.id).first())
         val stored = f.metrics.observeActive(full.id).first().value()
@@ -70,7 +70,7 @@ class RoomIllnessRepositoryTest {
     @Test
     fun anUpdateReplacesTheDetailsAndKeepsTheRest() = withDatabase { database ->
         val f = fixture(database)
-        val illness = f.illnesses.create(f.sam.id, ECZEMA, templateKey = "eczema").value()
+        val illness = f.illnesses.create(f.sam.id, ECZEMA, templateKey = "eczema").saved()
 
         assertEquals(
             Outcome.Success(Unit),
@@ -97,8 +97,8 @@ class RoomIllnessRepositoryTest {
     @Test
     fun anArchivedIllnessLeavesTheActiveListAndRestoreSendsItToTheEnd() = withDatabase { database ->
         val f = fixture(database)
-        val first = f.illnesses.create(f.sam.id, ECZEMA).value()
-        val second = f.illnesses.create(f.sam.id, ECZEMA.copy(name = "IBS")).value()
+        val first = f.illnesses.create(f.sam.id, ECZEMA).saved()
+        val second = f.illnesses.create(f.sam.id, ECZEMA.copy(name = "IBS")).saved()
 
         f.clock.advanceBy(1.seconds)
         f.illnesses.archive(first.id)
@@ -108,7 +108,7 @@ class RoomIllnessRepositoryTest {
         assertEquals(Outcome.Success(listOf(archived)), f.illnesses.observeArchived(f.sam.id).first())
 
         f.illnesses.restore(first.id)
-        val third = f.illnesses.create(f.sam.id, ECZEMA.copy(name = "Acne")).value()
+        val third = f.illnesses.create(f.sam.id, ECZEMA.copy(name = "Acne")).saved()
 
         val active = f.illnesses.observeActive(f.sam.id).first().value()
         assertEquals(listOf("IBS", "Eczema", "Acne"), active.map { it.name })
@@ -120,7 +120,7 @@ class RoomIllnessRepositoryTest {
     @Test
     fun archivingTwiceKeepsTheFirstTimeAndRestoringAnActiveIllnessChangesNothing() = withDatabase { database ->
         val f = fixture(database)
-        val illness = f.illnesses.create(f.sam.id, ECZEMA).value()
+        val illness = f.illnesses.create(f.sam.id, ECZEMA).saved()
         assertEquals(Outcome.Success(Unit), f.illnesses.restore(illness.id))
         assertEquals(Outcome.Success(illness), f.illnesses.observe(illness.id).first())
 
@@ -136,8 +136,8 @@ class RoomIllnessRepositoryTest {
     @Test
     fun archivedIllnessesComeMostRecentFirst() = withDatabase { database ->
         val f = fixture(database)
-        val first = f.illnesses.create(f.sam.id, ECZEMA).value()
-        val second = f.illnesses.create(f.sam.id, ECZEMA).value()
+        val first = f.illnesses.create(f.sam.id, ECZEMA).saved()
+        val second = f.illnesses.create(f.sam.id, ECZEMA).saved()
 
         f.illnesses.archive(first.id)
         f.clock.advanceBy(1.seconds)
@@ -150,10 +150,10 @@ class RoomIllnessRepositoryTest {
     @Test
     fun reorderingNeedsEveryActiveIllnessOfThePersonOnceAndTheListFollowsIt() = withDatabase { database ->
         val f = fixture(database)
-        val eczema = f.illnesses.create(f.sam.id, ECZEMA).value()
-        val ibs = f.illnesses.create(f.sam.id, ECZEMA.copy(name = "IBS")).value()
-        val acne = f.illnesses.create(f.sam.id, ECZEMA.copy(name = "Acne")).value()
-        val other = f.illnesses.create(f.alex.id, ECZEMA).value()
+        val eczema = f.illnesses.create(f.sam.id, ECZEMA).saved()
+        val ibs = f.illnesses.create(f.sam.id, ECZEMA.copy(name = "IBS")).saved()
+        val acne = f.illnesses.create(f.sam.id, ECZEMA.copy(name = "Acne")).saved()
+        val other = f.illnesses.create(f.alex.id, ECZEMA).saved()
         f.illnesses.archive(acne.id)
 
         assertEquals(Outcome.Failure(AppError.Invalid), f.illnesses.reorder(f.sam.id, listOf(eczema.id)))
@@ -170,8 +170,8 @@ class RoomIllnessRepositoryTest {
     @Test
     fun anotherPersonsIllnessesAreNeverReturned() = withDatabase { database ->
         val f = fixture(database)
-        val sams = f.illnesses.create(f.sam.id, ECZEMA).value()
-        val alexs = f.illnesses.create(f.alex.id, ECZEMA.copy(name = "Asthma")).value()
+        val sams = f.illnesses.create(f.sam.id, ECZEMA).saved()
+        val alexs = f.illnesses.create(f.alex.id, ECZEMA.copy(name = "Asthma")).saved()
         f.illnesses.archive(alexs.id)
         val alexsArchived = f.illnesses.observeArchived(f.alex.id).first().value()
 
@@ -185,8 +185,8 @@ class RoomIllnessRepositoryTest {
     fun deletingAPersonDeletesTheirIllnessesAndMetricsAndNobodyElses() = withDatabase { database ->
         // No pragma is set here: Room turns foreign keys on itself because the entities declare them.
         val f = fixture(database)
-        val sams = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH, FLARE_TODAY)).value()
-        val alexs = f.illnesses.create(f.alex.id, ECZEMA, listOf(ITCH)).value()
+        val sams = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH, FLARE_TODAY)).saved()
+        val alexs = f.illnesses.create(f.alex.id, ECZEMA, listOf(ITCH)).saved()
 
         assertEquals(Outcome.Success(Unit), f.people.delete(f.sam.id))
 
@@ -198,7 +198,7 @@ class RoomIllnessRepositoryTest {
     @Test
     fun aRowWithAnUnknownKeyIsAStorageFailure() = withDatabase { database ->
         val f = fixture(database)
-        val illness = f.illnesses.create(f.sam.id, ECZEMA).value()
+        val illness = f.illnesses.create(f.sam.id, ECZEMA).saved()
 
         database.execute("UPDATE illness SET accent = 'gold' WHERE id = '${illness.id}'")
 

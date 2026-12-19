@@ -14,6 +14,7 @@ import com.raddware.flaremap.core.data.checkin.ReadingValue
 import com.raddware.flaremap.core.data.illnesses.IllnessDetails
 import com.raddware.flaremap.core.data.illnesses.MetricDetails
 import com.raddware.flaremap.core.data.illnesses.MetricDirection
+import com.raddware.flaremap.core.data.illnesses.MetricSave
 import com.raddware.flaremap.core.data.illnesses.MetricType
 import com.raddware.flaremap.core.data.people.ActivePerson
 import com.raddware.flaremap.core.data.people.Person
@@ -114,7 +115,7 @@ class PersonSwitcherProcessorTest {
     /** Saves a check-in for [person] at [time]. */
     private suspend fun checkIn(person: Person, time: Instant = clock.now) {
         val details = IllnessDetails("Eczema", Accent.Olive, IdentityShape.Arch)
-        val illness = illnesses.create(person.id, details, listOf(ITCH)).value()
+        val illness = illnesses.create(person.id, details, listOf(ITCH)).saved()
         val metricId = illnesses.metrics.first { it.illnessId == illness.id }.id
         val reading = MetricReading(metricId, ReadingValue.Number(3.0, false))
         val entry = EntryDetails(illness.id, EntrySource.Sheet, listOf(reading))
@@ -615,4 +616,10 @@ class PersonSwitcherProcessorTest {
 private fun <T> Outcome<T>.value(): T {
     assertIs<Outcome.Success<T>>(this)
     return value
+}
+
+/** What a save stored; fails the test on a failure or a refused name. */
+private fun <T> Outcome<MetricSave<T>>.saved(): T = when (val result = value()) {
+    is MetricSave.Saved -> result.value
+    is MetricSave.NameTaken -> error("expected a save, got $result")
 }

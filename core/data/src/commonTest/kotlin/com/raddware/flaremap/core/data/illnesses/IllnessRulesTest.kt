@@ -21,6 +21,21 @@ class IllnessRulesTest {
     }
 
     @Test
+    fun aNameIsRepeatedWhateverItsCaseOrTheSpacesAroundIt() {
+        assertNull(IllnessRules.repeatedName(emptyList()))
+        assertNull(IllnessRules.repeatedName(listOf("Itch", "Itching", "الحكة")))
+        assertEquals("itch", IllnessRules.repeatedName(listOf("Itch", "Sleep", " itch ")))
+        assertEquals("الحكة", IllnessRules.repeatedName(listOf("الحكة", "الحكة")))
+    }
+
+    @Test
+    fun aNameIsTakenByAnyOfTheOthers() {
+        assertEquals(true, IllnessRules.isNameTaken(" ITCH ", listOf("Sleep", "Itch")))
+        assertEquals(false, IllnessRules.isNameTaken("Itch", listOf("Sleep", "Itching")))
+        assertEquals(false, IllnessRules.isNameTaken("Itch", emptyList()))
+    }
+
+    @Test
     fun aTypeWithoutADirectionIsStoredWithNone() {
         val types = MetricType.entries.filterNot { it.hasDirection }
         assertEquals(

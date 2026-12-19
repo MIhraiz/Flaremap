@@ -10,6 +10,7 @@ import com.raddware.flaremap.core.data.illnesses.IllnessRepository
 import com.raddware.flaremap.core.data.illnesses.IllnessRules
 import com.raddware.flaremap.core.data.illnesses.Metric
 import com.raddware.flaremap.core.data.illnesses.MetricDetails
+import com.raddware.flaremap.core.data.illnesses.MetricSave
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -68,11 +69,14 @@ public class FakeIllnessRepository(
         details: IllnessDetails,
         metrics: List<MetricDetails>,
         templateKey: String?,
-    ): Outcome<Illness> = unlessFailing {
+    ): Outcome<MetricSave<Illness>> = unlessFailing {
         val name = IllnessRules.validName(details.name)
         val valid = metrics.map { IllnessRules.validMetric(it) }
+        val repeated = IllnessRules.repeatedName(metrics.map { it.name })
         when {
             name == null || valid.any { it == null } -> Outcome.Failure(AppError.Invalid)
+
+            repeated != null -> Outcome.Success(MetricSave.NameTaken(repeated))
 
             people != null && people.people.none { it.id == personId } -> Outcome.Failure(AppError.NotFound)
 
@@ -93,7 +97,7 @@ public class FakeIllnessRepository(
                     metric.toMetric(ids.next(), illness.id, position = index)
                 }
                 stored.value = FakeIllnessData(data.illnesses + illness, data.metrics + made)
-                Outcome.Success(illness)
+                Outcome.Success(MetricSave.Saved(illness))
             }
         }
     }
@@ -112,7 +116,7 @@ public class FakeIllnessRepository(
         illnessId: String,
         details: IllnessDetails,
         metrics: List<EditedMetric>,
-    ): Outcome<Unit> = unlessFailing {
+    ): Outcome<MetricSave<Unit>> = unlessFailing {
         val data = stored.value
         val illness = data.illnesses.firstOrNull { it.id == illnessId }
         val name = IllnessRules.validName(details.name)
@@ -120,6 +124,7 @@ public class FakeIllnessRepository(
             IllnessRules.validMetric(edited.details)?.let { edited.copy(details = it) }
         }
         val active = data.metricsOf(illnessId).filterNot { it.isRetired }
+        val repeated = IllnessRules.repeatedName(metrics.map { it.details.name })
         when {
             name == null || valid.any { it == null } -> Outcome.Failure(AppError.Invalid)
 
@@ -128,10 +133,12 @@ public class FakeIllnessRepository(
             illness.isArchived || !IllnessRules.isValidEdit(active.map { it.id }, metrics.mapNotNull { it.metricId }) ->
                 Outcome.Failure(AppError.Invalid)
 
+            repeated != null -> Outcome.Success(MetricSave.NameTaken(repeated))
+
             else -> {
                 stored.value = data.edited(illness.copy(name = name, accent = details.accent, shape = details.shape))
                     .withMetricEdits(illnessId, valid.filterNotNull(), ids, clock.now())
-                Outcome.Success(Unit)
+                Outcome.Success(MetricSave.Saved(Unit))
             }
         }
     }
@@ -194,6 +201,10 @@ internal data class FakeIllnessData(
 ) {
     fun metricsOf(illnessId: String): List<Metric> =
         metrics.filter { it.illnessId == illnessId }.sortedWith(compareBy({ it.position }, { it.isRetired }, { it.id }))
+
+    /** The names of the illness's active metrics but [exceptId]. */
+    fun otherActiveNames(illnessId: String, exceptId: String?): List<String> =
+        metrics.filter { it.illnessId == illnessId && !it.isRetired && it.id != exceptId }.map { it.name }
 
     fun edited(illness: Illness): FakeIllnessData =
         copy(illnesses = illnesses.map { if (it.id == illness.id) illness else it })

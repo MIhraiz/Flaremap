@@ -8,7 +8,7 @@ import androidx.room3.Update
 import com.raddware.flaremap.core.data.storedName
 import kotlinx.coroutines.flow.Flow
 
-/** What [MetricDao.edit] did. */
+/** What [MetricDao.edit] or [MetricDao.addLast] did. */
 internal sealed interface MetricEdit {
     data object NotFound : MetricEdit
 
@@ -17,11 +17,25 @@ internal sealed interface MetricEdit {
     /** A stored key names no known entry, so the rule cannot be applied. */
     data object Unreadable : MetricEdit
 
+    /** Another active metric of the illness has this [name]; nothing was written. */
+    data class NameTaken(val name: String) : MetricEdit
+
     data class Saved(val metric: MetricEntity) : MetricEdit
 }
 
 /** What [MetricDao.saveEdits] did. */
-internal enum class IllnessEditSave { Done, NotFound, Invalid, Unreadable }
+internal sealed interface IllnessEditSave {
+    data object Done : IllnessEditSave
+
+    data object NotFound : IllnessEditSave
+
+    data object Invalid : IllnessEditSave
+
+    data object Unreadable : IllnessEditSave
+
+    /** Two of the edit's metrics have this [name]; nothing was written. */
+    data class NameTaken(val name: String) : IllnessEditSave
+}
 
 /** What [MetricDao.reorder] did. */
 internal enum class MetricReorder { Done, NotFound, Invalid }
@@ -70,21 +84,35 @@ internal interface MetricQueries {
 
 @Dao
 internal interface MetricDao : MetricQueries {
+    /** The names of the illness's active metrics but [exceptId]. */
+    @Query("SELECT name FROM metric WHERE illness_id = :illnessId AND retired_at IS NULL AND id != :exceptId")
+    suspend fun otherActiveNames(illnessId: String, exceptId: String): List<String>
+
     /**
      * Adds [metric] after the illness's others, in one transaction, owned by the illness's person whatever its
-     * `personId` says. `null` when there is no such illness.
+     * `personId` says, unless an active one has its name ([IllnessRules.isNameTaken]).
      */
     @Transaction
-    suspend fun addLast(metric: MetricEntity): MetricEntity? {
-        val owner = illnessOwner(metric.illnessId) ?: return null
-        val placed = metric.copy(personId = owner, position = nextPosition(metric.illnessId))
-        insert(placed)
-        return placed
+    suspend fun addLast(metric: MetricEntity): MetricEdit {
+        val owner = illnessOwner(metric.illnessId)
+        return when {
+            owner == null -> MetricEdit.NotFound
+
+            IllnessRules.isNameTaken(metric.name, otherActiveNames(metric.illnessId, metric.id)) ->
+                MetricEdit.NameTaken(metric.name)
+
+            else -> {
+                val placed = metric.copy(personId = owner, position = nextPosition(metric.illnessId))
+                insert(placed)
+                MetricEdit.Saved(placed)
+            }
+        }
     }
 
     /**
      * Saves [details] (through [IllnessRules.validMetric]) over the metric: in place, or by retiring it at [now] and
-     * adding one with the id [newId] in its place ([IllnessRules.needsReplacement]).
+     * adding one with the id [newId] in its place ([IllnessRules.needsReplacement]), unless another active metric of
+     * the illness has the name ([IllnessRules.isNameTaken]).
      */
     @Transaction
     suspend fun edit(metricId: String, details: MetricDetails, newId: String, now: Long): MetricEdit {
@@ -96,6 +124,9 @@ internal interface MetricDao : MetricQueries {
             model == null -> MetricEdit.Unreadable
 
             model.isRetired -> MetricEdit.Retired
+
+            IllnessRules.isNameTaken(details.name, otherActiveNames(current.illnessId, metricId)) ->
+                MetricEdit.NameTaken(details.name)
 
             IllnessRules.needsReplacement(model, details) -> {
                 retire(metricId, now)
@@ -126,7 +157,8 @@ internal interface MetricDao : MetricQueries {
      * Saves an edit of the illness in one transaction ([IllnessRepository.saveEdits]): the details, then [metrics]
      * (each already through [IllnessRules.validMetric]) in their order, each listed one saved over its metric as
      * [edit] does, each new one added with its id from [newIds] (one per metric, by index), and every active metric
-     * not listed retired at [now]. Everything is checked before the first write, so a refusal writes nothing.
+     * not listed retired at [now]. Since the rest are retired, [metrics] are all that will be active, so only their
+     * own names can repeat. Everything is checked before the first write, so a refusal writes nothing.
      */
     @Transaction
     suspend fun saveEdits(
@@ -139,6 +171,7 @@ internal interface MetricDao : MetricQueries {
         val owner = illnessOwner(illnessId)
         val listed = metrics.mapNotNull { it.metricId }
         val current = listed.associateWith { id -> get(id) }
+        val repeated = IllnessRules.repeatedName(metrics.map { it.details.name })
         val result = when {
             owner == null -> IllnessEditSave.NotFound
 
@@ -146,6 +179,8 @@ internal interface MetricDao : MetricQueries {
                 IllnessEditSave.Invalid
 
             current.values.any { it?.toMetricOrNull() == null } -> IllnessEditSave.Unreadable
+
+            repeated != null -> IllnessEditSave.NameTaken(repeated)
 
             else -> IllnessEditSave.Done
         }

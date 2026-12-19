@@ -10,6 +10,7 @@ import com.raddware.flaremap.core.data.illnesses.IllnessTemplate
 import com.raddware.flaremap.core.data.illnesses.Metric
 import com.raddware.flaremap.core.data.illnesses.MetricDetails
 import com.raddware.flaremap.core.data.illnesses.MetricRepository
+import com.raddware.flaremap.core.data.illnesses.MetricSave
 import com.raddware.flaremap.core.data.illnesses.TemplateRepository
 import com.raddware.flaremap.core.data.people.ActivePerson
 import com.raddware.flaremap.core.localization.LanguageSource
@@ -29,11 +30,19 @@ internal interface IllnessEditorSource {
     /** The template [key] named in the app language of this moment (S808), or `null` when it is not offered. */
     suspend fun template(key: String): Outcome<IllnessTemplate?>
 
-    /** Creates the illness for the active person with its metrics in order, in one step. */
-    suspend fun create(details: IllnessDetails, metrics: List<MetricDetails>, templateKey: String?): Outcome<Unit>
+    /** Creates the illness for the active person with its metrics in order, in one step, or refuses a repeated name. */
+    suspend fun create(
+        details: IllnessDetails,
+        metrics: List<MetricDetails>,
+        templateKey: String?,
+    ): Outcome<MetricSave<Unit>>
 
-    /** Saves the details, the metrics' order and their changes in one step (S805). */
-    suspend fun saveEdits(illnessId: String, details: IllnessDetails, metrics: List<EditedMetric>): Outcome<Unit>
+    /** Saves the details, the metrics' order and their changes in one step (S805), or refuses a repeated name. */
+    suspend fun saveEdits(
+        illnessId: String,
+        details: IllnessDetails,
+        metrics: List<EditedMetric>,
+    ): Outcome<MetricSave<Unit>>
 
     suspend fun archive(illnessId: String): Outcome<Unit>
 
@@ -71,7 +80,7 @@ internal class RepositoryIllnessEditorSource(
         details: IllnessDetails,
         metrics: List<MetricDetails>,
         templateKey: String?,
-    ): Outcome<Unit> = when (val person = activePerson.observe().first()) {
+    ): Outcome<MetricSave<Unit>> = when (val person = activePerson.observe().first()) {
         is Outcome.Failure -> person
 
         is Outcome.Success -> {
@@ -80,8 +89,14 @@ internal class RepositoryIllnessEditorSource(
                 Outcome.Failure(AppError.NotFound)
             } else {
                 when (val created = illnesses.create(personId, details, metrics, templateKey)) {
-                    is Outcome.Success -> Outcome.Success(Unit)
                     is Outcome.Failure -> created
+
+                    is Outcome.Success -> Outcome.Success(
+                        when (val save = created.value) {
+                            is MetricSave.NameTaken -> save
+                            is MetricSave.Saved -> MetricSave.Saved(Unit)
+                        },
+                    )
                 }
             }
         }
@@ -91,7 +106,7 @@ internal class RepositoryIllnessEditorSource(
         illnessId: String,
         details: IllnessDetails,
         metrics: List<EditedMetric>,
-    ): Outcome<Unit> = illnesses.saveEdits(illnessId, details, metrics)
+    ): Outcome<MetricSave<Unit>> = illnesses.saveEdits(illnessId, details, metrics)
 
     override suspend fun archive(illnessId: String): Outcome<Unit> = illnesses.archive(illnessId)
 

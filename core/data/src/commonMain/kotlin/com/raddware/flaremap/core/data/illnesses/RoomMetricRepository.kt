@@ -36,24 +36,17 @@ internal class RoomMetricRepository(
         }
     }
 
-    override suspend fun add(illnessId: String, details: MetricDetails): Outcome<Metric> {
+    override suspend fun add(illnessId: String, details: MetricDetails): Outcome<MetricSave<Metric>> {
         val valid = IllnessRules.validMetric(details) ?: return Outcome.Failure(AppError.Invalid)
         val row = valid.toEntity(ids.next(), personId = "", illnessId = illnessId, position = 0)
         return write { dao.addLast(row).toOutcome() }
     }
 
-    override suspend fun update(metricId: String, details: MetricDetails): Outcome<Metric> {
+    override suspend fun update(metricId: String, details: MetricDetails): Outcome<MetricSave<Metric>> {
         val valid = IllnessRules.validMetric(details) ?: return Outcome.Failure(AppError.Invalid)
         val newId = ids.next()
         val now = clock.now().toEpochMilliseconds()
-        return write {
-            when (val edit = dao.edit(metricId, valid, newId, now)) {
-                MetricEdit.NotFound -> Outcome.Failure(AppError.NotFound)
-                MetricEdit.Retired -> Outcome.Failure(AppError.Invalid)
-                MetricEdit.Unreadable -> Outcome.Failure(AppError.Storage)
-                is MetricEdit.Saved -> edit.metric.toOutcome()
-            }
-        }
+        return write { dao.edit(metricId, valid, newId, now).toOutcome() }
     }
 
     override suspend fun remove(metricId: String): Outcome<Unit> {
@@ -78,9 +71,17 @@ internal class RoomMetricRepository(
     }
 }
 
-private fun MetricEntity?.toOutcome(): Outcome<Metric> = when (this) {
-    null -> Outcome.Failure(AppError.NotFound)
-    else -> toMetricOrNull()?.let { Outcome.Success(it) } ?: Outcome.Failure(AppError.Storage)
+private fun MetricEdit.toOutcome(): Outcome<MetricSave<Metric>> = when (this) {
+    MetricEdit.NotFound -> Outcome.Failure(AppError.NotFound)
+
+    MetricEdit.Retired -> Outcome.Failure(AppError.Invalid)
+
+    MetricEdit.Unreadable -> Outcome.Failure(AppError.Storage)
+
+    is MetricEdit.NameTaken -> Outcome.Success(MetricSave.NameTaken(name))
+
+    is MetricEdit.Saved -> metric.toMetricOrNull()?.let { Outcome.Success(MetricSave.Saved(it)) }
+        ?: Outcome.Failure(AppError.Storage)
 }
 
 /** Every row as a model, or [AppError.Storage] when one cannot be read. */

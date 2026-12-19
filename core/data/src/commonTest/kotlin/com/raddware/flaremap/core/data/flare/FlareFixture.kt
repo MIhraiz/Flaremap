@@ -14,6 +14,7 @@ import com.raddware.flaremap.core.data.illnesses.ECZEMA
 import com.raddware.flaremap.core.data.illnesses.ITCH
 import com.raddware.flaremap.core.data.illnesses.IllnessFixture
 import com.raddware.flaremap.core.data.illnesses.fixture
+import com.raddware.flaremap.core.data.illnesses.saved
 import com.raddware.flaremap.core.data.people.applicationScope
 import com.raddware.flaremap.core.data.people.value
 import com.raddware.flaremap.core.data.people.withDatabase
@@ -70,7 +71,7 @@ internal suspend fun TestScope.flareFixture(database: AppDatabase): FlareFixture
     val f = fixture(database)
     f.clock.now = utc(TODAY, 12)
     val scope = applicationScope()
-    val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH)).value()
+    val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH)).saved()
     val itch = f.metrics.observeActive(illness.id).first().value().single().id
     val ids = SequentialIdGenerator("e")
     val detection = EpisodeDetection(database.flareDao(), ids, f.clock)

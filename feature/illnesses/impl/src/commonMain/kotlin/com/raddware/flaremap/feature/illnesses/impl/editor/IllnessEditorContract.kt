@@ -111,6 +111,9 @@ internal sealed interface IllnessEditorError {
     /** Save was asked with no name; Save is disabled then, so this only guards the write. */
     data object NameMissing : IllnessEditorError
 
+    /** Two of the metrics have the name [name], so nothing was saved (owner, 2026-12-19, S856). */
+    data class MetricNameTaken(val name: String) : IllnessEditorError
+
     /** The illness was not archived. */
     data object ArchiveFailed : IllnessEditorError
 

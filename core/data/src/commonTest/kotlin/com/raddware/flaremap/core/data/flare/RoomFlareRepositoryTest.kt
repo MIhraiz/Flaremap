@@ -4,6 +4,7 @@ import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.illnesses.count
 import com.raddware.flaremap.core.data.illnesses.persons
+import com.raddware.flaremap.core.data.illnesses.saved
 import com.raddware.flaremap.core.data.people.value
 import com.raddware.flaremap.core.data.sleep.TODAY
 import kotlinx.coroutines.flow.first
@@ -281,7 +282,7 @@ class RoomFlareRepositoryTest {
             f.people.alex.id,
             com.raddware.flaremap.core.data.illnesses.ECZEMA,
             listOf(com.raddware.flaremap.core.data.illnesses.ITCH),
-        ).value()
+        ).saved()
         f.log(90, 9.0)
 
         assertEquals(1, f.database.count("episode"))

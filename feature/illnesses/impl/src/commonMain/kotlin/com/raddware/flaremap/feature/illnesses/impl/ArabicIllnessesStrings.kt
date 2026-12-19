@@ -122,6 +122,9 @@ internal object ArabicIllnessesStrings : IllnessesStrings, IllnessesStrings.Samp
     override val dismiss: String = "إغلاق"
     override val saveFailed: String = "تعذّر الحفظ، لكن تغييراتك ما زالت هنا."
     override val nameMissing: String = "أدخل اسمًا."
+
+    override fun metricNameRepeated(name: String): String = "مقياسان باسم ${isolate(name)}. أعد تسمية أحدهما."
+
     override val archiveFailed: String = "تعذّرت أرشفة هذا المرض."
     override val restoreFailed: String = "تعذّرت استعادة هذا المرض."
     override val illnessDidNotUpdate: String = "لم يُحدَّث هذا المرض"

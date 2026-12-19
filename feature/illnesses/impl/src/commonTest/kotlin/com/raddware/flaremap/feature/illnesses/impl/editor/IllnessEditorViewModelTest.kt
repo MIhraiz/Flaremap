@@ -9,6 +9,7 @@ import com.raddware.flaremap.core.data.illnesses.EditedMetric
 import com.raddware.flaremap.core.data.illnesses.IllnessDetails
 import com.raddware.flaremap.core.data.illnesses.IllnessTemplate
 import com.raddware.flaremap.core.data.illnesses.MetricDetails
+import com.raddware.flaremap.core.data.illnesses.MetricSave
 import com.raddware.flaremap.core.mvi.StoreConfig
 import com.raddware.flaremap.core.testing.SequentialIdGenerator
 import com.raddware.flaremap.core.testing.TestAppDispatchers
@@ -63,13 +64,13 @@ private object NoSource : IllnessEditorSource {
         details: IllnessDetails,
         metrics: List<MetricDetails>,
         templateKey: String?,
-    ): Outcome<Unit> = Outcome.Success(Unit)
+    ): Outcome<MetricSave<Unit>> = Outcome.Success(MetricSave.Saved(Unit))
 
     override suspend fun saveEdits(
         illnessId: String,
         details: IllnessDetails,
         metrics: List<EditedMetric>,
-    ): Outcome<Unit> = Outcome.Success(Unit)
+    ): Outcome<MetricSave<Unit>> = Outcome.Success(MetricSave.Saved(Unit))
 
     override suspend fun archive(illnessId: String): Outcome<Unit> = Outcome.Success(Unit)
 

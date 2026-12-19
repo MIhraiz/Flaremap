@@ -12,6 +12,7 @@ import com.raddware.flaremap.core.data.illnesses.MetricType
 import com.raddware.flaremap.core.data.illnesses.count
 import com.raddware.flaremap.core.data.illnesses.fixture
 import com.raddware.flaremap.core.data.illnesses.persons
+import com.raddware.flaremap.core.data.illnesses.saved
 import com.raddware.flaremap.core.data.people.applicationScope
 import com.raddware.flaremap.core.data.people.execute
 import com.raddware.flaremap.core.data.people.sqliteFailure
@@ -84,7 +85,7 @@ class RoomCheckInRepositoryTest {
     @Test
     fun anotherPersonsSheetsAreNeverReturned() = withSetup { f, repository, s ->
         val sams = repository.create(f.sam.id, details(s)).saved()
-        val alexIllness = f.illnesses.create(f.alex.id, ECZEMA, listOf(ITCH_DETAILS)).value()
+        val alexIllness = f.illnesses.create(f.alex.id, ECZEMA, listOf(ITCH_DETAILS)).saved()
         val alexItch = f.metrics.observeActive(alexIllness.id).first().value().single()
         val alexs = repository.create(
             f.alex.id,
@@ -125,7 +126,7 @@ class RoomCheckInRepositoryTest {
                 com.raddware.flaremap.core.model.IdentityShape.Arch,
             ),
             listOf(ITCH_DETAILS),
-        ).value()
+        ).saved()
         val earlySheet = details(s, time = f.clock.now())
             .copy(entries = listOf(EntryDetails(other.id, EntrySource.Sheet, emptyList())))
         val early = repository.create(f.sam.id, earlySheet).saved()
@@ -248,7 +249,7 @@ class RoomCheckInRepositoryTest {
                 ),
             ),
         )
-        val alexIllness = f.illnesses.create(f.alex.id, ECZEMA, listOf(ITCH_DETAILS)).value()
+        val alexIllness = f.illnesses.create(f.alex.id, ECZEMA, listOf(ITCH_DETAILS)).saved()
         val alexItch = f.metrics.observeActive(alexIllness.id).first().value().single()
         repository.create(
             f.alex.id,
@@ -391,7 +392,7 @@ class RoomCheckInRepositoryTest {
                     MetricDetails(MetricType.Note, "Notes", false, MetricDirection.None, null),
                     MetricDetails(MetricType.BodyArea, "Areas", false, MetricDirection.None, null),
                 ),
-            ).value()
+            ).saved()
             val metrics = f.metrics.observeActive(illness.id).first().value().map { it.id }
             block(
                 f,

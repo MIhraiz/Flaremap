@@ -6,6 +6,7 @@ import com.raddware.flaremap.core.data.illnesses.IllnessRules
 import com.raddware.flaremap.core.data.illnesses.Metric
 import com.raddware.flaremap.core.data.illnesses.MetricDetails
 import com.raddware.flaremap.core.data.illnesses.MetricRepository
+import com.raddware.flaremap.core.data.illnesses.MetricSave
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -35,7 +36,7 @@ public class FakeMetricRepository(private val illnesses: FakeIllnessRepository) 
             ?: Outcome.Failure(AppError.NotFound)
     }
 
-    override suspend fun add(illnessId: String, details: MetricDetails): Outcome<Metric> = unlessFailing {
+    override suspend fun add(illnessId: String, details: MetricDetails): Outcome<MetricSave<Metric>> = unlessFailing {
         val valid = IllnessRules.validMetric(details)
         val data = stored.value
         when {
@@ -43,16 +44,19 @@ public class FakeMetricRepository(private val illnesses: FakeIllnessRepository) 
 
             data.illnesses.none { it.id == illnessId } -> Outcome.Failure(AppError.NotFound)
 
+            IllnessRules.isNameTaken(valid.name, data.otherActiveNames(illnessId, exceptId = null)) ->
+                Outcome.Success(MetricSave.NameTaken(valid.name))
+
             else -> {
                 val position = data.nextMetricPosition(illnessId)
                 val metric = valid.toMetric(illnesses.ids.next(), illnessId, position)
                 stored.value = data.copy(metrics = data.metrics + metric)
-                Outcome.Success(metric)
+                Outcome.Success(MetricSave.Saved(metric))
             }
         }
     }
 
-    override suspend fun update(metricId: String, details: MetricDetails): Outcome<Metric> = unlessFailing {
+    override suspend fun update(metricId: String, details: MetricDetails): Outcome<MetricSave<Metric>> = unlessFailing {
         val data = stored.value
         val current = data.metrics.firstOrNull { it.id == metricId }
         val valid = IllnessRules.validMetric(details)
@@ -61,19 +65,22 @@ public class FakeMetricRepository(private val illnesses: FakeIllnessRepository) 
 
             valid == null || current.isRetired -> Outcome.Failure(AppError.Invalid)
 
+            IllnessRules.isNameTaken(valid.name, data.otherActiveNames(current.illnessId, exceptId = metricId)) ->
+                Outcome.Success(MetricSave.NameTaken(valid.name))
+
             IllnessRules.needsReplacement(current, valid) -> {
                 val replacement = valid.toMetric(illnesses.ids.next(), current.illnessId, current.position)
                     .copy(replacesMetricId = current.id)
                 val retired = current.copy(retiredAt = illnesses.clock.now())
                 val others = data.metrics.map { if (it.id == metricId) retired else it }
                 stored.value = data.copy(metrics = others + replacement)
-                Outcome.Success(replacement)
+                Outcome.Success(MetricSave.Saved(replacement))
             }
 
             else -> {
                 val changed = current.copy(name = valid.name, required = valid.required, direction = valid.direction)
                 stored.value = data.copy(metrics = data.metrics.map { if (it.id == metricId) changed else it })
-                Outcome.Success(changed)
+                Outcome.Success(MetricSave.Saved(changed))
             }
         }
     }
