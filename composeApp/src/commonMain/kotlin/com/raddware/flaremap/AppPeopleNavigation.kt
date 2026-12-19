@@ -46,11 +46,10 @@ internal class AppPeopleNavigation(private val navigator: AppNavigator) : People
 }
 
 /**
- * Opens the person switcher (C3) over the shown screen; nothing when it is already on top, so a second tap on the
- * opener does nothing. Its opener is the avatar in Today's top bar, which is not built yet: Today's navigation calls
- * this when Today row 1 lands (S676). An extension, as `goBackFrom` is, because [AppNavigator] is at detekt's limit of
- * 11 functions (S640).
+ * Opens the person switcher (C3) over the shown screen; nothing when it, or Settings, is already on top, so a second
+ * tap in Today's bar does nothing (S973). Its opener is the avatar in Today's top bar ([AppTodayNavigation], S676). An
+ * extension, as `goBackFrom` is, because [AppNavigator] is at detekt's limit of 11 functions (S640).
  */
 internal fun AppNavigator.openPersonSwitcher() {
-    navigateUnlessOnTop(PersonSwitcherRoute) { it is PersonSwitcherRoute }
+    navigateUnlessOnTop(PersonSwitcherRoute, ::isOpenedFromTodaysBar)
 }

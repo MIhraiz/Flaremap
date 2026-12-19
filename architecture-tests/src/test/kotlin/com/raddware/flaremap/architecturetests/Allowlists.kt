@@ -95,6 +95,8 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
     Allowed(featureMain("illnesses", "IllnessesEntries"), adr = "0005"),
     // The settings feature's entry wrappers.
     Allowed(featureMain("settings", "SettingsEntries"), adr = "0005"),
+    // Today's entry wrapper.
+    Allowed(featureMain("today", "TodayEntries"), adr = "0005"),
 )
 
 /** KMP-02. */
@@ -151,6 +153,7 @@ internal val ALLOWED_PUBLIC_IN_IMPL = listOf(
     Allowed(featureMain("illnesses", "IllnessesEntries"), adr = "0004"),
     Allowed(featureMain("illnesses", "IllnessesStrings"), adr = "0012"),
     Allowed(featureMain("settings", "SettingsStrings"), adr = "0012"),
+    Allowed(featureMain("today", "TodayStrings"), adr = "0012"),
     Allowed(featureMain("illnessdetail", "IllnessDetailModule"), adr = "0005"),
     Allowed(featureMain("illnessdetail", "IllnessDetailEntries"), adr = "0004"),
     Allowed(featureMain("checkin", "CheckInModule"), adr = "0005"),
