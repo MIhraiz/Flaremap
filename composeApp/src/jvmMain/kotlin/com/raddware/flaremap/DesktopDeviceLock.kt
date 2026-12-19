@@ -64,11 +64,13 @@ internal fun desktopUnlocker(osName: String, caption: () -> String): DesktopUnlo
 }
 
 /**
- * The native handle of the app's window for a prompt's parent (`ComposeWindow.windowHandle`, an `HWND` on Windows):
- * the active window when it is the app's, otherwise the first app window showing; 0 when none shows.
+ * The native handle of the app's window for a prompt's parent (`ComposeWindow.windowHandle`, an `HWND` on Windows); 0
+ * when none shows.
  */
-internal fun shownWindowHandle(): Long {
+internal fun shownWindowHandle(): Long = shownWindow()?.windowHandle ?: 0L
+
+/** The active window when it is the app's, otherwise the first app window showing, if any. */
+internal fun shownWindow(): ComposeWindow? {
     val active = KeyboardFocusManager.getCurrentKeyboardFocusManager().activeWindow as? ComposeWindow
-    val window = active ?: Window.getWindows().filterIsInstance<ComposeWindow>().firstOrNull(Window::isShowing)
-    return window?.windowHandle ?: 0L
+    return active ?: Window.getWindows().filterIsInstance<ComposeWindow>().firstOrNull(Window::isShowing)
 }
