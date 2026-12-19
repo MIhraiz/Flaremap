@@ -46,7 +46,9 @@ internal object ArabicIllnessesStrings : IllnessesStrings, IllnessesStrings.Samp
     override val itch: String = "الحكة"
     override val redness: String = "الاحمرار"
     override val sleep: String = "النوم"
+    override val puffs: String = "بخات"
 
+    override val metricEditor: IllnessesStrings.MetricEditor = ArabicMetricEditorStrings
     override val editor: IllnessesStrings.Editor = this
     override val newTitle: String = "مرض جديد"
     override val editTitle: String = "تعديل المرض"

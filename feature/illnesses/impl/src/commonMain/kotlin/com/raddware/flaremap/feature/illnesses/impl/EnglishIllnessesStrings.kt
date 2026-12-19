@@ -45,7 +45,9 @@ internal object EnglishIllnessesStrings : IllnessesStrings, IllnessesStrings.Sam
     override val itch: String = "Itch"
     override val redness: String = "Redness"
     override val sleep: String = "Sleep"
+    override val puffs: String = "puffs"
 
+    override val metricEditor: IllnessesStrings.MetricEditor = EnglishMetricEditorStrings
     override val editor: IllnessesStrings.Editor = this
     override val newTitle: String = "New illness"
     override val editTitle: String = "Edit illness"

@@ -5,6 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.raddware.flaremap.core.designsystem.AppModalRole
 import com.raddware.flaremap.core.designsystem.AppPaneRole
 import com.raddware.flaremap.core.designsystem.AppScaffold
 import com.raddware.flaremap.feature.illnesses.api.AddIllnessRoute
@@ -18,6 +19,8 @@ import com.raddware.flaremap.feature.illnesses.impl.list.IllnessesPlaceholder
 import com.raddware.flaremap.feature.illnesses.impl.list.IllnessesScreen
 import com.raddware.flaremap.feature.illnesses.impl.list.IllnessesViewModel
 import com.raddware.flaremap.feature.illnesses.impl.list.SendIllnessesNotice
+import com.raddware.flaremap.feature.illnesses.impl.metric.MetricEditorScreen
+import com.raddware.flaremap.feature.illnesses.impl.metric.MetricEditorViewModel
 import com.raddware.flaremap.feature.illnesses.impl.templates.SendTemplatesNotice
 import com.raddware.flaremap.feature.illnesses.impl.templates.TemplatesScreen
 import com.raddware.flaremap.feature.illnesses.impl.templates.TemplatesViewModel
@@ -32,7 +35,7 @@ public fun EntryProviderScope<NavKey>.illnessesEntries() {
     entry<IllnessesRoute>(metadata = AppPaneRole.list { IllnessesPlaceholder() }) { IllnessesEntry() }
     entry<AddIllnessRoute> { TemplatesEntry() }
     entry<IllnessEditorRoute> { route -> IllnessEditorEntry(route) }
-    entry<MetricEditorRoute> { NotBuiltYet() }
+    entry<MetricEditorRoute>(metadata = AppModalRole.dialog()) { route -> MetricEditorEntry(route) }
     entry<ThresholdRoute> { NotBuiltYet() }
 }
 
@@ -73,8 +76,20 @@ private fun IllnessEditorEntry(route: IllnessEditorRoute) {
 }
 
 /**
- * Blank until the feature's other screens land (P1 plan, section 7.7, `illnesses` rows 3 and 4, and the threshold's
- * row): the metric editor and the flare threshold, which the illness editor opens (owner, 2026-12-18, S801, S802).
+ * The metric editor's entry wrapper (DI-02, MVI-14): it owns the ViewModel for the route's request and shows the form
+ * with its State. The entry is a modal over the illness editor, a bottom sheet in a compact window and a 560dp dialog
+ * in any other (owner, 2026-12-19, S850).
+ */
+@Composable
+private fun MetricEditorEntry(route: MetricEditorRoute) {
+    val viewModel = koinViewModel<MetricEditorViewModel> { parametersOf(route) }
+    val state by viewModel.state.collectAsState()
+    MetricEditorScreen(state = state, onIntent = viewModel::dispatch)
+}
+
+/**
+ * Blank until the flare threshold's screen lands (P1 plan, section 7.7), which the illness editor opens (owner,
+ * 2026-12-18, S801).
  */
 @Composable
 private fun NotBuiltYet() {

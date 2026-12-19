@@ -10,7 +10,8 @@ import com.raddware.flaremap.core.localization.pick
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 
-/** The texts of `feature:illnesses`: the Illnesses list, the templates and the illness editor (ADR 0012, L10N-02). */
+/** The texts of `feature:illnesses`: the Illnesses list, the templates, the illness editor and the metric
+ * editor (ADR 0012, L10N-02). */
 public interface IllnessesStrings {
     /** The top bar's title. */
     public val title: String
@@ -93,6 +94,9 @@ public interface IllnessesStrings {
     /** The illness editor's texts (SPEC A2; design 04). */
     public val editor: Editor
 
+    /** The metric editor's texts (SPEC A2). */
+    public val metricEditor: MetricEditor
+
     /** Three sample illnesses, shown only in previews. */
     public interface Samples {
         public val eczema: String
@@ -107,6 +111,9 @@ public interface IllnessesStrings {
         public val redness: String
 
         public val sleep: String
+
+        /** A count's unit. */
+        public val puffs: String
     }
 
     /** The illness editor: its form, its metrics, its questions and its failures. */
@@ -209,6 +216,59 @@ public interface IllnessesStrings {
 
         /** The editor's own failure: the template it was opened with is no longer offered. */
         public val templateGone: String
+    }
+
+    /** The metric editor's texts (SPEC A2); it says the rest in [editor]'s words. */
+    public interface MetricEditor {
+        /** The title until the metric is loaded, when it is not known whether it is a new one. */
+        public val loadingTitle: String
+
+        public val newTitle: String
+
+        public val editTitle: String
+
+        /** Under the name when another metric of the illness has it (owner, 2026-12-19, S856). */
+        public val nameTaken: String
+
+        /** The heading over the eight types. */
+        public val typeLabel: String
+
+        /** The unit field of a count. */
+        public val unitLabel: String
+
+        /** The heading over which way is better. */
+        public val inChartsLabel: String
+
+        public val lowerIsBetter: String
+
+        public val higherIsBetter: String
+
+        public val requiredInCheckIn: String
+
+        /** The line when the new type starts a new metric (owner, 2026-12-19, S852). */
+        public val earlierEntriesKeepType: String
+
+        /** The line when the new unit starts a new metric (owner, 2026-12-19, S852). */
+        public val earlierEntriesKeepUnit: String
+
+        public val removeMetric: String
+
+        /** The remove question's title, such as "Remove Itch?" (owner, 2026-12-19, S851). */
+        public fun removeTitle(name: String): String
+
+        /** Under [removeTitle] for a saved metric only: one never saved has no entries (owner, 2026-12-19, S851). */
+        public val removeBody: String
+
+        public val remove: String
+
+        public val discardBody: String
+
+        /** The dialog when the illness editor's request is gone (owner, 2026-12-19, S855). */
+        public val requestLostTitle: String
+
+        public val requestLostBody: String
+
+        public val ok: String
     }
 }
 
