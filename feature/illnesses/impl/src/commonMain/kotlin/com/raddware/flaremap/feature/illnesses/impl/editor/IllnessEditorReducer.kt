@@ -53,6 +53,10 @@ internal object IllnessEditorReducer : Reducer<IllnessEditorState, IllnessEditor
             it.copy(metrics = it.metrics.handedBack(partial.key, partial.details))
         }
 
+        is IllnessEditorPartial.MetricRemoved -> state.edited { form ->
+            form.copy(metrics = form.metrics.filterNot { it.key == partial.key })
+        }
+
         is IllnessEditorPartial.Working -> state.copy(work = partial.work, error = null, confirm = null)
 
         is IllnessEditorPartial.Rejected -> state.copy(work = null, error = partial.error, confirm = null)

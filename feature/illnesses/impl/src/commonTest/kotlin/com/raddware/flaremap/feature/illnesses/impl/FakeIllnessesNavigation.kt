@@ -31,6 +31,8 @@ internal class FakeIllnessesNavigation : IllnessesNavigation {
 
         data class OpenMetric(val requestKey: String) : Call
 
+        data object CloseMetric : Call
+
         data class OpenThreshold(val illnessId: String) : Call
 
         data class CloseEditor(val afterAdding: Boolean) : Call
@@ -66,6 +68,10 @@ internal class FakeIllnessesNavigation : IllnessesNavigation {
 
     override fun openMetric(requestKey: String) {
         recorded += Call.OpenMetric(requestKey)
+    }
+
+    override fun closeMetric() {
+        recorded += Call.CloseMetric
     }
 
     override fun openThreshold(illnessId: String) {

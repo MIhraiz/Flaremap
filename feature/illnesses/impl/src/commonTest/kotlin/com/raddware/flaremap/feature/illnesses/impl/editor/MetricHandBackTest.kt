@@ -41,7 +41,7 @@ class MetricHandBackTest {
     @Test
     fun anUnknownRequestHasNothingAndTakesNoAnswer() = runTest {
         assertNull(handBack.request("unknown"))
-        assertFalse(handBack.handBack("unknown", ITCH))
+        assertFalse(handBack.handBack("unknown", MetricAnswer.Edited(ITCH)))
         assertEquals(emptyList(), handBack.results("editor").first())
     }
 
@@ -50,33 +50,45 @@ class MetricHandBackTest {
         val edit = handBack.open(MetricRequest("editor", metricKey = "m1", details = ITCH))
         val other = handBack.open(MetricRequest("other", metricKey = null, details = null))
 
-        assertTrue(handBack.handBack(edit, ITCH.copy(name = "Itching")))
-        assertTrue(handBack.handBack(other, SLEEP))
+        assertTrue(handBack.handBack(edit, MetricAnswer.Edited(ITCH.copy(name = "Itching"))))
+        assertTrue(handBack.handBack(other, MetricAnswer.Edited(SLEEP)))
 
-        assertEquals(listOf(MetricResult(edit, "m1", ITCH.copy(name = "Itching"))), handBack.results("editor").first())
-        assertEquals(listOf(MetricResult(other, null, SLEEP)), handBack.results("other").first())
+        assertEquals(
+            listOf(MetricResult(edit, "m1", MetricAnswer.Edited(ITCH.copy(name = "Itching")))),
+            handBack.results("editor").first(),
+        )
+        assertEquals(listOf(MetricResult(other, null, MetricAnswer.Edited(SLEEP))), handBack.results("other").first())
     }
 
     @Test
     fun aLaterAnswerToTheSameRequestReplacesTheOneNotYetTaken() = runTest {
         val key = handBack.open(MetricRequest("editor", metricKey = null, details = null))
 
-        handBack.handBack(key, ITCH)
-        handBack.handBack(key, SLEEP)
+        handBack.handBack(key, MetricAnswer.Edited(ITCH))
+        handBack.handBack(key, MetricAnswer.Edited(SLEEP))
 
-        assertEquals(listOf(MetricResult(key, null, SLEEP)), handBack.results("editor").first())
+        assertEquals(listOf(MetricResult(key, null, MetricAnswer.Edited(SLEEP))), handBack.results("editor").first())
+    }
+
+    @Test
+    fun aRemovalIsAnAnswerForItsMetric() = runTest {
+        val key = handBack.open(MetricRequest("editor", metricKey = "m1", details = ITCH))
+
+        assertTrue(handBack.handBack(key, MetricAnswer.Removed))
+
+        assertEquals(listOf(MetricResult(key, "m1", MetricAnswer.Removed)), handBack.results("editor").first())
     }
 
     @Test
     fun aTakenAnswerIsGoneAndItsRequestTakesNoOther() = runTest {
         val key = handBack.open(MetricRequest("editor", metricKey = null, details = null))
-        handBack.handBack(key, ITCH)
+        handBack.handBack(key, MetricAnswer.Edited(ITCH))
 
         handBack.consume(key)
 
         assertEquals(emptyList(), handBack.results("editor").first())
         assertNull(handBack.request(key))
-        assertFalse(handBack.handBack(key, SLEEP))
+        assertFalse(handBack.handBack(key, MetricAnswer.Edited(SLEEP)))
         assertEquals(emptyList(), handBack.results("editor").first())
     }
 
@@ -85,16 +97,16 @@ class MetricHandBackTest {
         val answered = handBack.open(MetricRequest("editor", metricKey = null, details = null))
         val waiting = handBack.open(MetricRequest("editor", metricKey = "m1", details = ITCH))
         val other = handBack.open(MetricRequest("other", metricKey = null, details = null))
-        handBack.handBack(answered, ITCH)
-        handBack.handBack(other, SLEEP)
+        handBack.handBack(answered, MetricAnswer.Edited(ITCH))
+        handBack.handBack(other, MetricAnswer.Edited(SLEEP))
 
         handBack.clear("editor")
 
         assertNull(handBack.request(answered))
         assertNull(handBack.request(waiting))
-        assertFalse(handBack.handBack(waiting, ITCH))
+        assertFalse(handBack.handBack(waiting, MetricAnswer.Edited(ITCH)))
         assertEquals(emptyList(), handBack.results("editor").first())
-        assertEquals(listOf(MetricResult(other, null, SLEEP)), handBack.results("other").first())
+        assertEquals(listOf(MetricResult(other, null, MetricAnswer.Edited(SLEEP))), handBack.results("other").first())
         assertNotEquals(null, handBack.request(other))
     }
 }

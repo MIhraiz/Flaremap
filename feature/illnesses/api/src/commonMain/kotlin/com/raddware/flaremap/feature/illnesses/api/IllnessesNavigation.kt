@@ -37,6 +37,9 @@ public interface IllnessesNavigation {
      */
     public fun openMetric(requestKey: String)
 
+    /** Leaves the metric editor for the illness editor under it; the one way out of it (NAV-06). */
+    public fun closeMetric()
+
     /** Opens the flare threshold of the saved illness [illnessId]; nothing happens while one is already on top. */
     public fun openThreshold(illnessId: String)
 

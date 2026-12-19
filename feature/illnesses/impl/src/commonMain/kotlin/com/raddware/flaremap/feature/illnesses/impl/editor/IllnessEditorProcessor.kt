@@ -151,11 +151,17 @@ internal class IllnessEditorProcessor(
         }
     }
 
-    /** Each metric the metric editor hands back joins the draft, then is taken, so it applies once (S802). */
+    /** Each answer of the metric editor is applied to the draft, then taken, so it applies once (S802). */
     private suspend fun Emit.watchMetrics() {
         handBack.results(editorKey).collect { results ->
             for (result in results) {
-                emit(IllnessEditorPartial.MetricHandedBack(result.metricKey ?: result.requestKey, result.details))
+                val key = result.metricKey ?: result.requestKey
+                emit(
+                    when (val answer = result.answer) {
+                        is MetricAnswer.Edited -> IllnessEditorPartial.MetricHandedBack(key, answer.details)
+                        MetricAnswer.Removed -> IllnessEditorPartial.MetricRemoved(key)
+                    },
+                )
                 handBack.consume(result.requestKey)
             }
         }
@@ -166,8 +172,14 @@ internal class IllnessEditorProcessor(
         if (!current.isEditable) return
         val metric = metricKey?.let { key -> current.form.metrics.firstOrNull { it.key == key } }
         if (metricKey != null && metric == null) return
-        val requestKey = handBack.open(MetricRequest(editorKey, metric?.key, metric?.details))
-        navigation.openMetric(requestKey)
+        val request = MetricRequest(
+            editorKey = editorKey,
+            metricKey = metric?.key,
+            details = metric?.details,
+            stored = current.storedDetails(metric),
+            otherNames = current.form.metrics.filterNot { it.key == metricKey }.map { it.details.name },
+        )
+        navigation.openMetric(handBack.open(request))
     }
 
     private suspend fun Emit.save(current: IllnessEditorState) {
@@ -286,6 +298,10 @@ private fun IllnessTemplate.toLoaded(): IllnessEditorPartial = IllnessEditorPart
         metrics = metrics.mapIndexed { index, details -> DraftMetric("template-$index", null, details) },
     ),
 )
+
+/** The draft [metric] as the database has it, from what the form was filled with, or `null` when it is a new one. */
+private fun IllnessEditorState.storedDetails(metric: DraftMetric?): MetricDetails? =
+    loaded.metrics.firstOrNull { it.metricId != null && it.metricId == metric?.metricId }?.details
 
 /** A stored metric's details as the draft holds them. */
 private val Metric.details: MetricDetails

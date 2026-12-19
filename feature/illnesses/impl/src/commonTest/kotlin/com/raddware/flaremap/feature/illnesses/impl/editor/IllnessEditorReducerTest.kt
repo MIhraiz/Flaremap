@@ -175,6 +175,18 @@ class IllnessEditorReducerTest {
         assertEquals(shown, reduce(shown, IllnessEditorPartial.RequiredChanged("gone", required = true)))
     }
 
+    /** Owner, 2026-12-19 (S851): the metric leaves the draft; what was loaded stays, so the form is changed. */
+    @Test
+    fun aRemovedMetricLeavesTheDraftAndNoOtherDoes() {
+        val removed = reduce(shown, IllnessEditorPartial.MetricRemoved("m1"))
+
+        assertEquals(shown.form.metrics.filterNot { it.key == "m1" }, removed.form.metrics)
+        assertEquals(shown.form.metrics.size - 1, removed.form.metrics.size)
+        assertEquals(shown.loaded, removed.loaded)
+        assertEquals(removed, reduce(removed, IllnessEditorPartial.MetricRemoved("m1")))
+        assertEquals(shown, reduce(shown, IllnessEditorPartial.MetricRemoved("unknown")))
+    }
+
     @Test
     fun aMetricHandedBackReplacesItsMetricInPlaceOrIsAddedAtTheEndOnce() {
         val renamed = ITCH.copy(name = "Itching")

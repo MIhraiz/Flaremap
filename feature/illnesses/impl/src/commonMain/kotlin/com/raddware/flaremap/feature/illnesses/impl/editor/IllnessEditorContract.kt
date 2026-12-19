@@ -238,6 +238,9 @@ internal sealed interface IllnessEditorPartial {
      */
     data class MetricHandedBack(val key: String, val details: MetricDetails) : IllnessEditorPartial
 
+    /** The metric editor removed the metric [key] from the draft (owner, 2026-12-19, S851). */
+    data class MetricRemoved(val key: String) : IllnessEditorPartial
+
     /** A write started; it clears the error and the open question. */
     data class Working(val work: IllnessEditorWork) : IllnessEditorPartial
 
