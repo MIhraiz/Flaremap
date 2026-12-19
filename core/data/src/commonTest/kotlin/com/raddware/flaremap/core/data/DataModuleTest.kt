@@ -6,7 +6,9 @@ import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.common.CommonModule
 import com.raddware.flaremap.core.data.inventory.DataInventory
 import com.raddware.flaremap.core.data.inventory.RoomDataInventory
+import com.raddware.flaremap.core.data.onboarding.OnboardingIllnesses
 import com.raddware.flaremap.core.data.onboarding.OnboardingProgress
+import com.raddware.flaremap.core.data.onboarding.RoomOnboardingIllnesses
 import com.raddware.flaremap.core.data.onboarding.RoomOnboardingProgress
 import com.raddware.flaremap.core.data.people.ActivePerson
 import com.raddware.flaremap.core.data.people.PersonRepository
@@ -76,9 +78,12 @@ class DataModuleTest {
         val application = koinApplication<DataTestApplication>()
         try {
             val progress = application.koin.get<OnboardingProgress>()
+            val illnesses = application.koin.get<OnboardingIllnesses>()
 
             assertIs<RoomOnboardingProgress>(progress)
+            assertIs<RoomOnboardingIllnesses>(illnesses)
             assertSame(progress, application.koin.get<OnboardingProgress>())
+            assertSame(illnesses, application.koin.get<OnboardingIllnesses>())
         } finally {
             application.koin.get<AppDatabase>().close()
             application.close()

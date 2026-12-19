@@ -26,6 +26,9 @@ public class FakeActivePerson(private val people: FakePersonRepository) : Active
     /** The id last selected, kept even when that person is gone, as the stored setting is. */
     public val selectedId: String? get() = selected.value
 
+    /** The active person now, or `null` with nobody. */
+    internal val current: Person? get() = PersonRules.activePerson(people.people, selected.value)
+
     override fun observe(): Flow<Outcome<Person?>> = flow {
         val error = failure
         if (error != null) {

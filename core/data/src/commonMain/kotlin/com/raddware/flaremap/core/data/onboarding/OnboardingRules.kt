@@ -20,4 +20,13 @@ public object OnboardingRules {
             nobody = false,
         )
     }
+
+    /**
+     * Whether onboarding may delete an illness (S926): an [onboarding] is unfinished, the illness's owner [ownerId]
+     * (`null`: no such illness) is [personId], the person being set up (`null`: nobody), and no record names it
+     * ([hasRecords], S982). The person was created by this onboarding, because onboarding starts only with nobody, so
+     * their illnesses were too.
+     */
+    public fun canRemove(onboarding: Boolean, ownerId: String?, personId: String?, hasRecords: Boolean): Boolean =
+        onboarding && ownerId != null && ownerId == personId && !hasRecords
 }

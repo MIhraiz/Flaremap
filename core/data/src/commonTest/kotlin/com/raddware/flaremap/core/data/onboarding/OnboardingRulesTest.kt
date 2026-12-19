@@ -3,6 +3,8 @@ package com.raddware.flaremap.core.data.onboarding
 import com.raddware.flaremap.core.data.SettingKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class OnboardingRulesTest {
     /** ADR 0014, decision 1: every row of the rule's table but the failed read, which never reaches the rule. */
@@ -26,6 +28,16 @@ class OnboardingRulesTest {
     fun theMarkersAndTheirKeyAreStable() {
         assertEquals(MARKERS, OnboardingStep.entries.associateWith { OnboardingRules.markerOf(it) })
         assertEquals("onboarding_step", SettingKey.OnboardingStep.storedName)
+    }
+
+    @Test
+    fun onlyAnIllnessOfThePersonBeingSetUpWithNoRecordsIsRemovableWhileOnboarding() {
+        assertTrue(OnboardingRules.canRemove(onboarding = true, ownerId = "p1", personId = "p1", hasRecords = false))
+
+        assertFalse(OnboardingRules.canRemove(onboarding = false, ownerId = "p1", personId = "p1", hasRecords = false))
+        assertFalse(OnboardingRules.canRemove(onboarding = true, ownerId = "p2", personId = "p1", hasRecords = false))
+        assertFalse(OnboardingRules.canRemove(onboarding = true, ownerId = "p1", personId = "p1", hasRecords = true))
+        assertFalse(OnboardingRules.canRemove(onboarding = true, ownerId = null, personId = null, hasRecords = false))
     }
 
     private data class Row(val anyone: Boolean, val marker: String?, val start: StartPoint)

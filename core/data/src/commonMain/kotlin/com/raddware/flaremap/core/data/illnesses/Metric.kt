@@ -30,8 +30,9 @@ public enum class MetricDirection(internal val storedName: String) {
 
 /**
  * One thing an illness records. A metric is never deleted: removing it, or changing its type or unit, retires it
- * ([retiredAt]) so entries keep the metric they were made with (soft versioning). The metric that took over from a
- * retired one names it in [replacesMetricId].
+ * ([retiredAt]) so entries keep the metric they were made with (soft versioning). The one exception is an illness that
+ * onboarding takes back, whose metrics go with it (`OnboardingIllnesses`). The metric that took over from a retired one
+ * names it in [replacesMetricId].
  */
 public data class Metric(
     val id: String,
