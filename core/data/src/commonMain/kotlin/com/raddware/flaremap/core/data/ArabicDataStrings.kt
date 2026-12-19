@@ -12,6 +12,7 @@ internal object ArabicDataStrings : DataStrings {
     override val tags: DataStrings.Tags = ArabicTags
     override val trackers: DataStrings.Trackers = ArabicTrackers
     override val units: DataStrings.Units = ArabicUnits
+    override val export: DataStrings.Export = ArabicExportStrings
 }
 
 private object ArabicTemplates : DataStrings.Templates {
