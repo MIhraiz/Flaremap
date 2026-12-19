@@ -1,8 +1,8 @@
 # 0014: Onboarding and the app's start
 
-- Status: Proposed. Nothing here is built. The owner answered Q1 to Q4 and Q7 on 2026-12-19 and the text follows
-  those answers; Q5 and Q6 are the integrator's choices, for the owner to review; Q8 is open until the check-in is
-  built.
+- Status: Accepted (owner, 2026-12-19). Nothing here is built. The owner answered Q1 to Q4 and Q7 on 2026-12-19 and
+  the text follows those answers; Q5, Q6 and the other integrator's choices listed below are for the owner to review;
+  Q8 stays open until the check-in is built.
 - Date: 2026-12-19
 - Rules: PROC-01 to PROC-04, ARCH-01, ARCH-03, MVI-01, MVI-02, MVI-06, MVI-10, MVI-11, MVI-13, NAV-01 to NAV-06,
   MOD-01, KT-06, DATA-03, DATA-04, UI-12, UI-13, UI-16.
@@ -215,9 +215,9 @@ Options rejected:
 - **Next, Skip and Back** are pure functions of the step and whether a ticked illness has a metric, in the Reducer,
   with a table test (MVI-06): the skipped metrics step, the first step and the last are rows of that table.
 - **The progress count follows the steps shown (Q7; owner, 2026-12-19):** five when the metrics step is skipped, six
-  otherwise, with no jump in the numbers. It is a pure function of the same State, in the same table test. Read here
-  as: six until the illnesses step has been finished with nothing to confirm; the drafts of `lane/onboarding` say
-  what the label shows before that.
+  otherwise, with no jump in the numbers. It is a pure function of the same State, in the same table test. The label
+  reads "of 6" until the illnesses step is finished, then "of 5" if the metrics step is skipped (integrator's choice,
+  2026-12-19, for the owner to review; it matches the drafts, S927).
 - **Back inside onboarding** is `AppBackInterceptor`, enabled on every step but the first, sending the Back intent
   (ADR 0004, amendment of 2026-12-14). As for a form that asks (S631), a back gesture previews nothing. The stack
   has one entry, so the host's `NavDisplay` takes no Back; the interception host's own handler does, whenever the top
@@ -392,6 +392,10 @@ Integrator's choices, 2026-12-19, for the owner to review:
   onboarding. The other way: onboarding at once.
 - **Q6.** The app assigns colours and shapes for the first person and for each illness picked in onboarding, a
   different one for each, changeable in the editors. The other way: a step asks.
+- **The count before the illnesses step.** "of 6" until the illnesses step is finished, then "of 5" if the metrics
+  step is skipped (decision 3; S927).
+- **Today's top bar with nobody in the app.** Until stages 4 and 5 of the build order are on `main`, a first install
+  starts on Today with nobody in it; its top bar then shows Settings and no avatar.
 
 Open:
 
@@ -448,7 +452,8 @@ others belong to the lane that owns the file.
 
 ## Build order
 
-1. Today's basic top bar (avatar and Settings), and `StartRoute` as `TodayRoute`.
+1. Today's basic top bar (avatar and Settings), and `StartRoute` as `TodayRoute`. With nobody in the app the bar
+   shows Settings and no avatar, which a first install sees until stages 4 and 5 land.
 2. Data: `OnboardingStep`, `StartPoint`, `OnboardingProgress`, the rule and the setting key, with the fake and tests;
    the guarded illness removal (Q2) and the evening time (Q3).
 3. Navigator: the ADR 0004 amendment, then `startOver`, `restore` and Back. Steps 2 and 3 touch different modules and
@@ -457,6 +462,9 @@ others belong to the lane that owns the file.
    never stuck with nobody.
 5. Onboarding's Store and screens against approved drafts (UI-13), then the hand-over to the editor once
    `lane/metric-editor` is on `main`.
+
+   Stages 4 and 5 must reach `main` together: with stage 4 alone a first install would land on the blank onboarding
+   placeholder with no way out.
 6. The delete flow (D10b and its screens), which relies on step 4.
 7. Later, each in its own lane: the lock screen, reminders with the permission, the check-in opening by itself.
 
