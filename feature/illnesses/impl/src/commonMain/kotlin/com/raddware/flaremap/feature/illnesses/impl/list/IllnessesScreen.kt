@@ -54,7 +54,7 @@ import com.raddware.flaremap.feature.illnesses.impl.currentIllnessesStrings
  * slot's. The empty state's action is "Add illness"; the error's "Try again" sends `Retry`. The card of
  * [IllnessesState.openIllnessId] is selected only while the list sits beside a detail (ADR 0010, decision 1). While
  * [IllnessesState.dayChanged] is raised the day-changed dialog is open (owner, 2026-12-13). The notices are toasts the
- * entry sends, not drawn here (ADR 0010, decision 2).
+ * entry sends, not drawn here (ADR 0010, decision 2). Alone in the window it starts beside the shell's rail (S120).
  */
 @Composable
 internal fun IllnessesScreen(
@@ -65,7 +65,7 @@ internal fun IllnessesScreen(
     val retry = { onIntent(IllnessesIntent.Retry) }
     val add = { onIntent(IllnessesIntent.Add) }
     val strings = currentIllnessesStrings()
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(modifier = modifier.fillMaxSize().padding(start = AppTheme.shellStartInset)) {
         AppTopBar(title = strings.title)
         ScreenStateLayout(
             phase = state.phase,
