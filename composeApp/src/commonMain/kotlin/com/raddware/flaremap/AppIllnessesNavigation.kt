@@ -53,6 +53,10 @@ internal class AppIllnessesNavigation(private val navigator: AppNavigator) : Ill
         navigator.navigateUnlessOnTop(MetricEditorRoute(requestKey)) { it is MetricEditorRoute }
     }
 
+    override fun closeMetric() {
+        navigator.goBackFrom { it is MetricEditorRoute }
+    }
+
     override fun openThreshold(illnessId: String) {
         navigator.navigateUnlessOnTop(ThresholdRoute(illnessId)) { it is ThresholdRoute }
     }

@@ -11,15 +11,32 @@ import org.koin.core.annotation.Single
 
 /**
  * What the illness editor [editorKey] asks the metric editor: to edit its draft metric [metricKey] with [details], or
- * to make a new one when both are `null`.
+ * to make a new one when both are `null`. [stored] is that metric as the database has it, `null` when it was never
+ * saved, so the metric editor can say what earlier entries keep (owner, 2026-12-19, S852); [otherNames] are the names
+ * of the draft's other metrics, which it refuses (owner, 2026-12-19, S856).
  */
-internal data class MetricRequest(val editorKey: String, val metricKey: String?, val details: MetricDetails?)
+internal data class MetricRequest(
+    val editorKey: String,
+    val metricKey: String?,
+    val details: MetricDetails?,
+    val stored: MetricDetails? = null,
+    val otherNames: List<String> = emptyList(),
+)
+
+/** What the metric editor answers for a draft metric. */
+internal sealed interface MetricAnswer {
+    /** The metric is now [details]. */
+    data class Edited(val details: MetricDetails) : MetricAnswer
+
+    /** The metric leaves the draft; saving the illness then retires it, if it was stored (owner, 2026-12-19, S851). */
+    data object Removed : MetricAnswer
+}
 
 /**
- * A metric the metric editor handed back for the request [requestKey]: the draft metric [metricKey], or a new one
- * when it is `null`, which then takes [requestKey] as its key.
+ * The metric editor's [answer] to the request [requestKey], for the draft metric [metricKey], or for a new one when it
+ * is `null`, which then takes [requestKey] as its key.
  */
-internal data class MetricResult(val requestKey: String, val metricKey: String?, val details: MetricDetails)
+internal data class MetricResult(val requestKey: String, val metricKey: String?, val answer: MetricAnswer)
 
 /**
  * How the illness editor and the metric editor pass a draft metric both ways without saving it (owner, 2026-12-18,
@@ -46,25 +63,25 @@ internal class MetricHandBack(private val ids: IdGenerator) {
     fun request(requestKey: String): MetricRequest? = held.value.requests[requestKey]
 
     /**
-     * Hands [details] back for the request [requestKey]; a later answer to the same request replaces an earlier one
+     * Hands [answer] back for the request [requestKey]; a later answer to the same request replaces an earlier one
      * not yet taken. Whether the request is still open: `false` once its editor has closed or taken the answer. The
      * check and the answer are one update, so an answer is never kept for a request that has just ended.
      */
-    fun handBack(requestKey: String, details: MetricDetails): Boolean {
+    fun handBack(requestKey: String, answer: MetricAnswer): Boolean {
         var open = false
         held.update { current ->
             open = requestKey in current.requests
-            if (open) current.copy(answers = current.answers + (requestKey to details)) else current
+            if (open) current.copy(answers = current.answers + (requestKey to answer)) else current
         }
         return open
     }
 
     /** The answers to [editorKey]'s requests not yet taken, now and each time they change. */
     fun results(editorKey: String): Flow<List<MetricResult>> = held.map { current ->
-        current.answers.mapNotNull { (requestKey, details) ->
+        current.answers.mapNotNull { (requestKey, answer) ->
             current.requests[requestKey]
                 ?.takeIf { it.editorKey == editorKey }
-                ?.let { MetricResult(requestKey, it.metricKey, details) }
+                ?.let { MetricResult(requestKey, it.metricKey, answer) }
         }
     }.distinctUntilChanged()
 
@@ -84,6 +101,6 @@ internal class MetricHandBack(private val ids: IdGenerator) {
     /** The open requests by key, and the answers by request key, each to an open request. */
     private data class Held(
         val requests: Map<String, MetricRequest> = emptyMap(),
-        val answers: Map<String, MetricDetails> = emptyMap(),
+        val answers: Map<String, MetricAnswer> = emptyMap(),
     )
 }

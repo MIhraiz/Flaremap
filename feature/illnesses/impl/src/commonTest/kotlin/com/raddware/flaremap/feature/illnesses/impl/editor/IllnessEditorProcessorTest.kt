@@ -267,7 +267,8 @@ class IllnessEditorProcessorTest {
         harness.dispatch(IllnessEditorIntent.AddMetric)
         advanceUntilIdle()
         val request = (navigation.calls.last() as Call.OpenMetric).requestKey
-        handBack.handBack(request, MetricDetails(MetricType.YesNo, "Rash", false, MetricDirection.None, null))
+        val rash = MetricDetails(MetricType.YesNo, "Rash", false, MetricDirection.None, null)
+        handBack.handBack(request, MetricAnswer.Edited(rash))
         advanceUntilIdle()
 
         harness.dispatch(IllnessEditorIntent.Save)
@@ -321,7 +322,7 @@ class IllnessEditorProcessorTest {
         harness.dispatch(IllnessEditorIntent.AddMetric)
         advanceUntilIdle()
         val request = (navigation.calls.last() as Call.OpenMetric).requestKey
-        handBack.handBack(request, PHOTO.copy(name = name))
+        handBack.handBack(request, MetricAnswer.Edited(PHOTO.copy(name = name)))
         advanceUntilIdle()
         val draft = harness.state.form
         harness.dispatch(IllnessEditorIntent.Save)
@@ -431,7 +432,10 @@ class IllnessEditorProcessorTest {
         advanceUntilIdle()
 
         val request = (navigation.calls.single() as Call.OpenMetric).requestKey
-        assertEquals(MetricRequest(EDITOR, metricKey = null, details = null), handBack.request(request))
+        assertEquals(
+            MetricRequest(EDITOR, metricKey = null, details = null, otherNames = listOf("Itch", "Sleep", "Photo")),
+            handBack.request(request),
+        )
     }
 
     @Test
@@ -443,7 +447,60 @@ class IllnessEditorProcessorTest {
         advanceUntilIdle()
 
         val request = (navigation.calls.single() as Call.OpenMetric).requestKey
-        assertEquals(MetricRequest(EDITOR, sleep.key, sleep.details), handBack.request(request))
+        assertEquals(
+            MetricRequest(EDITOR, sleep.key, sleep.details, stored = SLEEP, otherNames = listOf("Itch", "Photo")),
+            handBack.request(request),
+        )
+    }
+
+    /** S852: a metric opened again after a hand-back still compares with what is stored, not with its draft. */
+    @Test
+    fun aMetricChangedInTheDraftIsSentWithWhatIsStored() = runTest {
+        val (harness, _) = editing()
+        val sleep = harness.state.form.metrics[1]
+        val changed = SLEEP.copy(type = MetricType.Scale)
+        harness.dispatch(IllnessEditorIntent.OpenMetric(sleep.key))
+        advanceUntilIdle()
+        handBack.handBack((navigation.calls.last() as Call.OpenMetric).requestKey, MetricAnswer.Edited(changed))
+        advanceUntilIdle()
+
+        harness.dispatch(IllnessEditorIntent.OpenMetric(sleep.key))
+        advanceUntilIdle()
+
+        val request = handBack.request((navigation.calls.last() as Call.OpenMetric).requestKey)
+        assertEquals(changed, request?.details)
+        assertEquals(SLEEP, request?.stored)
+    }
+
+    /** A template's metric is in the draft but not stored, so there is nothing to compare it with. */
+    @Test
+    fun aTemplatesMetricIsSentWithNothingStored() = runTest {
+        val harness = harness(IllnessEditorRoute(templateKey = "eczema"))
+        advanceUntilIdle()
+
+        harness.dispatch(IllnessEditorIntent.OpenMetric(harness.keys().first()))
+        advanceUntilIdle()
+
+        val request = handBack.request((navigation.calls.single() as Call.OpenMetric).requestKey)
+        assertEquals(MetricRequest(EDITOR, harness.keys().first(), ITCH, otherNames = listOf("Sleep")), request)
+    }
+
+    /** Owner, 2026-12-19 (S851): the removal only changes the draft; Save then retires the stored metric. */
+    @Test
+    fun aRemovedMetricLeavesTheDraftAndSaveRetiresIt() = runTest {
+        val (harness, illness) = editing()
+        harness.dispatch(IllnessEditorIntent.OpenMetric(harness.keys()[1]))
+        advanceUntilIdle()
+        handBack.handBack((navigation.calls.last() as Call.OpenMetric).requestKey, MetricAnswer.Removed)
+        advanceUntilIdle()
+
+        assertEquals(listOf("Itch", "Photo"), harness.state.form.metrics.map { it.name() })
+        assertEquals(listOf("Itch", "Sleep", "Photo"), activeNames(illness.id), "nothing is stored before Save")
+        harness.dispatch(IllnessEditorIntent.Save)
+        advanceUntilIdle()
+
+        assertEquals(listOf("Itch", "Photo"), activeNames(illness.id))
+        assertEquals(true, illnesses.metrics.single { it.name == "Sleep" }.isRetired)
     }
 
     @Test
@@ -454,7 +511,7 @@ class IllnessEditorProcessorTest {
         advanceUntilIdle()
         val request = (navigation.calls.single() as Call.OpenMetric).requestKey
 
-        handBack.handBack(request, SLEEP.copy(name = "Sleep hours"))
+        handBack.handBack(request, MetricAnswer.Edited(SLEEP.copy(name = "Sleep hours")))
         advanceUntilIdle()
 
         assertEquals("Sleep hours", harness.state.form.metrics[1].name())
@@ -468,7 +525,7 @@ class IllnessEditorProcessorTest {
         val (harness, _) = editing()
         val other = handBack.open(MetricRequest("another", metricKey = null, details = null))
 
-        handBack.handBack(other, PHOTO)
+        handBack.handBack(other, MetricAnswer.Edited(PHOTO))
         advanceUntilIdle()
 
         assertEquals(3, harness.state.form.metrics.size)

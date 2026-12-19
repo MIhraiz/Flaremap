@@ -275,6 +275,24 @@ class AppIllnessesNavigationTest {
         )
     }
 
+    /** NAV-06: however often it is asked, the metric editor's close leaves the illness editor and its draft open. */
+    @Test
+    fun closingTheMetricEditorLeavesTheIllnessEditorOpen() = runTest {
+        val navigator = navigator()
+        val navigation = AppIllnessesNavigation(navigator)
+        navigation.openArchived("i3")
+        navigation.openMetric("r1")
+        testScheduler.runCurrent()
+
+        navigation.closeMetric()
+        navigation.closeMetric()
+        testScheduler.runCurrent()
+        navigation.closeMetric()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(IllnessesRoute, IllnessEditorRoute(illnessId = "i3")), navigator.shownStackFlow.value)
+    }
+
     /** Navigate, run the main dispatcher, expect an emission: no composition is needed (ADR 0010, "Not verified"). */
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
