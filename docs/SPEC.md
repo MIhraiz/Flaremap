@@ -80,6 +80,7 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 - **Done when:** a custom illness is created in under a minute and old entries survive metric edits.
 - **v1.2 note:** All eight metric types ship in P1. The body-area type uses the region input pulled forward from E1, and the photo type uses the capture pulled forward from E7.
 - **Owner note, 2026-11-30 (design reviews):** An illness's shape is picked from the identity shapes in `DESIGN_SYSTEM.md` section 5.3 (owner, 2026-11-30; design review 04-b1). Direction (lower or higher is better) applies to scale, count and duration metrics; for yes/no, Bristol, body area, photo and note it is stored as not applicable. A count metric has a unit, and body-area severity is always on (owner, 2026-11-30; design review 04-b5). The Bristol input shows its seven types in two rows, four and three, with targets of 48dp or more (owner, 2026-11-30; design review 04-b3).
+- **Owner note, 2026-12-19:** The illness editor is a full screen, and the metric editor opens over it as a bottom sheet on phones and a 560dp dialog on larger windows, so two sheets never stack (S850). A new metric starts as a scale, "Lower is better", required (S853). Changing a stored metric's type or unit says that earlier entries keep the type or the unit they were logged with (S852). "Remove metric" asks first and takes the metric off the illness when the illness is saved; its entries stay, which the question says only for a metric that was saved (S851). Two metrics of one illness cannot have the same name (S856).
 - **Owner note, 2026-12-19:** An illness is hard-deleted only by the delete flow or "Clear records" of I3, or with its person; everywhere else it is archived. Decided, not built yet (S871).
 
 ### A3 · Onboarding `P1`
@@ -483,6 +484,7 @@ Added:
 - v1.2 notes added to 23 features: A2, A3, B1, B2, B3, B4, B6, C1, C2, D1, D2, D3, D8, D10, E1, E2, E7, G1, H4, I1, J2, J3, J4.
 - J2 gained a P1 constraint (build on window size classes from the start) without changing its phase.
 - Open items: first extra language resolved as Arabic; six added.
+- 2026-12-19: A2 gained the owner's answers for the metric editor (S850 to S856) as an owner note.
 - 2026-12-18: the good day in C2 and D8 follows the owner's Q14 answer (below the baseline, computed) and the illness editor's read-only line (S800), as owner notes; the C2 note's "at or under N" is replaced.
 - 2026-12-18: I1 and its Platforms row say the lock is on desktop in P1 through the OS unlock (S527, S528, ADR 0013 with S780 to S784), as an owner note.
 - 2026-12-02: Display size setting (Automatic, Compact, Default) added to H4 as an owner note, from the desktop density review.
