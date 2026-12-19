@@ -11,11 +11,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performSemanticsAction
@@ -85,6 +89,25 @@ private fun Form(state: FormState) {
 
 /** UI-12 for the shared text field: its own text, one debounce, submit only once the text has reached State. */
 class DebouncedTextFieldTest {
+    @Test
+    fun anErrorMessageIsShownUnderTheFieldAndMakesItAnError() = runComposeUiTest {
+        var message by mutableStateOf<String?>(null)
+        setContent {
+            Themed {
+                val label = FieldLabel("Name", message)
+                DebouncedTextField("Itch", {}, rememberInputSync(), label, Modifier.testTag(FIELD))
+            }
+        }
+        val isError = SemanticsMatcher.keyIsDefined(SemanticsProperties.Error)
+        onNodeWithTag(FIELD).assert(!isError)
+
+        message = "Another metric has this name."
+        waitForIdle()
+
+        onNodeWithTag(FIELD).assert(isError)
+        onNodeWithText("Another metric has this name.", substring = true, useUnmergedTree = true).assertExists()
+    }
+
     @Test
     fun submitDisabledUntilTypedTextReachesState() = runComposeUiTest {
         mainClock.autoAdvance = false
