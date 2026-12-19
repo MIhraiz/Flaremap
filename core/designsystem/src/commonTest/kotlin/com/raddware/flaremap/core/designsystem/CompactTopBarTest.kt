@@ -35,6 +35,7 @@ private const val HOST = "host"
 private const val ICON = "icon"
 private const val TITLE = "Sample items"
 private const val BACK = "Back"
+private const val START = "Start"
 private const val ACTION = "action"
 
 /** Hover shorter than this shows no tooltip (`DESIGN_SYSTEM.md` section 6.1: after 500 ms). */
@@ -174,6 +175,29 @@ class CompactTopBarTest {
 
                 assertEquals(8.dp, fromStart(bar, back, direction), "$direction: Back's circle")
                 assertEquals(6.dp, back.top - bar.top, "$direction: Back's circle centred in the 48dp bar")
+                assertEquals(8.dp + 36.dp + 6.dp, fromStart(bar, title, direction), "$direction: the title's start")
+            }
+        }
+    }
+
+    @Test
+    fun aStartButtonStandsWhereBackDoesAndTheTitle6dpAfterItInBothDirections() {
+        for (direction in LayoutDirection.entries) {
+            runComposeUiTest {
+                setContent {
+                    Themed(language = direction.language, appDensity = AppDensity.Compact) {
+                        AppTopBar(
+                            title = TITLE,
+                            modifier = Modifier.testTag(BAR),
+                            start = { AppIconButton(AppIcons.Settings, START, onClick = {}) },
+                        )
+                    }
+                }
+                val bar = onNodeWithTag(BAR).getBoundsInRoot()
+                val start = onNodeWithContentDescription(START).getBoundsInRoot()
+                val title = onNodeWithText(TITLE).getBoundsInRoot()
+
+                assertEquals(8.dp, fromStart(bar, start, direction), "$direction: the button's circle")
                 assertEquals(8.dp + 36.dp + 6.dp, fromStart(bar, title, direction), "$direction: the title's start")
             }
         }

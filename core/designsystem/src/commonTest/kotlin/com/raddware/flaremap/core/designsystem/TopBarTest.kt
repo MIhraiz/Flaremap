@@ -48,6 +48,7 @@ private const val BAR = "bar"
 private const val BUTTON = "button"
 private const val TITLE = "Sample items"
 private const val BACK = "Back"
+private const val START = "Start"
 private const val ACTION = "More"
 private val NarrowWidth = 200.dp
 
@@ -241,6 +242,45 @@ class TopBarTest {
                 assertEquals(12.dp + 48.dp + 8.dp, fromStart(bar, title, direction), "$direction: the title's start")
             }
         }
+    }
+
+    @Test
+    fun aStartButtonStandsWhereBackDoesAndTheTitle8dpAfterItInBothDirections() {
+        for (direction in LayoutDirection.entries) {
+            runComposeUiTest {
+                setContent {
+                    Themed(language = direction.language) {
+                        AppTopBar(
+                            title = TITLE,
+                            modifier = Modifier.testTag(BAR),
+                            start = { AppIconButton(AppIcons.Settings, START, onClick = {}) },
+                        )
+                    }
+                }
+                val bar = onNodeWithTag(BAR).getBoundsInRoot()
+                val start = onNodeWithContentDescription(START).getBoundsInRoot()
+                val title = onNodeWithText(TITLE).getBoundsInRoot()
+
+                assertEquals(12.dp, fromStart(bar, start, direction), "$direction: the button's start")
+                assertEquals(12.dp + 48.dp + 8.dp, fromStart(bar, title, direction), "$direction: the title's start")
+            }
+        }
+    }
+
+    @Test
+    fun aBarWithBackLeavesTheStartButtonOut() = runComposeUiTest {
+        setContent {
+            Themed {
+                AppTopBar(
+                    title = TITLE,
+                    back = AppTopBarBack(BACK) {},
+                    start = { AppIconButton(AppIcons.Settings, START, onClick = {}) },
+                )
+            }
+        }
+
+        onNodeWithContentDescription(BACK).assertExists()
+        onNodeWithContentDescription(START).assertDoesNotExist()
     }
 
     @Test
