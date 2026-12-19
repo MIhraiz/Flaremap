@@ -108,6 +108,16 @@ class AppShellTest {
         }
     }
 
+    private fun ComposeUiTest.untilNoRail() {
+        waitUntil(timeoutMillis = WAIT_MILLIS) {
+            onAllNodes(hasContentDescription(EnglishShellStrings.quickLog)).fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    /**
+     * Waits for the navigator only. The shell follows it in later turns of the main dispatcher, which
+     * [ComposeUiTest.waitForIdle] does not wait for, so a test that reads the pill or the rail waits for that too.
+     */
     private fun ComposeUiTest.untilDestination(root: NavKey) {
         val navigator = koin.get<AppNavigator>()
         waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.activeDestination.value == root }
@@ -115,6 +125,16 @@ class AppShellTest {
 
     private fun ComposeUiTest.untilPill() {
         waitUntil(timeoutMillis = WAIT_MILLIS) { onAllNodes(isTab).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun ComposeUiTest.untilNoPill() {
+        waitUntil(timeoutMillis = WAIT_MILLIS) { onAllNodes(isTab).fetchSemanticsNodes().isEmpty() }
+    }
+
+    /** Waits until the shell has seen what is [above] the root, for a test of what does not change then. */
+    private fun ComposeUiTest.untilShellSees(above: ShellAbove) {
+        waitUntil(timeoutMillis = WAIT_MILLIS) { koin.get<ShellStore>().state.value.above == above }
+        waitForIdle()
     }
 
     /** Owner, 2026-12-07/10: the proof list that starts the app is full screen with no pill. */
@@ -144,8 +164,9 @@ class AppShellTest {
         onNodeWithContentDescription(EnglishShellStrings.navIllnesses).performClick()
 
         untilDestination(IllnessesRoute)
-        waitForIdle()
-        onNode(isTab and hasText(EnglishShellStrings.navIllnesses)).assertIsSelected()
+        val illnessesTab = isTab and hasText(EnglishShellStrings.navIllnesses)
+        waitUntil(timeoutMillis = WAIT_MILLIS) { onAllNodes(illnessesTab).fetchSemanticsNodes().isNotEmpty() }
+        onNode(illnessesTab).assertIsSelected()
     }
 
     @Test
@@ -158,7 +179,7 @@ class AppShellTest {
         onNodeWithContentDescription(EnglishShellStrings.quickLog).performClick()
 
         waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStackFlow.value.lastOrNull() is CheckInRoute }
-        waitForIdle()
+        untilNoPill()
         assertIs<CheckInRoute>(navigator.backStackFlow.value.last())
         onAllNodes(isTab).assertCountEquals(0)
     }
@@ -259,7 +280,7 @@ class AppShellTest {
                 untilRail()
                 onNodeWithContentDescription(EnglishShellStrings.quickLog).performClick()
                 waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStackFlow.value.lastOrNull() is CheckInRoute }
-                waitForIdle()
+                untilShellSees(ShellAbove.Forms)
 
                 onNodeWithText(EnglishShellStrings.navIllnesses).assertIsDisplayed()
                 onNodeWithContentDescription(EnglishShellStrings.quickLog).assertIsDisplayed()
@@ -276,9 +297,7 @@ class AppShellTest {
         untilRail()
 
         navigator.navigate(IllnessesRoute)
-        waitUntil(timeoutMillis = WAIT_MILLIS) {
-            onAllNodes(hasContentDescription(EnglishShellStrings.quickLog)).fetchSemanticsNodes().isEmpty()
-        }
+        untilNoRail()
     }
 
     /** At Medium a detail replaces its list, so the rail hides; at Expanded it is beside the list, so it stays. */
@@ -293,7 +312,8 @@ class AppShellTest {
                 untilRail()
                 navigator.navigate(DemoDetailRoute("a"))
                 waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStackFlow.value.lastOrNull() is DemoDetailRoute }
-                waitForIdle()
+                untilShellSees(ShellAbove.Details)
+                if (width == MEDIUM_WIDTH) untilNoRail()
                 railShown =
                     onAllNodes(hasContentDescription(EnglishShellStrings.quickLog)).fetchSemanticsNodes().isNotEmpty()
             }
@@ -337,6 +357,7 @@ class AppShellTest {
         val navigator = koin.get<AppNavigator>()
         navigator.switchTo(TodayRoute)
         untilDestination(TodayRoute)
+        untilPill()
         onNodeWithContentDescription(EnglishShellStrings.quickLog).performClick()
         waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStackFlow.value.lastOrNull() is CheckInRoute }
 
