@@ -55,11 +55,17 @@ kotlin {
             implementation(libs.kotlinx.ioCore)
         }
         androidMain.dependencies {
+            // The save dialog's answer (P7); `:androidApp` has the same one for its activity.
+            implementation(libs.androidx.activity.compose)
             implementation(libs.koin.android)
         }
         commonTest.dependencies {
             implementation(project(":core:testing"))
             implementation(libs.androidx.lifecycle.viewmodel)
+        }
+        // Outside the tree of `commonTest` (D12), so it does not get this from `:core:testing`.
+        named("androidHostTest") {
+            dependencies { implementation(libs.kotlinx.coroutinesTest) }
         }
     }
 }
