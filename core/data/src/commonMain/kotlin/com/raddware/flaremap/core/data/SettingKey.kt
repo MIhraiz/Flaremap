@@ -32,4 +32,7 @@ public enum class SettingKey(internal val storedName: String) {
 
     /** Whether the app's screens are masked in the app switcher and, where possible, screenshots (SPEC I1; S9: off). */
     MaskScreens("mask_screens"),
+
+    /** The step an unfinished onboarding is on; not set when onboarding is done (`onboarding.OnboardingProgress`). */
+    OnboardingStep("onboarding_step"),
 }
