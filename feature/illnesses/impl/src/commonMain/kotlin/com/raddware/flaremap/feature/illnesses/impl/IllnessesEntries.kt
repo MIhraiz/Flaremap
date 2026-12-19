@@ -5,7 +5,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import com.raddware.flaremap.core.designsystem.AppModalRole
 import com.raddware.flaremap.core.designsystem.AppPaneRole
 import com.raddware.flaremap.core.designsystem.AppScaffold
 import com.raddware.flaremap.feature.illnesses.api.AddIllnessRoute
@@ -32,7 +31,7 @@ import org.koin.core.parameter.parametersOf
 public fun EntryProviderScope<NavKey>.illnessesEntries() {
     entry<IllnessesRoute>(metadata = AppPaneRole.list { IllnessesPlaceholder() }) { IllnessesEntry() }
     entry<AddIllnessRoute> { TemplatesEntry() }
-    entry<IllnessEditorRoute>(metadata = AppModalRole.form()) { route -> IllnessEditorEntry(route) }
+    entry<IllnessEditorRoute> { route -> IllnessEditorEntry(route) }
     entry<MetricEditorRoute> { NotBuiltYet() }
     entry<ThresholdRoute> { NotBuiltYet() }
 }
@@ -63,7 +62,8 @@ private fun TemplatesEntry() {
 
 /**
  * The illness editor's entry wrapper (DI-02, MVI-14): it owns the ViewModel for the route's illness, template or blank
- * form and shows the screen with its State. It sends no toast: the editor's errors are banners in the form.
+ * form and shows the screen with its State: a full screen, so the metric editor is the only modal (owner, 2026-12-19,
+ * S850). It sends no toast: the editor's errors are banners in the form.
  */
 @Composable
 private fun IllnessEditorEntry(route: IllnessEditorRoute) {

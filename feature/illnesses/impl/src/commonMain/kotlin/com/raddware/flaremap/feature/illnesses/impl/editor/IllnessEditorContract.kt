@@ -190,9 +190,9 @@ internal sealed interface IllnessEditorIntent {
     data object Restore : IllnessEditorIntent
 
     /**
-     * The Close button, the system Back, Escape, a tap on the scrim and dragging the sheet down (the host sends each
-     * here through `AppBackInterceptor`): leaves, asking first when something would be lost, and not at all while a
-     * write runs (MVI-11). [pendingInput] is set when the name field still holds typing State has not received (UI-12).
+     * The Close button, the system Back and Escape (the host sends both here through `AppBackInterceptor`): leaves,
+     * asking first when something would be lost, and not at all while a write runs (MVI-11). [pendingInput] is set when
+     * the name field still holds typing State has not received (UI-12).
      */
     data class Back(val pendingInput: Boolean = false) : IllnessEditorIntent
 
