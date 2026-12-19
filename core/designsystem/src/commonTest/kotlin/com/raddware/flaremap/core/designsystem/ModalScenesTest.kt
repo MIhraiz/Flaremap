@@ -65,6 +65,7 @@ private const val OPENER = "opener"
 private const val LIST = "list"
 private const val DETAIL = "detail"
 private const val FORM = "form"
+private const val DIALOG_FORM = "dialog-form"
 private const val BODY = "body"
 private const val BODY_END = "body-end"
 private const val DETAIL_CONTENT = "detail-content"
@@ -172,6 +173,39 @@ class ModalScenesTest {
         assertEquals(560.dp, form.right - form.left, "The dialog is 560dp wide")
         assertEquals((window.left + window.right) / 2, (form.left + form.right) / 2, "Centred across")
         onNodeWithTag(SCREEN).assertExists()
+    }
+
+    /** Owner, 2026-12-19 (S850): the screen under it keeps the whole window, and the form is 560dp in the middle. */
+    @Test
+    fun aDialogFormIsA560DialogOverTheWholeScreenInALargeWindowToo() = runComposeUiTest {
+        show(EXPANDED_DP, SCREEN, DIALOG_FORM)
+
+        for (width in listOf(EXPANDED_DP, LARGE_DP)) {
+            widthDp = width
+            waitForIdle()
+
+            val window = onNode(isDialog()).getUnclippedBoundsInRoot()
+            val form = boundsOf(FORM)
+            assertEquals(560.dp, form.right - form.left, "$width: the dialog's width")
+            assertEquals((window.left + window.right) / 2, (form.left + form.right) / 2, "$width: centred across")
+            val screen = boundsOf(SCREEN)
+            assertEquals(width.dp, screen.right - screen.left, "$width: the screen keeps the window's width")
+        }
+    }
+
+    @Test
+    fun aDialogFormIsASheetInACompactWindowAndKeepsItsStateWhenItWidens() = runComposeUiTest {
+        show(COMPACT_DP, SCREEN, DIALOG_FORM)
+        val window = onNode(isDialog()).getUnclippedBoundsInRoot()
+        assertEquals(window.bottom, boundsOf(FORM).bottom, "The sheet rests on the window's bottom edge")
+        onNodeWithTag(MORE).performClick()
+
+        widthDp = EXPANDED_DP
+        waitForIdle()
+
+        onNodeWithText("count=1").assertExists()
+        val form = boundsOf(FORM)
+        assertEquals(560.dp, form.right - form.left)
     }
 
     @Test
@@ -417,6 +451,7 @@ class ModalScenesTest {
                     LIST -> NavEntry(key, metadata = AppPaneRole.list()) { Tagged(key) }
                     DETAIL -> NavEntry(key, metadata = AppPaneRole.detail()) { Detail() }
                     FORM -> NavEntry(key, metadata = AppModalRole.form()) { Form() }
+                    DIALOG_FORM -> NavEntry(key, metadata = AppModalRole.dialog()) { Form() }
                     else -> NavEntry(key) { Screen() }
                 }
             },
