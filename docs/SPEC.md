@@ -397,6 +397,7 @@ New. Visual and layout rules are in `DESIGN_SYSTEM.md` sections 9 and 10.
 - **Spec:** A screen listing data categories with counts, export everything (JSON and CSV) and delete everything with confirmation.
 - **Done when:** an export can be fully re-imported and deletion leaves no data on device.
 - **Owner note, 2026-11-30 (design reviews):** P1 has no import screen; the re-import in the done-when check is proven by a data test of the export format (owner, 2026-11-30; design review 16-b8). The categories are People, Illnesses, Check-ins (tracker entries counted here), Meals, Sleep, Treatments and Photos (owner, 2026-11-30; design review 16-b14). After "Delete everything" the app returns to the first onboarding screen (owner, 2026-11-30; design review 16-b15).
+- **Owner note, 2026-12-19:** The counts cover everyone on the device with no double counting (S877), and there is no Photos row until photos can be stored (S876). The export is one JSON file with everything and one CSV per category; photo files join once photos exist (S875), and its "Export saved" toast has no "Open" (S878). While App lock is on, export and delete ask for the device unlock first (S874).
 
 ### I4 · Encrypted backup `P2`
 
