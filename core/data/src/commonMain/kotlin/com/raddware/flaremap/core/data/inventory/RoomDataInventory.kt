@@ -34,24 +34,22 @@ internal class RoomDataInventory(
         .map { Outcome.Success(it.toCounts()) }
         .storageFailures()
 
-    override suspend fun export(
-        language: AppLanguage,
-        onProgress: (ExportProgress) -> Unit,
-    ): Outcome<List<ExportedFile>> = guardedStorage(applicationScope) {
-        when (val definitions = trackers.definitions()) {
-            is Outcome.Failure -> definitions
-            is Outcome.Success -> Outcome.Success(files(reader.read(onProgress), definitions.value, language))
+    override suspend fun export(language: AppLanguage, onProgress: (ExportProgress) -> Unit): Outcome<ExportedFile> =
+        guardedStorage(applicationScope) {
+            when (val definitions = trackers.definitions()) {
+                is Outcome.Failure -> definitions
+                is Outcome.Success -> Outcome.Success(zip(reader.read(onProgress), definitions.value, language))
+            }
         }
-    }
 
-    private fun files(
-        rows: StoredRows,
-        definitions: List<TrackerDefinition>,
-        language: AppLanguage,
-    ): List<ExportedFile> {
+    private fun zip(rows: StoredRows, definitions: List<TrackerDefinition>, language: AppLanguage): ExportedFile {
         val zone = TimeZone.of(zones.zoneId())
         val now = clock.now()
         val cells = ExportCells(dataStrings(language), definitions.associateBy { it.key.storedName }, zone)
-        return exportFiles(rows, cells, now, now.toLocalDateTime(zone).date.toString())
+        val local = now.toLocalDateTime(zone)
+        val files = exportFiles(rows, cells, now, local.date.toString())
+        return ExportedFile("flaremap-${local.date}.zip", "application/zip") { write ->
+            writeZip(files, local, write = write)
+        }
     }
 }

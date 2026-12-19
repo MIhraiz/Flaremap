@@ -16,18 +16,15 @@ public interface DataInventory {
     public fun observeCounts(): Flow<Outcome<DataCounts>>
 
     /**
-     * Everything stored, as the files of one export, all as of one moment: a JSON file with every row of every table,
-     * then a CSV file per category for a spreadsheet (S875). The CSV files are in [language]. The local log and the
-     * crash record are not in it.
+     * Everything stored, as one ZIP file (S898), all as of one moment: a JSON file with every row of every table, then
+     * a CSV file per category for a spreadsheet (S875). The CSV files are in [language]. The local log and the crash
+     * record are not in it.
      *
      * Once asked it runs to its end, also when the caller leaves (MVI-11).
      *
      * @param onProgress told how far the reading is, from the thread that reads; it must not block.
      */
-    public suspend fun export(
-        language: AppLanguage,
-        onProgress: (ExportProgress) -> Unit = {},
-    ): Outcome<List<ExportedFile>>
+    public suspend fun export(language: AppLanguage, onProgress: (ExportProgress) -> Unit = {}): Outcome<ExportedFile>
 }
 
 /**
@@ -51,5 +48,19 @@ public data class DataCounts(
 /** [done] of [total] stored rows read. */
 public data class ExportProgress(val done: Int, val total: Int)
 
-/** One file of an export, ready to be saved under [name]. */
-public class ExportedFile(public val name: String, public val mimeType: String, public val content: ByteArray)
+/**
+ * An export, ready to be saved under [name].
+ *
+ * @param writeTo hands the file's bytes, in order and in pieces, to the function it is given. It blocks, so it is not
+ *   for the main thread, and each call writes the file from its start. It throws an [ExportTooLargeException] when the
+ *   file would be larger than a ZIP can be, which may be after its first pieces; whoever saves it maps that to a
+ *   result.
+ */
+public class ExportedFile(
+    public val name: String,
+    public val mimeType: String,
+    public val writeTo: (write: (ByteArray) -> Unit) -> Unit,
+)
+
+/** The export is larger than its file format can hold: 4 GiB, or 65,535 files (S940). */
+public class ExportTooLargeException(message: String) : Exception(message)

@@ -27,6 +27,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
@@ -83,20 +84,22 @@ class RoomDataInventoryTest {
     }
 
     @Test
-    fun theExportIsAJsonFileAndACsvFilePerCategoryNamedForTheLocalDay() = withDatabase { database ->
+    fun theExportIsOneZipNamedForTheLocalDayInTheLanguageAskedFor() = withDatabase { database ->
         database.fillEveryTable()
         val progress = mutableListOf<ExportProgress>()
 
-        val files = inventory(database).export(AppLanguage.Arabic) { progress += it }.value()
+        val file = inventory(database).export(AppLanguage.Arabic) { progress += it }.value()
 
-        assertEquals(
-            listOf("application/json" to "flaremap-2026-12-19.json") +
-                listOf("people", "illnesses", "check-ins", "meals", "sleep", "treatments")
-                    .map { "text/csv" to "flaremap-2026-12-19-$it.csv" },
-            files.map { it.mimeType to it.name },
-        )
-        assertContains(files[0].content.decodeToString(), "\"exported\":\"2026-12-18T22:30:00Z\"")
-        assertContains(files[4].content.decodeToString(), "الماء: كوبان")
+        assertEquals("flaremap-2026-12-19.zip" to "application/zip", file.name to file.mimeType)
+        // Stored, not compressed, so the names and the texts can be read as they are.
+        val text = file.bytes().decodeToString()
+        assertContains(text, "flaremap-2026-12-19.json{\"app\":\"Flaremap\"")
+        for (name in listOf("people", "illnesses", "check-ins", "meals", "sleep", "treatments")) {
+            assertContains(text, "flaremap-2026-12-19-$name.csv\uFEFF")
+        }
+        assertContains(text, "\"exported\":\"2026-12-18T22:30:00Z\"")
+        assertContains(text, "الماء: كوبان")
+        assertContentEquals(file.bytes(), file.bytes())
         assertEquals(progress.last().total, progress.last().done)
     }
 
