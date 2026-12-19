@@ -63,8 +63,7 @@ written `core/data/.../`):
 From the parallel lanes, read at their tips and subject to change: `lane/settings-stored` at `c7079cb3` plans the
 delete (its S870 to S892 and plan row D10b). Its "settings" category deletes every row of `setting` except
 `active_person` and `starter_tags_seeded`; only its delete can leave nobody; it expects the navigator to gain a "start
-over". `lane/metric-editor` at `9f9fc71d` shows the illness editor as a full screen; its amendment of ADR 0004 is not
-committed yet.
+over". `lane/metric-editor` shows the illness editor as a full screen, recorded in ADR 0004's amendment of 2026-12-19.
 
 ## Decision 1: an "unfinished" marker, and one rule for the start
 
@@ -482,8 +481,9 @@ only illness; Back at the first step on Android uses "Press Back again to exit";
   fails, Back on a later step would show the exit message, and a route per step (decision 3) is the fallback.
 - That toggling "Required" on a template metric is saved in place: `lane/metric-editor` is changing when an edit
   replaces a metric (`563cf8ca`). No entries exist during onboarding, so either way loses nothing.
-- The illness editor as a full screen opened over Today, and its Save landing on Today: the lane's amendment of ADR
-  0004 is not committed; `IllnessesEntries.kt:35` on `main` still opens it as a form.
+- The illness editor as a full screen opened over Today, and its Save landing on Today: ADR 0004's amendment of
+  2026-12-19 makes the editor a full screen at every window size, opened over the templates or the list. Opening it
+  over Today is not built.
 - The delete plan's rows (S870 to S892, D10b) are read from `lane/settings-stored` and are not on `main`.
 - Whether the design system has a wrapper for the step change's motion (A11Y-06); only `AppMotion.kt` was seen.
 - That an activity destroyed while the process lives clears the onboarding entry's ViewModel, so a new Store runs

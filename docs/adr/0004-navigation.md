@@ -1159,7 +1159,7 @@ the text, or the text could not be proven as written:
   2026-12-17, S730), which draws the ring, the status dot, the check and the tint. It is two lines high, 64dp and 52dp
   at Compact density, with the 28dp avatar (S731).
 
-## Amendment, 2026-12-19: the dialog role, and the illness editor as a screen (accepted)
+## Amendment, 2026-12-19: the dialog role, and the illness editor as a screen (accepted; built)
 
 The owner: "lets make illness editor full screen and the metric editor bottomsheet so we never have two bottomsheets on
 top of each others", with a 560dp dialog for the metric editor in Medium and Expanded windows (S850). With DS2's form
@@ -1178,9 +1178,9 @@ Decision:
 - Nothing changes in how a back is asked or popped (amendment of 2026-12-14): both editors have their interceptor, and
   `closeMetric()` leaves through `goBackFrom` naming `MetricEditorRoute` (NAV-06).
 
-Tests it must have: `ModalSceneStrategyTest` and `ModalScenesTest` (the sheet at Compact, the dialog at the other sizes
-and no pane), `ShellProcessorTest` (the roles), and `IllnessEditorFlowTest` on the app's own host: the illness editor is
-no modal and no pane at four widths, the metric editor is the only modal at three, and the system back, Escape and a tap
+Tests: `ModalSceneStrategyTest` and `ModalScenesTest` (the sheet at Compact, the dialog at the other sizes and no
+pane), `ShellProcessorTest` (the roles), and `IllnessEditorFlowTest` on the app's own host: the illness editor is no
+modal and no pane at four widths, the metric editor is the only modal at three, and the system back, Escape and a tap
 outside ask first in the sheet and in the dialog.
 
 Options rejected: the form role for the metric editor (a 400dp pane that squeezes the editor it belongs to); a role
