@@ -30,6 +30,7 @@ private const val EXPANDED_DP = 1000
 class ModalSceneStrategyTest {
     private val screen = NavEntry("screen") {}
     private val form = NavEntry("form", metadata = AppModalRole.form()) {}
+    private val dialogForm = NavEntry("dialog-form", metadata = AppModalRole.dialog()) {}
     private val menu = NavEntry("menu", metadata = AppModalRole.menu()) {}
 
     @Test
@@ -62,6 +63,33 @@ class ModalSceneStrategyTest {
             assertEquals(listOf(screen, form), scene.entries, "$size: the screen and its pane")
             assertEquals(screen.contentKey.toString(), scene.key, "$size: the screen's own key")
             assertEquals(listOf(screen), scene.previousEntries, "$size: back closes the pane")
+        }
+    }
+
+    /** Owner, 2026-12-19 (S850): a sheet in a compact window, the 560dp dialog in every other, never the pane. */
+    @Test
+    fun aDialogFormIsASheetAtCompactAndADialogFromMediumUp() {
+        val sheetForm = assertNotNull(modalSceneOf(AppWindowSize.Compact, screen, form))
+        val mediumForm = assertNotNull(modalSceneOf(AppWindowSize.Medium, screen, form))
+        val scenes = AppWindowSize.entries.associateWith { size ->
+            assertIs<OverlayScene<String>>(modalSceneOf(size, screen, dialogForm), "$size").also { scene ->
+                assertEquals(listOf(dialogForm), scene.entries, "$size")
+                assertEquals(listOf(screen), scene.overlaidEntries, "$size: the screen stays whole under it")
+                assertEquals(listOf(screen), scene.previousEntries, "$size: back closes it")
+            }
+        }
+
+        assertEquals(sheetForm::class, scenes.getValue(AppWindowSize.Compact)::class, "the form's sheet")
+        val wide = scenes - AppWindowSize.Compact
+        assertEquals(setOf(mediumForm::class), wide.values.map { it::class }.toSet(), "the form's dialog")
+        assertEquals(1, wide.values.map { it.key }.distinct().size, "one dialog through the larger sizes")
+        assertNotEquals(scenes.getValue(AppWindowSize.Compact).key, wide.values.first().key)
+    }
+
+    @Test
+    fun aDialogFormNeverGoesToTheSupportingPane() {
+        for (size in listOf(AppWindowSize.Expanded, AppWindowSize.Large)) {
+            assertEquals(listOf(dialogForm), assertNotNull(singleSceneOf(size, screen, dialogForm)).entries, "$size")
         }
     }
 
@@ -178,6 +206,8 @@ class ModalSceneStrategyTest {
         assertTrue(AppModalRole.isMenu(AppModalRole.menu()))
         assertTrue(AppModalRole.isMenu(AppModalRole.menu(AppMenuAnchor.PersonAvatar)))
         assertTrue(!AppModalRole.isMenu(AppModalRole.form()) && !AppModalRole.isForm(AppModalRole.menu()))
+        assertTrue(AppModalRole.isForm(AppModalRole.form()) && AppModalRole.isForm(AppModalRole.dialog()))
+        assertTrue(!AppModalRole.isMenu(AppModalRole.dialog()))
         assertEquals(
             AppMenuAnchor.PersonAvatar,
             NavEntry("m", metadata = AppModalRole.menu(AppMenuAnchor.PersonAvatar)) {}.menuAnchor(),

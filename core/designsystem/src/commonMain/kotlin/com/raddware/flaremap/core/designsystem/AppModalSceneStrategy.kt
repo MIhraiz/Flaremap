@@ -57,7 +57,9 @@ private val FormDialogVerticalMargin = 24.dp
 /**
  * Opens an [AppModalRole.form] on top of the stack over the screen below it: as a bottom sheet in a compact window and
  * as a centred dialog up to 560dp wide in a medium one (`DESIGN_SYSTEM.md` section 10). In an expanded or larger
- * window it gives no scene, so the form goes to the supporting pane of the screen's own scene. An [AppModalRole.menu]
+ * window it gives no scene, so the form goes to the supporting pane of the screen's own scene. An [AppModalRole.dialog]
+ * is the same sheet in a compact window and the same dialog in every other (ADR 0004, amendment of 2026-12-19). An
+ * [AppModalRole.menu]
  * opens as the same bottom sheet in a compact window and as a 320dp menu ([MenuScene]) in a medium or larger one
  * (ADR 0004, amendment of 2026-12-17). A form or a menu alone on the stack gives no scene, because an overlay needs a
  * screen under it; it then shows as a screen.
@@ -70,6 +72,11 @@ internal class AppModalSceneStrategy<T : Any>(private val windowSize: AppWindowS
             top == null || below.isEmpty() -> null
 
             top.isModalForm() -> formScene(top, below, onBack)
+
+            top.isModalDialog() && windowSize == AppWindowSize.Compact ->
+                FormSheetScene(top, below, onBack, SHEET_KEY_PREFIX)
+
+            top.isModalDialog() -> FormDialogScene(top, below, onBack)
 
             top.isModalMenu() && windowSize == AppWindowSize.Compact ->
                 FormSheetScene(top, below, onBack, MENU_SHEET_KEY_PREFIX)

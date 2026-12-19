@@ -51,8 +51,20 @@ public object AppModalRole {
      */
     public fun form(): Map<String, Any> = metadata { put(ModalRoleKey, ModalRole.Form) }
 
-    /** Whether an entry's [metadata] declares it a [form], for the shell to tell what is shown over a screen. */
-    public fun isForm(metadata: Map<String, Any>): Boolean = metadata[ModalRoleKey] == ModalRole.Form
+    /**
+     * A form drawn with [AppModalForm] that is never a supporting pane: a bottom sheet in a compact window and the
+     * 560dp dialog in any other, so the screen that opened it stays whole behind it (owner, 2026-12-19, S850; ADR
+     * 0004, amendment of 2026-12-19). It keeps its state as a [form] does. Open it over a screen, never over another
+     * form, so two sheets are never on top of each other.
+     */
+    public fun dialog(): Map<String, Any> = metadata { put(ModalRoleKey, ModalRole.Dialog) }
+
+    /**
+     * Whether an entry's [metadata] declares it a [form] or a [dialog], for the shell to tell what is shown over a
+     * screen.
+     */
+    public fun isForm(metadata: Map<String, Any>): Boolean =
+        metadata[ModalRoleKey].let { it == ModalRole.Form || it == ModalRole.Dialog }
 
     /**
      * A short list of choices drawn with [AppModalMenu]: a bottom sheet in a compact window, a 320dp menu in a medium
@@ -70,7 +82,7 @@ public object AppModalRole {
 }
 
 /** The modal an entry asks for, read by the scene strategies. */
-internal enum class ModalRole { Form, Menu }
+internal enum class ModalRole { Form, Dialog, Menu }
 
 /** Where an entry's [ModalRole] is kept in its metadata. */
 internal object ModalRoleKey : NavMetadataKey<ModalRole> {
@@ -80,6 +92,9 @@ internal object ModalRoleKey : NavMetadataKey<ModalRole> {
 
 /** Whether this entry is an [AppModalRole.form]. */
 internal fun NavEntry<*>.isModalForm(): Boolean = metadata[ModalRoleKey] == ModalRole.Form
+
+/** Whether this entry is an [AppModalRole.dialog]. */
+internal fun NavEntry<*>.isModalDialog(): Boolean = metadata[ModalRoleKey] == ModalRole.Dialog
 
 /** Whether this entry is an [AppModalRole.menu]. */
 internal fun NavEntry<*>.isModalMenu(): Boolean = metadata[ModalRoleKey] == ModalRole.Menu
@@ -110,7 +125,8 @@ internal object DetailPlaceholderKey : NavMetadataKey<@Composable () -> Unit> {
 
 /**
  * The scenes `NavDisplay` chooses from, in order: an entry marked as a dialog shows as one; an [AppModalRole.form]
- * opens as a sheet in a compact window and as a dialog in a medium one; a [AppPaneRole.list] and its
+ * opens as a sheet in a compact window and as a dialog in a medium one, and an [AppModalRole.dialog] as a dialog in
+ * every window that is not compact; a [AppPaneRole.list] and its
  * [AppPaneRole.detail] share the window when it allows two panes (840dp and wider; ADR 0004); and anything else
  * shows alone, in the project's single-pane scene at every size, with an open form in a supporting pane beside it in
  * an expanded or larger window. The size class is `AppTheme.windowSize`, read once at the window root (UI-09); the

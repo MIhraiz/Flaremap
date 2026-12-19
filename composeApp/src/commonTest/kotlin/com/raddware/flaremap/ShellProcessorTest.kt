@@ -148,6 +148,7 @@ class ShellProcessorTest {
             entryRoleOf(NavEntry<NavKey>(TodayRoute, metadata = AppModalRole.menu(AppMenuAnchor.PersonAvatar)) {}),
         )
         assertEquals(EntryRole.Form, entryRoleOf(NavEntry<NavKey>(TodayRoute, metadata = AppModalRole.form()) {}))
+        assertEquals(EntryRole.Form, entryRoleOf(NavEntry<NavKey>(TodayRoute, metadata = AppModalRole.dialog()) {}))
         assertEquals(EntryRole.Detail, entryRoleOf(NavEntry<NavKey>(TodayRoute, metadata = AppPaneRole.detail()) {}))
         assertEquals(EntryRole.Screen, entryRoleOf(NavEntry<NavKey>(TodayRoute) {}))
         val menuAbove = { key: NavKey ->
