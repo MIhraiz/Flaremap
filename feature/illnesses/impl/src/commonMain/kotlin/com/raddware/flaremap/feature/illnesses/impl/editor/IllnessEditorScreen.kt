@@ -1,9 +1,17 @@
 package com.raddware.flaremap.feature.illnesses.impl.editor
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -13,15 +21,14 @@ import com.raddware.flaremap.core.designsystem.AppBackInterceptor
 import com.raddware.flaremap.core.designsystem.AppBanner
 import com.raddware.flaremap.core.designsystem.AppBannerDismiss
 import com.raddware.flaremap.core.designsystem.AppButton
+import com.raddware.flaremap.core.designsystem.AppIconButton
 import com.raddware.flaremap.core.designsystem.AppIcons
-import com.raddware.flaremap.core.designsystem.AppModalClose
-import com.raddware.flaremap.core.designsystem.AppModalForm
 import com.raddware.flaremap.core.designsystem.AppPreview
 import com.raddware.flaremap.core.designsystem.AppTheme
+import com.raddware.flaremap.core.designsystem.AppTopBar
 import com.raddware.flaremap.core.designsystem.BusyPrimaryAppButton
 import com.raddware.flaremap.core.designsystem.PrimaryAppButton
 import com.raddware.flaremap.core.designsystem.ThemedPreviewParameter
-import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.core.ui.DebouncedTextField
 import com.raddware.flaremap.core.ui.InputSync
 import com.raddware.flaremap.core.ui.ScreenStateLayout
@@ -32,16 +39,17 @@ import com.raddware.flaremap.feature.illnesses.impl.IllnessesStrings
 import com.raddware.flaremap.feature.illnesses.impl.currentIllnessesStrings
 
 /**
- * The illness editor (SPEC A2; illness profiles design 04): a form in the modal the entry's role gives it, so its title
- * row and Close are there in every phase, with the phase drawn through `ScreenStateLayout` in its body (UI-06). Its
- * own failures are worded by [IllnessEditorFailureState] (UI-16). The form is a name, a colour, a shape, the metrics
- * with "Add metric", the good-day line, the flare threshold and "Archive illness" for a saved illness, and Save at the
- * bottom. A failed write is a banner at the top (`DESIGN_SYSTEM.md` section 11). An archived illness is read-only
- * (04-b4, S812): the archived line and "Restore" first, then the form disabled, its metrics without actions, and no
- * Save; while Save runs, the form is disabled and Save is the busy button. Save and the name's keyboard action go
- * through the [InputSync] (UI-12), and a back while the field holds typing counts it as a change. While a back would
- * not simply leave ([backAction]), every back, the host's included, reaches the Back intent through
- * [AppBackInterceptor] (MVI-11). Archiving and discarding each ask first (UI-11).
+ * The illness editor (SPEC A2; illness profiles design 04): a full screen at every window size (owner, 2026-12-19,
+ * S850), so the metric editor opens as a modal over a screen and never over another modal. Its top bar, with the title
+ * and Close, is there in every phase, and the phase is drawn through `ScreenStateLayout` under it (UI-06). Its own
+ * failures are worded by [IllnessEditorFailureState] (UI-16). The form is a name, a colour, a shape, the metrics with
+ * "Add metric", the good-day line, the flare threshold and "Archive illness" for a saved illness; it scrolls over
+ * Save, which stays at the bottom, above the keyboard. A failed write is a banner at the top (`DESIGN_SYSTEM.md`
+ * section 11). An archived illness is read-only (04-b4, S812): the archived line and "Restore" first, then the form
+ * disabled, its metrics without actions, and no Save; while Save runs, the form is disabled and Save is the busy
+ * button. Save and the name's keyboard action go through the [InputSync] (UI-12), and a back while the field holds
+ * typing counts it as a change. While a back would not simply leave ([backAction]), every back, the host's included,
+ * reaches the Back intent through [AppBackInterceptor] (MVI-11). Archiving and discarding each ask first (UI-11).
  */
 @Composable
 internal fun IllnessEditorScreen(
@@ -54,13 +62,23 @@ internal fun IllnessEditorScreen(
     val back = { onIntent(IllnessEditorIntent.Back(pendingInput = !sync.isSettled)) }
     val intercepts = state.backAction(pendingInput = !sync.isSettled) != IllnessEditorBack.Leave
     AppBackInterceptor(enabled = intercepts, onBack = back)
-    AppModalForm(
-        title = state.title(strings.editor),
-        close = AppModalClose(strings.close, back),
-        footer = { if (state.phase is ScreenPhase.Content && !state.archived) SaveButton(state, sync) },
-        modifier = modifier,
-    ) {
-        IllnessEditorBody(state, sync, onIntent)
+    Column(modifier = modifier.fillMaxSize()) {
+        AppTopBar(
+            title = state.title(strings.editor),
+            actions = { AppIconButton(AppIcons.Close, contentDescription = strings.close, onClick = back) },
+        )
+        ScreenStateLayout(
+            phase = state.phase,
+            onRetry = { onIntent(IllnessEditorIntent.Load) },
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            slots = ScreenStateSlots(
+                error = specificErrorSlot<IllnessEditorFailure> { failure ->
+                    IllnessEditorFailureState(failure, onIntent)
+                },
+            ),
+        ) {
+            IllnessEditorContent(state, sync, onIntent)
+        }
     }
     IllnessEditorDialogs(state, onIntent)
 }
@@ -87,20 +105,29 @@ private fun SaveButton(state: IllnessEditorState, sync: InputSync) {
     }
 }
 
+/**
+ * The fields, scrolling, over Save in a bottom bar that an archived illness does not have. Both keep the screen margin
+ * and clear of the side system bars; what is at the bottom keeps clear of the bottom one and of the keyboard.
+ */
 @Composable
-private fun ColumnScope.IllnessEditorBody(
-    state: IllnessEditorState,
-    sync: InputSync,
-    onIntent: (IllnessEditorIntent) -> Unit,
-) {
-    ScreenStateLayout(
-        phase = state.phase,
-        onRetry = { onIntent(IllnessEditorIntent.Load) },
-        slots = ScreenStateSlots(
-            error = specificErrorSlot<IllnessEditorFailure> { failure -> IllnessEditorFailureState(failure, onIntent) },
-        ),
-    ) {
-        IllnessEditorFields(state, sync, onIntent)
+private fun IllnessEditorContent(state: IllnessEditorState, sync: InputSync, onIntent: (IllnessEditorIntent) -> Unit) {
+    val margin = AppTheme.spacing.screenMargin.of(AppTheme.windowSize)
+    val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+    Column(Modifier.fillMaxSize().windowInsetsPadding(insets)) {
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = margin, end = margin, bottom = margin),
+        ) {
+            IllnessEditorFields(state, sync, onIntent)
+        }
+        if (!state.archived) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = margin, vertical = AppTheme.spacing.x4)) {
+                SaveButton(state, sync)
+            }
+        }
     }
 }
 

@@ -15,10 +15,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -121,6 +123,25 @@ class IllnessEditorScreenTest {
     fun theArchivedTitleShowsForAnArchivedIllness() = runComposeUiTest {
         show(archived)
         onNodeWithText(editor.archivedTitle).assertIsDisplayed()
+    }
+
+    /** Owner, 2026-12-19 (S850): a full screen; the fields scroll and Save stays at the bottom. */
+    @Test
+    fun theFormFillsTheScreenAndScrollsOverSave() = runComposeUiTest {
+        show(editing)
+        val root = onRoot().getUnclippedBoundsInRoot()
+        val save = onNodeWithText(editor.save).getUnclippedBoundsInRoot()
+        val heading = onNodeWithText(editor.metricsHeading).getUnclippedBoundsInRoot()
+        assertTrue(root.bottom - save.bottom < save.bottom - save.top, "Save at the bottom: $save in $root")
+
+        onNodeWithText(editor.archiveIllness).performScrollTo()
+
+        assertEquals(save, onNodeWithText(editor.save).getUnclippedBoundsInRoot(), "Save does not scroll")
+        val scrolled = onNodeWithText(editor.metricsHeading).getUnclippedBoundsInRoot()
+        assertTrue(scrolled.top < heading.top, "the fields do")
+        val archive = onNodeWithText(editor.archiveIllness).getUnclippedBoundsInRoot()
+        assertTrue(archive.bottom <= save.top, "the last field comes into view over Save")
+        onNodeWithText(editor.editTitle).assertIsDisplayed()
     }
 
     @Test

@@ -12,6 +12,7 @@ import com.raddware.flaremap.core.testing.TestAppDispatchers
 import com.raddware.flaremap.feature.checkin.api.CheckInRoute
 import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
+import com.raddware.flaremap.feature.illnesses.api.IllnessEditorRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.insights.api.InsightsRoute
 import com.raddware.flaremap.feature.people.api.PersonSwitcherRoute
@@ -122,6 +123,7 @@ class ShellProcessorTest {
     fun whatIsAboveTheRootComesFromTheEntriesRoles() {
         val roles = mapOf<NavKey, EntryRole>(
             CheckInRoute() to EntryRole.Form,
+            IllnessEditorRoute() to EntryRole.Screen,
             PersonSwitcherRoute to EntryRole.Form,
             DemoDetailRoute("a") to EntryRole.Detail,
             TodayRoute to EntryRole.Screen,
