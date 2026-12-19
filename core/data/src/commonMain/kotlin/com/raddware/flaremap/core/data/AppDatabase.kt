@@ -18,6 +18,7 @@ import com.raddware.flaremap.core.data.illnesses.IllnessDao
 import com.raddware.flaremap.core.data.illnesses.IllnessEntity
 import com.raddware.flaremap.core.data.illnesses.MetricDao
 import com.raddware.flaremap.core.data.illnesses.MetricEntity
+import com.raddware.flaremap.core.data.inventory.DataInventoryDao
 import com.raddware.flaremap.core.data.meals.FoodTagDao
 import com.raddware.flaremap.core.data.meals.FoodTagEntity
 import com.raddware.flaremap.core.data.meals.MealDao
@@ -112,4 +113,6 @@ internal abstract class AppDatabase : RoomDatabase() {
     abstract fun treatmentDao(): TreatmentDao
 
     abstract fun flareDao(): FlareDao
+
+    abstract fun dataInventoryDao(): DataInventoryDao
 }
