@@ -16,6 +16,8 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
+import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
+import com.raddware.flaremap.feature.today.api.TodayRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -101,6 +103,25 @@ class ExitOnSecondBackTest {
 
         assertEquals(1, reachedPlatform)
         assertEquals(emptyList(), messages)
+    }
+
+    /** ADR 0014: the app's own navigator, whose root is Today; another tab is not a root to leave from. */
+    @Test
+    fun onTheAppsNavigatorTodayAsksAndAnotherTabReturnsToTodayFirst() = runComposeUiTest {
+        val navigator = AppNavigator(ImmediateMainDispatchers)
+        navigator.switchTo(IllnessesRoute)
+        show(navigator = navigator)
+
+        back()
+        assertEquals(1, reachedPlatform, "above Today the host takes Back, which has no host here")
+        assertEquals(emptyList(), messages)
+
+        navigator.goBack()
+        assertEquals(listOf<NavKey>(TodayRoute), navigator.backStack.toList())
+        mainClock.advanceTimeByFrame()
+        back()
+        assertEquals(listOf(ShellMessage.PressBackAgainToExit), messages)
+        assertEquals(1, reachedPlatform)
     }
 
     private fun ComposeUiTest.show(

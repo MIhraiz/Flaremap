@@ -6,6 +6,7 @@ import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.testing.TestAppDispatchers
 import com.raddware.flaremap.feature.checkin.api.CheckInRoute
 import com.raddware.flaremap.feature.demo.api.DemoListRoute
+import com.raddware.flaremap.feature.today.api.TodayRoute
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Runnable
@@ -21,10 +22,10 @@ import kotlin.test.assertTrue
 
 class AppNavigatorTest {
     @Test
-    fun startsAtTheProofListWithNothingToGoBackTo() = runTest {
+    fun startsAtTodayWithNothingToGoBackTo() = runTest {
         val navigator = AppNavigator(TestAppDispatchers(testScheduler))
 
-        assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
+        assertEquals(listOf<NavKey>(TodayRoute), navigator.backStack)
         assertFalse(navigator.canGoBack)
     }
 
@@ -40,8 +41,8 @@ class AppNavigatorTest {
         }
         testScheduler.runCurrent()
 
-        assertEquals(listOf<NavKey>(DemoListRoute), seenByCaller)
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(listOf<NavKey>(StartRoute), seenByCaller)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
         assertTrue(navigator.canGoBack)
         assertEquals(1, dispatchers.mainDispatches)
     }
@@ -60,8 +61,8 @@ class AppNavigatorTest {
         }
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), seenByCaller)
-        assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "1")), seenByCaller)
+        assertEquals(listOf<NavKey>(StartRoute), navigator.backStack)
         assertFalse(navigator.canGoBack)
         assertEquals(2, dispatchers.mainDispatches)
     }
@@ -75,7 +76,7 @@ class AppNavigatorTest {
         navigator.goBack()
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -86,7 +87,7 @@ class AppNavigatorTest {
         navigator.openCheckIn()
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, CheckInRoute(opening = 0)), navigator.backStack.toList())
+        assertEquals(listOf(StartRoute, CheckInRoute(opening = 0)), navigator.backStack.toList())
     }
 
     /** Owner, 2026-12-07 ("Ignore if one is on top"): the decision is made in the main block, after earlier changes. */
@@ -99,7 +100,7 @@ class AppNavigatorTest {
         navigator.openCheckIn()
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, CheckInRoute(opening = 0)), navigator.backStack.toList())
+        assertEquals(listOf(StartRoute, CheckInRoute(opening = 0)), navigator.backStack.toList())
     }
 
     @Test
@@ -126,7 +127,7 @@ class AppNavigatorTest {
         navigator.openCheckIn()
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, CheckInRoute(opening = 0)), navigator.backStack.toList())
+        assertEquals(listOf(StartRoute, CheckInRoute(opening = 0)), navigator.backStack.toList())
     }
 
     @Test
@@ -143,11 +144,11 @@ class AppNavigatorTest {
         launch(dispatchers.io) { navigator.navigateReplacing(TestDetailRoute(itemId = "2")) { it is TestDetailRoute } }
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "2")), navigator.backStack)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "2")), navigator.backStack)
         assertEquals(2, dispatchers.mainDispatches)
         // Never the stack without a detail between the two: one change, one emission.
         assertEquals(
-            listOf(listOf(DemoListRoute, TestDetailRoute("1")), listOf(DemoListRoute, TestDetailRoute("2"))),
+            listOf(listOf(StartRoute, TestDetailRoute("1")), listOf(StartRoute, TestDetailRoute("2"))),
             seen,
         )
     }
@@ -159,7 +160,7 @@ class AppNavigatorTest {
         navigator.navigateReplacing(TestDetailRoute(itemId = "2")) { it is TestDetailRoute }
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "2")), navigator.backStack)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "2")), navigator.backStack)
     }
 
     /** Whether the top matches is decided when the change runs, after the changes queued before it (NAV-04). */
@@ -171,7 +172,7 @@ class AppNavigatorTest {
         navigator.navigateReplacing(TestDetailRoute(itemId = "2")) { it is TestDetailRoute }
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "2")), navigator.backStack)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "2")), navigator.backStack)
     }
 
     @Test
@@ -183,7 +184,7 @@ class AppNavigatorTest {
         navigator.navigateReplacing(TestDetailRoute(itemId = "3"), replaceRun = true) { it is TestDetailRoute }
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "3")), navigator.backStack)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "3")), navigator.backStack)
     }
 
     @Test
@@ -192,11 +193,11 @@ class AppNavigatorTest {
 
         navigator.navigateReplacing(TestDetailRoute(itemId = "1"), replaceRun = true) { it is TestDetailRoute }
         testScheduler.runCurrent()
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
 
         navigator.navigateReplacing(TestDetailRoute(itemId = "2"), replaceRun = true) { true }
         testScheduler.runCurrent()
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "2")), navigator.backStack)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "2")), navigator.backStack)
     }
 
     @Test
@@ -206,7 +207,7 @@ class AppNavigatorTest {
         navigator.goBack()
         testScheduler.runCurrent()
 
-        assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
+        assertEquals(listOf<NavKey>(StartRoute), navigator.backStack)
     }
 
     @Test
@@ -217,7 +218,7 @@ class AppNavigatorTest {
         navigator.switchTo(Illnesses)
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1"), Illnesses), navigator.backStack)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "1"), Illnesses), navigator.backStack)
         assertEquals(Illnesses, navigator.activeDestination.value)
         assertTrue(navigator.canGoBack)
     }
@@ -234,7 +235,7 @@ class AppNavigatorTest {
         testScheduler.runCurrent()
 
         assertEquals(
-            listOf(Insights, TestDetailRoute("s"), DemoListRoute, Illnesses, TestDetailRoute("i")),
+            listOf(Insights, TestDetailRoute("s"), StartRoute, Illnesses, TestDetailRoute("i")),
             navigator.backStack,
         )
         assertEquals(Illnesses, navigator.activeDestination.value)
@@ -247,11 +248,11 @@ class AppNavigatorTest {
         navigator.switchTo(Illnesses)
         navigator.switchTo(Insights)
 
-        navigator.switchTo(DemoListRoute)
+        navigator.switchTo(StartRoute)
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
-        assertEquals(DemoListRoute, navigator.activeDestination.value)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(StartRoute, navigator.activeDestination.value)
     }
 
     @Test
@@ -263,7 +264,7 @@ class AppNavigatorTest {
         navigator.switchTo(Illnesses)
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, Illnesses, TestDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(listOf(StartRoute, Illnesses, TestDetailRoute(itemId = "1")), navigator.backStack)
     }
 
     @Test
@@ -276,8 +277,8 @@ class AppNavigatorTest {
         navigator.goBack()
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
-        assertEquals(DemoListRoute, navigator.activeDestination.value)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(StartRoute, navigator.activeDestination.value)
     }
 
     @Test
@@ -289,7 +290,7 @@ class AppNavigatorTest {
         navigator.goBack()
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, Illnesses), navigator.backStack)
+        assertEquals(listOf(StartRoute, Illnesses), navigator.backStack)
         assertEquals(Illnesses, navigator.activeDestination.value)
     }
 
@@ -305,8 +306,8 @@ class AppNavigatorTest {
         }
         testScheduler.runCurrent()
 
-        assertEquals(listOf<NavKey>(DemoListRoute), seenByCaller)
-        assertEquals(listOf(DemoListRoute, Illnesses), navigator.backStackFlow.value)
+        assertEquals(listOf<NavKey>(StartRoute), seenByCaller)
+        assertEquals(listOf(StartRoute, Illnesses), navigator.backStackFlow.value)
         assertEquals(1, dispatchers.mainDispatches)
     }
 
@@ -322,7 +323,7 @@ class AppNavigatorTest {
         restored.restore(navigator.snapshot())
 
         assertEquals(
-            listOf(listOf(Illnesses), listOf(DemoListRoute), listOf(Insights, TestDetailRoute("1"))),
+            listOf(listOf(Illnesses), listOf(StartRoute), listOf(Insights, TestDetailRoute("1"))),
             restored.snapshot().stacks,
         )
         assertEquals(Insights, restored.activeDestination.value)
@@ -334,25 +335,45 @@ class AppNavigatorTest {
 
         navigator.restore(NavigationSnapshot(listOf(listOf(Illnesses), listOf(Insights))))
 
-        assertEquals(listOf(Illnesses, DemoListRoute, Insights), navigator.backStack)
+        assertEquals(listOf(Illnesses, StartRoute, Insights), navigator.backStack)
     }
 
     @Test
     fun restoringStacksInAnotherOrderPutsTheStartStackDirectlyBelowTheShownOne() = runTest {
         val navigator = AppNavigator(TestAppDispatchers(testScheduler))
 
-        navigator.restore(NavigationSnapshot(listOf(listOf(DemoListRoute), listOf(Illnesses), listOf(Insights))))
+        navigator.restore(NavigationSnapshot(listOf(listOf(StartRoute), listOf(Illnesses), listOf(Insights))))
 
-        assertEquals(listOf(Illnesses, DemoListRoute, Insights), navigator.backStack)
+        assertEquals(listOf(Illnesses, StartRoute, Insights), navigator.backStack)
     }
 
     @Test
     fun restoringWithTheStartDestinationShownKeepsOnlyItsStack() = runTest {
         val navigator = AppNavigator(TestAppDispatchers(testScheduler))
 
-        navigator.restore(NavigationSnapshot(listOf(listOf(Illnesses), listOf(DemoListRoute, TestDetailRoute("1")))))
+        navigator.restore(NavigationSnapshot(listOf(listOf(Illnesses), listOf(StartRoute, TestDetailRoute("1")))))
 
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+    }
+
+    /** S974: a version that started on the demo list saved it as the start; its stack comes back as Today alone. */
+    @Test
+    fun aRestoredStackOfTheDemoListIsTheStartRouteAloneAndOtherStacksStay() = runTest {
+        val demo = listOf(DemoListRoute, TestDetailRoute("1"))
+        val illnesses = listOf(Illnesses, TestDetailRoute("2"))
+        val restored = listOf(
+            listOf(demo) to listOf(listOf(StartRoute)),
+            listOf(demo, illnesses) to listOf(listOf(StartRoute), illnesses),
+            listOf(listOf(Insights), demo, illnesses) to listOf(listOf(Insights), listOf(StartRoute), illnesses),
+            listOf(demo, listOf(StartRoute, TestDetailRoute("3"))) to listOf(listOf(StartRoute, TestDetailRoute("3"))),
+        )
+        for ((saved, expected) in restored) {
+            val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+
+            navigator.restore(NavigationSnapshot(saved))
+
+            assertEquals(expected, navigator.snapshot().stacks)
+        }
     }
 
     // NAV-06: a pop applies only if its entry is still on top when the change runs.
@@ -368,7 +389,7 @@ class AppNavigatorTest {
         navigator.goBackFrom(TestDetailRoute(itemId = "2"), size = 3)
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
     }
 
     @Test
@@ -381,7 +402,7 @@ class AppNavigatorTest {
         navigator.goBackFrom { it is TestDetailRoute }
         testScheduler.runCurrent()
 
-        assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
+        assertEquals(listOf<NavKey>(StartRoute), navigator.backStack)
     }
 
     @Test
@@ -397,8 +418,8 @@ class AppNavigatorTest {
         navigator.goBackFrom(leaving = { it == EDITOR }, alsoLeaving = { it == TEMPLATES })
         testScheduler.runCurrent()
 
-        assertEquals(listOf<NavKey>(DemoListRoute), navigator.backStack)
-        assertEquals(listOf(listOf(DemoListRoute, TEMPLATES, EDITOR), listOf<NavKey>(DemoListRoute)), seen)
+        assertEquals(listOf<NavKey>(StartRoute), navigator.backStack)
+        assertEquals(listOf(listOf(StartRoute, TEMPLATES, EDITOR), listOf<NavKey>(StartRoute)), seen)
     }
 
     @Test
@@ -412,7 +433,7 @@ class AppNavigatorTest {
         navigator.goBackFrom(leaving = { it == EDITOR }, alsoLeaving = { it == TEMPLATES })
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, Illnesses), navigator.backStack)
+        assertEquals(listOf(StartRoute, Illnesses), navigator.backStack)
         assertEquals(Illnesses, navigator.activeDestination.value)
     }
 
@@ -426,7 +447,7 @@ class AppNavigatorTest {
         navigator.goBackFrom(leaving = { it == EDITOR }, alsoLeaving = { it == TEMPLATES })
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "list")), navigator.backStack)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "list")), navigator.backStack)
     }
 
     @Test
@@ -438,7 +459,7 @@ class AppNavigatorTest {
         navigator.goBackFrom(leaving = { it == EDITOR }, alsoLeaving = { it == TEMPLATES })
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, TEMPLATES), navigator.backStack)
+        assertEquals(listOf(StartRoute, TEMPLATES), navigator.backStack)
     }
 
     @Test
@@ -453,7 +474,7 @@ class AppNavigatorTest {
         navigator.goBackFrom(leaving = { it == EDITOR }, alsoLeaving = { it == TEMPLATES })
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "list")), navigator.backStack)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "list")), navigator.backStack)
     }
 
     @Test
@@ -467,7 +488,7 @@ class AppNavigatorTest {
         navigator.goBackFrom(TestDetailRoute(itemId = "1"), size = 3)
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
     }
 
     @Test
@@ -481,7 +502,7 @@ class AppNavigatorTest {
         navigator.goBackFrom { it is CheckInRoute }
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
     }
 
     @Test
@@ -496,8 +517,8 @@ class AppNavigatorTest {
         navigator.goBackFrom { it == Illnesses }
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
-        assertEquals(DemoListRoute, navigator.activeDestination.value)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(StartRoute, navigator.activeDestination.value)
     }
 
     @Test
@@ -508,7 +529,7 @@ class AppNavigatorTest {
         navigator.navigateUnlessOnTop(TestDetailRoute(itemId = "1")) { it is TestDetailRoute }
         testScheduler.runCurrent()
 
-        assertEquals(listOf(DemoListRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
     }
 }
 

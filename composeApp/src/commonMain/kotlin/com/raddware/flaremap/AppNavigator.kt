@@ -7,6 +7,7 @@ import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
 import com.raddware.flaremap.feature.checkin.api.CheckInRoute
 import com.raddware.flaremap.feature.demo.api.DemoListRoute
+import com.raddware.flaremap.feature.today.api.TodayRoute
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,7 +16,7 @@ import org.koin.core.annotation.Single
 import kotlin.coroutines.EmptyCoroutineContext
 
 /** Where the app starts, and where Back at another destination's root returns to (ADR 0004). */
-internal val StartRoute: NavKey = DemoListRoute
+internal val StartRoute: NavKey = TodayRoute
 
 /**
  * The back stacks of the top-level destinations, one per open destination, each named by its root route (ADR 0004,
@@ -157,10 +158,11 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
      * the host never shows the start route first and the restored entries get their saved state back (ADR 0004).
      * The saved stacks are put in this navigator's order whatever order they were saved in: with the start destination
      * shown, it is the only stack, and otherwise it is directly below the shown stack, added if it is missing, so Back
-     * leads there and Back at its root reaches the platform.
+     * leads there and Back at its root reaches the platform. A stack saved while the app still started on the demo list
+     * comes back as the start route alone, so nobody who updates is left on a list with no way on to the app (S974).
      */
     override fun restore(snapshot: NavigationSnapshot) {
-        val saved = snapshot.stacks
+        val saved = snapshot.stacks.map { if (it.first() == DemoListRoute) listOf(StartRoute) else it }
         val shownStack = saved.last()
         val start = saved.firstOrNull { it.first() == StartRoute } ?: listOf(StartRoute)
         stacks = if (shownStack.first() == StartRoute) {

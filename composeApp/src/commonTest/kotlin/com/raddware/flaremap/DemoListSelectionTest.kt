@@ -26,6 +26,7 @@ import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import com.raddware.flaremap.feature.demo.impl.demoEntries
 import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
 import com.raddware.flaremap.feature.demodetail.impl.demoDetailEntries
+import com.raddware.flaremap.feature.today.impl.todayEntries
 import org.koin.core.Koin
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -59,7 +60,7 @@ class DemoListSelectionTest {
 
     @Test
     fun aRestoredStackSelectsTheRowOfTheOpenItem() = runComposeUiTest {
-        val navigator = show(WIDE_DP, DemoListRoute, DemoDetailRoute(itemId = "3"))
+        val navigator = show(WIDE_DP, StartRoute, DemoListRoute, DemoDetailRoute(itemId = "3"))
 
         assertSelected(CEDAR)
         assertDetailShows(CEDAR)
@@ -68,7 +69,7 @@ class DemoListSelectionTest {
 
     @Test
     fun openingARowSelectsItAndOpeningAnotherMovesThePill() = runComposeUiTest {
-        val navigator = show(WIDE_DP, DemoListRoute)
+        val navigator = show(WIDE_DP, StartRoute, DemoListRoute)
         waitUntil { onAllNodes(hasText(BIRCH, substring = true)).fetchSemanticsNodes().isNotEmpty() }
         onAllNodes(isSelected()).assertCountEquals(0)
 
@@ -82,12 +83,13 @@ class DemoListSelectionTest {
         waitForIdle()
         assertSelected(AMBER)
         assertDetailShows(AMBER)
-        assertEquals(listOf<NavKey>(DemoListRoute, DemoDetailRoute(itemId = "1")), navigator.backStack.toList())
+        val opened = listOf(StartRoute, DemoListRoute, DemoDetailRoute(itemId = "1"))
+        assertEquals(opened, navigator.backStack.toList())
     }
 
     @Test
     fun backClearsThePillAndShowsThePlaceholder() = runComposeUiTest {
-        val navigator = show(WIDE_DP, DemoListRoute, DemoDetailRoute(itemId = "3"))
+        val navigator = show(WIDE_DP, StartRoute, DemoListRoute, DemoDetailRoute(itemId = "3"))
         assertSelected(CEDAR)
 
         navigator.goBack()
@@ -105,7 +107,7 @@ class DemoListSelectionTest {
      */
     @Test
     fun onOnePaneNoRowIsSelectedWhileTheDetailPushesIn() = runComposeUiTest {
-        val navigator = show(COMPACT_DP, DemoListRoute, reducedMotion = false)
+        val navigator = show(COMPACT_DP, StartRoute, DemoListRoute, reducedMotion = false)
         waitUntil { onAllNodes(hasText(BIRCH, substring = true)).fetchSemanticsNodes().isNotEmpty() }
         mainClock.autoAdvance = false
 
@@ -146,6 +148,7 @@ class DemoListSelectionTest {
                 AppTheme(darkTheme = false, reducedMotion = reducedMotion) {
                     AppWindowSizeProvider(currentAppWindowSize()) {
                         AppNavHost(navigator = navigator, goBackFrom = navigator::goBackFrom) {
+                            todayEntries()
                             demoEntries()
                             demoDetailEntries()
                         }

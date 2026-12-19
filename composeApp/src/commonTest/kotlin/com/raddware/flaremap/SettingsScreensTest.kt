@@ -27,11 +27,11 @@ import com.raddware.flaremap.core.designsystem.ThemeMode
 import com.raddware.flaremap.core.designsystem.currentAppWindowSize
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
-import com.raddware.flaremap.feature.demo.impl.demoEntries
 import com.raddware.flaremap.feature.settings.api.AppearanceRoute
 import com.raddware.flaremap.feature.settings.api.SettingsRoute
 import com.raddware.flaremap.feature.settings.impl.settingsEntries
 import com.raddware.flaremap.feature.settings.impl.settingsStrings
+import com.raddware.flaremap.feature.today.impl.todayEntries
 import org.koin.core.Koin
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -178,7 +178,7 @@ class SettingsScreensTest {
                 AppTheme(darkTheme = false, reducedMotion = true) {
                     AppWindowSizeProvider(currentAppWindowSize()) {
                         AppNavHost(navigator = navigator, goBackFrom = navigator::goBackFrom) {
-                            demoEntries()
+                            todayEntries()
                             settingsEntries()
                         }
                     }

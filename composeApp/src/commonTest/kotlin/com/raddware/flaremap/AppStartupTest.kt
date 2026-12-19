@@ -15,7 +15,7 @@ import com.raddware.flaremap.core.data.SettingsStore
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.LocalAppLanguage
 import com.raddware.flaremap.core.localization.AppLanguage
-import com.raddware.flaremap.feature.demo.api.DemoListRoute
+import com.raddware.flaremap.feature.today.api.TodayRoute
 import org.koin.mp.KoinPlatform
 import org.koin.plugin.module.dsl.startKoin
 import kotlin.test.AfterTest
@@ -49,7 +49,7 @@ class AppStartupTest {
             CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
                 AppRoot(
                     entries = {
-                        entry<DemoListRoute> {
+                        entry<TodayRoute> {
                             val language = LocalAppLanguage.current
                             val dark = AppTheme.isDarkTheme
                             SideEffect { frames += language to dark }
@@ -79,7 +79,7 @@ class AppStartupTest {
         var screens = 0
         setContent {
             CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
-                AppRoot(entries = { entry<DemoListRoute> { SideEffect { screens++ } } })
+                AppRoot(entries = { entry<TodayRoute> { SideEffect { screens++ } } })
             }
         }
         waitForIdle()

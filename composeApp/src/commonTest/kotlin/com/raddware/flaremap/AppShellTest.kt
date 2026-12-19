@@ -137,9 +137,22 @@ class AppShellTest {
         waitForIdle()
     }
 
-    /** Owner, 2026-12-07/10: the proof list that starts the app is full screen with no pill. */
+    /** The app starts on Today, which is a destination's root, so the pill is there without a switch (ADR 0014). */
+    @Test
+    fun theStartScreenShowsThePillWithTodaySelected() = withApp {
+        untilPill()
+
+        onNode(isTab and hasText(EnglishShellStrings.navToday)).assertIsSelected()
+        onNodeWithContentDescription(EnglishShellStrings.quickLog).assertIsDisplayed()
+    }
+
+    /** Owner, 2026-12-07/10: the proof list is full screen with no pill; nothing opens it any more. */
     @Test
     fun theProofListShowsNoPill() = withApp {
+        untilPill()
+        koin.get<AppNavigator>().navigate(DemoListRoute)
+        untilNoPill()
+
         onAllNodes(isTab).assertCountEquals(0)
         onAllNodes(hasContentDescription(EnglishShellStrings.quickLog)).assertCountEquals(0)
     }
@@ -328,7 +341,7 @@ class AppShellTest {
     private val probeEntries: EntryProviderScope<NavKey>.() -> Unit = {
         entry<TodayRoute> { InsetProbe("today") }
         entry<CheckInRoute> { InsetProbe("checkin") }
-        entry<DemoListRoute> { InsetProbe("start") }
+        entry<DemoListRoute> { InsetProbe("demo") }
     }
 
     @Composable
@@ -344,10 +357,9 @@ class AppShellTest {
         return onNodeWithTag(name).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString { it.text }
     }
 
+    /** Today is the start screen, so its space is there without a switch. */
     @Test
     fun aRootAtCompactGivesItsScreenThePillsSpace() = withApp(entries = probeEntries) {
-        koin.get<AppNavigator>().switchTo(TodayRoute)
-        untilDestination(TodayRoute)
         waitUntil(timeoutMillis = WAIT_MILLIS) { inset("today") == "today inset 76.0 start 0.0" }
 
         assertEquals("today inset 76.0 start 0.0", inset("today"))
@@ -368,7 +380,7 @@ class AppShellTest {
 
     /** The density each Display size gives in the app's window, read as the touch target the theme provides. */
     private val densityProbe: EntryProviderScope<NavKey>.() -> Unit = {
-        entry<DemoListRoute> { BasicText("target ${AppTheme.spacing.minTouchTarget}", Modifier.testTag("density")) }
+        entry<TodayRoute> { BasicText("target ${AppTheme.spacing.minTouchTarget}", Modifier.testTag("density")) }
     }
 
     private fun densityOf(displaySize: String): String {
@@ -393,8 +405,11 @@ class AppShellTest {
     }
 
     @Test
-    fun theStartScreenGetsNoSpace() = withApp(entries = probeEntries) {
-        assertEquals("start inset 0.0 start 0.0", inset("start"))
+    fun theProofListGetsNoSpace() = withApp(entries = probeEntries) {
+        koin.get<AppNavigator>().navigate(DemoListRoute)
+        waitUntil(timeoutMillis = WAIT_MILLIS) { inset("demo") == "demo inset 0.0 start 0.0" }
+
+        assertEquals("demo inset 0.0 start 0.0", inset("demo"))
     }
 
     /** S120: content starts 16dp past the floating rail (112dp) and at the docked rail's edge (220dp). */

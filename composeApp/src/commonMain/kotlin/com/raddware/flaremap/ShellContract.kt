@@ -35,9 +35,9 @@ internal enum class ShellAbove {
 }
 
 /**
- * The shell at the window root: the shown [destination], `null` while a route outside the three is the root (the
- * proof list until S7), what the shown stack holds [above] that destination's root (both from one observation of the
- * navigator; [atRoot] when nothing), and the reasons it is hidden. It is not a screen's State, so it has no
+ * The shell at the window root: the shown [destination], `null` until the navigator is first observed and while a route
+ * outside the three is the root, what the shown stack holds [above] that destination's root (both from one observation
+ * of the navigator; [atRoot] when nothing), and the reasons it is hidden. It is not a screen's State, so it has no
  * `ScreenPhase`.
  */
 internal data class ShellState(

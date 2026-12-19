@@ -52,13 +52,12 @@ import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
-import com.raddware.flaremap.feature.demo.api.DemoListRoute
-import com.raddware.flaremap.feature.demo.impl.demoEntries
 import com.raddware.flaremap.feature.people.api.PeopleNavigation
 import com.raddware.flaremap.feature.people.api.PeopleRoute
 import com.raddware.flaremap.feature.people.api.PersonEditorRoute
 import com.raddware.flaremap.feature.people.impl.peopleEntries
 import com.raddware.flaremap.feature.people.impl.peopleStrings
+import com.raddware.flaremap.feature.today.impl.todayEntries
 import kotlinx.coroutines.flow.first
 import org.koin.core.Koin
 import kotlin.test.AfterTest
@@ -166,7 +165,7 @@ class PersonEditorBackTest {
         onNode(hasText(strings.save)).performTouchInput { swipeDown() }
         waitForIdle()
 
-        assertEquals(listOf(DemoListRoute, PeopleRoute), runOnIdle { koin.get<AppNavigator>().backStack.toList() })
+        assertEquals(listOf(StartRoute, PeopleRoute), runOnIdle { koin.get<AppNavigator>().backStack.toList() })
     }
 
     /**
@@ -178,7 +177,7 @@ class PersonEditorBackTest {
     @Test
     fun anEditorThatLeavesOnEveryAskOfADragLeavesExactlyTheList() = runComposeUiTest {
         show(COMPACT_WIDTH_DP, PeopleRoute, PersonEditorRoute()) {
-            demoEntries()
+            todayEntries()
             entry<PeopleRoute> { BasicText("people") }
             entry<PersonEditorRoute>(metadata = AppModalRole.form()) { LeavingEditor(koin.get<AppPeopleNavigation>()) }
         }
@@ -186,7 +185,7 @@ class PersonEditorBackTest {
         onNodeWithTag(LEAVING_EDITOR).performTouchInput { swipeDown() }
         waitForIdle()
 
-        assertEquals(listOf(DemoListRoute, PeopleRoute), runOnIdle { koin.get<AppNavigator>().backStack.toList() })
+        assertEquals(listOf(StartRoute, PeopleRoute), runOnIdle { koin.get<AppNavigator>().backStack.toList() })
     }
 
     /** "Keep editing" keeps the form with what was typed; "Discard" closes it. */
@@ -255,7 +254,7 @@ class PersonEditorBackTest {
         vararg stack: NavKey,
         entries: EntryProviderScope<NavKey>.() -> Unit = {
             // The start destination's stack stays below the restored one (`AppNavigator.restore`).
-            demoEntries()
+            todayEntries()
             peopleEntries()
         },
     ) {
