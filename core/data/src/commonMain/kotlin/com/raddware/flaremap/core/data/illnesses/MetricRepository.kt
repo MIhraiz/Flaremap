@@ -19,17 +19,19 @@ public interface MetricRepository {
 
     /**
      * Adds a metric after the illness's others. `AppError.Invalid` for details that cannot be saved
-     * ([IllnessRules.validMetric]), `AppError.NotFound` for an unknown illness.
+     * ([IllnessRules.validMetric]), `AppError.NotFound` for an unknown illness; [MetricSave.NameTaken], and nothing is
+     * stored, when an active metric of the illness has the same name ([IllnessRules.isNameTaken]).
      */
-    public suspend fun add(illnessId: String, details: MetricDetails): Outcome<Metric>
+    public suspend fun add(illnessId: String, details: MetricDetails): Outcome<MetricSave<Metric>>
 
     /**
      * Saves [details] over a metric and returns the metric that now stands for it. A change of name, required or
      * direction is made in place; a change of type or unit retires the metric and adds one that replaces it in the
      * same place, so entries made before keep the old one ([IllnessRules.needsReplacement]). `AppError.Invalid` for
-     * details that cannot be saved or a metric already retired, `AppError.NotFound` for an unknown id.
+     * details that cannot be saved or a metric already retired, `AppError.NotFound` for an unknown id;
+     * [MetricSave.NameTaken], and nothing is stored, when another active metric of the illness has the same name.
      */
-    public suspend fun update(metricId: String, details: MetricDetails): Outcome<Metric>
+    public suspend fun update(metricId: String, details: MetricDetails): Outcome<MetricSave<Metric>>
 
     /** Retires the metric: hidden from the check-in and the editor, kept for history. `AppError.NotFound` if none. */
     public suspend fun remove(metricId: String): Outcome<Unit>

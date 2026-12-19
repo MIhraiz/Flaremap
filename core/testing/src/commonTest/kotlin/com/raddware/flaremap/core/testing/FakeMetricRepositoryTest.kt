@@ -36,7 +36,7 @@ class FakeMetricRepositoryTest {
     @Test
     fun aNewMetricComesLastAndARemovedOneIsRetiredNotDeleted() = runTest {
         val illness = created(SCALE, YES_NO)
-        val added = repository.add(illness, SCALE.copy(name = "Sleep loss")).value()
+        val added = repository.add(illness, SCALE.copy(name = "Sleep loss")).saved()
         assertEquals(2, added.position)
 
         clock.advanceBy(1.seconds)
@@ -55,7 +55,7 @@ class FakeMetricRepositoryTest {
         val itch = repository.observeActive(illness).first().value().single()
 
         val details = SCALE.copy(name = " Itchiness ", required = false, direction = MetricDirection.Higher)
-        val changed = repository.update(itch.id, details).value()
+        val changed = repository.update(itch.id, details).saved()
 
         assertEquals(itch.copy(name = "Itchiness", required = false, direction = MetricDirection.Higher), changed)
         assertEquals(listOf(changed), illnesses.metrics)
@@ -67,8 +67,8 @@ class FakeMetricRepositoryTest {
         val (puffs, flare) = repository.observeActive(illness).first().value()
 
         clock.advanceBy(1.seconds)
-        val byType = repository.update(puffs.id, COUNT.copy(type = MetricType.Scale, unit = null)).value()
-        val byUnit = repository.update(byType.id, COUNT.copy(unit = "doses")).value()
+        val byType = repository.update(puffs.id, COUNT.copy(type = MetricType.Scale, unit = null)).saved()
+        val byUnit = repository.update(byType.id, COUNT.copy(unit = "doses")).saved()
 
         // What an entry made before the edit points at is still there with the type and unit it was made with.
         assertEquals(Outcome.Success(puffs.copy(retiredAt = clock.now())), repository.metric(puffs.id))
@@ -89,7 +89,7 @@ class FakeMetricRepositoryTest {
     fun theFullListPutsAnActiveMetricBeforeARetiredOneAtTheSamePosition() = runTest {
         val illness = created(COUNT)
         val puffs = repository.observeActive(illness).first().value().single()
-        val replacement = repository.update(puffs.id, COUNT.copy(unit = "doses")).value()
+        val replacement = repository.update(puffs.id, COUNT.copy(unit = "doses")).saved()
 
         val all = repository.observeAll(illness).first().value()
 
@@ -149,7 +149,7 @@ class FakeMetricRepositoryTest {
 
     /** The id of a new illness with [metrics]. */
     private suspend fun created(vararg metrics: MetricDetails): String =
-        illnesses.create("p1", IllnessDetails("Eczema", Accent.Rose, IdentityShape.Arch), metrics.toList()).value().id
+        illnesses.create("p1", IllnessDetails("Eczema", Accent.Rose, IdentityShape.Arch), metrics.toList()).saved().id
 
     private companion object {
         val SCALE = MetricDetails(MetricType.Scale, "Itch", true, MetricDirection.Lower, null)

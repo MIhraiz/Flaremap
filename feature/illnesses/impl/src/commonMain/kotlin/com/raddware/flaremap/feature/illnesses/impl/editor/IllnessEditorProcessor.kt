@@ -7,6 +7,7 @@ import com.raddware.flaremap.core.data.illnesses.IllnessDetails
 import com.raddware.flaremap.core.data.illnesses.IllnessTemplate
 import com.raddware.flaremap.core.data.illnesses.Metric
 import com.raddware.flaremap.core.data.illnesses.MetricDetails
+import com.raddware.flaremap.core.data.illnesses.MetricSave
 import com.raddware.flaremap.core.mvi.IntentPolicy
 import com.raddware.flaremap.core.mvi.Output
 import com.raddware.flaremap.core.mvi.Processor
@@ -185,7 +186,13 @@ internal class IllnessEditorProcessor(
             source.saveEdits(illnessId, details, form.metrics.map { EditedMetric(it.metricId, it.details) })
         }
         when (result) {
-            is Outcome.Success -> navigation.closeEditor(afterAdding = illnessId == null)
+            is Outcome.Success -> when (val save = result.value) {
+                is MetricSave.Saved -> navigation.closeEditor(afterAdding = illnessId == null)
+
+                is MetricSave.NameTaken ->
+                    emit(IllnessEditorPartial.Rejected(IllnessEditorError.MetricNameTaken(save.name)))
+            }
+
             is Outcome.Failure -> emit(result.error.toSavePartial(isNew = illnessId == null))
         }
     }

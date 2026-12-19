@@ -5,6 +5,7 @@ import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.illnesses.ECZEMA
 import com.raddware.flaremap.core.data.illnesses.count
 import com.raddware.flaremap.core.data.illnesses.persons
+import com.raddware.flaremap.core.data.illnesses.saved
 import com.raddware.flaremap.core.data.people.execute
 import com.raddware.flaremap.core.data.people.value
 import kotlinx.coroutines.flow.first
@@ -137,8 +138,8 @@ class RoomSleepRepositoryTest {
 
     @Test
     fun theIllnessAWakingWasForMustBeThePersons() = withSleep { s ->
-        val alexIllness = s.people.illnesses.create(s.people.alex.id, ECZEMA, emptyList()).value()
-        val samIllness = s.people.illnesses.create(s.people.sam.id, ECZEMA, emptyList()).value()
+        val alexIllness = s.people.illnesses.create(s.people.alex.id, ECZEMA, emptyList()).saved()
+        val samIllness = s.people.illnesses.create(s.people.sam.id, ECZEMA, emptyList()).saved()
 
         assertEquals(
             Outcome.Failure(AppError.Invalid),

@@ -372,6 +372,7 @@ class IllnessEditorScreenTest {
         val words = mapOf(
             IllnessEditorError.SaveFailed to editor.saveFailed,
             IllnessEditorError.NameMissing to editor.nameMissing,
+            IllnessEditorError.MetricNameTaken("Itch") to editor.metricNameRepeated("Itch"),
             IllnessEditorError.ArchiveFailed to editor.archiveFailed,
             IllnessEditorError.RestoreFailed to editor.restoreFailed,
             IllnessEditorError.RefreshFailed to editor.illnessDidNotUpdate,

@@ -61,6 +61,20 @@ public data class MetricDetails(
 )
 
 /**
+ * The result of saving an illness's metrics. A refusal for a reason the screen can explain is a result, not an error
+ * (decision S80), so the screen can name the metric to change.
+ */
+public sealed interface MetricSave<out T> {
+    public data class Saved<out T>(val value: T) : MetricSave<T>
+
+    /**
+     * Two of the illness's active metrics would have the name [name] ([IllnessRules.repeatedName]), so nothing was
+     * saved (owner, 2026-12-19, S856).
+     */
+    public data class NameTaken(val name: String) : MetricSave<Nothing>
+}
+
+/**
  * One metric of an illness being edited, in its new place ([IllnessRepository.saveEdits]): [metricId] names the active
  * metric it saves over, or is `null` for a metric to add.
  */

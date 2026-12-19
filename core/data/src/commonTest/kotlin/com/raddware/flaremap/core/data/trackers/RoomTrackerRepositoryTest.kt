@@ -16,6 +16,7 @@ import com.raddware.flaremap.core.data.illnesses.START
 import com.raddware.flaremap.core.data.illnesses.count
 import com.raddware.flaremap.core.data.illnesses.fixture
 import com.raddware.flaremap.core.data.illnesses.persons
+import com.raddware.flaremap.core.data.illnesses.saved
 import com.raddware.flaremap.core.data.people.applicationScope
 import com.raddware.flaremap.core.data.people.sqliteFailure
 import com.raddware.flaremap.core.data.people.value
@@ -188,7 +189,7 @@ class RoomTrackerRepositoryTest {
     private fun withSetup(block: suspend TestScope.(IllnessFixture, RoomTrackerRepository, Setup) -> Unit) =
         withDatabase { database ->
             val f = fixture(database)
-            val illness = f.illnesses.create(f.sam.id, ECZEMA, emptyList()).value()
+            val illness = f.illnesses.create(f.sam.id, ECZEMA, emptyList()).saved()
             val checkIns =
                 RoomCheckInRepository(
                     database.checkInDao(),

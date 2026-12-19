@@ -47,7 +47,7 @@ internal class RoomIllnessRepository(
         details: IllnessDetails,
         metrics: List<MetricDetails>,
         templateKey: String?,
-    ): Outcome<Illness> {
+    ): Outcome<MetricSave<Illness>> {
         val name = IllnessRules.validName(details.name)
         val valid = metrics.map { IllnessRules.validMetric(it) }
         if (name == null || valid.any { it == null }) return Outcome.Failure(AppError.Invalid)
@@ -65,11 +65,17 @@ internal class RoomIllnessRepository(
         val rows = valid.filterNotNull().mapIndexed { index, metric ->
             metric.toEntity(ids.next(), personId, illness.id, index)
         }
-        return write {
-            when (val placed = dao.createWithMetrics(illness, rows)) {
-                null -> Outcome.Failure(AppError.NotFound)
-                else -> placed.toIllnessOrNull()?.let { Outcome.Success(it) } ?: Outcome.Failure(AppError.Storage)
-            }
+        // The metrics are all the illness will have, so nothing stored can repeat one of their names.
+        val repeated = IllnessRules.repeatedName(metrics.map { it.name })
+        return if (repeated == null) store(illness, rows) else Outcome.Success(MetricSave.NameTaken(repeated))
+    }
+
+    private suspend fun store(illness: IllnessEntity, rows: List<MetricEntity>): Outcome<MetricSave<Illness>> = write {
+        when (val placed = dao.createWithMetrics(illness, rows)) {
+            null -> Outcome.Failure(AppError.NotFound)
+
+            else -> placed.toIllnessOrNull()?.let { Outcome.Success(MetricSave.Saved(it)) }
+                ?: Outcome.Failure(AppError.Storage)
         }
     }
 
@@ -84,7 +90,7 @@ internal class RoomIllnessRepository(
         illnessId: String,
         details: IllnessDetails,
         metrics: List<EditedMetric>,
-    ): Outcome<Unit> {
+    ): Outcome<MetricSave<Unit>> {
         val name = IllnessRules.validName(details.name)
         val valid = metrics.map { edited ->
             IllnessRules.validMetric(edited.details)?.let { edited.copy(details = it) }
@@ -93,8 +99,12 @@ internal class RoomIllnessRepository(
         val newIds = metrics.map { ids.next() }
         val now = clock.now().toEpochMilliseconds()
         return write {
-            when (metricDao.saveEdits(illnessId, details.copy(name = name), valid.filterNotNull(), newIds, now)) {
-                IllnessEditSave.Done -> Outcome.Success(Unit)
+            when (
+                val saved =
+                    metricDao.saveEdits(illnessId, details.copy(name = name), valid.filterNotNull(), newIds, now)
+            ) {
+                IllnessEditSave.Done -> Outcome.Success(MetricSave.Saved(Unit))
+                is IllnessEditSave.NameTaken -> Outcome.Success(MetricSave.NameTaken(saved.name))
                 IllnessEditSave.NotFound -> Outcome.Failure(AppError.NotFound)
                 IllnessEditSave.Invalid -> Outcome.Failure(AppError.Invalid)
                 IllnessEditSave.Unreadable -> Outcome.Failure(AppError.Storage)

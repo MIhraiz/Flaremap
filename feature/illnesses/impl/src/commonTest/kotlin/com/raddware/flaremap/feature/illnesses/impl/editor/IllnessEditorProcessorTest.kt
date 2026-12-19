@@ -7,6 +7,7 @@ import com.raddware.flaremap.core.data.illnesses.IllnessDetails
 import com.raddware.flaremap.core.data.illnesses.IllnessTemplate
 import com.raddware.flaremap.core.data.illnesses.MetricDetails
 import com.raddware.flaremap.core.data.illnesses.MetricDirection
+import com.raddware.flaremap.core.data.illnesses.MetricSave
 import com.raddware.flaremap.core.data.illnesses.MetricType
 import com.raddware.flaremap.core.data.people.PersonDetails
 import com.raddware.flaremap.core.data.people.Relation
@@ -77,8 +78,8 @@ class IllnessEditorProcessorTest {
     /** Eczema stored with Itch, Sleep and Photo, in that order. */
     private suspend fun stored(): Illness {
         val created = illnesses.create(person(), ECZEMA, listOf(ITCH, SLEEP, PHOTO))
-        assertIs<Outcome.Success<Illness>>(created)
-        return created.value
+        assertIs<Outcome.Success<MetricSave<Illness>>>(created)
+        return assertIs<MetricSave.Saved<Illness>>(created.value).value
     }
 
     /** The editor on [stored] Eczema, filled. */
@@ -313,6 +314,47 @@ class IllnessEditorProcessorTest {
         harness.dispatch(IllnessEditorIntent.Save)
         advanceUntilIdle()
         assertEquals("Eczema, hands", illnesses.illnesses.single().name)
+    }
+
+    /** Hands a metric named [name] back to [harness]'s draft, then saves; gives the draft it saved. */
+    private fun TestScope.saveWithMetricNamed(harness: Harness, name: String): IllnessForm {
+        harness.dispatch(IllnessEditorIntent.AddMetric)
+        advanceUntilIdle()
+        val request = (navigation.calls.last() as Call.OpenMetric).requestKey
+        handBack.handBack(request, PHOTO.copy(name = name))
+        advanceUntilIdle()
+        val draft = harness.state.form
+        harness.dispatch(IllnessEditorIntent.Save)
+        advanceUntilIdle()
+        return draft
+    }
+
+    /** Owner, 2026-12-19 (S856): the refusal names the metric, the draft stays and nothing is stored. */
+    @Test
+    fun anEditWithTwoMetricsOfOneNameIsRefusedByNameAndTheDraftStays() = runTest {
+        val (harness, illness) = editing()
+
+        val draft = saveWithMetricNamed(harness, "itch")
+
+        assertEquals(IllnessEditorError.MetricNameTaken("itch"), harness.state.error)
+        assertEquals(draft, harness.state.form)
+        assertEquals(null, harness.state.work)
+        assertEquals(listOf("Itch", "Sleep", "Photo"), activeNames(illness.id))
+        assertEquals(true, navigation.calls.none { it is Call.CloseEditor })
+    }
+
+    @Test
+    fun aNewIllnessWithTwoMetricsOfOneNameIsRefusedByNameAndTheDraftStays() = runTest {
+        person()
+        val harness = harness(IllnessEditorRoute(templateKey = "eczema"))
+        advanceUntilIdle()
+
+        val draft = saveWithMetricNamed(harness, "itch")
+
+        assertEquals(IllnessEditorError.MetricNameTaken("itch"), harness.state.error)
+        assertEquals(draft, harness.state.form)
+        assertEquals(emptyList(), illnesses.illnesses)
+        assertEquals(true, navigation.calls.none { it is Call.CloseEditor })
     }
 
     /** UI-16: each error of a save is the editor's own. */

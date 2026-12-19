@@ -22,7 +22,7 @@ class RoomMetricRepositoryTest {
     @Test
     fun aBlankNameOrAMissingDirectionIsInvalidAndAnUnknownIllnessIsNotFound() = withDatabase { database ->
         val f = fixture(database)
-        val illness = f.illnesses.create(f.sam.id, ECZEMA).value()
+        val illness = f.illnesses.create(f.sam.id, ECZEMA).saved()
 
         assertEquals(Outcome.Failure(AppError.Invalid), f.metrics.add(illness.id, ITCH.copy(name = " ")))
         val noDirection = ITCH.copy(direction = MetricDirection.None)
@@ -34,11 +34,11 @@ class RoomMetricRepositoryTest {
     @Test
     fun aMetricBelongsToItsIllnessPersonAndNeverLeaksAcrossPeople() = withDatabase { database ->
         val f = fixture(database)
-        val sams = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH)).value()
-        val alexs = f.illnesses.create(f.alex.id, ECZEMA, listOf(ITCH, FLARE_TODAY)).value()
-        f.metrics.add(sams.id, FLARE_TODAY).value()
+        val sams = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH)).saved()
+        val alexs = f.illnesses.create(f.alex.id, ECZEMA, listOf(ITCH, FLARE_TODAY)).saved()
+        f.metrics.add(sams.id, FLARE_TODAY).saved()
         val alexsFirst = f.metrics.observeActive(alexs.id).first().value().first()
-        val replacement = f.metrics.update(alexsFirst.id, PUFFS).value()
+        val replacement = f.metrics.update(alexsFirst.id, PUFFS).saved()
 
         val samsMetrics = f.metrics.observeAll(sams.id).first().value()
         val alexsMetrics = f.metrics.observeAll(alexs.id).first().value()
@@ -53,9 +53,9 @@ class RoomMetricRepositoryTest {
     @Test
     fun aNewMetricComesLastIsNormalisedAndARemovedOneIsRetiredNotDeleted() = withDatabase { database ->
         val f = fixture(database)
-        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH, FLARE_TODAY)).value()
+        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH, FLARE_TODAY)).saved()
 
-        val added = f.metrics.add(illness.id, PUFFS.copy(unit = " puffs ", direction = MetricDirection.Higher)).value()
+        val added = f.metrics.add(illness.id, PUFFS.copy(unit = " puffs ", direction = MetricDirection.Higher)).saved()
         assertEquals(2, added.position)
         assertEquals("puffs", added.unit)
 
@@ -74,11 +74,11 @@ class RoomMetricRepositoryTest {
     @Test
     fun aChangeOfNameRequiredOrDirectionIsMadeInPlace() = withDatabase { database ->
         val f = fixture(database)
-        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH)).value()
+        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH)).saved()
         val itch = f.metrics.observeActive(illness.id).first().value().single()
 
         val details = ITCH.copy(name = " Itchiness ", required = false, direction = MetricDirection.Higher)
-        val changed = f.metrics.update(itch.id, details).value()
+        val changed = f.metrics.update(itch.id, details).saved()
 
         assertEquals(itch.copy(name = "Itchiness", required = false, direction = MetricDirection.Higher), changed)
         assertEquals(Outcome.Success(listOf(changed)), f.metrics.observeAll(illness.id).first())
@@ -87,12 +87,12 @@ class RoomMetricRepositoryTest {
     @Test
     fun oldEntriesSurviveAMetricEdit() = withDatabase { database ->
         val f = fixture(database)
-        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(PUFFS, FLARE_TODAY)).value()
+        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(PUFFS, FLARE_TODAY)).saved()
         val (puffs, flare) = f.metrics.observeActive(illness.id).first().value()
 
         f.clock.advanceBy(1.seconds)
-        val byType = f.metrics.update(puffs.id, PUFFS.copy(type = MetricType.Scale, unit = null)).value()
-        val byUnit = f.metrics.update(byType.id, PUFFS.copy(unit = "doses")).value()
+        val byType = f.metrics.update(puffs.id, PUFFS.copy(type = MetricType.Scale, unit = null)).saved()
+        val byUnit = f.metrics.update(byType.id, PUFFS.copy(unit = "doses")).saved()
 
         // What an entry made before the edit points at is still there with the type and unit it was made with.
         assertEquals(Outcome.Success(puffs.copy(retiredAt = f.clock.now())), f.metrics.metric(puffs.id))
@@ -110,9 +110,9 @@ class RoomMetricRepositoryTest {
     @Test
     fun theFullListOrdersByPositionThenActiveBeforeRetiredThenId() = withDatabase { database ->
         val f = fixture(database)
-        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(PUFFS)).value()
+        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(PUFFS)).saved()
         val puffs = f.metrics.observeActive(illness.id).first().value().single()
-        val replacement = f.metrics.update(puffs.id, PUFFS.copy(unit = "doses")).value()
+        val replacement = f.metrics.update(puffs.id, PUFFS.copy(unit = "doses")).saved()
 
         // Same position, and the retired one has the smaller id: the active one must still come first.
         val all = f.metrics.observeAll(illness.id).first().value()
@@ -125,7 +125,7 @@ class RoomMetricRepositoryTest {
     @Test
     fun aRetiredMetricCannotBeEditedAndAnUnknownIdIsNotFound() = withDatabase { database ->
         val f = fixture(database)
-        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH)).value()
+        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH)).saved()
         val itch = f.metrics.observeActive(illness.id).first().value().single()
         f.metrics.remove(itch.id)
 
@@ -140,7 +140,7 @@ class RoomMetricRepositoryTest {
     @Test
     fun reorderingNeedsEveryActiveMetricOnce() = withDatabase { database ->
         val f = fixture(database)
-        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH, FLARE_TODAY, PUFFS)).value()
+        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH, FLARE_TODAY, PUFFS)).saved()
         val (itch, flare, puffs) = f.metrics.observeActive(illness.id).first().value()
 
         assertEquals(Outcome.Failure(AppError.Invalid), f.metrics.reorder(illness.id, listOf(itch.id, flare.id)))
@@ -153,7 +153,7 @@ class RoomMetricRepositoryTest {
     @Test
     fun aRowWithAnUnknownKeyIsAStorageFailure() = withDatabase { database ->
         val f = fixture(database)
-        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH)).value()
+        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH)).saved()
         val itch = f.metrics.observeActive(illness.id).first().value().single()
 
         database.execute("UPDATE metric SET type = 'hologram' WHERE id = '${itch.id}'")

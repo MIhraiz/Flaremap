@@ -121,6 +121,9 @@ internal object EnglishIllnessesStrings : IllnessesStrings, IllnessesStrings.Sam
     override val dismiss: String = "Dismiss"
     override val saveFailed: String = "Couldn't save, but your changes are still here."
     override val nameMissing: String = "Enter a name."
+
+    override fun metricNameRepeated(name: String): String = "Two metrics are named ${isolate(name)}. Rename one."
+
     override val archiveFailed: String = "Couldn't archive this illness."
     override val restoreFailed: String = "Couldn't restore this illness."
     override val illnessDidNotUpdate: String = "This illness did not update"

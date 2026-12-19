@@ -1,6 +1,7 @@
 package com.raddware.flaremap.core.data.illnesses
 
 import androidx.room3.useReaderConnection
+import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.AppDatabase
 import com.raddware.flaremap.core.data.people.ALEX
 import com.raddware.flaremap.core.data.people.Person
@@ -75,4 +76,10 @@ internal suspend fun AppDatabase.persons(table: String): List<String> = useReade
     connection.usePrepared("SELECT person_id FROM $table ORDER BY rowid") { statement ->
         buildList { while (statement.step()) add(statement.getText(0)) }
     }
+}
+
+/** What a save stored; fails the test on a failure or a refused name. */
+internal fun <T> Outcome<MetricSave<T>>.saved(): T = when (val result = value()) {
+    is MetricSave.Saved -> result.value
+    is MetricSave.NameTaken -> error("expected a save, got $result")
 }

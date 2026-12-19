@@ -17,7 +17,7 @@ class IllnessSaveEditsTest {
     @Test
     fun anEditSavesTheDetailsTheOrderRequiredAndNewMetricsAndRetiresTheOnesLeftOut() = withDatabase { database ->
         val f = fixture(database)
-        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH, FLARE_TODAY, PUFFS)).value()
+        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH, FLARE_TODAY, PUFFS)).saved()
         val (itch, flare, puffs) = f.metrics.observeActive(illness.id).first().value()
         f.clock.advanceBy(5.seconds)
         val rash = MetricDetails(MetricType.Scale, " Rash ", false, MetricDirection.Lower, null)
@@ -32,7 +32,7 @@ class IllnessSaveEditsTest {
             ),
         )
 
-        assertEquals(Outcome.Success(Unit), saved)
+        assertEquals(Outcome.Success(MetricSave.Saved(Unit)), saved)
         val stored = f.illnesses.observe(illness.id).first().value()
         assertEquals(
             Triple("Skin", Accent.Blue, IdentityShape.Pill),
@@ -52,7 +52,7 @@ class IllnessSaveEditsTest {
     @Test
     fun aTypeOrUnitChangeRetiresTheMetricAndItsReplacementTakesItsNewPlace() = withDatabase { database ->
         val f = fixture(database)
-        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH, PUFFS)).value()
+        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH, PUFFS)).saved()
         val (itch, puffs) = f.metrics.observeActive(illness.id).first().value()
 
         val saved = f.illnesses.saveEdits(
@@ -61,7 +61,7 @@ class IllnessSaveEditsTest {
             listOf(EditedMetric(puffs.id, PUFFS.copy(unit = "doses")), EditedMetric(itch.id, ITCH)),
         )
 
-        assertEquals(Outcome.Success(Unit), saved)
+        assertEquals(Outcome.Success(MetricSave.Saved(Unit)), saved)
         val active = f.metrics.observeActive(illness.id).first().value()
         assertEquals(listOf("doses", null), active.map { it.unit })
         assertEquals(listOf(puffs.id, null), active.map { it.replacesMetricId })
@@ -74,11 +74,11 @@ class IllnessSaveEditsTest {
     @Test
     fun aRefusedEditStoresNothing() = withDatabase { database ->
         val f = fixture(database)
-        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH, PUFFS)).value()
-        val other = f.illnesses.create(f.sam.id, ECZEMA, listOf(FLARE_TODAY)).value()
+        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH, PUFFS)).saved()
+        val other = f.illnesses.create(f.sam.id, ECZEMA, listOf(FLARE_TODAY)).saved()
         val (itch, puffs) = f.metrics.observeActive(illness.id).first().value()
         val foreign = f.metrics.observeActive(other.id).first().value().single()
-        val retiredLater = f.metrics.add(illness.id, FLARE_TODAY).value()
+        val retiredLater = f.metrics.add(illness.id, FLARE_TODAY).saved()
         f.metrics.remove(retiredLater.id).value()
         val before = f.metrics.observeAll(illness.id).first().value()
         val invalid = Outcome.Failure(AppError.Invalid)
@@ -110,7 +110,7 @@ class IllnessSaveEditsTest {
     @Test
     fun anUnreadableMetricIsAStorageFailureAndNothingIsWritten() = withDatabase { database ->
         val f = fixture(database)
-        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH, PUFFS)).value()
+        val illness = f.illnesses.create(f.sam.id, ECZEMA, listOf(ITCH, PUFFS)).saved()
         val (itch, puffs) = f.metrics.observeActive(illness.id).first().value()
         database.execute("UPDATE metric SET type = 'hologram' WHERE id = '${puffs.id}'")
 

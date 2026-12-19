@@ -19,6 +19,7 @@ import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.illnesses.Illness
 import com.raddware.flaremap.core.data.illnesses.IllnessDetails
 import com.raddware.flaremap.core.data.illnesses.IllnessRepository
+import com.raddware.flaremap.core.data.illnesses.MetricSave
 import com.raddware.flaremap.core.data.people.ActivePerson
 import com.raddware.flaremap.core.data.people.Person
 import com.raddware.flaremap.core.data.people.PersonDetails
@@ -107,7 +108,7 @@ class IllnessesListPaneTest {
         koin.get<ActivePerson>().select(sam.id)
         val illness = koin.get<IllnessRepository>()
             .create(sam.id, IllnessDetails(ECZEMA, Accent.Olive, IdentityShape.Arch))
-        return assertIs<Outcome.Success<Illness>>(illness).value
+        return assertIs<MetricSave.Saved<Illness>>(assertIs<Outcome.Success<MetricSave<Illness>>>(illness).value).value
     }
 
     /** The app's host with the illness entries over [stack], in a window [widthDp] wide. */

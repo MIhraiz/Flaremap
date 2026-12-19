@@ -77,7 +77,7 @@ class FakeCheckInRepositoryTest {
             "p1",
             IllnessDetails("Asthma", Accent.Rose, IdentityShape.Arch),
             listOf(MetricDetails(MetricType.Scale, "Wheeze", false, MetricDirection.Lower, null)),
-        ).value()
+        ).saved()
         val earlySheet = details(setup, time = clock.now() - 1.hours)
             .copy(entries = listOf(EntryDetails(other.id, EntrySource.Sheet, emptyList())))
         val early = repository.create("p1", earlySheet).saved()
@@ -243,7 +243,7 @@ class FakeCheckInRepositoryTest {
                 MetricDetails(MetricType.Scale, "Itch", true, MetricDirection.Lower, null),
                 MetricDetails(MetricType.BodyArea, "Areas", false, MetricDirection.None, null),
             ),
-        ).value()
+        ).saved()
         val (itch, areas) = metrics.observeActive(illness.id).first().value()
         return Setup(illness.id, itch.id, areas.id)
     }

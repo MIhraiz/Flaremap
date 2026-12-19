@@ -194,6 +194,9 @@ public interface IllnessesStrings {
 
         public val nameMissing: String
 
+        /** The banner when two of the illness's metrics have the name [name] (owner, 2026-12-19, S856). */
+        public fun metricNameRepeated(name: String): String
+
         public val archiveFailed: String
 
         public val restoreFailed: String

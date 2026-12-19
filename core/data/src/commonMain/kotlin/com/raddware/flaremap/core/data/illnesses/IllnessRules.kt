@@ -30,6 +30,21 @@ public object IllnessRules {
         current.type != edited.type || current.unit != edited.unit
 
     /**
+     * The first of [names], the metrics of one illness that are active together, that names two of them, trimmed, or
+     * `null` when each is named once (owner, 2026-12-19, S856). Two names are the same when they differ only in case or
+     * in the spaces around them (S858).
+     */
+    public fun repeatedName(names: List<String>): String? {
+        val seen = mutableSetOf<String>()
+        return names.firstOrNull { !seen.add(nameKey(it)) }?.trim()
+    }
+
+    /** Whether one of [others] is the same name as [name], compared as [repeatedName] does. */
+    public fun isNameTaken(name: String, others: List<String>): Boolean = others.any { nameKey(it) == nameKey(name) }
+
+    private fun nameKey(name: String): String = name.trim().lowercase()
+
+    /**
      * Whether the ids an edit lists ([IllnessRepository.saveEdits]) can be saved over [activeIds]: each names an active
      * metric and none is listed twice. An active metric left out is retired, so the edit need not list them all.
      */

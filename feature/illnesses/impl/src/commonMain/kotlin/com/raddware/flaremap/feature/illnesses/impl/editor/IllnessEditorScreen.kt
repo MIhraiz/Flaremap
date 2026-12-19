@@ -153,6 +153,7 @@ private fun IllnessEditorFields(state: IllnessEditorState, sync: InputSync, onIn
 private fun IllnessEditorError.message(editor: IllnessesStrings.Editor): String = when (this) {
     IllnessEditorError.SaveFailed -> editor.saveFailed
     IllnessEditorError.NameMissing -> editor.nameMissing
+    is IllnessEditorError.MetricNameTaken -> editor.metricNameRepeated(name)
     IllnessEditorError.ArchiveFailed -> editor.archiveFailed
     IllnessEditorError.RestoreFailed -> editor.restoreFailed
     IllnessEditorError.RefreshFailed -> editor.illnessDidNotUpdate

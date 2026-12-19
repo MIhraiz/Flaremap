@@ -8,6 +8,7 @@ import com.raddware.flaremap.core.data.flare.withFlare
 import com.raddware.flaremap.core.data.illnesses.ITCH
 import com.raddware.flaremap.core.data.illnesses.IllnessDetails
 import com.raddware.flaremap.core.data.illnesses.count
+import com.raddware.flaremap.core.data.illnesses.saved
 import com.raddware.flaremap.core.data.people.applicationScope
 import com.raddware.flaremap.core.data.people.execute
 import com.raddware.flaremap.core.data.people.value
@@ -32,7 +33,7 @@ class OneEntryPerDayTest {
         people.sam.id,
         IllnessDetails("Asthma", Accent.Rose, IdentityShape.Arch),
         listOf(ITCH),
-    ).value().id
+    ).saved().id
 
     private fun FlareFixture.sheetOf(illnessId: String, day: Long) = sheet(day, 5.0).let { details ->
         details.copy(entries = details.entries.map { it.copy(illnessId = illnessId, readings = emptyList()) })
