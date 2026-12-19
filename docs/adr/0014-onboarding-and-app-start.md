@@ -1,6 +1,6 @@
 # 0014: Onboarding and the app's start
 
-- Status: Proposed. Nothing here is built. Six parts wait for an owner answer and are marked "(Q1)" to "(Q6)"; the
+- Status: Proposed. Nothing here is built. The parts that wait for an owner answer are marked "(Q1)" to "(Q8)"; the
   rest stands whichever way those go.
 - Date: 2026-12-19
 - Rules: PROC-01 to PROC-04, ARCH-01, ARCH-03, MVI-01, MVI-02, MVI-06, MVI-10, MVI-11, MVI-13, NAV-01 to NAV-06,
@@ -49,7 +49,11 @@ written `core/data/.../`):
   (`core/data/.../sleep/WorkDaysRepository.kt:15-16`); the per-person `person_setting` table, which goes with its
   person (`core/data/.../people/PersonSettingEntity.kt:7-27`).
 - Data that does not exist: anything for reminders (no reminder type in `core:data`; `feature/reminders/impl` holds
-  only its entries and module), and a read that says whether anyone exists, hidden people included.
+  only its entries and module), and a public or observed read that says whether anyone exists, hidden people
+  included (the DAO has a one-shot `count()`, `core/data/.../people/PersonDao.kt:22-23`).
+- No person is created silently: the only production calls that create one are the person editor's
+  (`feature/people/impl/.../editor/PersonEditorProcessor.kt:128`, `:150`). SPEC A1's "'Me' is created silently at
+  first launch" was never built, so a first install has nobody.
 - `PersonDetails` and `IllnessDetails` each need an accent and a shape, and a template carries neither
   (`core/data/.../people/Person.kt:23`, `illnesses/Illness.kt:27`, `illnesses/IllnessTemplate.kt:9`).
 - The illness editor's route carries an illness id or a template key, and no name
@@ -64,7 +68,7 @@ committed yet.
 ## Decision 1: an "unfinished" marker, and one rule for the start
 
 **Stored.** One new `SettingKey`, `OnboardingStep` (`onboarding_step`). It exists only while onboarding is unfinished
-and holds the stable key of the step to show next: `name`, `illnesses`, `metrics`, `trackers`, `work_days` or
+and holds the stable key of the step the person is on: `name`, `illnesses`, `metrics`, `trackers`, `work_days` or
 `reminder`. A key, not a number, because the metrics step can be skipped. There is no "done" value: done is the row
 being absent.
 
@@ -103,7 +107,7 @@ public sealed interface StartPoint {
 public interface OnboardingProgress {
     /** The start now, then each change; a storage failure once, then the flow completes (ARCH-03). */
     public fun observeStart(): Flow<Outcome<StartPoint>>
-    /** Stores [step] as the step to show next; finishes even if the caller is cancelled (MVI-11). */
+    /** Stores [step] as the step the person is on; finishes even if the caller is cancelled (MVI-11). */
     public suspend fun moveTo(step: OnboardingStep): Outcome<Unit>
     /** Removes the marker: onboarding is done. */
     public suspend fun finish(): Outcome<Unit>
@@ -149,20 +153,22 @@ the only one.
 | Step | "Next" writes, in this order | "Skip" |
 |---|---|---|
 | Name and who it is | The marker `illnesses` first, then the person: `create`, or `saveAsMe` for "Me"; `update` or `saveAsMe` with the id when the person already exists | None: a name is needed |
-| Illnesses | For each template: nothing if the person has it active, `restore` if archived, else `create` with the template's metrics and key. An illness no longer ticked: (Q2). "Other": (Q1). Then the marker `metrics`, or `trackers` when nothing is ticked | Writes nothing |
+| Illnesses | For each template: nothing if the person has it active, `restore` if archived, else `create` with the template's metrics and key. An illness no longer ticked: (Q2). "Other": (Q1). Then the marker `metrics`, or `trackers` when no ticked illness has a metric | Writes nothing |
 | Metrics | `saveEdits` for each illness whose "Required" switches changed, then the marker `trackers` | Writes nothing |
 | Trackers | `replaceEnabled` with the chosen keys, then the marker `work_days` | Writes nothing |
-| Work or school days | `WorkDaysRepository.set` with the chosen days, the empty set when none, then the marker `reminder` | (the building lane says whether there is one) |
+| Work or school days | `WorkDaysRepository.set` with the chosen days, the empty set when none, then the marker `reminder` | None recommended (Q4) |
 | Reminder | The time: (Q3). Then `finish()`, then the hand-over (decision 4) | No time, then the same |
 
 - **The first step stores the marker before the person.** If the process ends between the two there is a marker and
   nobody, which the rule reads as the name step. The other order would leave a person and no marker, which reads as
   the app and skips five steps. So no new transaction joining a person and a setting is needed (the one precedent is
   `RoomShowEveryone.kt:25-35`).
-- **Back** writes nothing and does not move the marker. It shows the step before with what is stored, or as the person
-  left it in this session. The marker changes only on "Next" and "Skip", to the step that follows the one just left,
-  so it can move back when an earlier step is finished again. Closing the app on a step reached by Back resumes at the
-  marker's step, later than the one shown.
+- **The marker is the step shown.** It is stored on every step change, Back included, so a closed app continues on
+  the step the person was looking at, as the owner asked. Back writes nothing else: it shows the step before with what
+  is stored, or as the person left it in this session. A Back whose marker write fails still goes back and is logged;
+  the cost is a resume one step later.
+- **The metrics step is skipped when there is nothing to confirm:** no illness ticked, or only "Other", which has no
+  metrics yet. The owner's input covers the first; the second follows from it and is listed with the small choices.
 - **"Skip"** moves on and leaves what is stored as it is. On a first pass nothing is stored, so this is the SPEC's
   "leaves no illness" and "sets no reminder".
 - **A changed answer** is the same reconcile: a new name updates the same person, changed trackers and days replace
@@ -187,7 +193,8 @@ Options rejected:
   the answers.
 - One transaction per step across repositories: the reconcile is safe to repeat, so a partly applied step is finished
   by the retry.
-- Moving the marker on Back: a write for every Back, for a resume one step earlier.
+- Moving the marker only on "Next" and "Skip": one write fewer per Back, but a person who went back and closed the app
+  would continue on a later step than the one they left, which is not "where they stopped".
 
 ## Decision 3: one `OnboardingRoute`, the step in State
 
@@ -198,10 +205,15 @@ Options rejected:
   definitions and what is stored for each step. All are local reads. `phase` is `Loading` until then, `Error` with its
   own message and "Try again" if it fails, and `Content` after, for every step: a step change is a field change, never
   a reload (MVI-01, MVI-02). The start step and the start intents are constructor parameters (MVI-13).
-- **Next, Skip and Back** are pure functions of the step and whether an illness is ticked, in the Reducer, with a
-  table test (MVI-06): the skipped metrics step, the first step and the last are rows of that table.
+- **Next, Skip and Back** are pure functions of the step and whether a ticked illness has a metric, in the Reducer,
+  with a table test (MVI-06): the skipped metrics step, the first step and the last are rows of that table.
 - **Back inside onboarding** is `AppBackInterceptor`, enabled on every step but the first, sending the Back intent
-  (ADR 0004, amendment of 2026-12-14). As for a form that asks (S631), a back gesture previews nothing.
+  (ADR 0004, amendment of 2026-12-14). As for a form that asks (S631), a back gesture previews nothing. The stack
+  has one entry, so the host's `NavDisplay` takes no Back; the interception host's own handler does, whenever the top
+  entry has an enabled interceptor, whatever the stack's size (`core/designsystem/.../AppBackInterception.kt:55-59`,
+  `:106-110`). It is composed after `ExitOnSecondBack`, which is composed before the host so that the host's handlers
+  come first (`ExitOnSecondBack.kt:27-28`, `App.kt:66`), so on steps two to six Back goes one step back and shows no
+  exit message. No test covers an interceptor on a lone root yet: see the tests and "Not verified".
 - **The step change** is drawn by the screen, the progress and the buttons staying in place (the hand-off's slide,
   a cross-fade with reduced motion; S139).
 - **A failed write** keeps the step and its input and is reported as the settings screens do, an Error toast with "Try
@@ -209,9 +221,9 @@ Options rejected:
 - **Size.** One Processor for six steps would pass detekt's limits, so each step's reads and writes are one small
   class the Processor calls, and State holds one value per step. The screen file keeps the previews; each step's
   content is its own composable.
-- **Restoration.** On Android the route is restored and the Store starts again at the marker's step with the stored
-  answers; the typed text of the shown step returns through the field's own saved text (UI-12) when that step is the
-  marker's. On iOS and desktop the same Load runs from a cold start. There is one source for the step on every
+- **Restoration.** On Android the route is restored and the Store starts again at the marker's step, which is the
+  step that was shown, with the stored answers; the typed text of that step returns through the field's own saved
+  text (UI-12). On iOS and desktop the same Load runs from a cold start. There is one source for the step on every
   platform: the marker.
 - `OnboardingNavigation` gets one member, `finish(otherIllnessId: String? = null)`, the one way out (NAV-02, NAV-06).
 
@@ -253,10 +265,12 @@ check-in is to open by itself.
 **Following the start** (a small class in `:composeApp`, started and followed from the root as `LoggingSwitch` and
 `MaskingSwitch` are, `App.kt:61-63`):
 
-- At start it waits for the first `StartPoint`, puts the navigator on the decided root if it is not there
-  (`enterOnboarding()` or `leaveOnboarding()`), and only then lets the gate show the host. So Today's entry is never
-  composed on a first install, and a restored stack is kept whenever its root already agrees: `[Today, Settings]`
-  stays, `[OnboardingRoute]` stays with its saved text.
+- At start it waits for the first `StartPoint` and puts the navigator on the decided root if it is not there
+  (`enterOnboarding()` or `leaveOnboarding()`). Both are queued changes, so the gate does not open when the call
+  returns: it opens when the navigator's shown root (`activeDestination`, `AppNavigator.kt:45-46`) agrees with the
+  start, onboarding shown exactly when the start is onboarding. Once open it stays open for the process, as `isReady`
+  does. So Today's entry is never composed on a first install, and a restored stack is kept whenever its root already
+  agrees: `[Today, Settings]` stays, `[OnboardingRoute]` stays with its saved text.
 - After that it acts on one change only: the start becoming onboarding because nobody is left. It then calls
   `enterOnboarding()`. This is the delete flow's "start over": deleting everyone is the trigger, and the flow needs no
   navigation call of its own. It also covers a delete that finishes after its screen was left (MVI-11).
@@ -266,8 +280,9 @@ check-in is to open by itself.
 
 **The cases:**
 
-- **Back at the first step.** The host's list has one entry, so the host takes no Back and the platform does. On
-  Android that is the existing "Press Back again to exit" (`ExitOnSecondBack.kt:40`), unchanged.
+- **Back at the first step.** The host's list has one entry and the step's interceptor is off, so nothing in the host
+  takes Back and the platform does. On Android that is the existing "Press Back again to exit"
+  (`ExitOnSecondBack.kt:40`), unchanged.
 - **Android's restored stack.** Covered above. A restored `[Today, editor]` gets no second editor: nothing calls
   `finish` again, and the editor is opened with `navigateUnlessOnTop`.
 - **Hiding the shell.** The bar is already not drawn for a root that is not a destination. The shortcuts are not
@@ -277,7 +292,8 @@ check-in is to open by itself.
   `AppOnboardingNavigation` queues `leaveOnboarding()` and then, with an "Other" illness, the editor for it over Today
   (`IllnessEditorRoute(illnessId)`; under Q1's other answer, the editor with the name). Save closes the editor onto
   Today (`AppIllnessesNavigation.kt:61-67`). If the process ends between the two calls, the next start is the app, on
-  Today, and the editor is not reopened. Once the check-in exists, the same method opens it when there is no editor.
+  Today, and the editor is not reopened. Once the check-in exists, the same method opens it when there is no editor;
+  with an editor, (Q8).
 - **The delete flow.** Its screen and Store are gone as soon as nobody is left, so a message it owes after that (its
   "Logs were not deleted") must not depend on that Store.
 
@@ -328,8 +344,11 @@ reminder when reminders ship.
 - The start rule: every row of both tables of decision 1, as a table test; the Room implementation with a failing
   store; "settings rows deleted, people kept" gives the app; "everyone deleted" gives onboarding whatever the marker.
 - The name step: the marker is stored before the person; a failed create leaves a marker, nobody, and the name step.
-- Each step: "Next" twice stores what "Next" once stores; a failed write keeps the input (UI-12) and the step.
-- The Reducer table: next, skip and back for each step, with and without an illness.
+- Each step: "Next" twice stores what "Next" once stores; a failed write keeps the input (UI-12) and the step; Back
+  stores the step it shows.
+- The Reducer table: next, skip and back for each step, with no illness, with only "Other", and with a template.
+- Back, in the app's host with `[OnboardingRoute]` alone: on a later step it goes one step back and sends no exit
+  message; on the first step it reaches `ExitOnSecondBack`.
 - The navigator: `startOver` judged when it runs (two calls, one change); `restore` of `[[OnboardingRoute]]` puts
   nothing under it; Back at a lone root changes nothing; `navigateUnlessOnTop` unchanged.
 - The follower: on a first install Today's entry is never composed; a restored `[Today, Settings]` is kept; nobody
@@ -350,26 +369,28 @@ Each changes what the person sees or what is stored, and the inputs do not settl
   "Archived" although the person never had it.
 - **Q3. The reminder time.** (a) Saved with the person now and used when reminders ship (recommended). (b) Not saved;
   the person sets it in Settings once reminders exist.
-- **Q4. The reminder step on desktop.** S529 (owner, 2026-12-13) shows the step "with a note when there is nothing to
-  set"; today's answer is "without a note". Recommended: no note anywhere now; S529's desktop note returns when
-  notifications ship on the phones, since desktop has none in P1.
+- **Q4. "Skip" on the work or school days step.** "Next" with no day chosen already stores "every day is free". A
+  "Skip" would store nothing, which the data reads as "not set", a third state. (a) No "Skip" on this step
+  (recommended). (b) "Skip", leaving the days not set.
 - **Q5. App lock on and nobody in the app** (after deleting everyone and keeping the settings). (a) The unlock is asked
   first, then onboarding (recommended; one rule). (b) Onboarding shows at once.
 - **Q6. Colour and shape.** The first person and each illness picked in onboarding need both, and no step asks.
   (a) The app assigns them, a different one for each, and the person changes them in the editors (recommended).
   (b) A step asks.
+- **Q7. The progress label when the metrics step is skipped.** (a) It stays "of 6" and goes from 2 to 4, as S529 kept
+  the count fixed (recommended). (b) It counts five steps.
+- **Q8. The check-in after the "Other" editor.** Today's check-in is to open by itself after onboarding. With an
+  "Other" illness the editor opens first. (a) The check-in opens once the editor is closed, saved or not
+  (recommended). (b) It does not open in that case. This can wait until the check-in is built.
 
 Small choices taken here for the building lanes to log in `docs/DECISIONS-TO-REVIEW.md`: an install that already has
-people goes straight to the app; "Skip" leaves what is stored; Back on a step writes nothing, so a closed app resumes
-at the step after the last one finished; Back at the first step on Android uses "Press Back again to exit"; the start
-error's wording is a draft.
+people goes straight to the app; "Skip" leaves what is stored; the metrics step is also skipped when "Other" is the
+only illness; Back at the first step on Android uses "Press Back again to exit"; the start error's wording is a draft.
 
 ## Not decided here
 
-- The screens, their wording and the progress label, including what it counts when the metrics step is skipped
-  (`lane/onboarding`; S529 kept the count fixed).
-- Whether the work days step has "Skip", and marking a day on or off in the check-in (owner, 2026-12-19).
-- Whether the check-in also opens after the "Other" editor is saved (the `checkin` lane).
+- The screens and their wording (`lane/onboarding`).
+- Marking a day on or off in the check-in (owner, 2026-12-19; the `checkin` lane).
 - Whether adding a second person later walks through any of these steps.
 - What the lock screen draws and when it locks (the `lock` lane; ADR 0013 leaves it open too).
 
@@ -377,6 +398,9 @@ error's wording is a draft.
 
 - Nothing was built or run for this ADR. That `NavDisplay` takes no Back with one entry is from ADR 0004's
   measurement (amendment of 2026-12-05), not measured again with `OnboardingRoute` as the root.
+- That the interception host's handler is asked before `ExitOnSecondBack` for a lone root entry is read from the two
+  files and from ADR 0004's rule (handlers are asked last added first), not run. The Back test above proves it. If it
+  fails, Back on a later step would show the exit message, and a route per step (decision 3) is the fallback.
 - That toggling "Required" on a template metric is saved in place: `lane/metric-editor` is changing when an edit
   replaces a metric (`563cf8ca`). No entries exist during onboarding, so either way loses nothing.
 - The illness editor as a full screen opened over Today, and its Save landing on Today: the lane's amendment of ADR
@@ -399,6 +423,8 @@ Not made here; each belongs to the lane that owns the file.
 - SPEC: A1 "'Me' is created silently at first launch"; A3 "Four screens", the required work days screen and "Step 3";
   B3's work days sentence; A2 if Q2 is answered (a).
 - `docs/DECISIONS-TO-REVIEW.md`: the owner's answers of 2026-12-19, the small choices above, and S139's "N of 3".
+  S529's note on the reminder step is replaced for now by today's "without a note"; whether desktop gets a note once
+  notifications ship on the phones is the reminders lane's question.
 - `docs/UNVERIFIED.md`: the items of "Not verified".
 - Code comments that name the old rule: `WorkDaysRepository.kt:7-9`, `OnboardingRoute.kt:7`, `ShellContract.kt:69-73`.
 
@@ -421,8 +447,7 @@ Not made here; each belongs to the lane that owns the file.
 - No dependency is added.
 - `core:data` gains one package and one setting key; the navigator gains one member and loses one to an extension.
 - "Nobody means onboarding" is enforced in one place, so no feature can leave the app empty and stuck.
-- The start costs two more local reads behind the logo.
-- A person who closes the app after going back resumes later than the step they were looking at.
+- The start costs two more local reads behind the logo, and every step change one small write.
 
 ## Design check
 
