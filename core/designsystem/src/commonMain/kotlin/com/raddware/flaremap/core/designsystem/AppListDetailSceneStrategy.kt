@@ -145,7 +145,8 @@ private data class ListDetailScene<T : Any>(
  * `screenMargin - paneInset` outside each pane and the content lands on the screen margin.
  *
  * Side insets: the scene pads for the system bars on both sides of the window and consumes them, so the panes' own
- * top bars pad only for the top (`UNVERIFIED.md`).
+ * top bars pad only for the top (`UNVERIFIED.md`). It takes the shell's rail the same way, outside both panes, so the
+ * list keeps its whole width beside the rail (S990).
  *
  * A detail sliding in or out is clipped at the window's edge, not at its pane's, so it runs through the margin as the
  * frames draw it (owner, 2026-12-03, "Window edge"; `REVIEW.md` d13). So the detail pane is not wrapped in the
@@ -181,10 +182,13 @@ private fun <T : Any> ListDetailPanes(list: NavEntry<T>, detail: NavEntry<T>?, d
             .onKeyEvent(closeOnEscape)
             .clipToBounds()
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
+            .padding(start = AppTheme.shellStartInset)
             .padding(horizontal = AppTheme.screenMargin - spacing.paneInset),
         listPane = {
             AnimatedPane(Modifier.preferredWidth(spacing.listPaneWidth)) {
-                CompositionLocalProvider(LocalListBesideDetail provides besideDetail) { list.Content() }
+                CompositionLocalProvider(LocalListBesideDetail provides besideDetail) {
+                    WithoutShellStartInset { list.Content() }
+                }
             }
         },
         detailPane = { WithoutShellStartInset { DetailPane(detail, placeholder) } },

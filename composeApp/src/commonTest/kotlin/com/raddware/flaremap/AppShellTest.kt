@@ -43,6 +43,7 @@ import com.raddware.flaremap.core.toast.Toaster
 import com.raddware.flaremap.feature.checkin.api.CheckInRoute
 import com.raddware.flaremap.feature.illnessdetail.api.IllnessDetailRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
+import com.raddware.flaremap.feature.illnesses.impl.illnessesStrings
 import com.raddware.flaremap.feature.settings.api.SettingsRoute
 import com.raddware.flaremap.feature.today.api.TodayRoute
 import org.koin.core.Koin
@@ -436,6 +437,35 @@ class AppShellTest {
             ),
             seen,
         )
+    }
+
+    /** How far the Illnesses title starts from the leading edge, with the rail shown. */
+    private fun illnessesTitleStart(width: Int, language: AppLanguage): Float {
+        var start = 0f
+        withApp(widthDp = width, language = language) {
+            koin.get<AppNavigator>().switchTo(IllnessesRoute)
+            untilDestination(IllnessesRoute)
+            untilRail(shellStrings(language).quickLog)
+            val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+            val title = onNode(hasText(illnessesStrings(language).title) and isHeading).getUnclippedBoundsInRoot()
+            val root = onRoot().getUnclippedBoundsInRoot()
+            start = if (language == AppLanguage.Arabic) (root.right - title.right).value else title.left.value
+        }
+        return start
+    }
+
+    /** S120: the Illnesses list starts beside the rail, alone at Medium and beside its detail pane from Expanded. */
+    @Test
+    fun theIllnessesListIsClearOfTheRail() {
+        for (language in AppLanguage.entries) {
+            val medium = illnessesTitleStart(MEDIUM_WIDTH, language)
+            val expanded = illnessesTitleStart(EXPANDED_WIDTH, language)
+            val large = illnessesTitleStart(LARGE_WIDTH, language)
+
+            assertTrue(medium >= FLOATING_INSET, "Medium, $language: starts at $medium")
+            assertTrue(expanded >= FLOATING_INSET, "Expanded, $language: starts at $expanded")
+            assertTrue(large >= DOCKED_INSET, "Large, $language: starts at $large")
+        }
     }
 
     /** 17-b10: beside a rail the toast sits in the content area, clear of the rail (112dp floating, 220dp docked). */

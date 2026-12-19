@@ -27,9 +27,9 @@ public fun AppShellInsetProvider(
 }
 
 /**
- * Gives [content] no start inset. A scene wraps every pane but the leading one in it, and a sheet or dialog's content
- * too: the rail's width is taken once, by the screen beside the rail, and a detail, a supporting pane or a form in a
- * window of its own would otherwise add it again (S128).
+ * Gives [content] no start inset. A scene wraps a supporting pane and a sheet or dialog's content in it, and both
+ * panes of a list and its detail, which the scene itself puts beside the rail (S990): the rail's width is taken once,
+ * and a pane or a form in a window of its own would otherwise add it again (S128).
  */
 @Composable
 internal fun WithoutShellStartInset(content: @Composable () -> Unit) {

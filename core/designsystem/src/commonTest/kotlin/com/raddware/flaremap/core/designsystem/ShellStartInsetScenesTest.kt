@@ -6,13 +6,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -30,8 +34,9 @@ private const val MEDIUM_DP = 700
 private const val EXPANDED_DP = 1000
 
 /**
- * The rail's start space reaches the screen beside the rail once (S120, S128): the leading pane gets it, and a detail
- * beside a list, a supporting pane, a dialog and a sheet get none, so the rail's width is not added again.
+ * The rail's start space is taken once (S120, S128): a screen alone gets it, and a supporting pane, a dialog and a
+ * sheet get none, so the rail's width is not added again. With a list beside its detail the scene takes it, outside
+ * both panes, so the rail does not eat into the list pane's width (S990).
  */
 @OptIn(ExperimentalTestApi::class)
 class ShellStartInsetScenesTest {
@@ -74,11 +79,32 @@ class ShellStartInsetScenesTest {
     }
 
     @Test
-    fun theListBesideADetailGetsTheSpaceAndTheDetailNone() = runComposeUiTest {
+    fun twoPanesGetNoneBecauseTheSceneTakesTheSpaceOutsideThem() = runComposeUiTest {
         show(EXPANDED_DP, LIST, DETAIL)
 
-        assertEquals(RAIL_INSET, inset(LIST))
+        assertEquals(0f, inset(LIST))
         assertEquals(0f, inset(DETAIL))
+    }
+
+    /** The list pane keeps its 320dp beside the rail: 16dp past it, with 16dp between the panes. */
+    @Test
+    fun besideTheRailTheListKeepsItsWidth() = runComposeUiTest {
+        show(EXPANDED_DP, LIST, DETAIL)
+
+        assertEquals(RAIL_INSET + 16f, left(LIST))
+        assertEquals(RAIL_INSET + 16f + 320f + 16f, left(DETAIL))
+    }
+
+    @Test
+    fun besideTheRailThePanesAreMirroredInRightToLeft() = runComposeUiTest {
+        show(EXPANDED_DP, LIST, DETAIL, direction = LayoutDirection.Rtl)
+        val root = onRoot().getUnclippedBoundsInRoot()
+
+        assertEquals(RAIL_INSET + 16f, (root.right - onNodeWithTag(LIST).getUnclippedBoundsInRoot().right).value)
+        assertEquals(
+            RAIL_INSET + 16f + 320f + 16f,
+            (root.right - onNodeWithTag(DETAIL).getUnclippedBoundsInRoot().right).value,
+        )
     }
 
     /** One pane below 840dp: the detail alone is the leading screen, so it keeps the space. */
@@ -89,14 +115,24 @@ class ShellStartInsetScenesTest {
         assertEquals(RAIL_INSET, inset(DETAIL))
     }
 
-    private fun ComposeUiTest.show(widthDp: Int, vararg entries: String) {
+    private fun ComposeUiTest.left(tag: String): Float = onNodeWithTag(tag).getUnclippedBoundsInRoot().left.value
+
+    private fun ComposeUiTest.show(
+        widthDp: Int,
+        vararg entries: String,
+        direction: LayoutDirection = LayoutDirection.Ltr,
+    ) {
         stack.clear()
         stack.addAll(entries)
         setContent {
-            CompositionLocalProvider(LocalWindowInfo provides FixedWindow(widthDp, density.density)) {
+            CompositionLocalProvider(
+                LocalWindowInfo provides FixedWindow(widthDp, density.density),
+            ) {
                 Themed {
                     AppWindowSizeProvider(currentAppWindowSize()) {
-                        AppShellInsetProvider(bottom = 0.dp, start = RAIL_INSET.dp) { Host() }
+                        CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                            AppShellInsetProvider(bottom = 0.dp, start = RAIL_INSET.dp) { Host() }
+                        }
                     }
                 }
             }
