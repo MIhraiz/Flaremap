@@ -1190,6 +1190,17 @@ State (it would hold two forms, and the route of S802 was already there).
 Design check: Strategy, as the other roles; no new pattern. Open-closed: a new role is new metadata and one branch in
 the strategy that owns modals, and no host code changes. Presentation only; the role stays a metadata map at the edge.
 
+## Note, 2026-12-19: the start route is Today (ADR 0014, build step 1)
+
+- `StartRoute` is `TodayRoute`. `DemoListRoute` keeps its entry and its registration until `feature:demo` is deleted, so
+  a back stack saved by an earlier version can still be read.
+- `restore` turns a saved stack whose root is `DemoListRoute` into the start route alone (S974) and leaves every other
+  stack as it was. Without it the user would come back to the demo list, which is no destination and shows no pill. The
+  rule goes with `feature:demo`; a saved route the app no longer knows already starts the app at its root.
+- `TodayNavigation` has `openPersonSwitcher()` and `openSettings()`, both of which do nothing while either
+  screen is on top (S973). Today's avatar is marked `AppMenuAnchor.PersonAvatar`, so the switcher's menu opens under it.
+- The "start over" and the change for a lone onboarding root, which ADR 0014 asks for, are not part of this.
+
 ## Options rejected
 
 - Menu role (2026-12-17): a hand-built `Popup` and `Surface`; a menu owned by the avatar's screen as State;
