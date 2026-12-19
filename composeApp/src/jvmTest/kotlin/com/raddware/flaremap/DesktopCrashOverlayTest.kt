@@ -13,7 +13,6 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.raddware.flaremap.core.navigation.Navigator
-import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
 import org.koin.core.Koin
 import kotlin.test.AfterTest
@@ -76,7 +75,7 @@ class DesktopCrashOverlayTest {
         waitUntil { onAllNodes(details).fetchSemanticsNodes().size == 1 }
         runOnIdle { navigator.navigate(DemoDetailRoute(itemId = "1")) }
         // The navigator queues its changes on the main dispatcher, which waiting for idle does not cover.
-        waitUntil { navigator.backStack.toList() == listOf(DemoListRoute, DemoDetailRoute(itemId = "1")) }
+        waitUntil { navigator.backStack.toList() == listOf(StartRoute, DemoDetailRoute(itemId = "1")) }
         onNode(details).performClick()
         val record = hasText(EnglishShellStrings.crash.recordTitle)
         waitUntil { onAllNodes(record).fetchSemanticsNodes().size == 1 }
@@ -85,10 +84,10 @@ class DesktopCrashOverlayTest {
         // The banner's Store runs on the main dispatcher, which waiting for idle does not cover.
         waitUntil { onAllNodes(record).fetchSemanticsNodes().isEmpty() }
 
-        assertEquals(listOf(DemoListRoute, DemoDetailRoute(itemId = "1")), navigator.backStack)
+        assertEquals(listOf(StartRoute, DemoDetailRoute(itemId = "1")), navigator.backStack)
 
         runOnIdle { back.backCompleted() }
-        waitUntil { navigator.backStack.toList() == listOf(DemoListRoute) }
+        waitUntil { navigator.backStack.toList() == listOf(StartRoute) }
     }
 
     /** The root as the platform entries show it, with [back] as the window's back input. */

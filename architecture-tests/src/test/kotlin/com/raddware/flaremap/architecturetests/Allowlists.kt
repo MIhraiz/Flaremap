@@ -62,6 +62,7 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/PersonEditorNavigationTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/PersonEditorBackTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/PersonSwitcherAppTest.kt", adr = "0005"),
+    Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/TodayAppTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/SettingsScreensTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/LanguageSettingTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonDebugToolsTest/kotlin/com/raddware/flaremap/CrashFeedTest.kt", adr = "0005"),

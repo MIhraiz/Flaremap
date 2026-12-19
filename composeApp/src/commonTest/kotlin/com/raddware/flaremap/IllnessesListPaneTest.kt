@@ -32,12 +32,12 @@ import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
-import com.raddware.flaremap.feature.demo.impl.demoEntries
 import com.raddware.flaremap.feature.illnessdetail.api.IllnessDetailRoute
 import com.raddware.flaremap.feature.illnessdetail.impl.illnessDetailEntries
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.illnesses.impl.illnessesEntries
 import com.raddware.flaremap.feature.illnesses.impl.illnessesStrings
+import com.raddware.flaremap.feature.today.impl.todayEntries
 import org.koin.core.Koin
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -125,7 +125,7 @@ class IllnessesListPaneTest {
                     AppWindowSizeProvider(currentAppWindowSize()) {
                         AppNavHost(navigator = navigator, goBackFrom = navigator::goBackFrom) {
                             // The start destination's stack stays below the restored one (`AppNavigator.restore`).
-                            demoEntries()
+                            todayEntries()
                             illnessesEntries()
                             illnessDetailEntries()
                         }

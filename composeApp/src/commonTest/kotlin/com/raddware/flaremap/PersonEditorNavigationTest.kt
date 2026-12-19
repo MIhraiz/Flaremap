@@ -31,11 +31,11 @@ import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
-import com.raddware.flaremap.feature.demo.impl.demoEntries
 import com.raddware.flaremap.feature.people.api.PeopleRoute
 import com.raddware.flaremap.feature.people.api.PersonEditorRoute
 import com.raddware.flaremap.feature.people.impl.peopleEntries
 import com.raddware.flaremap.feature.people.impl.peopleStrings
+import com.raddware.flaremap.feature.today.impl.todayEntries
 import kotlinx.coroutines.flow.first
 import org.koin.core.Koin
 import kotlin.test.AfterTest
@@ -138,7 +138,7 @@ class PersonEditorNavigationTest {
                     AppWindowSizeProvider(currentAppWindowSize()) {
                         AppNavHost(navigator = navigator, goBackFrom = navigator::goBackFrom) {
                             // The start destination's stack stays below the restored one (`AppNavigator.restore`).
-                            demoEntries()
+                            todayEntries()
                             peopleEntries()
                         }
                     }

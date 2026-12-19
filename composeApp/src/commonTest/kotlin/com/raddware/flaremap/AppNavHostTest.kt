@@ -34,7 +34,6 @@ import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
 import com.raddware.flaremap.feature.checkin.api.CheckInRoute
-import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.today.api.TodayRoute
 import kotlinx.coroutines.CoroutineDispatcher
@@ -153,7 +152,7 @@ class AppNavHostTest {
     fun theHostFollowsTheAppNavigatorBecauseItsStackIsSnapshotState() = runComposeUiTest {
         val appNavigator = AppNavigator(ImmediateMainDispatchers)
         show(appNavigator) {
-            entry<DemoListRoute> { BasicText("root", Modifier.testTag(FIRST)) }
+            entry<TodayRoute> { BasicText("root", Modifier.testTag(FIRST)) }
             entry<TestDetailRoute> { route -> BasicText(route.itemId, Modifier.testTag(SECOND)) }
         }
         onNodeWithTag(FIRST).assertIsDisplayed()
@@ -172,7 +171,7 @@ class AppNavHostTest {
     fun anEntryOfADestinationSwitchedAwayFromKeepsItsStateAndViewModelUntilItsStackIsDropped() = runComposeUiTest {
         val appNavigator = AppNavigator(ImmediateMainDispatchers)
         show(appNavigator) {
-            entry<DemoListRoute> { BasicText("root", Modifier.fillMaxSize().testTag(FIRST)) }
+            entry<TodayRoute> { BasicText("root", Modifier.fillMaxSize().testTag(FIRST)) }
             entry<TestDetailRoute> { route ->
                 viewModel(key = route.itemId) { RecordingViewModel(route.itemId, cleared) }
                 var taps by rememberSaveable { mutableIntStateOf(0) }
@@ -205,7 +204,6 @@ class AppNavHostTest {
         val appNavigator = AppNavigator(ImmediateMainDispatchers)
         var created = 0
         show(appNavigator) {
-            entry<DemoListRoute> { BasicText("root", Modifier.fillMaxSize().testTag(FIRST)) }
             entry<TodayRoute> { BasicText("today", Modifier.fillMaxSize()) }
             entry<IllnessesRoute> { BasicText("illnesses", Modifier.fillMaxSize()) }
             entry<CheckInRoute> {
@@ -307,7 +305,7 @@ private class RecordingViewModel(private val id: String, private val cleared: Mu
 }
 
 /** Runs each block at once, on the calling thread, which is the test's UI thread here. */
-private object ImmediateMainDispatchers : AppDispatchers {
+internal object ImmediateMainDispatchers : AppDispatchers {
     private val immediate = object : CoroutineDispatcher() {
         override fun dispatch(context: CoroutineContext, block: Runnable) {
             block.run()

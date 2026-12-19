@@ -46,8 +46,19 @@ class ShellProcessorTest {
     )
 
     @Test
-    fun theStartIntentShowsNoDestinationWhileTheRootIsOutsideTheThree() = runTest {
+    fun theStartIntentShowsToday() = runTest {
         val harness = harness(navigator())
+        assertNull(harness.state.destination)
+
+        runCurrent()
+        assertEquals(ShellDestination.Today, harness.state.destination)
+    }
+
+    @Test
+    fun aRootOutsideTheThreeIsNoDestination() = runTest {
+        val navigator = navigator()
+        val harness = harness(navigator)
+        navigator.switchTo(DemoListRoute)
         runCurrent()
 
         assertNull(harness.state.destination)
@@ -80,7 +91,7 @@ class ShellProcessorTest {
 
         navigator.goBack()
         runCurrent()
-        assertNull(harness.state.destination)
+        assertEquals(ShellDestination.Today, harness.state.destination)
     }
 
     /** The pill depends on this one State: the destination and whether it is at its root change together. */
@@ -89,7 +100,7 @@ class ShellProcessorTest {
         val navigator = navigator()
         val harness = harness(navigator)
         runCurrent()
-        assertEquals(ShellState(destination = null, above = ShellAbove.None), harness.state)
+        assertEquals(ShellState(ShellDestination.Today, above = ShellAbove.None), harness.state)
 
         navigator.switchTo(IllnessesRoute)
         runCurrent()
@@ -169,7 +180,7 @@ class ShellProcessorTest {
         navigator.switchTo(IllnessesRoute)
         runCurrent()
 
-        assertEquals(listOf(null, ShellDestination.Illnesses), changes)
+        assertEquals(listOf<ShellDestination?>(ShellDestination.Today, ShellDestination.Illnesses), changes)
     }
 
     @Test
@@ -192,7 +203,7 @@ class ShellProcessorTest {
         harness.dispatch(ShellIntent.OpenQuickLog)
         runCurrent()
 
-        assertEquals(listOf<NavKey>(DemoListRoute, IllnessesRoute, CheckInRoute()), navigator.backStack.toList())
+        assertEquals(listOf(StartRoute, IllnessesRoute, CheckInRoute()), navigator.backStack.toList())
     }
 
     @Test

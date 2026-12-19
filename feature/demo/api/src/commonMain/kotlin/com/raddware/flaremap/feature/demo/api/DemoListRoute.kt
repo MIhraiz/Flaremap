@@ -4,7 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.PolymorphicModuleBuilder
 
-/** The proof slice's list of sample items (plan, C34): the app's start route (L10). */
+/** The proof slice's list of sample items (plan, C34); the app no longer starts here (ADR 0014). */
 @Serializable
 public data object DemoListRoute : NavKey
 

@@ -37,10 +37,10 @@ import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
-import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import com.raddware.flaremap.feature.people.api.PersonSwitcherRoute
 import com.raddware.flaremap.feature.people.impl.peopleEntries
 import com.raddware.flaremap.feature.people.impl.peopleStrings
+import com.raddware.flaremap.feature.today.api.TodayRoute
 import kotlinx.coroutines.flow.first
 import org.koin.core.Koin
 import kotlin.test.AfterTest
@@ -96,7 +96,7 @@ class PersonSwitcherAppTest {
 
         onNode(hasText(NOOR) and hasClickAction()).performClick()
 
-        waitUntil { runOnIdle { koin.get<AppNavigator>().backStack.toList() } == listOf<NavKey>(DemoListRoute) }
+        waitUntil { runOnIdle { koin.get<AppNavigator>().backStack.toList() } == listOf<NavKey>(StartRoute) }
         assertEquals(noor.id, active()?.id)
     }
 
@@ -109,7 +109,7 @@ class PersonSwitcherAppTest {
         onNode(hasText(strings.title)).assertExists()
         onNode(hasContentDescription(strings.close) and hasClickAction()).performClick()
 
-        waitUntil { runOnIdle { koin.get<AppNavigator>().backStack.toList() } == listOf<NavKey>(DemoListRoute) }
+        waitUntil { runOnIdle { koin.get<AppNavigator>().backStack.toList() } == listOf<NavKey>(StartRoute) }
     }
 
     private suspend fun active(): Person? =
@@ -123,7 +123,7 @@ class PersonSwitcherAppTest {
     /** The app's host over the start screen, drawn with a marked avatar, and the switcher, in a window [width] wide. */
     private fun ComposeUiTest.show(width: Int) {
         val navigator = koin.get<AppNavigator>()
-        navigator.restore(NavigationSnapshot(listOf(listOf(DemoListRoute, PersonSwitcherRoute))))
+        navigator.restore(NavigationSnapshot(listOf(listOf(StartRoute, PersonSwitcherRoute))))
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = viewModels
         }
@@ -133,7 +133,7 @@ class PersonSwitcherAppTest {
                 AppTheme(darkTheme = false, reducedMotion = true) {
                     AppWindowSizeProvider(currentAppWindowSize()) {
                         AppNavHost(navigator = navigator, goBackFrom = navigator::goBackFrom) {
-                            entry<DemoListRoute> {
+                            entry<TodayRoute> {
                                 Box(Modifier.fillMaxSize()) {
                                     BasicText(
                                         AVATAR,
