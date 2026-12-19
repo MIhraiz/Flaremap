@@ -62,5 +62,7 @@ internal class FailingPersonSettingDao(private val failure: () -> Nothing) : Per
 
     override suspend fun put(setting: PersonSettingEntity) = failure()
 
+    override suspend fun delete(personId: String, key: String) = failure()
+
     override suspend fun personExists(id: String): Boolean = failure()
 }
