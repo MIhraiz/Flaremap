@@ -29,7 +29,7 @@ internal fun IllnessEditorDialogs(state: IllnessEditorState, onIntent: (IllnessE
             onDismissRequest = dismiss,
         ) {
             AppText(editor.archiveBody)
-            Answers(
+            DialogAnswers(
                 keep = editor.cancel to dismiss,
                 go = editor.archive to { onIntent(IllnessEditorIntent.ConfirmArchive) },
             )
@@ -41,7 +41,7 @@ internal fun IllnessEditorDialogs(state: IllnessEditorState, onIntent: (IllnessE
             onDismissRequest = dismiss,
         ) {
             AppText(editor.discardBody)
-            Answers(
+            DialogAnswers(
                 keep = editor.keepEditing to dismiss,
                 go = editor.discard to { onIntent(IllnessEditorIntent.ConfirmDiscard) },
             )
@@ -51,9 +51,13 @@ internal fun IllnessEditorDialogs(state: IllnessEditorState, onIntent: (IllnessE
 
 /** A question's two answers: the tonal one that keeps things, then the `error` one that does the thing. */
 @Composable
-private fun Answers(keep: Pair<String, () -> Unit>, go: Pair<String, () -> Unit>) {
+internal fun DialogAnswers(
+    keep: Pair<String, () -> Unit>,
+    go: Pair<String, () -> Unit>,
+    modifier: Modifier = Modifier,
+) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = AppTheme.spacing.x4),
+        modifier = modifier.fillMaxWidth().padding(top = AppTheme.spacing.x4),
         horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2, Alignment.End),
     ) {
         AppButton(text = keep.first, onClick = keep.second)

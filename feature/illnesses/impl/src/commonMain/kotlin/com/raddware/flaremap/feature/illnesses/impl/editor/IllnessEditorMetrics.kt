@@ -96,7 +96,8 @@ private fun AppMetricRowsScope.MetricRow(
     )
 }
 
-private fun MetricType.icon(): AppIconSource = when (this) {
+/** The icon of a metric of this type, in its row and in the type choice. */
+internal fun MetricType.icon(): AppIconSource = when (this) {
     MetricType.Scale -> AppIcons.Scale
     MetricType.YesNo -> AppIcons.YesNo
     MetricType.Count -> AppIcons.Count

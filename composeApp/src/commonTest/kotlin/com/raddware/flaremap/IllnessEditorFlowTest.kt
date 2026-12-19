@@ -2,19 +2,29 @@ package com.raddware.flaremap
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.ViewModelStore
@@ -31,6 +41,7 @@ import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.feature.illnesses.api.AddIllnessRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessEditorRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
+import com.raddware.flaremap.feature.illnesses.api.MetricEditorRoute
 import com.raddware.flaremap.feature.illnesses.impl.illnessesStrings
 import org.koin.core.Koin
 import kotlin.test.AfterTest
@@ -40,19 +51,22 @@ import kotlin.test.assertEquals
 
 private const val WINDOW_HEIGHT_DP = 800
 private const val HIVES = "Hives"
+private const val ITCH = "Itch"
 
 /** A width of each window size class (`DESIGN_SYSTEM.md` section 10). */
 private val WidthsDp = listOf(400, 700, 1000, 1300)
 
 /**
  * The illness editor on the app's own host and entries, opened from the templates (owner, 2026-12-19, S850): a full
- * screen at every window size, where every back reaches its own Back intent (MVI-11, NAV-06).
+ * screen at every window size, where every back reaches its own Back intent (MVI-11, NAV-06). The metric editor opens
+ * over it as the only modal, a bottom sheet in a compact window and a dialog in any other, and answers into its draft.
  */
 @OptIn(ExperimentalTestApi::class)
 class IllnessEditorFlowTest {
     private lateinit var koin: Koin
     private val strings = illnessesStrings(AppLanguage.English)
     private val editor = strings.editor
+    private val metric = strings.metricEditor
 
     /** The entries' ViewModels, cleared after each test so no Store outlives it. */
     private val viewModels = ViewModelStore()
@@ -110,6 +124,136 @@ class IllnessEditorFlowTest {
         nameField().assertTextContains(HIVES)
         assertEquals(listOf(IllnessesRoute, AddIllnessRoute, IllnessEditorRoute()), stack())
     }
+
+    // The metric editor over the illness editor (S850)
+
+    @Test
+    fun theMetricEditorIsTheOnlyModalInACompactWindow() = runComposeUiTest { metricEditorIsTheOnlyModal(WidthsDp[0]) }
+
+    @Test
+    fun theMetricEditorIsTheOnlyModalInAMediumWindow() = runComposeUiTest { metricEditorIsTheOnlyModal(WidthsDp[1]) }
+
+    @Test
+    fun theMetricEditorIsTheOnlyModalInAnExpandedWindow() = runComposeUiTest { metricEditorIsTheOnlyModal(WidthsDp[2]) }
+
+    @Test
+    fun aSavedMetricIsInTheDraftAndCanBeEditedAndRemoved() = runComposeUiTest {
+        openAMetricNamed(ITCH, WidthsDp[0])
+        onNodeWithText(metric.newTitle).assertExists()
+        saveMetric()
+
+        waitFor(ITCH)
+        assertEquals(editorOnTop, stack())
+
+        onNodeWithText(ITCH).performScrollTo().performClick()
+        waitFor(metric.editTitle)
+        onNodeWithText(metric.removeMetric).performScrollTo().performClick()
+        waitFor(metric.removeTitle(ITCH))
+        onNodeWithText(metric.remove).performClick()
+
+        waitUntil { stack() == editorOnTop && onAllNodes(hasText(ITCH)).fetchSemanticsNodes().isEmpty() }
+    }
+
+    /** Owner, 2026-12-19 (S856): the second metric of one name is refused in the form, against the unsaved draft. */
+    @Test
+    fun aNameTheDraftAlreadyHasIsRefused() = runComposeUiTest {
+        openAMetricNamed(ITCH, WidthsDp[2])
+        saveMetric()
+        waitFor(ITCH)
+
+        onNodeWithText(editor.addMetric).performScrollTo().performClick()
+        waitFor(metric.newTitle)
+        metricNameField().performTextReplacement(" itch")
+
+        waitUntil {
+            onAllNodes(hasText(metric.nameTaken, substring = true), useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        onNode(hasText(editor.save) and hasAnyAncestor(isDialog())).assertIsNotEnabled()
+    }
+
+    @Test
+    fun theSystemBackAsksFirstInTheMetricSheet() = runComposeUiTest {
+        metricBackAsks(WidthsDp[0]) { back.backCompleted() }
+    }
+
+    @Test
+    fun theSystemBackAsksFirstInTheMetricDialog() = runComposeUiTest {
+        metricBackAsks(WidthsDp[2]) { back.backCompleted() }
+    }
+
+    @Test
+    fun escapeAsksFirstInTheMetricSheet() = runComposeUiTest { metricBackAsks(WidthsDp[0]) { escape() } }
+
+    @Test
+    fun escapeAsksFirstInTheMetricDialog() = runComposeUiTest { metricBackAsks(WidthsDp[2]) { escape() } }
+
+    @Test
+    fun aTapOutsideAsksFirstInTheMetricSheet() = runComposeUiTest {
+        metricBackAsks(WidthsDp[0]) { onNode(isDialog()).performTouchInput { click(Offset(8f, 8f)) } }
+    }
+
+    @Test
+    fun aTapOutsideAsksFirstInTheMetricDialog() = runComposeUiTest {
+        metricBackAsks(WidthsDp[2]) { onNode(isDialog()).performTouchInput { click(Offset(4f, 4f)) } }
+    }
+
+    /** Owner, 2026-12-19 (S855): a route whose request is gone, as after the process ended. */
+    @Test
+    fun aMetricEditorWhoseRequestIsGoneSaysSoAndOkReturnsToTheIllnessEditor() = runComposeUiTest {
+        show(WidthsDp[0], IllnessesRoute, AddIllnessRoute, IllnessEditorRoute(), MetricEditorRoute("gone"))
+        waitFor(metric.requestLostTitle)
+
+        onNodeWithText(metric.ok).performClick()
+
+        waitUntil { stack() == editorOnTop }
+        onNodeWithText(editor.save).assertIsDisplayed()
+    }
+
+    private val editorOnTop = listOf(IllnessesRoute, AddIllnessRoute, IllnessEditorRoute())
+
+    private fun ComposeUiTest.metricEditorIsTheOnlyModal(width: Int) {
+        openAMetricNamed(ITCH, width)
+
+        onNode(isDialog()).assertExists()
+        onNode(hasText(editor.newTitle) and !hasAnyAncestor(isDialog())).assertExists()
+        onNode(hasText(metric.newTitle) and hasAnyAncestor(isDialog())).assertIsDisplayed()
+    }
+
+    /** With a typed name, [leave] asks first, "Keep editing" keeps it and "Discard" returns to the draft unchanged. */
+    private fun ComposeUiTest.metricBackAsks(width: Int, leave: ComposeUiTest.() -> Unit) {
+        openAMetricNamed(ITCH, width)
+
+        leave()
+        waitFor(metric.discardBody)
+        onNodeWithText(editor.keepEditing).performClick()
+        waitUntil { onAllNodes(hasText(metric.discardBody)).fetchSemanticsNodes().isEmpty() }
+        metricNameField().assertTextContains(ITCH)
+
+        leave()
+        waitFor(metric.discardBody)
+        onNodeWithText(editor.discard).performClick()
+        waitUntil { stack() == editorOnTop && onAllNodes(hasText(ITCH)).fetchSemanticsNodes().isEmpty() }
+    }
+
+    private fun ComposeUiTest.escape() {
+        metricNameField().requestFocus().performKeyInput { pressKey(Key.Escape) }
+    }
+
+    private fun ComposeUiTest.openAMetricNamed(name: String, width: Int) {
+        open(width)
+        onNodeWithText(editor.addMetric).performScrollTo().performClick()
+        waitFor(metric.newTitle)
+        metricNameField().performTextReplacement(name)
+        waitUntil { onAllNodes(metricSave and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private val metricSave = hasText(editor.save) and hasAnyAncestor(isDialog())
+
+    private fun ComposeUiTest.saveMetric() = onNode(metricSave).performClick()
+
+    private fun ComposeUiTest.metricNameField() =
+        onNode(hasSetTextAction() and hasText(editor.nameLabel) and hasAnyAncestor(isDialog()))
 
     private fun ComposeUiTest.editorIsAScreen(width: Int) {
         open(width)
