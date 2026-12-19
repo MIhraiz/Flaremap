@@ -1159,6 +1159,37 @@ the text, or the text could not be proven as written:
   2026-12-17, S730), which draws the ring, the status dot, the check and the tint. It is two lines high, 64dp and 52dp
   at Compact density, with the 28dp avatar (S731).
 
+## Amendment, 2026-12-19: the dialog role, and the illness editor as a screen (accepted)
+
+The owner: "lets make illness editor full screen and the metric editor bottomsheet so we never have two bottomsheets on
+top of each others", with a 560dp dialog for the metric editor in Medium and Expanded windows (S850). With DS2's form
+role alone this could not be drawn: from 840dp a form is a pane beside the screen, which would narrow the illness
+editor, and two forms in a compact window are two sheets.
+
+Decision:
+
+- `AppModalRole.dialog()` beside `form()` and `menu()` in `AppPaneRole.kt`: the same container contract
+  (`AppModalForm`), a bottom sheet in a compact window and DS2's 560dp dialog at every other size. It is never a pane.
+  `AppModalSceneStrategy` builds it from the two scenes it already had; `isForm` is true for it, so the shell, the
+  toast layer and the back interception treat it as they treat a form.
+- `IllnessEditorRoute` has no role: it is a plain screen at every size, over the templates screen or the list.
+  `MetricEditorRoute` has the dialog role. The templates are a plain screen too, so no path opens a form over a form;
+  a question (`AppDialog`, State of its screen) is the only layer over the metric editor.
+- Nothing changes in how a back is asked or popped (amendment of 2026-12-14): both editors have their interceptor, and
+  `closeMetric()` leaves through `goBackFrom` naming `MetricEditorRoute` (NAV-06).
+
+Tests it must have: `ModalSceneStrategyTest` and `ModalScenesTest` (the sheet at Compact, the dialog at the other sizes
+and no pane), `ShellProcessorTest` (the roles), and `IllnessEditorFlowTest` on the app's own host: the illness editor is
+no modal and no pane at four widths, the metric editor is the only modal at three, and the system back, Escape and a tap
+outside ask first in the sheet and in the dialog.
+
+Options rejected: the form role for the metric editor (a 400dp pane that squeezes the editor it belongs to); a role
+with a size for each window class (no second user for it); the metric editor drawn by the illness editor's screen as
+State (it would hold two forms, and the route of S802 was already there).
+
+Design check: Strategy, as the other roles; no new pattern. Open-closed: a new role is new metadata and one branch in
+the strategy that owns modals, and no host code changes. Presentation only; the role stays a metadata map at the edge.
+
 ## Options rejected
 
 - Menu role (2026-12-17): a hand-built `Popup` and `Surface`; a menu owned by the avatar's screen as State;
