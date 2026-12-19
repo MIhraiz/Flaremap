@@ -52,6 +52,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodelNavigation3)
             implementation(libs.androidx.savedstateCompose)
             implementation(libs.kotlinx.datetime)
+            implementation(libs.kotlinx.ioCore)
         }
         androidMain.dependencies {
             implementation(libs.koin.android)
@@ -59,7 +60,6 @@ kotlin {
         commonTest.dependencies {
             implementation(project(":core:testing"))
             implementation(libs.androidx.lifecycle.viewmodel)
-            implementation(libs.kotlinx.ioCore)
         }
     }
 }
