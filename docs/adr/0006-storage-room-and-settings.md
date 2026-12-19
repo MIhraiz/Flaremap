@@ -147,6 +147,36 @@ Design check:
 - Clean Architecture: no domain type or use case. The rule is a storage invariant and the repository is the boundary
   every caller already crosses; a use case would be a second place to forget it.
 
+## Amendment, 2026-12-19: the export format (design note; for the owner to review)
+
+- Status: the owner decided one JSON file with everything and a CSV file per category (S875); the format below is the
+  integrator's choice (S893 to S896).
+- Rules: ARCH-03, DATA-02, DATA-04 (named exception, S887), KT-08, L10N-06, TEST-01.
+
+`DataInventory.export` returns the files in memory; saving them is `core:platform`'s `FileExport`.
+Once asked, the export runs to its end on the `ApplicationScope` (MVI-11).
+
+- JSON: `app`, `format` (1), `schema` (`PRAGMA user_version`), `exported` (UTC), and `tables`: each table by name with
+  its rows, each row an object of its columns as SQLite stores them. `format` goes up when this layout changes;
+  a changed table changes `schema` only, as a migration does. A restore reads the tables in the file's order, which puts
+  a table after the ones it points at.
+- The reader takes the rows by column name and stored type, not through the entities, so a new column is exported by
+  itself. `ExportTable` lists the tables, and a test compares it with `sqlite_master`, so a new table fails the test
+  until it is listed.
+- Everything is read in one read transaction, so the files agree with each other.
+- The CSV files are built from the same rows by pure code and are for reading, not for a restore.
+
+Design check:
+
+- Patterns: none added; one reader and pure functions over its rows. An exporter class per category was rejected: six
+  fixed sheets with one caller.
+- SOLID: single responsibility, the reader knows SQLite, the sheets know the words, `csvText` knows CSV. The reader is an
+  interface only so that a storage failure can be tested.
+- Clean Architecture: the rows stay inside `core:data`; callers see names, types and bytes.
+
+Options rejected: a copy of the database file (not readable by a person, and bound to SQLite); typed models per entity
+(a column added to an entity and forgotten in the model would be lost without a failing test).
+
 ## Options rejected
 
 - SQLDelight: decided against.

@@ -12,6 +12,7 @@ internal object EnglishDataStrings : DataStrings {
     override val tags: DataStrings.Tags = EnglishTags
     override val trackers: DataStrings.Trackers = EnglishTrackers
     override val units: DataStrings.Units = EnglishUnits
+    override val export: DataStrings.Export = EnglishExportStrings
 }
 
 private object EnglishTemplates : DataStrings.Templates {

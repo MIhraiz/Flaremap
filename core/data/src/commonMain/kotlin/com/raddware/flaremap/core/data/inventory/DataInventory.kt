@@ -1,6 +1,7 @@
 package com.raddware.flaremap.core.data.inventory
 
 import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.localization.AppLanguage
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -13,6 +14,20 @@ public interface DataInventory {
      * completes; collect it again to retry.
      */
     public fun observeCounts(): Flow<Outcome<DataCounts>>
+
+    /**
+     * Everything stored, as the files of one export, all as of one moment: a JSON file with every row of every table,
+     * then a CSV file per category for a spreadsheet (S875). The CSV files are in [language]. The local log and the
+     * crash record are not in it.
+     *
+     * Once asked it runs to its end, also when the caller leaves (MVI-11).
+     *
+     * @param onProgress told how far the reading is, from the thread that reads; it must not block.
+     */
+    public suspend fun export(
+        language: AppLanguage,
+        onProgress: (ExportProgress) -> Unit = {},
+    ): Outcome<List<ExportedFile>>
 }
 
 /**
@@ -32,3 +47,9 @@ public data class DataCounts(
     val sleep: Int,
     val treatments: Int,
 )
+
+/** [done] of [total] stored rows read. */
+public data class ExportProgress(val done: Int, val total: Int)
+
+/** One file of an export, ready to be saved under [name]. */
+public class ExportedFile(public val name: String, public val mimeType: String, public val content: ByteArray)

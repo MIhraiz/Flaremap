@@ -4,6 +4,8 @@ import com.raddware.flaremap.core.common.AppDirectories
 import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.common.CommonModule
+import com.raddware.flaremap.core.data.inventory.DataInventory
+import com.raddware.flaremap.core.data.inventory.RoomDataInventory
 import com.raddware.flaremap.core.data.people.ActivePerson
 import com.raddware.flaremap.core.data.people.PersonRepository
 import com.raddware.flaremap.core.data.people.RoomActivePerson
@@ -47,6 +49,20 @@ class DataModuleTest {
 
             assertIs<RoomSettingsStore>(store)
             assertSame(store, application.koin.get<SettingsStore>())
+        } finally {
+            application.koin.get<AppDatabase>().close()
+            application.close()
+        }
+    }
+
+    @Test
+    fun theInventoryIsOneRoomInstance() {
+        val application = koinApplication<DataTestApplication>()
+        try {
+            val inventory = application.koin.get<DataInventory>()
+
+            assertIs<RoomDataInventory>(inventory)
+            assertSame(inventory, application.koin.get<DataInventory>())
         } finally {
             application.koin.get<AppDatabase>().close()
             application.close()

@@ -1,11 +1,22 @@
 package com.raddware.flaremap.core.data
 
+import com.raddware.flaremap.core.data.checkin.BodyRegion
 import com.raddware.flaremap.core.data.illnesses.IllnessRules
+import com.raddware.flaremap.core.data.illnesses.MetricDirection
 import com.raddware.flaremap.core.data.illnesses.MetricKey
+import com.raddware.flaremap.core.data.illnesses.MetricType
 import com.raddware.flaremap.core.data.illnesses.TemplateKey
+import com.raddware.flaremap.core.data.inventory.ExportColumn
+import com.raddware.flaremap.core.data.inventory.ExportWord
+import com.raddware.flaremap.core.data.meals.Portion
 import com.raddware.flaremap.core.data.meals.StarterTagKey
 import com.raddware.flaremap.core.data.meals.TagRules
+import com.raddware.flaremap.core.data.people.Relation
+import com.raddware.flaremap.core.data.sleep.DayKind
+import com.raddware.flaremap.core.data.sleep.SleepTag
 import com.raddware.flaremap.core.data.trackers.TrackerKey
+import com.raddware.flaremap.core.data.treatments.DoseStatus
+import com.raddware.flaremap.core.data.treatments.TreatmentKind
 import com.raddware.flaremap.core.localization.AppLanguage
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,7 +41,9 @@ class DataStringsTest {
         val names = { strings: DataStrings ->
             TemplateKey.entries.map(strings.templates::template) + MetricKey.entries.map(strings.templates::metric) +
                 StarterTagKey.entries.map(strings.tags::tag) + TrackerKey.entries.map(strings.trackers::tracker) +
-                UnitKey.entries.map(strings.units::name)
+                UnitKey.entries.map(strings.units::name) + ExportColumn.entries.map(strings.export::column) +
+                ExportWord.entries.map(strings.export::word) + BodyRegion.entries.map(strings.export::region) +
+                kinds(strings.export.kinds)
         }
         languages.forEach { strings ->
             names(strings).forEach { assertEquals(it, IllnessRules.validName(it), "'$it' is padded or blank") }
@@ -52,6 +65,40 @@ class DataStringsTest {
             keys.forEach { assertEquals(listOf(tag), TagRules.startersNamed(it), "$tag shares a name with another") }
         }
     }
+
+    @Test
+    fun theHeadsAndTheBodyRegionsAreUniqueInEachLanguage() {
+        languages.forEach { strings ->
+            val heads = ExportColumn.entries.map(strings.export::column)
+            val regions = BodyRegion.entries.map(strings.export::region)
+            assertEquals(heads.size, heads.toSet().size)
+            assertEquals(regions.size, regions.toSet().size)
+        }
+    }
+
+    @Test
+    fun anExportCellIsOneWholeTextInEachLanguage() {
+        val english = EnglishDataStrings.export
+        assertEquals("Face 5", english.regionSeverity("Face", 5))
+        assertEquals("Water: 2 glasses", english.trackerAmount("Water", UnitKey.Glasses, 2))
+        assertEquals("Stress: 4", english.trackerAmount("Stress", unit = null, count = 4))
+
+        val arabic = ArabicDataStrings.export
+        assertEquals("الوجه 5", arabic.regionSeverity("الوجه", 5))
+        assertEquals("الماء: كوبان", arabic.trackerAmount("الماء", UnitKey.Glasses, 2))
+        assertEquals("التوتر: 4", arabic.trackerAmount("التوتر", unit = null, count = 4))
+
+        languages.forEach { strings ->
+            assertEquals("Oats", strings.export.list(listOf("Oats")))
+            assertEquals("\u2068ألبان\u2069; \u2068Oats\u2069", strings.export.list(listOf("ألبان", "Oats")))
+        }
+    }
+
+    private fun kinds(kinds: DataStrings.ExportKinds): List<String> =
+        Relation.entries.map(kinds::relation) + MetricType.entries.map(kinds::metricType) +
+            MetricDirection.entries.mapNotNull(kinds::direction) + Portion.entries.map(kinds::portion) +
+            SleepTag.entries.map(kinds::sleepTag) + DayKind.entries.map(kinds::dayKind) +
+            TreatmentKind.entries.map(kinds::treatmentKind) + DoseStatus.entries.map(kinds::doseStatus)
 
     @Test
     fun theMetricNamesAreUniqueInEachLanguage() {
