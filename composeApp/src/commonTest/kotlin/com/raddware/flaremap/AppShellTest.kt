@@ -193,7 +193,8 @@ class AppShellTest {
                 untilDestination(TodayRoute)
                 untilRail()
 
-                onNodeWithText(EnglishShellStrings.navToday).assertIsDisplayed()
+                // Today's own title says "Today" too.
+                onNode(isTab and hasText(EnglishShellStrings.navToday)).assertIsDisplayed()
                 onNodeWithText(EnglishShellStrings.navIllnesses).assertIsDisplayed()
                 onNodeWithContentDescription(EnglishShellStrings.quickLog).assertIsDisplayed()
                 onAllNodes(hasText(EnglishShellStrings.quickLogShort), useUnmergedTree = true).assertCountEquals(0)
