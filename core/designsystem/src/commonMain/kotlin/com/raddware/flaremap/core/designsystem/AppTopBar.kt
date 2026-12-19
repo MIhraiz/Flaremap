@@ -1,5 +1,6 @@
 package com.raddware.flaremap.core.designsystem
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
@@ -46,12 +47,17 @@ public class AppTopBarBack(public val label: String, public val onClick: () -> U
  * At Compact density (section 6.1; proof slice `HANDOFF-21.md` section 3.2) the bar is at least 48dp high with the
  * title at 20 / 24; Back's 36dp circle starts 8dp in and the title 6dp after it, and the last action ends 12dp from
  * the end edge. Without Back the title starts 16dp in, Material's smallest title inset.
+ *
+ * [start] is the button a destination's bar shows where Back would be, such as the active person's avatar on Today; it
+ * stands where Back does and so does the title after it, at both densities. A bar with [back] shows Back and leaves
+ * [start] out.
  */
 @Composable
 public fun AppTopBar(
     title: String?,
     modifier: Modifier = Modifier,
     back: AppTopBarBack? = null,
+    start: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val spacing = AppTheme.spacing
@@ -69,18 +75,21 @@ public fun AppTopBar(
         modifier = modifier,
         navigationIcon = {
             // Material starts the slot 4dp in and the title 4dp after it: this puts Back at 12 and the title at 68.
+            val place = if (compact) {
+                // Material's 4dp before the title gives the 6dp after the circle's end.
+                Modifier.padding(start = CompactBackStart)
+            } else {
+                Modifier.padding(start = spacing.x2, end = spacing.x1)
+            }
             if (back != null) {
                 AppIconButton(
                     AppIcons.Back,
                     contentDescription = back.label,
                     onClick = back.onClick,
-                    modifier = if (compact) {
-                        // Material's 4dp before the title gives the 6dp after the circle's end.
-                        Modifier.padding(start = CompactBackStart)
-                    } else {
-                        Modifier.padding(start = spacing.x2, end = spacing.x1)
-                    },
+                    modifier = place,
                 )
+            } else if (start != null) {
+                Box(place) { start() }
             }
         },
         actions = actions,
@@ -96,9 +105,9 @@ public fun AppTopBar(
 }
 
 /** What a top bar preview shows. */
-internal enum class TopBarPreviewState { Title, BackAndTitle, BackOnly }
+internal enum class TopBarPreviewState { Title, BackAndTitle, BackOnly, AvatarAndTitle }
 
-/** The list's bar first, then the detail's with and without its title. */
+/** The list's bar first, then the detail's with and without its title, then Today's with its avatar. */
 internal class TopBarPreviewProvider : ThemedPreviewParameterProvider<TopBarPreviewState>() {
     override fun parameters(language: AppLanguage): Set<TopBarPreviewState> = TopBarPreviewState.entries.toSet()
 }
@@ -114,8 +123,18 @@ private fun AppTopBarPreview(
         val title = strings.sampleTitle
         when (parameter.value) {
             TopBarPreviewState.Title -> AppTopBar(title = title)
+
             TopBarPreviewState.BackAndTitle -> AppTopBar(title = title, back = back)
+
             TopBarPreviewState.BackOnly -> AppTopBar(title = null, back = back)
+
+            TopBarPreviewState.AvatarAndTitle -> AppTopBar(
+                title = title,
+                start = {
+                    val identity = AppIdentity(strings.sampleValue, AppTheme.accents.blue, AppIdentityShape.Square)
+                    AppAvatarButton(identity, contentDescription = strings.samplePeople, onClick = {})
+                },
+            )
         }
     }
 }
