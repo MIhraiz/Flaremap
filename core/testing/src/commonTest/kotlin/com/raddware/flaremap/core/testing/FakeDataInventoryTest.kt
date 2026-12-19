@@ -36,13 +36,13 @@ class FakeDataInventoryTest {
     }
 
     @Test
-    fun anExportGivesTheFilesAndTellsItsProgress() = runTest {
+    fun anExportGivesTheFileAndTellsItsProgress() = runTest {
         val inventory = FakeDataInventory()
-        val files = listOf(ExportedFile("a.json", "application/json", byteArrayOf(1)))
+        val file = ExportedFile("a.zip", "application/zip") {}
         val progress = mutableListOf<ExportProgress>()
-        inventory.files = files
+        inventory.file = file
 
-        assertEquals(Outcome.Success(files), inventory.export(AppLanguage.Arabic) { progress += it })
+        assertEquals(Outcome.Success(file), inventory.export(AppLanguage.Arabic) { progress += it })
         assertEquals(listOf(ExportProgress(1, 2), ExportProgress(2, 2)), progress)
 
         inventory.failure = AppError.Storage

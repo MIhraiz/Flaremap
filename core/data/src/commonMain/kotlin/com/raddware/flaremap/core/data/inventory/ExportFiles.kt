@@ -10,10 +10,11 @@ import kotlin.time.Instant
 internal const val EXPORT_FORMAT: Int = 1
 
 /** The JSON file, then one CSV file per category, each named for [day]. */
-internal fun exportFiles(rows: StoredRows, cells: ExportCells, now: Instant, day: String): List<ExportedFile> {
-    val json = ExportedFile("flaremap-$day.json", "application/json", exportJson(rows, now).encodeToByteArray())
-    return listOf(json) + ExportSheets(rows, cells).all().map { (name, sheet) ->
-        ExportedFile("flaremap-$day-$name.csv", "text/csv", csvText(sheet).encodeToByteArray())
+internal fun exportFiles(rows: StoredRows, cells: ExportCells, now: Instant, day: String): List<ZipEntry> {
+    val json = exportJson(rows, now).encodeToByteArray()
+    return listOf(ZipEntry("flaremap-$day.json") { json }) + ExportSheets(rows, cells).all().map { (name, sheet) ->
+        val csv = csvText(sheet).encodeToByteArray()
+        ZipEntry("flaremap-$day-$name.csv") { csv }
     }
 }
 

@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
 /**
- * A [DataInventory] for tests that holds the [counts] it is given and follows their changes. An export gives [files]
+ * A [DataInventory] for tests that holds the [counts] it is given and follows their changes. An export gives [file]
  * and tells the progress as two steps.
  */
 public class FakeDataInventory(counts: DataCounts = DataCounts(0, 0, 0, 0, 0, 0)) : DataInventory {
@@ -23,7 +23,7 @@ public class FakeDataInventory(counts: DataCounts = DataCounts(0, 0, 0, 0, 0, 0)
     public var counts: DataCounts by stored::value
 
     /** What [export] returns. */
-    public var files: List<ExportedFile> = emptyList()
+    public var file: ExportedFile = ExportedFile("flaremap.zip", "application/zip") { write -> write(byteArrayOf(1)) }
 
     /** The language of each [export], in order. */
     public val exports: List<AppLanguage> get() = languages.toList()
@@ -40,14 +40,11 @@ public class FakeDataInventory(counts: DataCounts = DataCounts(0, 0, 0, 0, 0, 0)
         }
     }
 
-    override suspend fun export(
-        language: AppLanguage,
-        onProgress: (ExportProgress) -> Unit,
-    ): Outcome<List<ExportedFile>> {
+    override suspend fun export(language: AppLanguage, onProgress: (ExportProgress) -> Unit): Outcome<ExportedFile> {
         languages += language
         failure?.let { return Outcome.Failure(it) }
         onProgress(ExportProgress(done = 1, total = 2))
         onProgress(ExportProgress(done = 2, total = 2))
-        return Outcome.Success(files)
+        return Outcome.Success(file)
     }
 }
