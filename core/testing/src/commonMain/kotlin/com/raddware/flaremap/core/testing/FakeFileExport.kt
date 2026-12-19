@@ -5,21 +5,21 @@ import com.raddware.flaremap.core.platform.ExportResult
 import com.raddware.flaremap.core.platform.FileExport
 
 /**
- * [FileExport] for tests. Where export is available, [save] answers [nextResult] and records the files; otherwise it
+ * [FileExport] for tests. Where export is available, [save] answers [nextResult] and records the file; otherwise it
  * answers [ExportResult.NotAvailable]. Not thread-safe.
  */
 public class FakeFileExport(override val isAvailable: Boolean = true) : FileExport {
-    private val recorded = mutableListOf<List<ExportFile>>()
+    private val recorded = mutableListOf<ExportFile>()
 
     /** What the user does in the next dialog. */
     public var nextResult: ExportResult = ExportResult.Saved
 
-    /** The files of every dialog opened so far, oldest first. */
-    public val requests: List<List<ExportFile>> get() = recorded.toList()
+    /** The file of every dialog opened so far, oldest first. */
+    public val requests: List<ExportFile> get() = recorded.toList()
 
-    override suspend fun save(files: List<ExportFile>): ExportResult {
+    override suspend fun save(file: ExportFile): ExportResult {
         if (!isAvailable) return ExportResult.NotAvailable
-        recorded += files.toList()
+        recorded += file
         return nextResult
     }
 }

@@ -8,24 +8,24 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
 class FakeFileExportTest {
-    private val file = ExportFile("export.json", "application/json", byteArrayOf(1, 2))
+    private val file = ExportFile("export.zip") { write -> write(byteArrayOf(1, 2)) }
 
     @Test
-    fun anAvailablePlatformAnswersTheGivenResultAndRecordsTheFiles() = runTest {
+    fun anAvailablePlatformAnswersTheGivenResultAndRecordsTheFile() = runTest {
         val export = FakeFileExport()
         export.nextResult = ExportResult.Cancelled
 
-        val result = export.save(listOf(file))
+        val result = export.save(file)
 
         assertEquals(ExportResult.Cancelled, result)
-        assertSame(file, export.requests.single().single())
+        assertSame(file, export.requests.single())
     }
 
     @Test
     fun withoutExportItAnswersNotAvailableAndOpensNoDialog() = runTest {
         val export = FakeFileExport(isAvailable = false)
 
-        val result = export.save(listOf(file))
+        val result = export.save(file)
 
         assertEquals(ExportResult.NotAvailable, result)
         assertEquals(emptyList(), export.requests)
