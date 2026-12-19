@@ -101,7 +101,8 @@ The cases:
 public enum class OnboardingStep { Name, Illnesses, Metrics, Trackers, WorkDays, Reminder }
 
 public sealed interface StartPoint {
-    public data class Onboarding(val resumeAt: OnboardingStep) : StartPoint
+    /** [nobody]: no person exists, so [resumeAt] is the name step; otherwise a person with an unfinished marker. */
+    public data class Onboarding(val resumeAt: OnboardingStep, val nobody: Boolean) : StartPoint
     public data object App : StartPoint
 }
 
@@ -151,7 +152,8 @@ Onboarding keeps no data of its own. A step shows what the app's repositories al
 up, and "Next" always makes the stored data match the answer, then stores the next step in the marker: the data
 first, the marker second, with one exception, the first creation of the person (below). Both halves can be
 repeated: a failure, or a process that ends between the two, leaves the same step with its answer stored, and "Next"
-again changes nothing more. Only the "Skip" button leaves the stored data alone. The person being set up is the
+again changes nothing more. Only the "Skip" button leaves the stored data alone, except on the reminder step, where
+it clears the stored time. The person being set up is the
 active person (`ActivePerson`), who during onboarding is
 the only one.
 
@@ -162,7 +164,7 @@ the only one.
 | Metrics | `saveEdits` for each illness whose "Required" switches changed, then the marker `trackers` | Writes nothing |
 | Trackers | `replaceEnabled` with the chosen keys, then the marker `work_days` | Writes nothing |
 | Work or school days | `WorkDaysRepository.set` with the chosen days, the empty set when none, then the marker `reminder` | None (integrator's choice): "Next" always works (Q4) |
-| Reminder | The evening time, with the person (decision 6). Then `finish()`, then the hand-over (decision 4) | No time, then the same |
+| Reminder | The evening time, with the person (decision 6). Then `finish()`, then the hand-over (decision 4) | Clears any stored time, then the same: the one "Skip" that writes |
 
 - **The name step stores the marker first only while nobody exists.** If the process ends between the two writes
   there is a marker and nobody, which the rule reads as the name step. The other order would leave a person and no
@@ -178,7 +180,10 @@ the only one.
 - **The metrics step is skipped when there is nothing to confirm:** the person has no stored illness with a metric,
   which is no illness at all, or only "Other", which has no metrics yet. The owner's input covers the first; the
   second follows from it and is listed with the small choices.
-- **"Next" always makes the stored data match the answer; only "Skip" leaves it alone.** On the illnesses step "Next"
+- **"Next" always makes the stored data match the answer; only "Skip" leaves it alone, with one exception.** "Skip"
+  on the reminder step clears any time stored on an earlier visit, so a skipped reminder is never sent later. A
+  stored illness or tracker a person skips past is still theirs; a stored time they skip past would fire.
+  On the illnesses step "Next"
   with nothing ticked removes what an earlier visit stored, under the guard below. "Skip" writes nothing, so on a
   first pass it is the SPEC's "leaves no illness" and "sets no reminder", and on a later visit the stored illnesses
   stay. The step after "Skip" follows what is stored, not the ticks on screen: the metrics step if a stored illness
@@ -200,7 +205,7 @@ the only one.
   survives the process ending with nothing extra, and the hand-over opens the editor on that illness by id, with the
   route as it is today. It stays, name only, if the editor is closed without Save. Unticking "Other" on a later visit
   removes it under the same guard.
-- **Colour and shape (Q6; integrator's choice, for the owner to review; S913 on `lane/onboarding`).** No step asks
+- **Colour and shape (Q6; integrator's choice, for the owner to review; S913).** No step asks
   for them. The first person gets the first colour and the first shape, as S581. Every illness gets the first shape
   and a colour different from the other illnesses'. All are changed later in the editors.
 - No step holds another step's data in memory only, so a resumed session and an unbroken one show the same.
@@ -298,9 +303,14 @@ check-in is to open by itself.
   start, onboarding shown exactly when the start is onboarding. Once open it stays open for the process, as `isReady`
   does. So Today's entry is never composed on a first install, and a restored stack is kept whenever its root already
   agrees: `[Today, Settings]` stays, `[OnboardingRoute]` stays with its saved text.
-- After that it acts on one change only: the start becoming onboarding because nobody is left. It then calls
-  `enterOnboarding()`. This is the delete flow's "start over": deleting everyone is the trigger, and the flow needs no
-  navigation call of its own. It also covers a delete that finishes after its screen was left (MVI-11).
+- After that it acts on one thing only: nobody exists. Whenever a value it reads is onboarding with `nobody` set, it
+  calls `enterOnboarding()`. That holds for a change and also for the first value it reads after it is restarted with
+  the root: a delete of everyone can finish while the activity is destroyed, and the restarted follower then sees no
+  change, only "nobody" from the start. It does not act on an unfinished marker with a person: that state is reached
+  only inside onboarding, and the gate handled it at the process's start. On a rotation it is harmless:
+  `enterOnboarding()` changes nothing while `OnboardingRoute` is shown, which with nobody it already is, so the name
+  step and its text stay. This is the delete flow's "start over": deleting everyone is the trigger, and the flow needs
+  no navigation call of its own. It also covers a delete that finishes after its screen was left (MVI-11).
 - After the gate has opened it never leaves onboarding by itself. Leaving is `OnboardingNavigation.finish`, so what
   opens next is queued with the leave. If the follower left when the marker went, the onboarding entry and its Store
   would be gone before the Processor could open the editor (NAV-05).
@@ -368,8 +378,8 @@ Owner, 2026-12-19 (Q3): the time is saved with the person now and used when remi
 it today, and no permission is asked until notifications exist.
 
 - A small contract in `core:data` for the evening prompt of one person: set a minute of the day or none, and observe
-  it. It is stored in `person_setting` under one new key. "Skip" stores none, which is the SPEC's "skipping sets no
-  reminder".
+  it. It is stored in `person_setting` under one new key. "Skip" sets none, removing a time stored on an earlier
+  visit, which is the SPEC's "skipping sets no reminder".
 - Per person, because reminders are per person (SPEC B10; 15-b1). In `person_setting`, so it goes with its person and a
   settings reset leaves it, as the delete plan leaves work days.
 - The plan's `reminder` table (line 156) is the reminders data step's. When it lands it takes the value over behind
@@ -404,6 +414,10 @@ Option rejected: store nothing. A person who chose a time would have no reminder
   editor; a failed read is collected again after the pause.
 - The follower: on a first install Today's entry is never composed; a restored `[Today, Settings]` is kept; nobody
   left mid-session shows onboarding with every other stack gone; the marker going does not leave onboarding by itself.
+- The follower restarted after the gate opened, with Today shown and "nobody" as the first value it reads (everyone
+  deleted while the root was gone): onboarding is shown with every other stack gone. Restarted with a person and an
+  unfinished marker, or with nobody while the name step is shown: no change, and the typed name stays.
+- The reminder step: "Skip" after a time was stored leaves none stored; every other "Skip" writes nothing.
 - The root: a failed first read shows the start error and releases the launch screen; "Try again" reads again.
 - The shell: a destination shortcut and the quick-log shortcut do nothing while onboarding is shown.
 - The hand-over: `finish` with and without an illness id, from a non-main dispatcher (NAV-04); twice gives one editor.
@@ -426,7 +440,7 @@ Integrator's choices, 2026-12-19, for the owner to review:
 
 - **Q5.** With App lock on and nobody in the app (everyone deleted, settings kept), the unlock is asked first, then
   onboarding. The other way: onboarding at once.
-- **Q6.** The app assigns colours and shapes (S913 on `lane/onboarding`): the first person gets the first colour and
+- **Q6.** The app assigns colours and shapes (S913): the first person gets the first colour and
   shape, every illness the first shape and a different colour, all changeable in the editors. The other way: a step
   asks.
 - **Q2's guard.** The removal applies only to an illness created by this onboarding that has no entries, checked in
@@ -448,7 +462,8 @@ Open:
   (recommended). (b) It does not open in that case. It waits until the check-in is built.
 
 Small choices taken here for the building lanes to log in `docs/DECISIONS-TO-REVIEW.md`: an install that already has
-people goes straight to the app; "Skip" leaves what is stored; the metrics step is also skipped when "Other" is the
+people goes straight to the app; "Skip" leaves what is stored, except the reminder time, which it clears; the
+metrics step is also skipped when "Other" is the
 only illness; Back at the first step on Android uses "Press Back again to exit"; the start error's wording is a draft.
 
 ## Not decided here
