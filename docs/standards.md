@@ -157,6 +157,7 @@ Harness tests named below live in `core:mvi` `commonTest` and run against the re
 | UI-15 | A container that holds text or other scalable content never gets a fixed height; its height comes from its content plus padding, and where a minimum is needed (touch targets, list rows) it uses a minimum height. Fixed sizes are only for content that does not scale: icons, images, avatars, dividers and indicators. | R: the 200% preview (UI-07); K (partial) from C28. | |
 | UI-16 | Errors are specific: each failure the user can see has its own message, the message names that failure and the action fits it (owner, 2026-12-03, proof slice review b5, quoted there). A generic message is only for an unknown failure, a failure the code has no kind for, such as an unexpected exception; the rule applies to screens and to design reviews, which check that every failure a design shows has its own wording and action (reviewer's wording of the owner's direction, owner confirmed, 2026-12-03). | R: diff of the `English*Strings` and `Arabic*Strings` files; design review; T: Reducer tests map each failure kind to its own State; K (C34 step 22, ADR 0010): a feature module that declares a `ScreenError.Specific` subtype builds its error slot through the `core:ui` helper. | |
 | UI-17 | Every `core:designsystem` component wraps Material 3 components and customises them only through their parameters, the theme and their slots; nothing Material 3 already provides is hand-built. Where a Material 3 component cannot meet a design value, the gap is recorded in `docs/UNVERIFIED.md` or taken to the owner, and no replacement is written (owner, 2026-12-04: "note that all components should be the m3 components we build nothing ourselves we only customize them"). | R: each component names the Material 3 component it wraps. | |
+| UI-18 | A screen draft made as a local file follows `docs/DRAFTING_SCREENS.md`: its frames, labels, self-check and hand-over, so every draft can be judged the same way and no proposal passes as decided (owner, 2026-12-19). | R: the draft against the guide. | |
 
 ## L10N: localization
 
@@ -221,7 +222,7 @@ excused some of them is deleted. The hook checks are written in that plan's step
 | ktlint | Approved: `io.github.ktlint.core:ktlint-cli:2.0.0-ALPHA-5`, run by a `build-logic` task | formatting |
 | Tests (`commonTest`, harness in `core:mvi`) | In use | ARCH-02 to ARCH-04, MVI-02, MVI-03, MVI-06 to MVI-08, MVI-10 to MVI-13, NAV-04 to NAV-06, KMP-04, UI-11, UI-12, UI-16, A11Y-01 to A11Y-03, A11Y-06, L10N-04, L10N-06 |
 | Git hooks (`scripts/check-staged.sh`, run by `.githooks/pre-commit` and `.githooks/commit-msg`) | In use | KT-01, KT-02, KT-04, KT-08, SEC-01, PROC-06, L10N-01, L10N-03 |
-| Reviewer only | | PROC-01 to PROC-05, PROC-07 to PROC-09, TEST-02, UI-09, UI-10, UI-13 to UI-17, A11Y-04, A11Y-05 |
+| Reviewer only | | PROC-01 to PROC-05, PROC-07 to PROC-09, TEST-02, UI-09, UI-10, UI-13 to UI-18, A11Y-04, A11Y-05 |
 
 The Konsist assertions listed above are written and run in `:architecture-tests` (C07, C28, C33), text-based ones
 included; what each cannot see is listed in ADR 0009 and in `docs/UNVERIFIED.md`. detekt type-resolution rules cover `commonMain`
