@@ -3,6 +3,7 @@ package com.raddware.flaremap.core.ui
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.RememberObserver
@@ -113,6 +114,25 @@ internal class FieldInput(
 }
 
 /**
+ * What a [DebouncedTextField] says around its text: its [text], and under the field an [errorMessage] with what is
+ * wrong with the text State holds, which makes the field an error (`DESIGN_SYSTEM.md` section 8.5).
+ */
+@Immutable
+public data class FieldLabel(val text: String, val errorMessage: String? = null)
+
+/** [DebouncedTextField] for a field with no error message of its own. */
+@Composable
+public fun DebouncedTextField(
+    value: String,
+    onValueChange: ((String) -> Unit)?,
+    sync: InputSync,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    DebouncedTextField(value, onValueChange, sync, FieldLabel(label), modifier)
+}
+
+/**
  * A text field that keeps its own text (UI-12). It is filled from [value], the text held in State, once, when it first
  * appears; the screen shows it with its content, so that is when content first loads, and a reload through
  * `ScreenPhase.Loading` fills it again. Later changes of [value] while it is shown do not change the text; a screen
@@ -127,13 +147,15 @@ internal class FieldInput(
  * disabled text field (UI-17), which takes no typing and is read as disabled. It shows [value] and follows it, so it
  * is enabled again showing the text State holds, and it never holds [sync] unsettled. A screen disables a field once
  * [sync] is settled; typing not yet sent when a field is disabled is dropped.
+ *
+ * An error message in [label] is about the text State holds, so it follows the typing after the pause.
  */
 @Composable
 public fun DebouncedTextField(
     value: String,
     onValueChange: ((String) -> Unit)?,
     sync: InputSync,
-    label: String,
+    label: FieldLabel,
     modifier: Modifier = Modifier,
 ) {
     val text: MutableState<String> = rememberSaveable { mutableStateOf(value) }
@@ -161,12 +183,13 @@ public fun DebouncedTextField(
     AppTextField(
         value = if (enabled) text.value else value,
         onValueChange = { text.value = it },
-        label = label,
+        label = label.text,
         modifier = modifier,
         options = AppTextFieldOptions(
             enabled = enabled,
             keyboardOptions = KeyboardOptions(imeAction = if (sync.hasSubmit) ImeAction.Done else ImeAction.Default),
             keyboardActions = KeyboardActions(onDone = { sync.submit() }),
+            errorMessage = label.errorMessage,
         ),
     )
 }
