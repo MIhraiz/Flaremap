@@ -14,6 +14,8 @@ import com.raddware.flaremap.core.data.people.ActivePerson
 import com.raddware.flaremap.core.data.people.PersonRepository
 import com.raddware.flaremap.core.data.people.RoomActivePerson
 import com.raddware.flaremap.core.data.people.RoomPersonRepository
+import com.raddware.flaremap.core.data.reminders.EveningTimeRepository
+import com.raddware.flaremap.core.data.reminders.RoomEveningTimeRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.annotation.KoinApplication
@@ -84,6 +86,20 @@ class DataModuleTest {
             assertIs<RoomOnboardingIllnesses>(illnesses)
             assertSame(progress, application.koin.get<OnboardingProgress>())
             assertSame(illnesses, application.koin.get<OnboardingIllnesses>())
+        } finally {
+            application.koin.get<AppDatabase>().close()
+            application.close()
+        }
+    }
+
+    @Test
+    fun theEveningTimeContractIsOneRoomInstance() {
+        val application = koinApplication<DataTestApplication>()
+        try {
+            val evening = application.koin.get<EveningTimeRepository>()
+
+            assertIs<RoomEveningTimeRepository>(evening)
+            assertSame(evening, application.koin.get<EveningTimeRepository>())
         } finally {
             application.koin.get<AppDatabase>().close()
             application.close()

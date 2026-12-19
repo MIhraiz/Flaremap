@@ -17,6 +17,9 @@ internal interface PersonSettingDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun put(setting: PersonSettingEntity)
 
+    @Query("DELETE FROM person_setting WHERE person_id = :personId AND `key` = :key")
+    suspend fun delete(personId: String, key: String)
+
     @Query("SELECT EXISTS(SELECT 1 FROM person WHERE id = :id)")
     suspend fun personExists(id: String): Boolean
 }
