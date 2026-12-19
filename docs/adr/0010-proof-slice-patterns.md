@@ -133,6 +133,12 @@ Notices (a failure or a message while content stays):
   the notice's own action (`Retry`, which is also "Reload"). The Processor emits the clearing partial
   first for those intents. No phase change clears it, so MVI-02 holds as worded ("a phase change
   never resets the other State fields"); the start `Load` has nothing to clear.
+- Note, 2026-12-20 (integrator's choice; for the owner to review; S972): a notice that a refresh failed may also be
+  cleared by the Processor when a later read succeeds, because it is no longer true. It emits the same clearing partial
+  before the loaded one. This holds for that kind of notice only; every other notice is still cleared by an Intent
+  alone. State may also hold whether what is shown is out of date (`isOutOfDate` in Today), so that the entry can
+  withdraw the toast after a good read. It repeats nothing that `phase` says (MVI-01): `Content` is the phase with it
+  and without it.
 - `ItemGone` and `LoadFailed` stop being Effects: each carries an action now, so it is not safe to
   lose (MVI-10). `ARCHITECTURE_REFERENCES.md` says the same ("a sealed inline error", "prefer
   state", gap 6 "held as state"), and the toast design keeps an Error toast until it is closed.
