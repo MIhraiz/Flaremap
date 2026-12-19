@@ -5,6 +5,7 @@ import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.mvi.StateStore
 import com.raddware.flaremap.core.mvi.StoreConfig
 import com.raddware.flaremap.core.navigation.Navigator
+import com.raddware.flaremap.core.platform.FileExport
 import com.raddware.flaremap.core.toast.ToastCenter
 import com.raddware.flaremap.core.toast.Toaster
 import com.raddware.flaremap.feature.checkin.api.CheckInNavigation
@@ -86,6 +87,12 @@ class AppKoinTest {
         assertIs<AppRemindersNavigation>(koin.get<RemindersNavigation>())
         assertIs<AppSettingsNavigation>(koin.get<SettingsNavigation>())
         assertIs<AppLockNavigation>(koin.get<LockNavigation>())
+    }
+
+    /** Each platform has one, found by scanning (KMP-02). */
+    @Test
+    fun theFileExportIsOne() {
+        assertSame(koin.get<FileExport>(), koin.get<FileExport>())
     }
 
     @Test
