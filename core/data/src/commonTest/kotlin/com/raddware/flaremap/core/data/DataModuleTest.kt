@@ -6,6 +6,8 @@ import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.common.CommonModule
 import com.raddware.flaremap.core.data.inventory.DataInventory
 import com.raddware.flaremap.core.data.inventory.RoomDataInventory
+import com.raddware.flaremap.core.data.onboarding.OnboardingProgress
+import com.raddware.flaremap.core.data.onboarding.RoomOnboardingProgress
 import com.raddware.flaremap.core.data.people.ActivePerson
 import com.raddware.flaremap.core.data.people.PersonRepository
 import com.raddware.flaremap.core.data.people.RoomActivePerson
@@ -63,6 +65,20 @@ class DataModuleTest {
 
             assertIs<RoomDataInventory>(inventory)
             assertSame(inventory, application.koin.get<DataInventory>())
+        } finally {
+            application.koin.get<AppDatabase>().close()
+            application.close()
+        }
+    }
+
+    @Test
+    fun theOnboardingContractsAreOneRoomInstanceEach() {
+        val application = koinApplication<DataTestApplication>()
+        try {
+            val progress = application.koin.get<OnboardingProgress>()
+
+            assertIs<RoomOnboardingProgress>(progress)
+            assertSame(progress, application.koin.get<OnboardingProgress>())
         } finally {
             application.koin.get<AppDatabase>().close()
             application.close()

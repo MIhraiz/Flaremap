@@ -27,7 +27,7 @@ public class FakePersonRepository(
     private val ids: IdGenerator = SequentialIdGenerator("person-"),
     private val clock: Clock = TestClock(),
 ) : PersonRepository {
-    private val stored = MutableStateFlow<List<Person>>(emptyList())
+    internal val stored = MutableStateFlow<List<Person>>(emptyList())
 
     /** Makes every later call fail with this error, until set back to `null`. */
     public var failure: AppError? = null
@@ -151,6 +151,11 @@ public class FakePersonRepository(
         val error = failure
         if (error != null) emit(Outcome.Failure(error)) else emitAll(values)
     }
+}
+
+/** Leaves nobody, as deleting everyone at once does; [FakePersonRepository.delete] refuses the last person. */
+public fun FakePersonRepository.deleteEveryone() {
+    stored.value = emptyList()
 }
 
 /**

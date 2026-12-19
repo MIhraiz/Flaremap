@@ -27,6 +27,7 @@ import com.raddware.flaremap.core.data.meals.MealTagEntity
 import com.raddware.flaremap.core.data.meals.UsualMealDao
 import com.raddware.flaremap.core.data.meals.UsualMealEntity
 import com.raddware.flaremap.core.data.meals.UsualMealTagEntity
+import com.raddware.flaremap.core.data.onboarding.OnboardingDao
 import com.raddware.flaremap.core.data.people.PersonDao
 import com.raddware.flaremap.core.data.people.PersonEditDao
 import com.raddware.flaremap.core.data.people.PersonEntity
@@ -91,6 +92,8 @@ internal abstract class AppDatabase : RoomDatabase() {
     abstract fun personDao(): PersonDao
 
     abstract fun personEditDao(): PersonEditDao
+
+    abstract fun onboardingDao(): OnboardingDao
 
     abstract fun illnessDao(): IllnessDao
 
