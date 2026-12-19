@@ -4,10 +4,10 @@ import com.raddware.flaremap.core.data.AppDatabase
 import com.raddware.flaremap.core.data.people.execute
 import com.raddware.flaremap.core.data.people.withDatabase
 import com.raddware.flaremap.core.localization.AppLanguage
-import com.raddware.flaremap.core.localization.isolate
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The CSV files of the export, each as the whole text a spreadsheet opens. */
 class ExportCsvTest {
@@ -69,7 +69,7 @@ class ExportCsvTest {
             "Person,Date,Time,Illness,Item,Value,Unit",
             "Sam,2026-12-18,08:30,Eczema,Itch,7\u20138,",
             "Sam,2026-12-18,08:30,Eczema,Spots,3,spots",
-            "Sam,2026-12-18,08:30,Eczema,Areas,${several("Face 5", "Neck (back) 2")},",
+            "Sam,2026-12-18,08:30,Eczema,Areas,\"Face 5; Neck (back) 2\",",
             "Sam,2026-12-18,08:30,Eczema,Notes,'=SUM(A1),",
             "Sam,2026-12-18,08:30,Eczema,Slept badly,Yes,",
             "Sam,2026-12-18,08:30,,Check-in note,\"Felt\ntired\",",
@@ -86,7 +86,7 @@ class ExportCsvTest {
         database.assertSheet(
             "meals",
             "Person,Date,Time,Meal,Portion,Tags,Drinks,Eating out",
-            "Sam,2026-12-18,08:30,Porridge,Small,${several("Dairy", "Oats")},Water: 2 glasses,No",
+            "Sam,2026-12-18,08:30,Porridge,Small,\"Dairy; Oats\",Water: 2 glasses,No",
             "\"Alex, \"\"Al\"\"\",2026-12-18,15:30,,Large,,,Yes",
         )
     }
@@ -97,7 +97,7 @@ class ExportCsvTest {
             "sleep",
             "Person,Type,Date,Start,End,Minutes,Quality (1 to 5),Times woken,Woken by,Tags,Day type",
             "Sam,Night,2026-12-18,2026-12-17 23:30,2026-12-18 07:30,480,4,2,Eczema," +
-                "${several("Late meal", "Screens")},Work day",
+                "\"Late meal; Screens\",Work day",
             "\"Alex, \"\"Al\"\"\",Nap,2026-12-18,2026-12-18 13:30,2026-12-18 13:55,25,,,,,",
         )
     }
@@ -120,8 +120,8 @@ class ExportCsvTest {
         database.fillEveryTable()
         val sheets = database.sheets(AppLanguage.Arabic)
 
-        assertContains(sheets.getValue("meals"), "صغيرة,${several("ألبان", "Oats")},الماء: كوبان,لا")
-        assertContains(sheets.getValue("check-ins"), "Eczema,Areas,${several("الوجه 5", "الرقبة (من الخلف) 2")},")
+        assertContains(sheets.getValue("meals"), "صغيرة,\"ألبان; Oats\",الماء: كوبان,لا")
+        assertContains(sheets.getValue("check-ins"), "Eczema,Areas,\"الوجه 5; الرقبة (من الخلف) 2\",")
         assertContains(sheets.getValue("people"), "الشخص,الصلة,مخفي,تاريخ الإضافة\r\nSam,أنا,لا,")
     }
 
@@ -136,11 +136,20 @@ class ExportCsvTest {
         // The device's zone stands in for the unknown one: 09:30 in UTC.
         assertContains(sheets.getValue("check-ins"), "Sam,2026-12-18,12:30,,cycle,30,\r\n")
         assertContains(sheets.getValue("sleep"), ",holiday\r\n")
-        assertContains(sheets.getValue("meals"), ",${several("insects", "Oats")},")
+        assertContains(sheets.getValue("meals"), ",\"insects; Oats\",")
     }
 
-    /** Several items in one cell, each isolated (L10N-04). */
-    private fun several(vararg items: String): String = "\"${items.joinToString("; ") { isolate(it) }}\""
+    /** Invisible marks would keep a search or a filter in a spreadsheet from matching (owner, 2026-12-19; S894). */
+    @Test
+    fun noCellHoldsAnIsolateMark() = withDatabase { database ->
+        database.fillEveryTable()
+
+        for (language in AppLanguage.entries) {
+            for ((name, text) in database.sheets(language)) {
+                assertTrue(text.none { it in '\u2066'..'\u2069' }, "$name in $language")
+            }
+        }
+    }
 
     private suspend fun AppDatabase.assertSheet(name: String, vararg lines: String) {
         fillEveryTable()

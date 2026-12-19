@@ -89,8 +89,8 @@ public interface DataStrings {
         public fun trackerAmount(tracker: String, unit: UnitKey?, count: Int): String
 
         /**
-         * [items] in one cell. A single one is kept as it is; of several, each is isolated, since some are typed names
-         * and a list of Arabic and English names would otherwise be shown out of order.
+         * [items] in one cell, as plain text without isolates, so that a search or a filter in a spreadsheet finds them
+         * (the exception of L10N-04, S894).
          */
         public fun list(items: List<String>): String
     }
