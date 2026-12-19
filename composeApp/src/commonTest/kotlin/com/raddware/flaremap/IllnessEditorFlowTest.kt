@@ -33,10 +33,22 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation3.runtime.NavKey
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.data.illnesses.Illness
+import com.raddware.flaremap.core.data.illnesses.IllnessDetails
+import com.raddware.flaremap.core.data.illnesses.IllnessRepository
+import com.raddware.flaremap.core.data.illnesses.MetricSave
+import com.raddware.flaremap.core.data.people.ActivePerson
+import com.raddware.flaremap.core.data.people.Person
+import com.raddware.flaremap.core.data.people.PersonDetails
+import com.raddware.flaremap.core.data.people.PersonRepository
+import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
 import com.raddware.flaremap.core.designsystem.currentAppWindowSize
 import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.feature.illnesses.api.AddIllnessRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessEditorRoute
@@ -48,6 +60,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 private const val WINDOW_HEIGHT_DP = 800
 private const val HIVES = "Hives"
@@ -96,6 +109,26 @@ class IllnessEditorFlowTest {
 
     @Test
     fun theEditorIsAScreenAndNotAPaneInALargeWindow() = runComposeUiTest { editorIsAScreen(WidthsDp[3]) }
+
+    /** A saved illness opened over the list, with no templates under it: no pane beside the list and no sheet. */
+    @Test
+    fun aSavedIllnessIsAScreenOverTheListInAnExpandedWindow() = runComposeUiTest {
+        val person = PersonDetails("Sam", Accent.Blue, IdentityShape.Square, Relation.Me)
+        val sam = assertIs<Outcome.Success<Person>>(koin.get<PersonRepository>().create(person)).value
+        koin.get<ActivePerson>().select(sam.id)
+        val details = IllnessDetails(HIVES, Accent.Olive, IdentityShape.Arch)
+        val created = koin.get<IllnessRepository>().create(sam.id, details)
+        val saved = assertIs<Outcome.Success<MetricSave<Illness>>>(created).value
+        val hives = assertIs<MetricSave.Saved<Illness>>(saved).value
+
+        show(WidthsDp[2], IllnessesRoute, IllnessEditorRoute(illnessId = hives.id))
+        waitFor(editor.save)
+
+        onNodeWithText(editor.editTitle).assertIsDisplayed()
+        onNode(isDialog()).assertDoesNotExist()
+        onNodeWithText(strings.title).assertDoesNotExist()
+        nameField().assertTextContains(HIVES)
+    }
 
     @Test
     fun theSystemBackAsksFirstAndDiscardReturnsToTheTemplates() = runComposeUiTest {
