@@ -6,7 +6,8 @@ import kotlinx.coroutines.flow.Flow
 /**
  * The illnesses of each person (SPEC A2); their metrics are in [MetricRepository]. Every write runs to the end even if
  * its caller is cancelled (MVI-11). A storage failure is `AppError.Storage`; a flow emits it once and completes, so
- * collect it again to retry (ARCH-03). Nothing is deleted: an illness is archived, so its history stays readable.
+ * collect it again to retry (ARCH-03). Nothing is deleted here: an illness is archived, so its history stays
+ * readable. The one delete is onboarding's, of an illness it made (`OnboardingIllnesses`).
  */
 public interface IllnessRepository {
     /** The person's active illnesses in position order, then each change. */

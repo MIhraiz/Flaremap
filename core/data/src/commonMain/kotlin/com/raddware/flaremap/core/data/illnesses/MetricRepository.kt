@@ -4,8 +4,9 @@ import com.raddware.flaremap.core.common.Outcome
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The metrics of each illness (SPEC A2). Nothing is deleted: a metric is retired, so entries made with it keep it
- * (soft versioning). Writes and failures behave as in [IllnessRepository].
+ * The metrics of each illness (SPEC A2). Nothing is deleted here: a metric is retired, so entries made with it keep it
+ * (soft versioning); only an illness that onboarding takes back loses its metrics (`OnboardingIllnesses`).
+ * Writes and failures behave as in [IllnessRepository].
  */
 public interface MetricRepository {
     /** The illness's metrics that are not retired, in position order: what the check-in and the editor show. */

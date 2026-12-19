@@ -25,6 +25,9 @@ public class FakeFlareSettingsRepository : FlareSettingsRepository {
     /** Makes every later call fail with this error, until set back to `null`. */
     public var failure: AppError? = null
 
+    /** The settings stored for each illness id; an illness never changed is not in it. */
+    public val settings: Map<String, FlareSettings> get() = state.value
+
     /** The baseline median every call to [effective] reports, or `null` for no baseline. */
     public var baselineMedian: Double? = null
 

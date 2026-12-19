@@ -40,6 +40,9 @@ public class FakeFlareRepository(
     /** Makes every later call fail with this error, until set back to `null`. */
     public var failure: AppError? = null
 
+    /** The flare modes stored now. */
+    public val modes: List<FlareMode> get() = modeState.value
+
     /** The episodes stored now. */
     public val episodes: List<Episode> get() = episodeState.value
 

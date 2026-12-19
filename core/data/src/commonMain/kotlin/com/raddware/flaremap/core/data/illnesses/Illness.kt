@@ -7,7 +7,8 @@ import kotlin.time.Instant
 /**
  * An illness a person tracks (SPEC A2). [position] orders the person's active illnesses, lowest first; a new or
  * restored illness comes last. [templateKey] names the template it was made from, `null` for a blank one. An illness
- * is archived, never deleted: [archivedAt] is when, or `null` while it is active.
+ * is archived, never deleted, with one exception: onboarding takes back one it made (`OnboardingIllnesses`).
+ * [archivedAt] is when it was archived, or `null` while it is active.
  */
 public data class Illness(
     val id: String,
