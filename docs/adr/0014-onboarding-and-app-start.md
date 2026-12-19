@@ -1,7 +1,8 @@
 # 0014: Onboarding and the app's start
 
-- Status: Proposed. Nothing here is built. The parts that wait for an owner answer are marked "(Q1)" to "(Q8)"; the
-  rest stands whichever way those go.
+- Status: Proposed. Nothing here is built. The owner answered Q1 to Q4 and Q7 on 2026-12-19 and the text follows
+  those answers; Q5 and Q6 are the integrator's choices, for the owner to review; Q8 is open until the check-in is
+  built.
 - Date: 2026-12-19
 - Rules: PROC-01 to PROC-04, ARCH-01, ARCH-03, MVI-01, MVI-02, MVI-06, MVI-10, MVI-11, MVI-13, NAV-01 to NAV-06,
   MOD-01, KT-06, DATA-03, DATA-04, UI-12, UI-13, UI-16.
@@ -153,11 +154,11 @@ the only one.
 | Step | "Next" writes, in this order | "Skip" |
 |---|---|---|
 | Name and who it is | The marker `illnesses` first, then the person: `create`, or `saveAsMe` for "Me"; `update` or `saveAsMe` with the id when the person already exists | None: a name is needed |
-| Illnesses | For each template: nothing if the person has it active, `restore` if archived, else `create` with the template's metrics and key. An illness no longer ticked: (Q2). "Other": (Q1). Then the marker `metrics`, or `trackers` when no ticked illness has a metric | Writes nothing |
+| Illnesses | For each ticked template: nothing if the person has it active, else `create` with the template's metrics and key. "Other": `create` with its name, no template and no metrics, or a rename of the one already there. An illness no longer ticked is removed (below). Then the marker `metrics`, or `trackers` when no ticked illness has a metric | Writes nothing |
 | Metrics | `saveEdits` for each illness whose "Required" switches changed, then the marker `trackers` | Writes nothing |
 | Trackers | `replaceEnabled` with the chosen keys, then the marker `work_days` | Writes nothing |
-| Work or school days | `WorkDaysRepository.set` with the chosen days, the empty set when none, then the marker `reminder` | None recommended (Q4) |
-| Reminder | The time: (Q3). Then `finish()`, then the hand-over (decision 4) | No time, then the same |
+| Work or school days | `WorkDaysRepository.set` with the chosen days, the empty set when none, then the marker `reminder` | None: "Next" always works (Q4) |
+| Reminder | The evening time, with the person (decision 6). Then `finish()`, then the hand-over (decision 4) | No time, then the same |
 
 - **The first step stores the marker before the person.** If the process ends between the two there is a marker and
   nobody, which the rule reads as the name step. The other order would leave a person and no marker, which reads as
@@ -172,19 +173,22 @@ the only one.
 - **"Skip"** moves on and leaves what is stored as it is. On a first pass nothing is stored, so this is the SPEC's
   "leaves no illness" and "sets no reminder".
 - **A changed answer** is the same reconcile: a new name updates the same person, changed trackers and days replace
-  the stored ones, an illness ticked again is restored, not created twice, and a changed "Other" name renames the same
-  illness.
-- **An illness unticked after it was saved (Q2).** SPEC A2 says illnesses are archived, never deleted, and the
-  repository has no delete, so as the documents stand it is archived; `restore` brings it back if it is ticked again.
-  The cost is an "Archived" illness the person never had, in the list and in an export. Recommended instead: remove it,
-  through a new data call that refuses an illness with any entry, which needs the owner to allow it in SPEC A2.
-- **The "Other" name (Q1).** Recommended: the illnesses step saves it as an illness with that name, no template and no
-  metrics, which the repository allows (`IllnessRepository.kt:22-23`). It is then stored like every other answer, it
+  the stored ones, an illness ticked again is created again, and a changed "Other" name renames the same illness.
+- **An illness unticked after it was saved is removed (Q2; owner, 2026-12-19).** SPEC A2 says illnesses are archived,
+  never deleted; archiving here would leave an "Archived" illness the person never had, in the list and in an export.
+  The owner allows the removal, with a line in SPEC A2. The guard is in the data layer, not the screen: one new call
+  in the `onboarding` package removes an illness only if it was created by this onboarding and has no entries. "Created
+  by this onboarding" is checked as: the marker exists, and the illness belongs to the person being set up, who was
+  created in this run because onboarding starts only with nobody. "No entries" is checked in the same transaction.
+  Anything else is `AppError.Invalid` and nothing changes. `IllnessRepository` itself gets no delete, so every other
+  screen can still only archive.
+- **The "Other" illness is saved at the illnesses step (Q1; owner, 2026-12-19),** with its name, no template and no
+  metrics, which the repository allows (`IllnessRepository.kt:22-23`). It is stored like every other answer, it
   survives the process ending with nothing extra, and the hand-over opens the editor on that illness by id, with the
-  route as it is today. The illness exists from that step on, also if the editor is later closed without Save. The
-  other way keeps the name aside until the editor's Save: a second stored value, a name on the editor's route, and a
-  seventh state ("the editor is owed") that the start rule and the editor's close must both know.
-- **Colour and shape (Q6).** Nothing in the six steps asks for them, and both the person and each illness need them.
+  route as it is today. It stays, name only, if the editor is closed without Save. Unticking "Other" on a later visit
+  removes it under the same guard.
+- **Colour and shape (Q6; integrator's choice, for the owner to review).** No step asks for them. The app assigns
+  them, a different one for each illness, and the person changes them in the editors.
 - No step holds another step's data in memory only, so a resumed session and an unbroken one show the same.
 
 Options rejected:
@@ -193,6 +197,9 @@ Options rejected:
   the answers.
 - One transaction per step across repositories: the reconcile is safe to repeat, so a partly applied step is finished
   by the retry.
+- Keeping the "Other" name aside until the editor's Save: a second stored value, a name on the editor's route, and
+  a seventh state ("the editor is owed") that the start rule and the editor's close would both have to know.
+- Archiving an unticked illness: above.
 - Moving the marker only on "Next" and "Skip": one write fewer per Back, but a person who went back and closed the app
   would continue on a later step than the one they left, which is not "where they stopped".
 
@@ -207,6 +214,10 @@ Options rejected:
   a reload (MVI-01, MVI-02). The start step and the start intents are constructor parameters (MVI-13).
 - **Next, Skip and Back** are pure functions of the step and whether a ticked illness has a metric, in the Reducer,
   with a table test (MVI-06): the skipped metrics step, the first step and the last are rows of that table.
+- **The progress count follows the steps shown (Q7; owner, 2026-12-19):** five when the metrics step is skipped, six
+  otherwise, with no jump in the numbers. It is a pure function of the same State, in the same table test. Read here
+  as: six until the illnesses step has been finished with nothing to confirm; the drafts of `lane/onboarding` say
+  what the label shows before that.
 - **Back inside onboarding** is `AppBackInterceptor`, enabled on every step but the first, sending the Back intent
   (ADR 0004, amendment of 2026-12-14). As for a form that asks (S631), a back gesture previews nothing. The stack
   has one entry, so the host's `NavDisplay` takes no Back; the interception host's own handler does, whenever the top
@@ -290,7 +301,7 @@ check-in is to open by itself.
   shown root is `OnboardingRoute`. No second source.
 - **The hand-over.** The last step awaits `finish()` on the marker, then calls `OnboardingNavigation.finish`.
   `AppOnboardingNavigation` queues `leaveOnboarding()` and then, with an "Other" illness, the editor for it over Today
-  (`IllnessEditorRoute(illnessId)`; under Q1's other answer, the editor with the name). Save closes the editor onto
+  (`IllnessEditorRoute(illnessId)`). Save closes the editor onto
   Today (`AppIllnessesNavigation.kt:61-67`). If the process ends between the two calls, the next start is the app, on
   Today, and the editor is not reopened. Once the check-in exists, the same method opens it when there is no editor;
   with an editor, (Q8).
@@ -314,16 +325,16 @@ is put on its root under the lock. Onboarding never draws above the lock and the
 neither knows the other.
 
 On a first install the lock is off, so onboarding comes first. The lock can be on during onboarding in one way: the
-delete flow removed everyone and kept the settings. Then the unlock is asked first, and onboarding shows after it (Q5).
-The lock's own screen and timing belong to the lock's lane.
+delete flow removed everyone and kept the settings. Then the unlock is asked first, and onboarding shows after it
+(Q5; integrator's choice, for the owner to review). The lock's own screen and timing belong to the lock's lane.
 
 Option rejected: no lock while nobody exists. The lock would have to read the start, and from the name step on there
 is a person again, so the rule would change in the middle of onboarding.
 
-## Decision 6: the reminder time (Q3)
+## Decision 6: the reminder time is saved with the person now
 
-There is nowhere to store it today and nothing to fire it. Recommended: store it now, per person, where the reminders
-lane will find it, and ask for no permission until notifications exist.
+Owner, 2026-12-19 (Q3): the time is saved with the person now and used when reminders ship. There is nothing to fire
+it today, and no permission is asked until notifications exist.
 
 - A small contract in `core:data` for the evening prompt of one person: set a minute of the day or none, and observe
   it. It is stored in `person_setting` under one new key. "Skip" stores none, which is the SPEC's "skipping sets no
@@ -336,8 +347,7 @@ lane will find it, and ask for no permission until notifications exist.
   onboarding before notifications exist have a time and no permission; the reminders lane decides when they are
   asked.
 
-Option, not recommended: store nothing. The step is shown, the time is dropped, and a person who chose a time has no
-reminder when reminders ship.
+Option rejected: store nothing. A person who chose a time would have no reminder when reminders ship.
 
 ## Tests the implementation must have
 
@@ -346,7 +356,10 @@ reminder when reminders ship.
 - The name step: the marker is stored before the person; a failed create leaves a marker, nobody, and the name step.
 - Each step: "Next" twice stores what "Next" once stores; a failed write keeps the input (UI-12) and the step; Back
   stores the step it shows.
-- The Reducer table: next, skip and back for each step, with no illness, with only "Other", and with a template.
+- The Reducer table: next, skip and back for each step, with no illness, with only "Other", and with a template; the
+  progress count is five in the first two and six in the third.
+- The removal: an illness with an entry, an illness of another person, and any illness once the marker is gone are
+  each refused and left as they were; an unticked illness of this onboarding is gone, not archived.
 - Back, in the app's host with `[OnboardingRoute]` alone: on a later step it goes one step back and sends no exit
   message; on the first step it reaches `ExitOnSecondBack`.
 - The navigator: `startOver` judged when it runs (two calls, one change); `restore` of `[[OnboardingRoute]]` puts
@@ -357,31 +370,34 @@ reminder when reminders ship.
 - The shell: a destination shortcut and the quick-log shortcut do nothing while onboarding is shown.
 - The hand-over: `finish` with and without an illness id, from a non-main dispatcher (NAV-04); twice gives one editor.
 
-## Owner questions
+## Owner answers and open questions
 
-Each changes what the person sees or what is stored, and the inputs do not settle it (PROC-01).
+Asked because each changes what the person sees or what is stored (PROC-01).
 
-- **Q1. When is the "Other" illness saved?** (a) At the illnesses step, with its name and no metrics; the editor then
-  opens on it, and it exists even if the editor is closed without Save (recommended). (b) Only when the editor's Save
-  is pressed; until then the name is kept aside, and closing the editor drops it.
-- **Q2. An illness is unticked after its step was saved.** (a) It is removed, because it has no entries yet; this
-  needs a line in SPEC A2 allowing it (recommended). (b) It is archived, as SPEC A2 says today, and shows under
-  "Archived" although the person never had it.
-- **Q3. The reminder time.** (a) Saved with the person now and used when reminders ship (recommended). (b) Not saved;
-  the person sets it in Settings once reminders exist.
-- **Q4. "Skip" on the work or school days step.** "Next" with no day chosen already stores "every day is free". A
-  "Skip" would store nothing, which the data reads as "not set", a third state. (a) No "Skip" on this step
-  (recommended). (b) "Skip", leaving the days not set.
-- **Q5. App lock on and nobody in the app** (after deleting everyone and keeping the settings). (a) The unlock is asked
-  first, then onboarding (recommended; one rule). (b) Onboarding shows at once.
-- **Q6. Colour and shape.** The first person and each illness picked in onboarding need both, and no step asks.
-  (a) The app assigns them, a different one for each, and the person changes them in the editors (recommended).
-  (b) A step asks.
-- **Q7. The progress label when the metrics step is skipped.** (a) It stays "of 6" and goes from 2 to 4, as S529 kept
-  the count fixed (recommended). (b) It counts five steps.
+Owner, 2026-12-19:
+
+- **Q1.** The "Other" illness is saved at the illnesses step with its name and no metrics, and stays if the editor is
+  closed unsaved. Not chosen: saved only on the editor's Save.
+- **Q2.** An illness unticked after its step was saved is removed, with a line in SPEC A2, only if it was created by
+  this onboarding and has no entries. Not chosen: archived.
+- **Q3.** The reminder time is saved with the person now and used when reminders ship. Not chosen: not saved.
+- **Q4.** Settled by the owner's earlier answer: on the work or school days step "Next" always works and no day chosen
+  means every day is free, so there is no "Skip".
+- **Q7.** The step count follows when the metrics step is skipped: it counts five. Not chosen: "of 6" with a jump from
+  2 to 4. This replaces what S529 did for the old step 3.
+
+Integrator's choices, 2026-12-19, for the owner to review:
+
+- **Q5.** With App lock on and nobody in the app (everyone deleted, settings kept), the unlock is asked first, then
+  onboarding. The other way: onboarding at once.
+- **Q6.** The app assigns colours and shapes for the first person and for each illness picked in onboarding, a
+  different one for each, changeable in the editors. The other way: a step asks.
+
+Open:
+
 - **Q8. The check-in after the "Other" editor.** Today's check-in is to open by itself after onboarding. With an
   "Other" illness the editor opens first. (a) The check-in opens once the editor is closed, saved or not
-  (recommended). (b) It does not open in that case. This can wait until the check-in is built.
+  (recommended). (b) It does not open in that case. It waits until the check-in is built.
 
 Small choices taken here for the building lanes to log in `docs/DECISIONS-TO-REVIEW.md`: an install that already has
 people goes straight to the app; "Skip" leaves what is stored; the metrics step is also skipped when "Other" is the
@@ -411,7 +427,8 @@ only illness; Back at the first step on Android uses "Press Back again to exit";
 
 ## Edits other documents need
 
-Not made here; each belongs to the lane that owns the file.
+Not made here. `lane/onboarding` is making the SPEC and plan edits below as it records the owner's answers; the
+others belong to the lane that owns the file.
 
 - ADR 0004: an amendment for `startOver` and its two extensions, "a root with no stack under it is its own start" in
   `restore` and Back, `StartRoute` as `TodayRoute`, and `navigateUnlessOnTop` as an extension.
@@ -421,7 +438,8 @@ Not made here; each belongs to the lane that owns the file.
   evening time; in the delete design, "people" also removes `onboarding_step`, "settings" leaves it, and "After it"
   needs no navigation call.
 - SPEC: A1 "'Me' is created silently at first launch"; A3 "Four screens", the required work days screen and "Step 3";
-  B3's work days sentence; A2 if Q2 is answered (a).
+  B3's work days sentence; A2 gets the line that onboarding removes an unticked illness of its own that has no
+  entries (Q2).
 - `docs/DECISIONS-TO-REVIEW.md`: the owner's answers of 2026-12-19, the small choices above, and S139's "N of 3".
   S529's note on the reminder step is replaced for now by today's "without a note"; whether desktop gets a note once
   notifications ship on the phones is the reminders lane's question.
@@ -432,7 +450,7 @@ Not made here; each belongs to the lane that owns the file.
 
 1. Today's basic top bar (avatar and Settings), and `StartRoute` as `TodayRoute`.
 2. Data: `OnboardingStep`, `StartPoint`, `OnboardingProgress`, the rule and the setting key, with the fake and tests;
-   after Q2 and Q3, the illness removal and the evening time.
+   the guarded illness removal (Q2) and the evening time (Q3).
 3. Navigator: the ADR 0004 amendment, then `startOver`, `restore` and Back. Steps 2 and 3 touch different modules and
    can run side by side.
 4. The start: the follower, the gate's third state and the start error, the shell's hide reason. From here the app is
@@ -445,7 +463,8 @@ Not made here; each belongs to the lane that owns the file.
 ## Consequences
 
 - No dependency is added.
-- `core:data` gains one package and one setting key; the navigator gains one member and loses one to an extension.
+- `core:data` gains one package with the guarded illness removal, one setting key and one `person_setting` key; the
+  navigator gains one member and loses one to an extension.
 - "Nobody means onboarding" is enforced in one place, so no feature can leave the app empty and stuck.
 - The start costs two more local reads behind the logo, and every step change one small write.
 
