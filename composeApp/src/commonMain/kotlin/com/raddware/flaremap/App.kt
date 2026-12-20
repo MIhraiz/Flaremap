@@ -12,6 +12,7 @@ import androidx.compose.ui.zIndex
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.designsystem.AppShellInsetProvider
+import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.AppToastLayer
 import com.raddware.flaremap.core.designsystem.AppWindowSizeProvider
 import com.raddware.flaremap.core.designsystem.currentAppWindowSize
@@ -80,16 +81,19 @@ internal fun AppRoot(
     val isReady = areSettingsRead && startState != StartState.Reading
     StartupGate(isReady, shownLanguage, startup::onContentComposed, modifier) {
         LocalAppProvider(languageSetting, appearance) {
-            if (isStartErrorShown) {
-                StartErrorScreen(onRetry = start::tryAgain)
-            } else {
-                AppWindow(navigator, shell, toastCenter, entries)
+            // Around both, so the start error is laid out for the window too.
+            AppWindowSizeProvider(currentAppWindowSize()) {
+                if (isStartErrorShown) {
+                    StartErrorScreen(onRetry = start::tryAgain)
+                } else {
+                    AppWindow(navigator, shell, toastCenter, entries)
+                }
             }
         }
     }
 }
 
-/** The app's host with what the shell and the toasts draw over it. */
+/** The app's host with what the shell and the toasts draw over it, in the window size [AppRoot] provides. */
 @Composable
 private fun AppWindow(
     navigator: AppNavigator,
@@ -97,34 +101,32 @@ private fun AppWindow(
     toastCenter: ToastCenter,
     entries: EntryProviderScope<NavKey>.() -> Unit,
 ) {
-    val windowSize = currentAppWindowSize()
+    val windowSize = AppTheme.windowSize
     val shellState by shell.state.collectAsState()
     val navigation = shellNavigation(shellState, windowSize, isKeyboardVisible())
     val insets = shellInsetsOf(navigation?.kind)
-    AppWindowSizeProvider(windowSize) {
-        // The sheets and dialogs draw the window's toasts above their scrim (ADR 0011, layer amendment, S656).
-        AppToastLayer {
-            Box {
-                CrashOverlay(Modifier.zIndex(1f))
-                AppShellInsetProvider(bottom = insets.bottom, start = insets.start) {
-                    AppNavHost(
-                        navigator = navigator,
-                        goBackFrom = navigator::goBackFrom,
-                        backWouldAsk = { navigator.backWouldAsk },
-                        entries = entries,
-                    )
-                }
-                if (navigation != null) {
-                    ShellNavigation(
-                        navigation = navigation,
-                        onSelect = { shell.dispatch(ShellIntent.SelectDestination(it)) },
-                        onQuickLog = { shell.dispatch(ShellIntent.OpenQuickLog) },
-                    )
-                }
-                DiscardQuestion(isAsked = shellState.asksToDiscard, onAnswer = shell::dispatch)
-                val pillClearance = insets.bottom.takeIf { navigation?.kind == ShellNavigationKind.Pill }
-                ToastHost(toastCenter, clearance = pillClearance, startInset = insets.start)
+    // The sheets and dialogs draw the window's toasts above their scrim (ADR 0011, layer amendment, S656).
+    AppToastLayer {
+        Box {
+            CrashOverlay(Modifier.zIndex(1f))
+            AppShellInsetProvider(bottom = insets.bottom, start = insets.start) {
+                AppNavHost(
+                    navigator = navigator,
+                    goBackFrom = navigator::goBackFrom,
+                    backWouldAsk = { navigator.backWouldAsk },
+                    entries = entries,
+                )
             }
+            if (navigation != null) {
+                ShellNavigation(
+                    navigation = navigation,
+                    onSelect = { shell.dispatch(ShellIntent.SelectDestination(it)) },
+                    onQuickLog = { shell.dispatch(ShellIntent.OpenQuickLog) },
+                )
+            }
+            DiscardQuestion(isAsked = shellState.asksToDiscard, onAnswer = shell::dispatch)
+            val pillClearance = insets.bottom.takeIf { navigation?.kind == ShellNavigationKind.Pill }
+            ToastHost(toastCenter, clearance = pillClearance, startInset = insets.start)
         }
     }
 }
