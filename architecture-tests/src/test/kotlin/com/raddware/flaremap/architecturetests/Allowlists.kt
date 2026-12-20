@@ -1,8 +1,6 @@
 package com.raddware.flaremap.architecturetests
 
 private const val DATA_MAIN = "core/data/src/commonMain/kotlin/com/raddware/flaremap/core/data"
-private const val DEMO_DETAIL_MAIN =
-    "feature/demodetail/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demodetail/impl"
 
 /** A file of a feature's `impl` `commonMain`, in its own package. */
 private fun featureMain(feature: String, file: String): String =
@@ -56,7 +54,6 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/AppShellTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/AppStartupTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/UndoOfferOnPersonSwitchTest.kt", adr = "0005"),
-    Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/DemoListSelectionTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/IllnessesListPaneTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/IllnessEditorFlowTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/PersonEditorNavigationTest.kt", adr = "0005"),
@@ -81,15 +78,6 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
     Allowed("composeApp/src/iosTest/kotlin/com/raddware/flaremap/IosPlatformValuesTest.kt", adr = "0005"),
     // The module that puts test directories in place of the platform class, for the tests above.
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/TestDirectories.kt", adr = "0005"),
-    // The entry wrappers of the demo and of the proof slice's detail.
-    Allowed(
-        "feature/demo/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demo/impl/DemoEntries.kt",
-        adr = "0005",
-    ),
-    Allowed(
-        "$DEMO_DETAIL_MAIN/DemoDetailEntries.kt",
-        adr = "0005",
-    ),
     // The people feature's entry wrappers.
     Allowed(featureMain("people", "PeopleEntries"), adr = "0005"),
     // The Illnesses list's entry wrapper.
@@ -115,33 +103,7 @@ internal val ALLOWED_EXPECTS = listOf(
 
 /** MOD-03: files of an `impl` module with public declarations. Entry functions are listed under ADR 0004. */
 internal val ALLOWED_PUBLIC_IN_IMPL = listOf(
-    // The Koin module class, which the `:composeApp` Koin application lists.
-    Allowed(
-        "feature/demo/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demo/impl/DemoModule.kt",
-        adr = "0005",
-    ),
-    // The entry function, which the `:composeApp` host calls.
-    Allowed(
-        "feature/demo/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demo/impl/DemoEntries.kt",
-        adr = "0004",
-    ),
-    Allowed(
-        "$DEMO_DETAIL_MAIN/DemoDetailModule.kt",
-        adr = "0005",
-    ),
-    Allowed(
-        "$DEMO_DETAIL_MAIN/DemoDetailEntries.kt",
-        adr = "0004",
-    ),
     // The strings interfaces and their selectors, which `AppStrings` lists (ADR 0012, L10N-02).
-    Allowed(
-        "feature/demo/impl/src/commonMain/kotlin/com/raddware/flaremap/feature/demo/impl/DemoStrings.kt",
-        adr = "0012",
-    ),
-    Allowed(
-        "$DEMO_DETAIL_MAIN/DemoDetailStrings.kt",
-        adr = "0012",
-    ),
     Allowed(featureMain("people", "PeopleStrings"), adr = "0012"),
     // The P1 features' Koin modules and entry functions (P1 plan, K2).
     Allowed(featureMain("today", "TodayModule"), adr = "0005"),

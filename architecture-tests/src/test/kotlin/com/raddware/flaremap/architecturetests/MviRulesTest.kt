@@ -19,7 +19,7 @@ private val REDUCER_REACH = Regex(
 /** The `core:mvi` base of a screen's ViewModel, which exposes its Store's State (MVI-01). */
 private const val STORE_VIEW_MODEL = "StoreViewModel"
 
-/** The suffix of an entry wrapper, which owns the ViewModel (`DemoListEntry`, MVI-14, DI-02). */
+/** The suffix of an entry wrapper, which owns the ViewModel (`PeopleListEntry`, MVI-14, DI-02). */
 private const val ENTRY_SUFFIX = "Entry"
 
 /** A parameter type through which a composable would hold the machinery below its entry wrapper (MVI-14). */
@@ -122,7 +122,7 @@ class MviRulesTest {
     @Test
     fun `MVI-14 a Screen takes state, onIntent and modifier only`() {
         val screens = composables().filter { (_, function) -> function.name.endsWith("Screen") }
-            .expectFoundIf(Sources.hasModule("feature/demo/impl"), "Screen functions")
+            .expectFoundIf(Sources.hasModule("feature/people/impl"), "Screen functions")
         val violations = screens.mapNotNull { (file, screen) ->
             val parameters = screen.parameters
             val isRight = parameters.map { it.name } == SCREEN_PARAMETERS &&

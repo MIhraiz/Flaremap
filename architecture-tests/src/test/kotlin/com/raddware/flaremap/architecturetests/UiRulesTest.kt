@@ -134,7 +134,7 @@ class UiRulesTest {
     fun `UI-16 a feature's own failure kinds are worded through specificErrorSlot`() {
         val features = Sources.production.filter { it.module.startsWith("feature/") }
         val kinds = features.flatMap { file -> specificKinds(file).map { Triple(file.module, file.packageName, it) } }
-            .expectFoundIf(Sources.hasModule("feature/demo/impl"), "ScreenError.Specific kinds in features")
+            .expectFoundIf(Sources.hasModule("feature/people/impl"), "ScreenError.Specific kinds in features")
         val unworded = kinds.groupBy({ it.first }, { it.third }).flatMap { (module, moduleKinds) ->
             val slotted = features.filter { it.module == module }
                 .flatMap { file -> slotKinds(file.code, file.namesOf(SLOT_HELPER)) }

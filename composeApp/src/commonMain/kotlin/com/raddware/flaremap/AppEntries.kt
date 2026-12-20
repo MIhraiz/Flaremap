@@ -3,8 +3,6 @@ package com.raddware.flaremap
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.feature.checkin.impl.checkInEntries
-import com.raddware.flaremap.feature.demo.impl.demoEntries
-import com.raddware.flaremap.feature.demodetail.impl.demoDetailEntries
 import com.raddware.flaremap.feature.flare.impl.flareEntries
 import com.raddware.flaremap.feature.illnessdetail.impl.illnessDetailEntries
 import com.raddware.flaremap.feature.illnesses.impl.illnessesEntries
@@ -21,8 +19,6 @@ import com.raddware.flaremap.feature.treatments.impl.treatmentsEntries
 
 /** Every feature's entries, which the host shows (ADR 0004). Each new feature adds its entries function here. */
 internal val appEntries: EntryProviderScope<NavKey>.() -> Unit = {
-    demoEntries()
-    demoDetailEntries()
     todayEntries()
     peopleEntries()
     onboardingEntries()

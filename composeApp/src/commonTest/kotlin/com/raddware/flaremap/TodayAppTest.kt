@@ -1,6 +1,8 @@
 package com.raddware.flaremap
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.Role
@@ -21,6 +23,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation3.runtime.NavKey
+import androidx.savedstate.SavedState
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
@@ -33,8 +36,6 @@ import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
-import com.raddware.flaremap.feature.demo.api.DemoListRoute
-import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.settings.api.SettingsRoute
 import com.raddware.flaremap.feature.today.api.TodayRoute
@@ -135,17 +136,48 @@ class TodayAppTest {
         assertEquals(noor.id, active()?.id)
     }
 
-    /** A stack saved by a version that started on the demo list opens on Today, with its tabs and nothing above it. */
+    /**
+     * The demo's screens are gone (2026-12-20). A device that updates may still have a stack saved on them: the app
+     * opens on Today, with its tabs and nothing above it, and nothing crashes.
+     */
     @Test
-    fun aStackSavedOnTheDemoListComesBackOnToday() = runComposeUiTest {
-        seed(SAM)
-        koin.get<AppNavigator>()
-            .restore(NavigationSnapshot(listOf(listOf(DemoListRoute, DemoDetailRoute(itemId = "1")))))
-        show(COMPACT_WIDTH_DP)
-
-        until(hasContentDescription(strings.switchPerson(SAM)))
+    fun aStackSavedOnTheDeletedDemoOpensOnToday() = restartWith(
+        saved = savedWithTheDemo(listOf(RetiredListRoute, RetiredDetailRoute(itemId = "1"))),
+    ) {
         until(isTab)
+        onNode(isHeading() and hasText(strings.title)).assertIsDisplayed()
         untilStack(TodayRoute)
+    }
+
+    /** The same restart with a stack the app knows brings it back, so the one above is really read. */
+    @Test
+    fun aStackOfScreensTheAppHasComesBackAfterTheSameRestart() = restartWith(
+        saved = encodeBackStack(NavigationSnapshot(listOf(listOf(TodayRoute, SettingsRoute)))),
+    ) {
+        until(settingsTitle)
+        untilStack(TodayRoute, SettingsRoute)
+    }
+
+    /** Runs the app, saves its state as the platform would with [saved] as its back stack, and starts it again. */
+    private fun restartWith(saved: SavedState, check: ComposeUiTest.() -> Unit) {
+        val first = SaveableStateRegistry(restoredValues = null) { true }
+        var values: Map<String, List<Any?>> = emptyMap()
+        runComposeUiTest {
+            show(COMPACT_WIDTH_DP, first)
+            until(isTab)
+            runOnIdle { values = first.performSave() }
+        }
+        stop()
+        start()
+
+        val replaced = values.mapValues { (_, saves) ->
+            saves.map { if (it is SavedState && it.isBackStack()) saved else it }
+        }
+        assertEquals(1, replaced.values.flatten().count { it === saved }, "the app saves one back stack")
+        runComposeUiTest {
+            show(COMPACT_WIDTH_DP, SaveableStateRegistry(replaced) { true })
+            check()
+        }
     }
 
     /** Settings opened from Today covers it; Back leaves Today as it was. */
@@ -184,7 +216,10 @@ class TodayAppTest {
         koin.get<AppNavigator>().goBack()
     }
 
-    private suspend fun ComposeUiTest.show(width: Int) {
+    private suspend fun ComposeUiTest.show(
+        width: Int,
+        registry: SaveableStateRegistry = SaveableStateRegistry(restoredValues = null) { true },
+    ) {
         // The menu and the bar are judged in English, whatever the machine's language.
         koin.get<SettingsStore>().put(SettingKey.Language, storedTextOf(AppLanguage.English))
         val owner = object : ViewModelStoreOwner {
@@ -192,7 +227,11 @@ class TodayAppTest {
         }
         val window = TodayTestWindow(width, density.density)
         setContent {
-            CompositionLocalProvider(LocalViewModelStoreOwner provides owner, LocalWindowInfo provides window) {
+            CompositionLocalProvider(
+                LocalViewModelStoreOwner provides owner,
+                LocalWindowInfo provides window,
+                LocalSaveableStateRegistry provides registry,
+            ) {
                 AppRoot(appEntries)
             }
         }

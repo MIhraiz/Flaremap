@@ -10,10 +10,6 @@ import com.raddware.flaremap.core.toast.ToastStrings
 import com.raddware.flaremap.core.toast.toastStrings
 import com.raddware.flaremap.core.ui.UiStrings
 import com.raddware.flaremap.core.ui.uiStrings
-import com.raddware.flaremap.feature.demo.impl.DemoStrings
-import com.raddware.flaremap.feature.demo.impl.demoStrings
-import com.raddware.flaremap.feature.demodetail.impl.DemoDetailStrings
-import com.raddware.flaremap.feature.demodetail.impl.demoDetailStrings
 import com.raddware.flaremap.feature.illnesses.impl.IllnessesStrings
 import com.raddware.flaremap.feature.illnesses.impl.illnessesStrings
 import com.raddware.flaremap.feature.people.impl.PeopleStrings
@@ -32,8 +28,6 @@ import com.raddware.flaremap.feature.today.impl.todayStrings
  */
 internal data class AppStrings(
     val data: DataStrings,
-    val demo: DemoStrings,
-    val demoDetail: DemoDetailStrings,
     val designSystem: DesignSystemStrings,
     val illnesses: IllnessesStrings,
     val people: PeopleStrings,
@@ -56,8 +50,6 @@ internal fun appStrings(language: AppLanguage): AppStrings =
 
 private fun appStringsOf(language: AppLanguage): AppStrings = AppStrings(
     data = dataStrings(language),
-    demo = demoStrings(language),
-    demoDetail = demoDetailStrings(language),
     designSystem = designSystemStrings(language),
     illnesses = illnessesStrings(language),
     people = peopleStrings(language),
