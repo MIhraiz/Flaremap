@@ -140,10 +140,34 @@ class StartFollowerTest {
         runCurrent()
         assertEquals(StartState.Decided, follower.state.value)
         assertEquals(listOf(listOf(StartRoute, SettingsRoute)), navigator.stacks)
-        assertEquals(
-            List(2) { RecordingLogger.Entry(RecordingLogger.Level.Warn, LogTag.App, StartEvent.StartUnreadable) },
-            logger.entries,
-        )
+        assertEquals(listOf(UNREADABLE), logger.entries, "two failures in a row are one run")
+    }
+
+    /** A store that never opens would otherwise log every pause; a read that works ends the run. */
+    @Test
+    fun aRunOfFailedReadsIsLoggedOnceAndAgainAfterAReadWorked() = runTest {
+        val progress = ScriptedProgress(flowOf(storage), flowOf(storage), flowOf(app, storage), flowOf(storage))
+        val follower = StartFollower(progress, navigator(), logger)
+        follow(follower)
+        repeat(3) {
+            advanceTimeBy(SETTING_READ_PAUSE)
+            runCurrent()
+        }
+
+        assertEquals(4, progress.reads, "every scripted read was made")
+        assertEquals(listOf(UNREADABLE, UNREADABLE), logger.entries)
+    }
+
+    /** The same for a follower that starts again with the root while the reads still fail. */
+    @Test
+    fun aRestartDuringARunOfFailuresLogsNothingNew() = runTest {
+        val follower = StartFollower(ScriptedProgress(flowOf(storage)), navigator(), logger)
+        follow(follower).cancel()
+        runCurrent()
+
+        follow(follower)
+
+        assertEquals(listOf(UNREADABLE), logger.entries)
     }
 
     @Test
@@ -238,6 +262,8 @@ class StartFollowerTest {
         }
     }
 }
+
+private val UNREADABLE = RecordingLogger.Entry(RecordingLogger.Level.Warn, LogTag.App, StartEvent.StartUnreadable)
 
 /** Each [observeStart] gives the next of [collections], and the last one again after that. */
 private class ScriptedProgress(private vararg val collections: Flow<Outcome<StartPoint>>) : OnboardingProgress {
