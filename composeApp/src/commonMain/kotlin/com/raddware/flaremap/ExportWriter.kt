@@ -19,7 +19,10 @@ import kotlinx.io.files.FileSystem
 import kotlinx.io.files.Path
 import org.koin.core.annotation.Single
 
-/** What saving an export logs: only the event, because a failure's message names the folder and the file (SEC-01). */
+/**
+ * What saving an export logs: the event and at most a failure's type, because a failure's message names the folder and
+ * the file (SEC-01).
+ */
 internal enum class ExportEvent : LogEvent {
     /** The file could not be written. */
     NotWritten,
@@ -32,6 +35,9 @@ internal enum class ExportEvent : LogEvent {
 
     /** The same for a removal that nobody waits for, with a failure nothing here expects. */
     RemovalFailed,
+
+    /** A save failed in a way nothing here expects; logged with the failure's type only. */
+    SaveFailed,
 }
 
 /**

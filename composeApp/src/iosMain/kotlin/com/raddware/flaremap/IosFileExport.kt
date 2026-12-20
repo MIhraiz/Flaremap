@@ -1,6 +1,5 @@
 package com.raddware.flaremap
 
-import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.platform.ExportFile
 import com.raddware.flaremap.core.platform.ExportResult
 import com.raddware.flaremap.core.platform.FileExport
@@ -32,8 +31,7 @@ private const val WAITING_FOLDER = "export"
  * removed when the app starts, which is why this is made when Koin starts, and again before the next export.
  */
 @Single(createdAtStart = true)
-internal class IosFileExport(private val applicationScope: ApplicationScope, private val writer: ExportWriter) :
-    FileExport {
+internal class IosFileExport(private val saves: ExportSaves, private val writer: ExportWriter) : FileExport {
     private val oneAtATime = Mutex()
     private val waiting = WaitingExport(Path(NSTemporaryDirectory(), WAITING_FOLDER), SystemFileSystem)
 
@@ -47,10 +45,10 @@ internal class IosFileExport(private val applicationScope: ApplicationScope, pri
         writer.removeLater { oneAtATime.withLock { waiting.clear() } }
     }
 
-    override suspend fun save(file: ExportFile): ExportResult = applicationScope.finish {
+    override suspend fun save(file: ExportFile): ExportResult = saves.finish(file) { asked ->
         oneAtATime.withLock {
-            val path = waiting.pathOf(file.name)
-            writer.writeThenAsk(file, waiting.target(path), waiting::clear) { ask(path) }
+            val path = waiting.pathOf(asked.name)
+            writer.writeThenAsk(asked, waiting.target(path), waiting::clear) { ask(path) }
         }
     }
 
