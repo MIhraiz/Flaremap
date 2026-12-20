@@ -71,6 +71,26 @@ internal class ExportWriter(private val dispatchers: AppDispatchers, private val
     }
 
     /**
+     * For a platform whose dialog hands on a file that is already written: writes [file] whole to [waiting], then runs
+     * [ask] on the main thread, unless the file is no longer wanted by then (S950). [clear] removes the waiting copy
+     * after either.
+     */
+    suspend fun writeThenAsk(
+        file: ExportFile,
+        waiting: ExportTarget,
+        clear: () -> Unit,
+        ask: suspend () -> ExportResult,
+    ): ExportResult {
+        val written = write(file, waiting)
+        if (written != ExportResult.Saved) return written
+        return try {
+            withContext(dispatchers.main) { if (file.isWanted()) ask() else ExportResult.Cancelled }
+        } finally {
+            withContext(dispatchers.io) { removeNow(clear) }
+        }
+    }
+
+    /**
      * Runs [remove] off the main thread for a file that nobody waits for. Whatever it fails with is logged and goes no
      * further: `async` holds the failure, as in `ApplicationScope`, so it never reaches the handler that ends the app.
      */

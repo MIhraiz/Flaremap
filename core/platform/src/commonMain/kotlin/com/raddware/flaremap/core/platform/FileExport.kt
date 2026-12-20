@@ -22,16 +22,22 @@ public interface FileExport {
  * One file to save.
  *
  * @param name the file name offered to the user, with its extension.
+ * @param isWanted whether the dialog may still open. A platform that writes the file before its dialog asks right
+ *   before it opens it; on `false` no dialog opens, nothing is kept and the answer is [ExportResult.Cancelled].
  * @param writeTo hands the file's bytes, in order and in pieces, to the function it is given. It is called off the
  *   main thread, and again from the start when the file is saved again after a failure.
  */
-public class ExportFile(public val name: String, public val writeTo: (write: (ByteArray) -> Unit) -> Unit)
+public class ExportFile(
+    public val name: String,
+    public val isWanted: suspend () -> Boolean = { true },
+    public val writeTo: (write: (ByteArray) -> Unit) -> Unit,
+)
 
 public sealed interface ExportResult {
     /** The file was written whole. */
     public data object Saved : ExportResult
 
-    /** The user closed the dialog without choosing a place. */
+    /** The user closed the dialog without choosing a place, or the file was no longer wanted. */
     public data object Cancelled : ExportResult
 
     /** The file could not be written whole. What there was of it is removed if that is possible. */
