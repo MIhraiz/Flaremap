@@ -1,7 +1,6 @@
 package com.raddware.flaremap
 
 import com.raddware.flaremap.core.common.AppDispatchers
-import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.localization.LanguageSource
 import com.raddware.flaremap.core.platform.ExportFile
 import com.raddware.flaremap.core.platform.ExportResult
@@ -23,7 +22,7 @@ import java.io.File
 @Single
 internal class DesktopFileExport(
     private val dispatchers: AppDispatchers,
-    private val applicationScope: ApplicationScope,
+    private val saves: ExportSaves,
     private val writer: ExportWriter,
     private val languages: LanguageSource,
 ) : FileExport {
@@ -31,10 +30,10 @@ internal class DesktopFileExport(
 
     override suspend fun save(file: ExportFile): ExportResult {
         if (!isAvailable) return ExportResult.NotAvailable
-        return applicationScope.finish {
-            when (val place = withContext(dispatchers.main) { askWhere(file.name) }) {
+        return saves.finish(file) { asked ->
+            when (val place = withContext(dispatchers.main) { askWhere(asked.name) }) {
                 null -> ExportResult.Cancelled
-                else -> writer.write(file, fileTarget(Path(place.path), SystemFileSystem))
+                else -> writer.write(asked, fileTarget(Path(place.path), SystemFileSystem))
             }
         }
     }

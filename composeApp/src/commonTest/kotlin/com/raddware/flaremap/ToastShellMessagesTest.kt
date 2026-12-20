@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
 
-private class RecordingToaster : Toaster {
+internal class RecordingToaster : Toaster {
     val shown = mutableListOf<Toast>()
 
     override fun show(toast: Toast): ToastHandle {

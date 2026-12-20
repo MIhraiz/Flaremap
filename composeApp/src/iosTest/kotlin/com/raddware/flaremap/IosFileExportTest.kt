@@ -1,9 +1,13 @@
 package com.raddware.flaremap
 
 import com.raddware.flaremap.core.common.ApplicationScope
+import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.core.localization.LanguageSource
+import com.raddware.flaremap.core.testing.FakeUnlockGate
 import com.raddware.flaremap.core.testing.RecordingLogger
 import com.raddware.flaremap.core.testing.TestAppDispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
@@ -40,7 +44,19 @@ class IosFileExportTest {
         files.sink(Path(folder, "old.zip")).buffered().use { it.write(byteArrayOf(1)) }
         val dispatchers = TestAppDispatchers(testScheduler)
 
-        IosFileExport(ApplicationScope(backgroundScope) {}, ExportWriter(dispatchers, RecordingLogger()))
+        val logger = RecordingLogger()
+        val languages = object : LanguageSource {
+            override val language = MutableStateFlow(AppLanguage.English)
+        }
+        val saves = ExportSaves(
+            ApplicationScope(backgroundScope) {},
+            dispatchers,
+            FakeUnlockGate(),
+            languages,
+            RecordingToaster(),
+            logger,
+        )
+        IosFileExport(saves, ExportWriter(dispatchers, logger))
         runCurrent()
 
         assertEquals(emptyList(), files.list(folder).toList())

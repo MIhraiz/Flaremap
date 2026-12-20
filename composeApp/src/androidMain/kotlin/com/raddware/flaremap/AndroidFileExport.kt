@@ -11,7 +11,6 @@ import android.provider.DocumentsContract
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import com.raddware.flaremap.core.common.AppDispatchers
-import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.platform.ExportFile
 import com.raddware.flaremap.core.platform.ExportResult
 import com.raddware.flaremap.core.platform.FileExport
@@ -40,7 +39,7 @@ private const val END_OF_STREAM = -1
 internal class AndroidFileExport(
     private val context: Context,
     private val dispatchers: AppDispatchers,
-    private val applicationScope: ApplicationScope,
+    private val saves: ExportSaves,
     private val writer: ExportWriter,
 ) : FileExport {
     // The system ended the app under the dialog, so the new, still empty document belongs to no export any more.
@@ -69,9 +68,9 @@ internal class AndroidFileExport(
         },
     )
 
-    override suspend fun save(file: ExportFile): ExportResult = applicationScope.finish {
-        when (val answer = withContext(dispatchers.main) { question.ask(file.name) }) {
-            is DocumentAnswer.Chosen -> writer.write(file, target(answer.document))
+    override suspend fun save(file: ExportFile): ExportResult = saves.finish(file) { asked ->
+        when (val answer = withContext(dispatchers.main) { question.ask(asked.name) }) {
+            is DocumentAnswer.Chosen -> writer.write(asked, target(answer.document))
             DocumentAnswer.Closed -> ExportResult.Cancelled
             DocumentAnswer.NoDialog -> ExportResult.NotAvailable
         }
