@@ -5,6 +5,7 @@ import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.mvi.StateStore
 import com.raddware.flaremap.core.mvi.StoreConfig
 import com.raddware.flaremap.core.navigation.Navigator
+import com.raddware.flaremap.core.platform.DataLocation
 import com.raddware.flaremap.core.platform.FileExport
 import com.raddware.flaremap.core.toast.ToastCenter
 import com.raddware.flaremap.core.toast.Toaster
@@ -84,8 +85,9 @@ class AppKoinTest {
 
     /** Each platform has one, found by scanning (KMP-02). */
     @Test
-    fun theFileExportIsOne() {
+    fun theFileExportAndTheDataLocationAreOneEach() {
         assertSame(koin.get<FileExport>(), koin.get<FileExport>())
+        assertSame(koin.get<DataLocation>(), koin.get<DataLocation>())
     }
 
     @Test
