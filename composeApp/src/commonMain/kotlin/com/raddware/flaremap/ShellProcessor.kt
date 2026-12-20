@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
 private const val DESTINATION_KEY = "destination"
+private const val START_ERROR_KEY = "startError"
 private const val SELECT_KEY = "select"
 private const val QUICK_LOG_KEY = "quickLog"
 private const val HELD_KEY = "held"
@@ -28,7 +29,8 @@ private const val ANSWER_KEY = "answer"
  * so a shortcut cannot get past the lock. The quick log opens a new check-in on the shown stack, also when an
  * unfinished one is kept in another stack, and does nothing when one is on top of the shown stack (owner, 2026-12-07);
  * [AppNavigator.openCheckIn] decides. It also follows the navigator's held change and takes the user's answer to it
- * (ADR 0004, amendment of 2026-12-20).
+ * (ADR 0004, amendment of 2026-12-20). The start error hides the shell too, so a desktop shortcut does not change the
+ * stacks behind it (S1006).
  */
 internal class ShellProcessor(
     private val navigator: AppNavigator,
@@ -46,6 +48,9 @@ internal class ShellProcessor(
             ShellIntent.ObserveHeldChange -> navigator.heldChange.isHeld.collect { isHeld ->
                 emit(Output.Partial(ShellPartial.HeldChanged(isHeld)))
             }
+
+            is ShellIntent.StartErrorShown ->
+                emit(Output.Partial(ShellPartial.HiddenChanged(ShellHideReason.StartError, intent.isShown)))
 
             is ShellIntent.SelectDestination -> if (state().isShown) navigator.switchTo(rootOf(intent.destination))
 
@@ -114,10 +119,11 @@ internal fun destinationOf(root: NavKey): ShellDestination? =
 /**
  * How each shell intent runs (MVI-12): the destination is observed once for the Store's life; navigation is `Once` (P1
  * plan, decision 8), so a repeated tap in the same event switches once. The held change is observed once too, and the
- * two answers share one key, so the first one counts.
+ * two answers share one key, so the first one counts. The start error is applied in the order it was shown and left.
  */
 internal fun shellPolicy(intent: ShellIntent): IntentPolicy = when (intent) {
     ShellIntent.ObserveDestination -> IntentPolicy.Once(DESTINATION_KEY)
+    is ShellIntent.StartErrorShown -> IntentPolicy.Ordered(START_ERROR_KEY)
     is ShellIntent.SelectDestination -> IntentPolicy.Once(SELECT_KEY)
     ShellIntent.OpenQuickLog -> IntentPolicy.Once(QUICK_LOG_KEY)
     ShellIntent.ObserveHeldChange -> IntentPolicy.Once(HELD_KEY)

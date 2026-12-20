@@ -70,14 +70,17 @@ internal fun AppRoot(
     LaunchedEffect(maskingSwitch) { maskingSwitch.follow() }
     LaunchedEffect(undoOffers) { undoOffers.follow() }
     LaunchedEffect(start) { start.follow() }
+    val isStartErrorShown = startState == StartState.Failed
+    // Each composition sends it again; the Reducer keeps one reason, so a repeat changes nothing.
+    SideEffect { shell.dispatch(ShellIntent.StartErrorShown(isStartErrorShown)) }
     SideEffect { startup.onRootShown() }
     SavedBackStack(navigator, logger)
     // The start error draws no toasts, so it does not ask for a second Back either (S1005).
-    ExitOnSecondBack(navigator, systemBack.leavesAppAtRoot && startState != StartState.Failed, shellMessages)
+    ExitOnSecondBack(navigator, systemBack.leavesAppAtRoot && !isStartErrorShown, shellMessages)
     val isReady = areSettingsRead && startState != StartState.Reading
     StartupGate(isReady, shownLanguage, startup::onContentComposed, modifier) {
         LocalAppProvider(languageSetting, appearance) {
-            if (startState == StartState.Failed) {
+            if (isStartErrorShown) {
                 StartErrorScreen(onRetry = start::tryAgain)
             } else {
                 AppWindow(navigator, shell, toastCenter, entries)

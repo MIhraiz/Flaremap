@@ -119,6 +119,9 @@ class AppStartTest {
 
         val error = hasText(ArabicShellStrings.startDidNotLoad)
         onNode(error).assertIsDisplayed()
+        // S1006: no desktop shortcut acts behind it.
+        waitUntil(timeoutMillis = WAIT_MILLIS) { koin.get<ShellStore>().state.value.hiddenFor.isNotEmpty() }
+        assertEquals(setOf(ShellHideReason.StartError), koin.get<ShellStore>().state.value.hiddenFor)
         onAllNodes(isTab).assertCountEquals(0)
         assertEquals(emptyList(), composed)
 
@@ -131,6 +134,7 @@ class AppStartTest {
         onNodeWithText(TODAY).assertIsDisplayed()
         onAllNodes(error).assertCountEquals(0)
         assertEquals(setOf<NavKey>(TodayRoute), composed.toSet())
+        waitUntil(timeoutMillis = WAIT_MILLIS) { koin.get<ShellStore>().state.value.isShown }
     }
 
     /** S1005, as on Android: no second Back is asked for, because the message for it would not be seen. */
