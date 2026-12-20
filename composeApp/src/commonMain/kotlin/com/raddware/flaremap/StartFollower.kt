@@ -29,7 +29,10 @@ internal enum class StartState {
 
 /** What [StartFollower] logs; no user data (SEC-01). */
 internal enum class StartEvent : LogEvent {
-    /** Whether anyone exists, and the onboarding step, could not be read; it is read again after a pause. */
+    /**
+     * Whether anyone exists, and the onboarding step, could not be read; it is read again after a pause. Logged once
+     * for each run of failed reads, so a store that never opens does not fill the log.
+     */
     StartUnreadable,
 }
 
@@ -53,6 +56,9 @@ internal class StartFollower(
     // Conflated: a tap while a read runs ends the pause after it, and however many taps come, one more read waits.
     private val retries = Channel<Unit>(Channel.CONFLATED)
 
+    // Whether the last read failed, so a run of failures is logged once and not every pause.
+    private var isFailing = false
+
     val state: StateFlow<StartState> = current.asStateFlow()
 
     /** Applies the start and each change, reading it again after a failed read, until the caller is cancelled. */
@@ -62,14 +68,14 @@ internal class StartFollower(
     ) { outcome ->
         when (outcome) {
             is Outcome.Failure -> {
-                logger.warn(LogTag.App, StartEvent.StartUnreadable)
+                if (!isFailing) logger.warn(LogTag.App, StartEvent.StartUnreadable)
+                isFailing = true
                 if (current.value != StartState.Decided) current.value = StartState.Failed
             }
 
-            is Outcome.Success -> if (current.value == StartState.Decided) {
-                keep(outcome.value)
-            } else {
-                decide(outcome.value)
+            is Outcome.Success -> {
+                isFailing = false
+                if (current.value == StartState.Decided) keep(outcome.value) else decide(outcome.value)
             }
         }
     }
