@@ -10,6 +10,7 @@ import com.raddware.flaremap.core.mvi.Output
 import com.raddware.flaremap.core.mvi.Processor
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.insights.api.InsightsRoute
+import com.raddware.flaremap.feature.onboarding.api.OnboardingRoute
 import com.raddware.flaremap.feature.today.api.TodayRoute
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -33,6 +34,8 @@ internal class ShellProcessor(
     override fun process(intent: ShellIntent, state: () -> ShellState): Flow<Output<ShellPartial, Nothing>> = flow {
         when (intent) {
             ShellIntent.ObserveDestination -> navigator.shownStackFlow.collect { stack ->
+                // Before the destination, so no State has onboarding shown and the shell not hidden.
+                emit(Output.Partial(onboardingShown(stack.first())))
                 val destination = destinationOf(stack.first())
                 emit(Output.Partial(ShellPartial.DestinationChanged(destination, aboveRoot(stack, roleOf))))
             }
@@ -43,6 +46,10 @@ internal class ShellProcessor(
         }
     }
 }
+
+/** Onboarding hides the shell while it is the shown root (ADR 0014, decision 4). */
+private fun onboardingShown(root: NavKey): ShellPartial =
+    ShellPartial.HiddenChanged(ShellHideReason.Onboarding, isHidden = root == OnboardingRoute)
 
 /**
  * What [stack] holds above its root: nothing, only forms, only details, or anything else (a screen, or a mix). The

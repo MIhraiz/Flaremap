@@ -6,6 +6,7 @@ import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
 import com.raddware.flaremap.feature.checkin.api.CheckInRoute
+import com.raddware.flaremap.feature.onboarding.api.OnboardingRoute
 import com.raddware.flaremap.feature.today.api.TodayRoute
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +24,8 @@ internal val StartRoute: NavKey = TodayRoute
  * destination the user left keep their saved state and ViewModels. Owner, 2026-12-05 ("Back goes to Today"): Back at
  * the root of another destination returns to the start destination, and going to the start destination, by Back or by
  * switching, drops every other stack; switching between other destinations keeps both. So the start stack is the only
- * stack or the one directly below the shown one, and a predictive back gesture shows it.
+ * stack or the one directly below the shown one, and a predictive back gesture shows it. Onboarding is the exception:
+ * it is shown as the only stack, with no start stack under it (ADR 0014, decision 4; amendment of 2026-12-20).
  *
  * Every change is handed to the main dispatcher, whichever dispatcher the caller is on, and changes apply in call
  * order (NAV-04). No coroutine scope is needed: each change is a plain block given to the dispatcher (KT-05). The
@@ -89,14 +91,6 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
     }
 
     /**
-     * Pushes [route] onto the shown stack unless [onTop] accepts its top route when the change runs, after every change
-     * queued before it (NAV-04): a second tap that opens the same screen does nothing (owner, 2026-12-14).
-     */
-    fun navigateUnlessOnTop(route: NavKey, onTop: (NavKey) -> Boolean) {
-        change { stacks = stacks.withShown { stack -> if (onTop(stack.last())) stack else stack + route } }
-    }
-
-    /**
      * Opens a new check-in on the shown stack (owner, 2026-12-07: "Open a new one here", "Ignore if one is on top"):
      * nothing happens when the top of the shown stack already is one. It is numbered past every check-in kept in any
      * stack, so equal routes in two kept stacks never share saved state or a ViewModel. Both are decided when the
@@ -132,6 +126,24 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
     }
 
     /**
+     * The app's own reset: puts a stack of [root] alone in place of every stack, if [from] accepts the shown
+     * destination's root. That is judged when it runs on the main dispatcher, after every change queued before it
+     * (NAV-04), so a second call finds the first one done and changes nothing. It does not go through [change], the
+     * path of the user's navigation, so nothing that makes the user's navigation wait makes this wait (S1000).
+     */
+    fun startOver(root: NavKey, from: (NavKey) -> Boolean) {
+        dispatchers.main.dispatch(
+            EmptyCoroutineContext,
+            Runnable {
+                if (from(stacks.last().first())) {
+                    stacks = listOf(listOf(root))
+                    publish()
+                }
+            },
+        )
+    }
+
+    /**
      * Pops the shown stack. At the root of another destination it returns to the start destination and drops every
      * other stack (owner, 2026-12-05). At the start destination's root it does nothing.
      */
@@ -158,26 +170,37 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
      * The saved stacks are put in this navigator's order whatever order they were saved in: with the start destination
      * shown, it is the only stack, and otherwise it is directly below the shown stack, added if it is missing, so Back
      * leads there and Back at its root reaches the platform.
+     * Onboarding shown comes back as its root alone, with nothing above or under it, and an onboarding stack that is
+     * not the shown one is dropped (ADR 0014; S1001).
      */
     override fun restore(snapshot: NavigationSnapshot) {
         val saved = snapshot.stacks
         val shownStack = saved.last()
         val start = saved.firstOrNull { it.first() == StartRoute } ?: listOf(StartRoute)
-        stacks = if (shownStack.first() == StartRoute) {
-            listOf(shownStack)
-        } else {
-            saved.dropLast(1).filter { it.first() != StartRoute } + listOf(start, shownStack)
+        stacks = when (shownStack.first()) {
+            OnboardingRoute -> listOf(listOf(OnboardingRoute))
+
+            StartRoute -> listOf(shownStack)
+
+            else -> saved.dropLast(1).filter { it.first() !in listOf(StartRoute, OnboardingRoute) } +
+                listOf(start, shownStack)
         }
         publish()
     }
 
-    /** Runs [edit] on the main dispatcher, then shows its result (NAV-04). */
+    /**
+     * Runs [edit] on the main dispatcher, then shows its result (NAV-04). Every change but [startOver] and [restore]
+     * goes through it, and none applies while onboarding is the shown root when it runs: it would put the app's screens
+     * over onboarding with nobody in the app (ADR 0004, amendment of 2026-12-20; S1003).
+     */
     private fun change(edit: () -> Unit) {
         dispatchers.main.dispatch(
             EmptyCoroutineContext,
             Runnable {
-                edit()
-                publish()
+                if (stacks.last().first() != OnboardingRoute) {
+                    edit()
+                    publish()
+                }
             },
         )
     }
@@ -190,6 +213,14 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
         destination.value = stacks.last().first()
         shownStack.value = stacks.last()
     }
+}
+
+/**
+ * Pushes [route] onto the shown stack unless [onTop] accepts its top route when the change runs, after every change
+ * queued before it (NAV-04): a second tap that opens the same screen does nothing (owner, 2026-12-14).
+ */
+internal fun AppNavigator.navigateUnlessOnTop(route: NavKey, onTop: (NavKey) -> Boolean) {
+    navigateReplacing(route, unlessOnTop = onTop) { false }
 }
 
 /**

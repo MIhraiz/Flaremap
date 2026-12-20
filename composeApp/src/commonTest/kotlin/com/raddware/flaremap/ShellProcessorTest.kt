@@ -14,6 +14,7 @@ import com.raddware.flaremap.feature.illnessdetail.api.IllnessDetailRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessEditorRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.insights.api.InsightsRoute
+import com.raddware.flaremap.feature.onboarding.api.OnboardingRoute
 import com.raddware.flaremap.feature.people.api.PersonSwitcherRoute
 import com.raddware.flaremap.feature.settings.api.SettingsRoute
 import com.raddware.flaremap.feature.today.api.TodayRoute
@@ -240,10 +241,58 @@ class ShellProcessorTest {
         assertEquals(CheckInRoute(opening = 1), navigator.backStackFlow.value.last())
     }
 
+    /** ADR 0014, decision 4: the shortcuts do not depend on the bar, so they are stopped by the hide reason. */
+    @Test
+    fun onboardingHidesTheShellAndItsShortcutsUntilItIsLeft() = runTest {
+        val navigator = navigator()
+        val harness = harness(navigator)
+        navigator.enterOnboarding()
+        runCurrent()
+        assertEquals(setOf(ShellHideReason.Onboarding), harness.state.hiddenFor)
+
+        harness.dispatch(ShellIntent.OpenQuickLog)
+        harness.dispatch(ShellIntent.SelectDestination(ShellDestination.Insights))
+        runCurrent()
+        assertEquals(listOf<NavKey>(OnboardingRoute), navigator.backStack.toList())
+
+        navigator.leaveOnboarding()
+        runCurrent()
+        assertEquals(ShellState(ShellDestination.Today, above = ShellAbove.None), harness.state)
+        harness.dispatch(ShellIntent.SelectDestination(ShellDestination.Insights))
+        runCurrent()
+        assertEquals(InsightsRoute, navigator.activeDestination.value)
+    }
+
+    @Test
+    fun theShellIsHiddenBeforeTheDestinationOfOnboardingIsKnown() = runTest {
+        val seen = mutableListOf<ShellState>()
+        val navigator = navigator()
+        val recording = Reducer<ShellState, ShellPartial> { state, partial ->
+            ShellReducer.reduce(state, partial).also { seen += it }
+        }
+        StoreHarness(
+            this,
+            ShellState(),
+            StoreLogic(ShellProcessor(navigator), recording, ::shellPolicy),
+            startIntents = listOf<ShellIntent>(ShellIntent.ObserveDestination),
+        )
+        runCurrent()
+        seen.clear()
+
+        navigator.enterOnboarding()
+        runCurrent()
+
+        assertEquals(listOf(false, false), seen.map { it.isShown })
+        assertEquals(listOf(ShellDestination.Today, null), seen.map { it.destination })
+    }
+
     @Test
     fun nothingIsDoneWhileTheShellIsHidden() = runTest {
         for (reason in ShellHideReason.entries) {
             val navigator = navigator()
+            // The Store follows this reason from the navigator, so it must be true there too.
+            if (reason == ShellHideReason.Onboarding) navigator.enterOnboarding()
+            runCurrent()
             val before = navigator.backStack.toList()
             val harness = harness(navigator, ShellState(hiddenFor = setOf(reason)))
             runCurrent()
