@@ -41,5 +41,13 @@ internal object ArabicDesignSystemStrings : DesignSystemStrings {
     override val sampleMetric: String = "الحكة"
     override val sampleYes: String = "نعم"
     override val sampleNo: String = "لا"
+    override val sampleOther: String = "أخرى"
+
+    override fun sampleDuration(minutes: Int): String = when {
+        minutes < MINUTES_PER_HOUR -> "$minutes د"
+        minutes % MINUTES_PER_HOUR == 0 -> "${minutes / MINUTES_PER_HOUR} س"
+        else -> "${minutes / MINUTES_PER_HOUR} س ${minutes % MINUTES_PER_HOUR} د"
+    }
+
     override val appLogo: String = "Flaremap"
 }
