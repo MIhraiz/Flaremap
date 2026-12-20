@@ -10,6 +10,7 @@ import com.raddware.flaremap.core.mvi.Processor
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.toast.ToastEnd
 import com.raddware.flaremap.feature.settings.api.SettingsNavigation
+import com.raddware.flaremap.feature.settings.api.SettingsSectionId
 import com.raddware.flaremap.feature.settings.impl.SettingsToasts
 import com.raddware.flaremap.feature.settings.impl.choice.SettingChange
 import com.raddware.flaremap.feature.settings.impl.choice.failureOf
@@ -58,13 +59,15 @@ internal class SettingsListProcessor(
 
             SettingsListIntent.WatchSection -> sections().collect { emit(Output.Partial(it)) }
 
-            SettingsListIntent.OpenAppearance -> navigation.openAppearance()
+            SettingsListIntent.OpenAppearance -> navigation.open(SettingsSectionId.Appearance)
 
-            SettingsListIntent.OpenTrackers -> navigation.openTrackers()
+            SettingsListIntent.OpenTrackers -> navigation.open(SettingsSectionId.Trackers)
 
-            SettingsListIntent.OpenPrivacy -> navigation.openPrivacy()
+            SettingsListIntent.OpenPrivacy -> navigation.open(SettingsSectionId.Privacy)
 
-            SettingsListIntent.OpenAbout -> navigation.openAbout()
+            SettingsListIntent.OpenStored -> navigation.open(SettingsSectionId.Stored)
+
+            SettingsListIntent.OpenAbout -> navigation.open(SettingsSectionId.About)
 
             is SettingsListIntent.SetHaptics -> saveHaptics(intent.on)
 
@@ -88,6 +91,7 @@ internal class SettingsListProcessor(
             SettingsListIntent.OpenAppearance,
             SettingsListIntent.OpenTrackers,
             SettingsListIntent.OpenPrivacy,
+            SettingsListIntent.OpenStored,
             SettingsListIntent.OpenAbout,
             is SettingsListIntent.DismissNotice,
             SettingsListIntent.Back,
@@ -142,13 +146,15 @@ internal class SettingsListProcessor(
         navigation.appearanceIsOpen,
         navigation.trackersIsOpen,
         navigation.privacyIsOpen,
+        navigation.storedIsOpen,
         navigation.aboutIsOpen,
-    ) { appearance, trackers, privacy, about ->
+    ) { appearance, trackers, privacy, stored, about ->
         val section = when {
-            appearance -> SettingsSection.Appearance
-            trackers -> SettingsSection.Trackers
-            privacy -> SettingsSection.Privacy
-            about -> SettingsSection.About
+            appearance -> SettingsSectionId.Appearance
+            trackers -> SettingsSectionId.Trackers
+            privacy -> SettingsSectionId.Privacy
+            stored -> SettingsSectionId.Stored
+            about -> SettingsSectionId.About
             else -> null
         }
         SettingsListPartial.SectionChanged(section)
@@ -177,6 +183,7 @@ internal fun settingsListPolicy(intent: SettingsListIntent): IntentPolicy = when
     SettingsListIntent.OpenAppearance,
     SettingsListIntent.OpenTrackers,
     SettingsListIntent.OpenPrivacy,
+    SettingsListIntent.OpenStored,
     SettingsListIntent.OpenAbout,
     SettingsListIntent.Back,
     -> IntentPolicy.Once(NAVIGATE_KEY)

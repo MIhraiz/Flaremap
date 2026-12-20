@@ -10,6 +10,7 @@ import com.raddware.flaremap.core.mvi.StoreLogic
 import com.raddware.flaremap.core.testing.FakeSettingsStore
 import com.raddware.flaremap.core.testing.StoreHarness
 import com.raddware.flaremap.core.toast.ToastEnd
+import com.raddware.flaremap.feature.settings.api.SettingsSectionId
 import com.raddware.flaremap.feature.settings.impl.FakeSettingsNavigation
 import com.raddware.flaremap.feature.settings.impl.NoticeEntry
 import com.raddware.flaremap.feature.settings.impl.RecordingToaster
@@ -378,7 +379,8 @@ class SettingsListProcessorTest {
         assertEquals(1, harness.failures.size)
         harness.dispatch(SettingsListIntent.OpenAbout)
         advanceUntilIdle()
-        assertEquals(listOf<FakeSettingsNavigation.Call>(FakeSettingsNavigation.Call.OpenAbout), navigation.calls)
+        val open = FakeSettingsNavigation.Call.Open(SettingsSectionId.About)
+        assertEquals(listOf<FakeSettingsNavigation.Call>(open), navigation.calls)
     }
 
     /** Failure, then "Try again" whose save throws: nothing stays kept on a position never stored (S520). */
@@ -517,6 +519,8 @@ class SettingsListProcessorTest {
         advanceUntilIdle()
         harness.dispatch(SettingsListIntent.OpenPrivacy)
         advanceUntilIdle()
+        harness.dispatch(SettingsListIntent.OpenStored)
+        advanceUntilIdle()
         harness.dispatch(SettingsListIntent.OpenAbout)
         advanceUntilIdle()
         harness.dispatch(SettingsListIntent.Back)
@@ -524,10 +528,11 @@ class SettingsListProcessorTest {
 
         assertEquals(
             listOf(
-                FakeSettingsNavigation.Call.OpenAppearance,
-                FakeSettingsNavigation.Call.OpenTrackers,
-                FakeSettingsNavigation.Call.OpenPrivacy,
-                FakeSettingsNavigation.Call.OpenAbout,
+                FakeSettingsNavigation.Call.Open(SettingsSectionId.Appearance),
+                FakeSettingsNavigation.Call.Open(SettingsSectionId.Trackers),
+                FakeSettingsNavigation.Call.Open(SettingsSectionId.Privacy),
+                FakeSettingsNavigation.Call.Open(SettingsSectionId.Stored),
+                FakeSettingsNavigation.Call.Open(SettingsSectionId.About),
                 FakeSettingsNavigation.Call.LeaveList,
             ),
             navigation.calls,
@@ -544,7 +549,8 @@ class SettingsListProcessorTest {
         harness.dispatch(SettingsListIntent.OpenAbout)
         advanceUntilIdle()
 
-        assertEquals(listOf<FakeSettingsNavigation.Call>(FakeSettingsNavigation.Call.OpenAppearance), navigation.calls)
+        val open = FakeSettingsNavigation.Call.Open(SettingsSectionId.Appearance)
+        assertEquals(listOf<FakeSettingsNavigation.Call>(open), navigation.calls)
     }
 
     @Test
@@ -555,22 +561,27 @@ class SettingsListProcessorTest {
 
         navigation.appearanceOpen.value = true
         advanceUntilIdle()
-        assertEquals(SettingsSection.Appearance, harness.state.openSection)
+        assertEquals(SettingsSectionId.Appearance, harness.state.openSection)
 
         navigation.appearanceOpen.value = false
         navigation.trackersOpen.value = true
         advanceUntilIdle()
-        assertEquals(SettingsSection.Trackers, harness.state.openSection)
+        assertEquals(SettingsSectionId.Trackers, harness.state.openSection)
 
         navigation.trackersOpen.value = false
         navigation.privacyOpen.value = true
         advanceUntilIdle()
-        assertEquals(SettingsSection.Privacy, harness.state.openSection)
+        assertEquals(SettingsSectionId.Privacy, harness.state.openSection)
 
         navigation.privacyOpen.value = false
+        navigation.storedOpen.value = true
+        advanceUntilIdle()
+        assertEquals(SettingsSectionId.Stored, harness.state.openSection)
+
+        navigation.storedOpen.value = false
         navigation.aboutOpen.value = true
         advanceUntilIdle()
-        assertEquals(SettingsSection.About, harness.state.openSection)
+        assertEquals(SettingsSectionId.About, harness.state.openSection)
 
         navigation.aboutOpen.value = false
         advanceUntilIdle()

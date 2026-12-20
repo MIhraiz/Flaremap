@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.raddware.flaremap.core.common.AppError
+import com.raddware.flaremap.core.data.inventory.DataCounts
 import com.raddware.flaremap.core.data.people.PersonDetails
 import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.data.trackers.InputStyle
@@ -14,9 +15,14 @@ import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.localization.LanguageSource
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
+import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.core.mvi.StoreConfig
+import com.raddware.flaremap.core.platform.DataPlace
 import com.raddware.flaremap.core.testing.FakeActivePerson
+import com.raddware.flaremap.core.testing.FakeDataInventory
+import com.raddware.flaremap.core.testing.FakeDataLocation
 import com.raddware.flaremap.core.testing.FakeDeviceLock
+import com.raddware.flaremap.core.testing.FakeFileExport
 import com.raddware.flaremap.core.testing.FakeHaptics
 import com.raddware.flaremap.core.testing.FakePersonRepository
 import com.raddware.flaremap.core.testing.FakeScreenMasking
@@ -24,7 +30,9 @@ import com.raddware.flaremap.core.testing.FakeSettingsStore
 import com.raddware.flaremap.core.testing.FakeShowEveryone
 import com.raddware.flaremap.core.testing.FakeTrackerDefinitionRepository
 import com.raddware.flaremap.core.testing.FakeTrackerRepository
+import com.raddware.flaremap.core.testing.FakeUnlockGate
 import com.raddware.flaremap.core.testing.TestAppDispatchers
+import com.raddware.flaremap.core.toast.Toast
 import com.raddware.flaremap.core.toast.ToastEnd
 import com.raddware.flaremap.feature.settings.impl.appearance.AppearanceIntent
 import com.raddware.flaremap.feature.settings.impl.appearance.AppearanceNotice
@@ -45,6 +53,12 @@ import com.raddware.flaremap.feature.settings.impl.privacy.PrivacyToasts
 import com.raddware.flaremap.feature.settings.impl.privacy.PrivacyUnlock
 import com.raddware.flaremap.feature.settings.impl.privacy.PrivacyViewModel
 import com.raddware.flaremap.feature.settings.impl.privacy.StoredPrivacySettings
+import com.raddware.flaremap.feature.settings.impl.stored.StoredIntent
+import com.raddware.flaremap.feature.settings.impl.stored.StoredMessage
+import com.raddware.flaremap.feature.settings.impl.stored.StoredRecords
+import com.raddware.flaremap.feature.settings.impl.stored.StoredState
+import com.raddware.flaremap.feature.settings.impl.stored.StoredToasts
+import com.raddware.flaremap.feature.settings.impl.stored.StoredViewModel
 import com.raddware.flaremap.feature.settings.impl.trackers.RepositoryTrackerSwitches
 import com.raddware.flaremap.feature.settings.impl.trackers.TrackerChange
 import com.raddware.flaremap.feature.settings.impl.trackers.TrackersIntent
@@ -351,5 +365,58 @@ class SettingsViewModelsTest {
         advanceUntilIdle()
 
         assertEquals(LockTimeout.AtOnce, viewModel.state.value.timeout)
+    }
+
+    private fun TestScope.stored(
+        inventory: FakeDataInventory,
+        files: FakeFileExport,
+        toaster: RecordingToaster,
+        store: ViewModelStore,
+    ): StoredViewModel {
+        val languages = object : LanguageSource {
+            override val language = MutableStateFlow(AppLanguage.English)
+        }
+        val location = FakeDataLocation(DataPlace.ComputerAndItsBackups)
+        val factory = viewModelFactory {
+            initializer {
+                val navigation = FakeSettingsNavigation().apply { storedOpen.value = true }
+                StoredViewModel(
+                    StoredRecords(inventory, files, location, FakeUnlockGate(), navigation, languages),
+                    navigation,
+                    StoreConfig(failFast = true) {},
+                    TestAppDispatchers(testScheduler),
+                    StoredToasts(toaster),
+                )
+            }
+        }
+        return ViewModelProvider.create(store, factory)[StoredViewModel::class]
+    }
+
+    /** Where the data is and whether files can be saved are right from the first frame, then the counts load. */
+    @Test
+    fun whatIsStoredKnowsThePlatformAtOnceAndLoadsTheCounts() = runTest {
+        val counts = DataCounts(people = 1, illnesses = 2, checkIns = 3, meals = 4, sleep = 5, treatments = 6)
+        val viewModel =
+            stored(FakeDataInventory(counts), FakeFileExport(isAvailable = false), RecordingToaster(), ViewModelStore())
+        val first = StoredState(DataPlace.ComputerAndItsBackups, canExport = false)
+        assertEquals(first, viewModel.state.value)
+
+        advanceUntilIdle()
+
+        assertEquals(first.copy(phase = ScreenPhase.Content(), counts = counts), viewModel.state.value)
+    }
+
+    @Test
+    fun clearingWhatIsStoredDismissesItsToasts() = runTest {
+        val toaster = RecordingToaster()
+        val store = ViewModelStore()
+        val viewModel = stored(FakeDataInventory(), FakeFileExport(), toaster, store)
+        viewModel.dispatch(StoredIntent.Export)
+        advanceUntilIdle()
+        assertEquals(listOf<Toast>(Toast.Info(StoredMessage.ExportSaved)), toaster.shown)
+
+        store.clear()
+
+        assertEquals(toaster.shown, toaster.dismissed)
     }
 }

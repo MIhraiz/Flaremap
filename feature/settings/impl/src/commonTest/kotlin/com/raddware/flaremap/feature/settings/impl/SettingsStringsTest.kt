@@ -13,6 +13,7 @@ import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.localization.isolate
 import com.raddware.flaremap.core.mvi.ScreenPhase
+import com.raddware.flaremap.core.platform.DataPlace
 import com.raddware.flaremap.feature.settings.impl.about.AboutScreen
 import com.raddware.flaremap.feature.settings.impl.about.AboutState
 import com.raddware.flaremap.feature.settings.impl.appearance.AppearanceFailure
@@ -23,6 +24,9 @@ import com.raddware.flaremap.feature.settings.impl.choice.ThemeChoice
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListFailure
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListScreen
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListState
+import com.raddware.flaremap.feature.settings.impl.stored.StoredFailure
+import com.raddware.flaremap.feature.settings.impl.stored.StoredScreen
+import com.raddware.flaremap.feature.settings.impl.stored.StoredState
 import com.raddware.flaremap.feature.settings.impl.trackers.TrackersFailure
 import com.raddware.flaremap.feature.settings.impl.trackers.TrackersPerson
 import com.raddware.flaremap.feature.settings.impl.trackers.TrackersScreen
@@ -136,6 +140,24 @@ class SettingsStringsTest {
         assertEquals(true, english.trackersOf("Sam").contains(isolate("Sam")))
         assertEquals("Water did not turn on", english.trackerDidNotTurnOn("Water"))
         assertEquals("Water did not turn off", english.trackerDidNotTurnOff("Water"))
+    }
+
+    @Test
+    fun whatIsStoredSpeaksArabicWhenTheThemeIsArabic() = runComposeUiTest {
+        val content = StoredState(DataPlace.PhoneOnly, canExport = true, phase = ScreenPhase.Content())
+        var state by mutableStateOf(content)
+        setContent {
+            AppTheme(darkTheme = false, language = AppLanguage.Arabic) { StoredScreen(state, onIntent = {}) }
+        }
+
+        assertShown(arabic.stored.title, instead = english.stored.title)
+        assertShown(arabic.stored.checkIns, instead = english.stored.checkIns)
+        assertShown(arabic.stored.onPhoneOnly, instead = english.stored.onPhoneOnly)
+        assertShown(arabic.stored.export, instead = english.stored.export)
+        assertShown(arabic.stored.exportFormat, instead = english.stored.exportFormat)
+
+        state = content.copy(phase = ScreenPhase.Error(StoredFailure.DidNotLoad))
+        assertShown(arabic.stored.didNotLoad, instead = english.stored.didNotLoad)
     }
 
     @Test

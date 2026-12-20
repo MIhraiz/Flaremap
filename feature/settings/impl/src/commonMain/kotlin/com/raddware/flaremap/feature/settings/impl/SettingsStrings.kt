@@ -101,6 +101,9 @@ public interface SettingsStrings {
     /** Privacy and lock's texts. */
     public val privacy: Privacy
 
+    /** What is stored's texts. */
+    public val stored: Stored
+
     /** About's name line. */
     public val appName: String
 
@@ -112,6 +115,56 @@ public interface SettingsStrings {
 
     /** About's button. */
     public val licences: String
+
+    /** The part for What is stored (SPEC I3). */
+    public interface Stored {
+        /** The list's row and the screen's title. */
+        public val title: String
+
+        /** The rows, one for each kind of record. */
+        public val people: String
+        public val illnesses: String
+        public val checkIns: String
+        public val meals: String
+        public val sleep: String
+        public val treatments: String
+
+        /** Where the data is, on Android (16-b7). */
+        public val onPhoneOnly: String
+
+        /** Where the data is, on an iPhone (16-b7). */
+        public val onPhoneAndItsBackups: String
+
+        /** Where the data is, on desktop (16-b7). */
+        public val onComputerAndItsBackups: String
+
+        /** The export's button, and the reason the device's unlock prompt gives (S874). */
+        public val export: String
+
+        /** What an export is, under its button (S898). */
+        public val exportFormat: String
+
+        /** The note in the button's place where files cannot be saved (S886). */
+        public val exportNotAvailable: String
+
+        /** The note of an export that did not finish, over "Try again". */
+        public val exportFailed: String
+
+        /** The same failure as a toast, once the screen was left (S944). */
+        public val exportFailedToast: String
+
+        /** The toast of an export that was saved. */
+        public val exportSaved: String
+
+        /** The message when the counts did not load. */
+        public val didNotLoad: String
+
+        /** The toast when the counts stopped loading while they are shown. */
+        public val didNotUpdate: String
+
+        /** How far an export is: [done] of [total] stored records read. */
+        public fun exporting(done: Int, total: Int): String
+    }
 
     /** The part for Privacy and lock (SPEC I1; follow-ups F3). */
     public interface Privacy {

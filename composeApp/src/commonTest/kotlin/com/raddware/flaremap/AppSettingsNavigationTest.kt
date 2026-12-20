@@ -4,9 +4,11 @@ import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.testing.TestAppDispatchers
 import com.raddware.flaremap.feature.settings.api.AboutRoute
 import com.raddware.flaremap.feature.settings.api.AppearanceRoute
+import com.raddware.flaremap.feature.settings.api.DataRoute
 import com.raddware.flaremap.feature.settings.api.LicencesRoute
 import com.raddware.flaremap.feature.settings.api.PrivacyRoute
 import com.raddware.flaremap.feature.settings.api.SettingsRoute
+import com.raddware.flaremap.feature.settings.api.SettingsSectionId
 import com.raddware.flaremap.feature.settings.api.TrackersRoute
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -25,7 +27,7 @@ class AppSettingsNavigationTest {
     fun appearanceOpensAboveTheList() = runTest {
         val navigator = navigator()
 
-        AppSettingsNavigation(navigator).openAppearance()
+        AppSettingsNavigation(navigator).open(SettingsSectionId.Appearance)
         testScheduler.runCurrent()
 
         assertEquals(listOf(StartRoute, SettingsRoute, AppearanceRoute), navigator.backStack)
@@ -35,7 +37,7 @@ class AppSettingsNavigationTest {
     fun aboutOpensAboveTheList() = runTest {
         val navigator = navigator()
 
-        AppSettingsNavigation(navigator).openAbout()
+        AppSettingsNavigation(navigator).open(SettingsSectionId.About)
         testScheduler.runCurrent()
 
         assertEquals(listOf(StartRoute, SettingsRoute, AboutRoute), navigator.backStack)
@@ -46,13 +48,13 @@ class AppSettingsNavigationTest {
     fun anotherSectionReplacesTheOpenOneAndItsLicences() = runTest {
         val navigator = navigator()
         val navigation = AppSettingsNavigation(navigator)
-        navigation.openAppearance()
-        navigation.openAbout()
+        navigation.open(SettingsSectionId.Appearance)
+        navigation.open(SettingsSectionId.About)
         navigation.openLicences()
         testScheduler.runCurrent()
         assertEquals(listOf(StartRoute, SettingsRoute, AboutRoute, LicencesRoute), navigator.backStack)
 
-        navigation.openAppearance()
+        navigation.open(SettingsSectionId.Appearance)
         testScheduler.runCurrent()
 
         assertEquals(listOf(StartRoute, SettingsRoute, AppearanceRoute), navigator.backStack)
@@ -62,7 +64,7 @@ class AppSettingsNavigationTest {
     fun licencesOpenAboveAboutAndBackReturnsToAbout() = runTest {
         val navigator = navigator()
         val navigation = AppSettingsNavigation(navigator)
-        navigation.openAbout()
+        navigation.open(SettingsSectionId.About)
 
         navigation.openLicences()
         testScheduler.runCurrent()
@@ -101,7 +103,7 @@ class AppSettingsNavigationTest {
     fun aStaleLeaveFromAnotherScreenPopsNothing() = runTest {
         val navigator = navigator()
         val navigation = AppSettingsNavigation(navigator)
-        navigation.openAbout()
+        navigation.open(SettingsSectionId.About)
         testScheduler.runCurrent()
         val stack = listOf(StartRoute, SettingsRoute, AboutRoute)
         assertEquals(stack, navigator.backStack)
@@ -125,11 +127,11 @@ class AppSettingsNavigationTest {
         val navigation = AppSettingsNavigation(navigator)
         assertEquals(listOf(false, false), listOf(navigation.appearanceIsOpen.first(), navigation.aboutIsOpen.first()))
 
-        navigation.openAppearance()
+        navigation.open(SettingsSectionId.Appearance)
         testScheduler.runCurrent()
         assertEquals(listOf(true, false), listOf(navigation.appearanceIsOpen.first(), navigation.aboutIsOpen.first()))
 
-        navigation.openAbout()
+        navigation.open(SettingsSectionId.About)
         navigation.openLicences()
         testScheduler.runCurrent()
         assertEquals(listOf(false, true), listOf(navigation.appearanceIsOpen.first(), navigation.aboutIsOpen.first()))
@@ -144,7 +146,7 @@ class AppSettingsNavigationTest {
     fun trackersOpensAboveTheList() = runTest {
         val navigator = navigator()
 
-        AppSettingsNavigation(navigator).openTrackers()
+        AppSettingsNavigation(navigator).open(SettingsSectionId.Trackers)
         testScheduler.runCurrent()
 
         assertEquals(listOf(StartRoute, SettingsRoute, TrackersRoute), navigator.backStack)
@@ -155,20 +157,20 @@ class AppSettingsNavigationTest {
     fun trackersAndTheOtherSectionsReplaceEachOther() = runTest {
         val navigator = navigator()
         val navigation = AppSettingsNavigation(navigator)
-        navigation.openAppearance()
-        navigation.openTrackers()
+        navigation.open(SettingsSectionId.Appearance)
+        navigation.open(SettingsSectionId.Trackers)
         testScheduler.runCurrent()
         assertEquals(listOf(StartRoute, SettingsRoute, TrackersRoute), navigator.backStack)
 
-        navigation.openAbout()
+        navigation.open(SettingsSectionId.About)
         navigation.openLicences()
         testScheduler.runCurrent()
-        navigation.openTrackers()
+        navigation.open(SettingsSectionId.Trackers)
         testScheduler.runCurrent()
 
         assertEquals(listOf(StartRoute, SettingsRoute, TrackersRoute), navigator.backStack)
 
-        navigation.openAppearance()
+        navigation.open(SettingsSectionId.Appearance)
         testScheduler.runCurrent()
         assertEquals(listOf(StartRoute, SettingsRoute, AppearanceRoute), navigator.backStack)
     }
@@ -177,7 +179,7 @@ class AppSettingsNavigationTest {
     fun backLeavesTrackersForTheList() = runTest {
         val navigator = navigator()
         val navigation = AppSettingsNavigation(navigator)
-        navigation.openTrackers()
+        navigation.open(SettingsSectionId.Trackers)
 
         navigation.leaveTrackers()
         testScheduler.runCurrent()
@@ -190,7 +192,7 @@ class AppSettingsNavigationTest {
     fun twoLeavesOfTrackersGiveOnePopAndAStaleLeaveFromAnotherScreenPopsNothing() = runTest {
         val navigator = navigator()
         val navigation = AppSettingsNavigation(navigator)
-        navigation.openTrackers()
+        navigation.open(SettingsSectionId.Trackers)
         testScheduler.runCurrent()
 
         navigation.leaveList()
@@ -211,7 +213,7 @@ class AppSettingsNavigationTest {
     fun theTrackersLeaveDoesNothingWhileAnotherScreenIsOnTop() = runTest {
         val navigator = navigator()
         val navigation = AppSettingsNavigation(navigator)
-        navigation.openAppearance()
+        navigation.open(SettingsSectionId.Appearance)
         testScheduler.runCurrent()
 
         navigation.leaveTrackers()
@@ -219,7 +221,7 @@ class AppSettingsNavigationTest {
 
         assertEquals(listOf(StartRoute, SettingsRoute, AppearanceRoute), navigator.backStack)
 
-        navigation.openAbout()
+        navigation.open(SettingsSectionId.About)
         testScheduler.runCurrent()
         navigation.leaveTrackers()
         testScheduler.runCurrent()
@@ -232,12 +234,12 @@ class AppSettingsNavigationTest {
         val navigation = AppSettingsNavigation(navigator)
         assertEquals(false, navigation.trackersIsOpen.first())
 
-        navigation.openTrackers()
+        navigation.open(SettingsSectionId.Trackers)
         testScheduler.runCurrent()
         assertEquals(true, navigation.trackersIsOpen.first())
         assertEquals(listOf(false, false), listOf(navigation.appearanceIsOpen.first(), navigation.aboutIsOpen.first()))
 
-        navigation.openAbout()
+        navigation.open(SettingsSectionId.About)
         testScheduler.runCurrent()
         assertEquals(false, navigation.trackersIsOpen.first())
 
@@ -251,18 +253,18 @@ class AppSettingsNavigationTest {
         val navigator = navigator()
         val navigation = AppSettingsNavigation(navigator)
 
-        navigation.openPrivacy()
+        navigation.open(SettingsSectionId.Privacy)
         testScheduler.runCurrent()
         assertEquals(listOf(StartRoute, SettingsRoute, PrivacyRoute), navigator.backStack)
 
-        navigation.openAbout()
+        navigation.open(SettingsSectionId.About)
         navigation.openLicences()
         testScheduler.runCurrent()
-        navigation.openPrivacy()
+        navigation.open(SettingsSectionId.Privacy)
         testScheduler.runCurrent()
         assertEquals(listOf(StartRoute, SettingsRoute, PrivacyRoute), navigator.backStack)
 
-        navigation.openTrackers()
+        navigation.open(SettingsSectionId.Trackers)
         testScheduler.runCurrent()
         assertEquals(listOf(StartRoute, SettingsRoute, TrackersRoute), navigator.backStack)
     }
@@ -272,7 +274,7 @@ class AppSettingsNavigationTest {
     fun twoLeavesOfPrivacyGiveOnePopAndAStaleLeaveFromAnotherScreenPopsNothing() = runTest {
         val navigator = navigator()
         val navigation = AppSettingsNavigation(navigator)
-        navigation.openPrivacy()
+        navigation.open(SettingsSectionId.Privacy)
         testScheduler.runCurrent()
 
         navigation.leaveList()
@@ -293,7 +295,7 @@ class AppSettingsNavigationTest {
     fun thePrivacyLeaveDoesNothingWhileAnotherScreenIsOnTop() = runTest {
         val navigator = navigator()
         val navigation = AppSettingsNavigation(navigator)
-        navigation.openTrackers()
+        navigation.open(SettingsSectionId.Trackers)
         testScheduler.runCurrent()
 
         navigation.leavePrivacy()
@@ -308,13 +310,86 @@ class AppSettingsNavigationTest {
         val navigation = AppSettingsNavigation(navigator)
         assertEquals(false, navigation.privacyIsOpen.first())
 
-        navigation.openPrivacy()
+        navigation.open(SettingsSectionId.Privacy)
         testScheduler.runCurrent()
         assertEquals(true, navigation.privacyIsOpen.first())
         assertEquals(false, navigation.trackersIsOpen.first())
 
-        navigation.openAppearance()
+        navigation.open(SettingsSectionId.Appearance)
         testScheduler.runCurrent()
         assertEquals(false, navigation.privacyIsOpen.first())
+    }
+
+    @Test
+    fun whatIsStoredOpensAboveTheListAndReplacesAnotherSection() = runTest {
+        val navigator = navigator()
+        val navigation = AppSettingsNavigation(navigator)
+
+        navigation.open(SettingsSectionId.Stored)
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute, DataRoute), navigator.backStack)
+
+        navigation.open(SettingsSectionId.About)
+        navigation.openLicences()
+        testScheduler.runCurrent()
+        navigation.open(SettingsSectionId.Stored)
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute, DataRoute), navigator.backStack)
+
+        navigation.open(SettingsSectionId.Trackers)
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute, TrackersRoute), navigator.backStack)
+    }
+
+    /** NAV-06: two leaves of What is stored give one pop, and the others' leaves pop nothing while it is on top. */
+    @Test
+    fun twoLeavesOfWhatIsStoredGiveOnePopAndAStaleLeaveFromAnotherScreenPopsNothing() = runTest {
+        val navigator = navigator()
+        val navigation = AppSettingsNavigation(navigator)
+        navigation.open(SettingsSectionId.Stored)
+        testScheduler.runCurrent()
+
+        navigation.leaveList()
+        navigation.leaveAppearance()
+        navigation.leaveTrackers()
+        navigation.leavePrivacy()
+        navigation.leaveAbout()
+        navigation.leaveLicences()
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute, DataRoute), navigator.backStack)
+
+        navigation.leaveStored()
+        navigation.leaveStored()
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute), navigator.backStack)
+    }
+
+    @Test
+    fun theStoredLeaveDoesNothingWhileAnotherScreenIsOnTop() = runTest {
+        val navigator = navigator()
+        val navigation = AppSettingsNavigation(navigator)
+        navigation.open(SettingsSectionId.Trackers)
+        testScheduler.runCurrent()
+
+        navigation.leaveStored()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(StartRoute, SettingsRoute, TrackersRoute), navigator.backStack)
+    }
+
+    @Test
+    fun theOpenStoredFlagFollowsTheTopOfTheStack() = runTest {
+        val navigator = navigator()
+        val navigation = AppSettingsNavigation(navigator)
+        assertEquals(false, navigation.storedIsOpen.first())
+
+        navigation.open(SettingsSectionId.Stored)
+        testScheduler.runCurrent()
+        assertEquals(true, navigation.storedIsOpen.first())
+        assertEquals(false, navigation.trackersIsOpen.first())
+
+        navigation.open(SettingsSectionId.Appearance)
+        testScheduler.runCurrent()
+        assertEquals(false, navigation.storedIsOpen.first())
     }
 }

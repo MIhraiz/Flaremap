@@ -5,6 +5,7 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.core.toast.ToastEnd
 import com.raddware.flaremap.core.toast.ToastHandle
 import com.raddware.flaremap.core.toast.ToastStatus
+import com.raddware.flaremap.feature.settings.api.SettingsSectionId
 import com.raddware.flaremap.feature.settings.impl.NoticeEntry
 import com.raddware.flaremap.feature.settings.impl.choice.SettingChange
 import com.raddware.flaremap.feature.settings.impl.choice.ThemeChoice
@@ -110,7 +111,7 @@ class SettingsListReducerTest {
     @Test
     fun theOpenSectionChangesWhateverTheOtherState() {
         for (state in all) {
-            for (section in SettingsSection.entries + null) {
+            for (section in SettingsSectionId.entries + null) {
                 assertEquals(
                     state.copy(openSection = section),
                     SettingsListReducer.reduce(state, SettingsListPartial.SectionChanged(section)),

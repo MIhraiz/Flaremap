@@ -1,6 +1,7 @@
 package com.raddware.flaremap.feature.settings.impl
 
 import com.raddware.flaremap.feature.settings.api.SettingsNavigation
+import com.raddware.flaremap.feature.settings.api.SettingsSectionId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.onStart
@@ -19,6 +20,9 @@ internal class FakeSettingsNavigation : SettingsNavigation {
     /** Whether the test has Privacy and lock open. */
     val privacyOpen = MutableStateFlow(false)
 
+    /** Whether the test has What is stored open. */
+    val storedOpen = MutableStateFlow(false)
+
     /** How many times the open sections have been collected. */
     var subscriptions = 0
         private set
@@ -31,14 +35,10 @@ internal class FakeSettingsNavigation : SettingsNavigation {
 
     override val privacyIsOpen: Flow<Boolean> = privacyOpen.onStart { subscriptions++ }
 
+    override val storedIsOpen: Flow<Boolean> = storedOpen.onStart { subscriptions++ }
+
     sealed interface Call {
-        data object OpenAppearance : Call
-
-        data object OpenTrackers : Call
-
-        data object OpenPrivacy : Call
-
-        data object OpenAbout : Call
+        data class Open(val section: SettingsSectionId) : Call
 
         data object OpenLicences : Call
 
@@ -50,6 +50,8 @@ internal class FakeSettingsNavigation : SettingsNavigation {
 
         data object LeavePrivacy : Call
 
+        data object LeaveStored : Call
+
         data object LeaveAbout : Call
 
         data object LeaveLicences : Call
@@ -59,20 +61,8 @@ internal class FakeSettingsNavigation : SettingsNavigation {
 
     val calls: List<Call> get() = recorded.toList()
 
-    override fun openAppearance() {
-        recorded += Call.OpenAppearance
-    }
-
-    override fun openTrackers() {
-        recorded += Call.OpenTrackers
-    }
-
-    override fun openPrivacy() {
-        recorded += Call.OpenPrivacy
-    }
-
-    override fun openAbout() {
-        recorded += Call.OpenAbout
+    override fun open(section: SettingsSectionId) {
+        recorded += Call.Open(section)
     }
 
     override fun openLicences() {
@@ -93,6 +83,10 @@ internal class FakeSettingsNavigation : SettingsNavigation {
 
     override fun leavePrivacy() {
         recorded += Call.LeavePrivacy
+    }
+
+    override fun leaveStored() {
+        recorded += Call.LeaveStored
     }
 
     override fun leaveAbout() {

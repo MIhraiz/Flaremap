@@ -1,6 +1,7 @@
 package com.raddware.flaremap.feature.settings.impl
 
 import com.raddware.flaremap.core.localization.ArabicPlural
+import com.raddware.flaremap.core.localization.groupedNumber
 import com.raddware.flaremap.core.localization.isolate
 
 /** The end of the lock-off dialog's line, after who will show again. */
@@ -40,6 +41,7 @@ internal object ArabicSettingsStrings : SettingsStrings {
     override val hapticsDidNotTurnOn: String = "تعذّر تشغيل الاهتزاز"
     override val hapticsDidNotTurnOff: String = "تعذّر إيقاف الاهتزاز"
     override val privacy: SettingsStrings.Privacy = ArabicPrivacy
+    override val stored: SettingsStrings.Stored = ArabicStored
     override val appName: String = isolate("Flaremap")
     override val aboutLine: String = "${isolate("Flaremap")} أداة تتبّع شخصية. ليست نصيحة طبية ولا تُشخّص الأمراض."
     override val licences: String = "تراخيص المصادر المفتوحة"
@@ -106,4 +108,41 @@ private object ArabicPrivacy : SettingsStrings.Privacy {
     override fun personNotHidden(person: String): String = "تعذّر إخفاء ${isolate(person)}"
 
     override fun personNotShown(person: String): String = "تعذّر إظهار ${isolate(person)}"
+}
+
+/** [SettingsStrings.Stored] in Arabic. */
+private object ArabicStored : SettingsStrings.Stored {
+    override val title: String = "البيانات المخزّنة"
+    override val people: String = "الأشخاص"
+    override val illnesses: String = "الأمراض"
+    override val checkIns: String = "التسجيلات اليومية"
+    override val meals: String = "الوجبات"
+    override val sleep: String = "النوم"
+    override val treatments: String = "العلاجات"
+    override val onPhoneOnly: String = "مخزّنة على هذا الهاتف فقط، وليست ضمن أي نسخة احتياطية سحابية."
+    override val onPhoneAndItsBackups: String =
+        "مخزّنة على هذا الـ${isolate("iPhone")}. تشملها نسختك الاحتياطية على ${isolate("iCloud")} أو الكمبيوتر إن كنت تستخدمها."
+    override val onComputerAndItsBackups: String =
+        "مخزّنة على هذا الكمبيوتر. تشملها النسخة الاحتياطية للكمبيوتر إن كنت تستخدمها."
+    override val export: String = "تصدير كل شيء"
+    override val exportFormat: String =
+        "التصدير ملف ${isolate("ZIP")} واحد فيه ملف ${isolate("JSON")} ومجموعة ملفات ${isolate("CSV")}."
+    override val exportNotAvailable: String = "حفظ التصدير غير متاح على هذا الجهاز."
+    override val exportFailed: String = "لم يكتمل التصدير."
+    override val exportFailedToast: String = "لم يكتمل التصدير"
+    override val exportSaved: String = "حُفظ التصدير"
+    override val didNotLoad: String = "تعذّر تحميل البيانات المخزّنة"
+    override val didNotUpdate: String = "تعذّر تحديث الأعداد"
+
+    override fun exporting(done: Int, total: Int): String {
+        val progress = "جارٍ تصدير ${groupedNumber(done)} من ${groupedNumber(total)}"
+        return ArabicPlural(
+            zero = "$progress سجل",
+            one = "$progress سجل",
+            two = "$progress سجلين",
+            few = "$progress سجلات",
+            many = "$progress سجلًا",
+            other = "$progress سجل",
+        ).forCount(total)
+    }
 }

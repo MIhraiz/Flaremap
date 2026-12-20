@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
@@ -143,6 +144,20 @@ class SettingsScreensTest {
 
         onNodeWithContentDescription(strings.back).performClick()
         waitUntil { onAllNodes(hasText(strings.aboutLine)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** The row opens the screen on the app's own graph, and a new app has nothing stored. */
+    @Test
+    fun whatIsStoredOpensFromItsRowAndCountsTheEmptyStore() = runComposeUiTest {
+        show(COMPACT_DP, SettingsRoute)
+
+        awaitText(strings.stored.title)
+        onNodeWithText(strings.stored.title).performClick()
+        awaitText(strings.stored.checkIns)
+        onNodeWithText(strings.stored.checkIns).assertTextEquals(strings.stored.checkIns, "0")
+
+        onNodeWithContentDescription(strings.back).performClick()
+        awaitText(strings.about)
     }
 
     @Test
