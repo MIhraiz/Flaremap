@@ -63,15 +63,15 @@ private fun onboardingShown(root: NavKey): ShellPartial =
     ShellPartial.HiddenChanged(ShellHideReason.Onboarding, isHidden = root == OnboardingRoute)
 
 /**
- * What [stack] holds above its root: nothing, only forms, only details, or anything else (a screen, or a mix). The
- * roles are the entries' own metadata, read through [roleOf], in the same observation as the destination (S121).
+ * What [stack] holds above its root: nothing, only forms, details with or without forms over them, or anything else.
+ * The roles are the entries' own metadata, read through [roleOf], in the same observation as the destination (S121).
  */
 internal fun aboveRoot(stack: List<NavKey>, roleOf: (NavKey) -> EntryRole): ShellAbove {
     val roles = stack.drop(1).map(roleOf)
     return when {
         roles.isEmpty() -> ShellAbove.None
         roles.all { it == EntryRole.Form } -> ShellAbove.Forms
-        roles.all { it == EntryRole.Detail } -> ShellAbove.Details
+        roles.dropWhile { it == EntryRole.Detail }.all { it == EntryRole.Form } -> ShellAbove.Details
         else -> ShellAbove.Screens
     }
 }

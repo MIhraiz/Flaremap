@@ -28,13 +28,14 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * Adds this feature's entries; the `:composeApp` host calls it (ADR 0004). The list is the list pane, with an illness's
- * detail beside it on a wide window.
+ * Adds this feature's entries; the `:composeApp` host calls it (ADR 0004). The list is the list pane. On a wide window
+ * an illness's detail, the templates or the illness editor is beside it; on any other these are full screens (owner,
+ * 2026-12-19, S991).
  */
 public fun EntryProviderScope<NavKey>.illnessesEntries() {
     entry<IllnessesRoute>(metadata = AppPaneRole.list { IllnessesPlaceholder() }) { IllnessesEntry() }
-    entry<AddIllnessRoute> { TemplatesEntry() }
-    entry<IllnessEditorRoute> { route -> IllnessEditorEntry(route) }
+    entry<AddIllnessRoute>(metadata = AppPaneRole.detail()) { TemplatesEntry() }
+    entry<IllnessEditorRoute>(metadata = AppPaneRole.detail()) { route -> IllnessEditorEntry(route) }
     entry<MetricEditorRoute>(metadata = AppModalRole.dialog()) { route -> MetricEditorEntry(route) }
     entry<ThresholdRoute> { NotBuiltYet() }
 }
@@ -65,8 +66,8 @@ private fun TemplatesEntry() {
 
 /**
  * The illness editor's entry wrapper (DI-02, MVI-14): it owns the ViewModel for the route's illness, template or blank
- * form and shows the screen with its State: a full screen, so the metric editor is the only modal (owner, 2026-12-19,
- * S850). It sends no toast: the editor's errors are banners in the form.
+ * form and shows the screen with its State: a pane or a full screen and never a modal, so the metric editor is the only
+ * one (owner, 2026-12-19, S850, S991). It sends no toast: the editor's errors are banners in the form.
  */
 @Composable
 private fun IllnessEditorEntry(route: IllnessEditorRoute) {
