@@ -1273,6 +1273,176 @@ Design check:
   uses are extensions in a file of their own.
 - Clean Architecture: presentation only, in `:composeApp`. The navigator knows the onboarding route as it knows Today's,
   and nothing about people or the stored step: the start rule stays in `core:data`.
+## Amendment, 2026-12-20: the illness editor beside the list, and a change that waits for an answer (accepted)
+
+- Status: the layout is the owner's (2026-12-19, S991), and so are "Ask first" for Today (S992), the blank detail for an
+  active illness (S993) and the question "On top of everything" (S995), all 2026-12-20. The contract in
+  `core:navigation` is agreed. The rest is the integrator's choice, for the owner to review (S994, S996 to S999).
+- Rules: NAV-01 to NAV-06, MVI-07, MVI-10, MVI-11, UI-09, UI-11, UI-12, L10N-02.
+- Changes the amendment of 2026-12-19: the illness editor is a full screen only below two panes.
+
+### Context
+
+From 840dp the Illnesses list stays beside the editor and the templates (S991). So the user can now tap another illness,
+"Add illness" or the rail while a draft is open, and each of these takes the editor off the stacks. Until now the editor
+covered everything, and only its own Back left it; the desktop shortcuts already dropped a draft unasked. Going to Today
+drops every other stack (amendment of 2026-12-05), also from Insights, where the editor is kept but not shown. The
+amendment of 2026-12-14 covers a back for the top entry only.
+
+### Decision: the panes
+
+- `AddIllnessRoute` and `IllnessEditorRoute` get `AppPaneRole.detail()`. Where the scene shows two panes they are beside
+  the list; on one pane they are full screens, as now. `ThresholdRoute` keeps no role and `MetricEditorRoute` keeps the
+  dialog role, so the metric editor is still the only modal (S850).
+- Opening from the list replaces what is in the pane, the editor and the templates under it included, so Back returns to
+  the list. The illness already open is not opened again, whether it shows as a detail or as an editor.
+- `openIllnessId` is also the illness of the editor in the pane, under the metric editor too (S997). A new illness has no
+  id, so nothing is selected for it, nor after it is saved (S803).
+- `ShellAbove.Details` covers details with forms over them, so the rail does not go when a dialog opens over the editor
+  (S997). A detail or list alone beside a supporting pane stands clear of the rail through the scene, as the two panes do
+  (S990).
+- Over Today there is no list, so ADR 0014's editor for the "Other" illness is a full screen at every size. As a detail
+  it keeps the rail there from Expanded up, and it pads for the rail itself, as any screen does (S120).
+- Inside a pane the scene gives its content `paneInset` as its `AppTheme.screenMargin`, because it has already put the
+  rest of the margin outside the pane. A screen uses one token in both places, and no composition local is added (S998).
+
+### Decision: a change that waits
+
+**The rule.** The user's navigation waits for an answer when it would take an editor with something to lose off the
+stacks. A screen's own leave and the app's own resets never wait.
+
+1. *An editor registers* from the making of its Store until its ViewModel is cleared, and gives a function that says what
+   it has to lose: `Unchanged`, `Changed` or `Saving`. The function reads the editor's State, by the `backAction` that its
+   Back uses, so there is no second record of it. An editor that is covered, or kept under Insights, answers the same.
+   An editor route with no Store (restored after the process ended, and not shown since) has no draft and is not asked.
+2. *The judgement* is made in `AppNavigator.change`, on the main dispatcher, after every change queued before it
+   (NAV-04). It works out the new stacks first. Then:
+   - the editor on top is `Saving`: the change is refused, as Close is, and nothing is kept. This holds for every change,
+     also for one that would only cover the editor (Insights, quick log): a save that ended there would find another
+     screen on top, and its leave would close nothing (NAV-06), so the editor would stay on "Saving";
+   - an editor that has something to lose is in the stacks now and not in the new ones: nothing changes, and the new
+     stacks are *held*;
+   - otherwise the change applies at once, as before.
+3. *What is held is the result*, not the code that made it, so "Discard" does exactly what was asked for. A newer change
+   that has to wait takes the place of the held one. Any other change that is applied drops it, as it was made for stacks
+   that are gone. A change that alters nothing drops nothing. It also goes when the last editor it waits for is cleared.
+4. *The shell asks.* Its Store follows whether a change is held, as State (MVI-10), and the root shows one `AppDialog`,
+   "Discard changes?", over the host. It is the newest layer, so it is above a sheet, a dialog or the check-in pane, and
+   it draws the toasts above its scrim (ADR 0011). "Discard" applies the held change. "Keep editing", Close, Back, Escape
+   and a tap outside drop it, and nothing else changes: what covered the editor is still there (S995). There is one
+   question, however many changed editors would go. It is not shown while the shell is hidden.
+5. *A screen's own leave* (`goBackFrom` by route type) does not wait: the screen has asked or saved already. `closeEditor`
+   stays the one leave method (NAV-06), and the editor's Close and Back keep the question they have. The host's pop is
+   judged, so a back in the frame before the editor's interceptor is on asks too.
+6. *Resets* (`startOver`, and so `enterOnboarding()` and `leaveOnboarding()`, and `restore`) do not go through `change`.
+   They apply when their turn comes and drop the held change (S1000, ADR 0014). `restore` with the stacks as they are, as
+   after a rotation, changes nothing, so the question stays. A person being deleted changes no stack by itself; the editor
+   then shows its "removed" error, which has nothing to lose.
+7. *Only editors ask.* What else the change drops goes with it, as before: the stack of Insights, a check-in.
+8. *Nothing of it is saved.* After a process end there is no held change and no question.
+
+**Per action**, with something to lose; with nothing to lose each happens at once:
+
+| The user | What happens |
+|---|---|
+| taps another illness, active or archived, or "Add illness" | Asked; "Discard" puts it in place of the editor and the templates under it. An active illness gives the blank detail (S993) |
+| taps the illness already open | Nothing |
+| taps two illnesses quickly | One question; "Discard" opens the last one tapped |
+| goes to Insights, or opens a quick log | Not asked; the draft is kept |
+| goes to Today, also from Insights or with Back at its root | Asked where the user is |
+| uses Close, Back or Escape in the editor | As before: the editor's own question |
+| does any of these while the editor saves | Nothing, as Close does |
+
+On one pane the list and the rail cannot be reached over the editor, but the desktop shortcuts can, so Ctrl+1 now asks in
+every window size (S994).
+
+**Typing.** The name field copies its text to State after a pause (UI-12). So that a letter typed just before the tap
+counts, the field reports in the event that changed it that it holds text State has not, and State keeps that beside the
+form (S999). Form changes have to reach State before a change that the user asked for after them, also when both events
+are handled with nothing run between them. They do if they take no more turns of the main queue than it does.
+
+**The back gesture from Insights (Android, iOS).** With nothing to lose, the usual preview of Today. With something to
+lose, the host keeps the gesture from `NavDisplay`, as it does for an editor that would ask (2026-12-14): Insights stays
+still, and the question opens over it when the gesture ends (S996). The host reads the answer when it draws Insights. An
+editor under Insights gets no input, so its answer does not change there.
+
+### The contract
+
+In `core:navigation`, implemented in `:composeApp`:
+
+```kotlin
+/** What an editor would lose if it left now. */
+public enum class EditorDraft { Unchanged, Changed, Saving }
+
+public interface EditorDrafts {
+    /** Registers the editor of [route] until the result is closed; [draft] is read when a change would drop it. */
+    public fun register(route: NavKey, draft: () -> EditorDraft): AutoCloseable
+}
+```
+
+The editor's ViewModel registers; its Processor and screen do not know of it. `IllnessesNavigation` does not change. The
+held change is a class of its own in `:composeApp`, `HeldChange`, because `AppNavigator` is at detekt's limit of 11
+functions. The person editor can register later; nothing is built for it now.
+
+### The words
+
+The shell has its own strings, as a module may not use another's. They have to be true for a half-filled check-in or
+metric over the editor too, which go with "Discard" (S995, drafts, integrator's choice):
+
+| | English | Arabic |
+|---|---|---|
+| Title | Discard changes? | تجاهل التغييرات؟ |
+| Text | Anything you haven't saved will be lost. | سيضيع كل ما لم تحفظه. |
+| Answers | Keep editing, Discard | متابعة التحرير، تجاهل |
+
+### Tests the implementation must have
+
+On the navigator, without Compose: each row of the table; the two quick taps; "Discard" and "Keep editing" queued twice; a
+held change dropped by another change, by the editor's own leave, by its ViewModel being cleared, and by `restore` with
+other stacks, and kept by `restore` with the same ones; an editor route with no Store; two live editors, each dropped or
+not; a covered editor. `startOver` while a change is held is tested by the lane that lands second (S1000).
+
+On the editor's Store: what it answers in each State; a letter typed, or a colour picked, then a change with nothing run
+between them; it answers from its creation and no longer once cleared.
+
+On the app's host: the question over a sheet, a dialog and the check-in pane, with the toast layer, focus and Escape, and
+what "Keep editing" leaves; the root recreated with the question open; the panes at 840, 1000 and 1300dp and the full
+screen at 400 and 700dp; Back, Escape and Close from the templates and from the editor over them, on one and two panes;
+Escape with the focus in the list; focus into the editor when it opens; resizing 1000, 400, 1000dp with a draft; the
+hinge; right-to-left; 200% text and Compact density at 840dp; the rail under the metric dialog; the back gesture from
+Insights with and without changes. A blank editor discarded, then "Add illness" and "Blank" before its exit ends: the new
+editor must be empty. Two blank editors have equal routes, so if this fails the route gets a number, as `CheckInRoute` has.
+
+Each test is planted once to prove that it can fail.
+
+### Options rejected
+
+- The question asked by the editor's own screen, through a request with a number that goes to the editor and back (the
+  first draft of this amendment): the screen may be covered or not drawn, so it had to close what covers it, or return
+  from Insights, before it could ask; two live editors needed a flow each.
+- An in-feature holder of the draft: it cannot cover the change to Today.
+- The list reading the editor's State: the rail and the shortcuts still would not ask.
+- Keeping the Illnesses stack when going to Today: nothing may sit below the start root, or Back there never reaches the
+  platform (2026-12-05).
+- The editor telling the navigator each time its draft changes: a second record, which can be behind it.
+- A leave that finds its editor in any stack, instead of refusing changes while it saves: two illness editors can be
+  live, and `closeEditor` does not say which one it leaves.
+
+### Not verified
+
+- The gesture itself, and the question above a sheet, on an Android device and an iPhone. The tests run on the desktop
+  host.
+- The Arabic words, by a native reader.
+
+### Design check
+
+- Patterns: Command, reduced to its result: the held change is the new stacks. Mediator as before: the app module knows
+  the editors, and they do not know each other or what is being opened. Observer rejected for the draft: it is read when
+  it is needed.
+- SOLID: single responsibility, as `HeldChange` decides, `AppNavigator` applies and the shell asks; interface
+  segregation, as a feature sees one function and no `Navigator`. Open-closed: a second editor registers itself, and no
+  navigator code changes.
+- Clean Architecture: presentation only. The editor alone decides whether something would be lost.
 
 ## Options rejected
 
