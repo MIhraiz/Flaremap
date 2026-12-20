@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -96,6 +97,35 @@ class SettingsScreensTest {
         onNodeWithText(strings.theme).assertDoesNotExist()
         onAllNodes(isSelected() and hasText(strings.appearance)).assertCountEquals(0)
     }
+
+    /** The detail pane shows the section the selected row names, through opening, another opening and Back. */
+    @Test
+    fun onAWideWindowTheSelectedRowAndTheDetailMoveTogether() = runComposeUiTest {
+        show(WIDE_DP, SettingsRoute)
+        awaitText(strings.appearance)
+
+        onNode(row(strings.appearance)).performClick()
+        waitUntil { onAllNodes(selectedRow(strings.appearance)).fetchSemanticsNodes().isNotEmpty() }
+        awaitText(strings.theme)
+
+        onNode(row(strings.about)).performClick()
+        waitUntil { onAllNodes(selectedRow(strings.about)).fetchSemanticsNodes().isNotEmpty() }
+        awaitText(strings.aboutLine)
+        onAllNodes(selectedRow(strings.appearance)).assertCountEquals(0)
+        waitUntil { onAllNodes(hasText(strings.theme)).fetchSemanticsNodes().isEmpty() }
+
+        koin.get<AppNavigator>().goBack()
+        waitUntil { onAllNodes(selectedRow(strings.about)).fetchSemanticsNodes().isEmpty() }
+        waitUntil { onAllNodes(hasText(strings.aboutLine)).fetchSemanticsNodes().isEmpty() }
+        onNode(row(strings.about)).assertIsDisplayed()
+        // Back from the section goes to the list, not to the section opened before it.
+        onNodeWithText(strings.theme).assertDoesNotExist()
+    }
+
+    /** The list's row named [label]; the detail's title says the same but is no button. */
+    private fun row(label: String) = hasText(label) and hasClickAction()
+
+    private fun selectedRow(label: String) = isSelected() and hasText(label)
 
     @Test
     fun theListsRowsOpenTheirScreensAndAboutOpensTheLicencesPlaceholder() = runComposeUiTest {

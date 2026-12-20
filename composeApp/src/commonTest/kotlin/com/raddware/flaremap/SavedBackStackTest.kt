@@ -32,10 +32,10 @@ import com.raddware.flaremap.core.logging.LogTag
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.testing.RecordingLogger
 import com.raddware.flaremap.core.testing.TestAppDispatchers
-import com.raddware.flaremap.feature.demo.api.DemoListRoute
-import com.raddware.flaremap.feature.demo.api.demoRoutes
-import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
+import com.raddware.flaremap.feature.illnessdetail.api.IllnessDetailRoute
+import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.today.api.TodayRoute
+import com.raddware.flaremap.feature.today.api.todayRoutes
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.flow.first
@@ -144,14 +144,14 @@ class SavedBackStackTest {
     /** A restored back stack gives the list its open item before anything is tapped (ADR 0010, decision 1; L4). */
     @Test
     fun theRestoredBackStackGivesTheFirstOpenItem() = runTest {
-        val stack = listOf(StartRoute, DemoListRoute, DemoDetailRoute(itemId = "3"))
+        val stack = listOf(IllnessesRoute, IllnessDetailRoute(illnessId = "3"))
         val saved = encodeBackStack(NavigationSnapshot(listOf(stack)))
         val navigator = AppNavigator(ImmediateDispatchers)
         val logger = RecordingLogger()
 
         restoreBackStack(navigator, saved, logger)
 
-        assertEquals("3", AppDemoNavigation(navigator).openItemId.first())
+        assertEquals("3", AppIllnessesNavigation(navigator).openIllnessId.first())
         assertEquals(emptyList(), logger.entries)
     }
 
@@ -212,7 +212,7 @@ class SavedBackStackTest {
         val withTheRoute = SavedStateConfiguration {
             serializersModule = SerializersModule {
                 polymorphic(NavKey::class) {
-                    demoRoutes()
+                    todayRoutes()
                     subclass(UnregisteredRoute::class, UnregisteredRoute.serializer())
                 }
             }
@@ -221,7 +221,7 @@ class SavedBackStackTest {
         assertNotRestored(
             encodeToSavedState(
                 NavigationSnapshot.serializer(),
-                NavigationSnapshot(listOf(listOf(DemoListRoute, UnregisteredRoute))),
+                NavigationSnapshot(listOf(listOf(StartRoute, UnregisteredRoute))),
                 withTheRoute,
             ),
             SavedBackStackEvent.UnreadableSerialization,

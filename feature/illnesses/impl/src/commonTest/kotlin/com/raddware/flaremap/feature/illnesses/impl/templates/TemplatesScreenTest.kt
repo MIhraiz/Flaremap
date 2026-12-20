@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.AnnotatedString
+import com.raddware.flaremap.core.designsystem.AppDensity
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.mvi.ScreenError
@@ -154,6 +156,26 @@ class TemplatesScreenTest {
         row("Eczema").assertExists()
     }
 
+    /** Rows a row gap apart, 4dp, and the pill a block gap above them, 8dp, at both densities (`REVIEW.md` d42). */
+    @Test
+    fun theRowsAndTheUpdatingPillKeepTheirGapsAtBothDensities() {
+        val gaps = AppDensity.entries.associateWith { density ->
+            var measured = listOf<Float>()
+            runComposeUiTest {
+                val state = content.copy(phase = ScreenPhase.Content(isRefreshing = true))
+                setContent { AppTheme(darkTheme = false, density = density) { TemplatesScreen(state, onIntent = {}) } }
+                val pill = onNodeWithText(strings.updating).getBoundsInRoot()
+                val first = row("Eczema").getBoundsInRoot()
+                val second = row("IBS").getBoundsInRoot()
+                measured = listOf((first.top - pill.bottom).value, (second.top - first.bottom).value)
+            }
+            measured
+        }
+
+        val expected = listOf(BLOCK_GAP, ROW_GAP)
+        assertEquals(mapOf(AppDensity.Default to expected, AppDensity.Compact to expected), gaps)
+    }
+
     @Test
     fun theScreenSpeaksArabicWhenTheThemeIsArabic() = runComposeUiTest {
         val (english, arabic) = EnglishIllnessesStrings to ArabicIllnessesStrings
@@ -191,3 +213,5 @@ private fun Themed(language: AppLanguage, content: @Composable () -> Unit) {
 }
 
 private const val QUARTER = 0.25f
+private const val BLOCK_GAP = 8f
+private const val ROW_GAP = 4f
