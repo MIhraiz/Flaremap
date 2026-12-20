@@ -12,6 +12,24 @@
 - Amends: ADR 0001 (a feature `api` sees coroutines; the debug-tools flag), ADR 0003 (`ScreenError`),
   ADR 0004 (the open item), ADR 0008 (a public masked report; no window exception handler).
 
+## Note, 2026-12-20: the proof slice is deleted; where its examples live now
+
+`feature:demo` and `feature:demodetail` are gone (owner, 2026-12-19: "Delete them"). The decisions below stand, and
+their text still uses the slice's names, as do the other ADRs. Its code is in git history: commit `6ebe67e8` still has
+it. Copy these instead:
+
+| In this ADR | Real example |
+|---|---|
+| `DemoNavigation.openItemId`, `AppDemoNavigation` | `IllnessesNavigation.openIllnessId`, `AppIllnessesNavigation`, `AppIllnessesNavigationTest` |
+| `ObserveOpenItem`, `OpenItemChanged`, `DemoListState.openItemId` | `ObserveOpenIllness`, `OpenIllnessChanged`, `IllnessesState.openIllnessId` |
+| The pill beside a detail, with a host test at two panes | `IllnessesScreen` with `IllnessesListPaneTest`; `SettingsListScreen` with `SettingsScreensTest`, whose details have content |
+| `DemoListFailure`, `DemoListNotice { ItemGone, RefreshFailed }` | `IllnessesFailure`, `IllnessesNotice` |
+| `DemoDetailFailure { DidNotLoad, Removed }`, an item removed while its detail is shown | `PersonEditorFailure`, `PersonEditorProcessorTest` |
+| `DemoItemSource`, a list observed as a stream (L11) | `IllnessRowsSource`, `PersonRepository.observeVisible()` |
+| An entry with no Effect that sends notices as toasts | `IllnessesEntries`, `PeopleEntries` |
+
+No real screen is yet a read-only detail that loads, refreshes and can be empty; `illnessdetail` row 1 is the first.
+
 ## Context
 
 The proof slice is temporary, but the first real list-detail feature copies what it does. The
