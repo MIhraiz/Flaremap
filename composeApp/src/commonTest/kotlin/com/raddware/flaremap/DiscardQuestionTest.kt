@@ -104,8 +104,9 @@ class DiscardQuestionTest {
         entry<MetricEditorRoute>(metadata = AppModalRole.dialog()) { BasicText("m", Modifier.testTag(COVER)) }
     }
 
-    /** The app's root over the Illnesses list, a changed editor and [above]. */
+    /** The app's root over the Illnesses list, a changed editor and [above], with a person, so the app starts. */
     private fun withRoot(width: Int, vararg above: NavKey, block: ComposeUiTest.() -> Unit) = runComposeUiTest {
+        koin.seedPerson()
         windowWidth = width
         val editor = IllnessEditorRoute()
         navigator.restore(NavigationSnapshot(listOf(listOf(IllnessesRoute, editor) + above)))
@@ -128,7 +129,8 @@ class DiscardQuestionTest {
                 key(generation) { AppRoot(entries) }
             }
         }
-        waitUntil(timeoutMillis = WAIT) { koin.get<StartupSettings>().isReady.value }
+        // The first frame waits for the start-up read of the settings and of the start.
+        waitUntil(timeoutMillis = WAIT) { koin.isAppShown() }
         // The shell acts on a pick only once it has seen the destination.
         waitUntil(timeoutMillis = WAIT) { koin.get<ShellStore>().state.value.destination != null }
         block()

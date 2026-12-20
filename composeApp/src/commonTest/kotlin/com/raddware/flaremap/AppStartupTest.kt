@@ -40,6 +40,7 @@ class AppStartupTest {
         val store = koin.get<SettingsStore>()
         assertEquals(Outcome.Success(Unit), store.put(SettingKey.Language, LANGUAGE_ARABIC))
         assertEquals(Outcome.Success(Unit), store.put(SettingKey.ThemeMode, THEME_DARK))
+        koin.seedPerson()
         startFollowingSettings(koin)
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
@@ -73,6 +74,7 @@ class AppStartupTest {
     fun theRootShowsTheLogoAndNoScreenUntilTheSettingsAreRead() = runComposeUiTest {
         startKoin<TestFlaremapKoinApplication>()
         val koin = KoinPlatform.getKoin()
+        koin.seedPerson()
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
         }

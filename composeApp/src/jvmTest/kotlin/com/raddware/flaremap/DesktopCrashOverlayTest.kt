@@ -90,7 +90,8 @@ class DesktopCrashOverlayTest {
     }
 
     /** The root as the platform entries show it, with [back] as the window's back input. */
-    private fun ComposeUiTest.showApp() {
+    private suspend fun ComposeUiTest.showApp() {
+        koin.seedPerson()
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
         }

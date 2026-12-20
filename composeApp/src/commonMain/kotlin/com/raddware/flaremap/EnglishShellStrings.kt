@@ -16,6 +16,7 @@ internal object EnglishShellStrings : ShellStrings, ShellStrings.Crash {
     override val keepEditing: String = "Keep editing"
     override val discard: String = "Discard"
     override val closeQuestion: String = "Close"
+    override val startDidNotLoad: String = "Couldn't load your data"
     override val crash: ShellStrings.Crash = this
     override val bannerTitle: String = "Something crashed"
     override val details: String = "Details"

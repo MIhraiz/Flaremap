@@ -2,9 +2,16 @@ package com.raddware.flaremap
 
 import com.raddware.flaremap.core.common.AppDirectories
 import com.raddware.flaremap.core.common.CommonModule
+import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.DataModule
+import com.raddware.flaremap.core.data.people.Person
+import com.raddware.flaremap.core.data.people.PersonDetails
+import com.raddware.flaremap.core.data.people.PersonRepository
+import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.logging.LoggingModule
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.toast.ToastModule
 import com.raddware.flaremap.feature.checkin.impl.CheckInModule
 import com.raddware.flaremap.feature.flare.impl.FlareModule
@@ -28,6 +35,7 @@ import org.koin.core.context.stopKoin
 import org.koin.mp.KoinPlatform
 import org.koin.plugin.module.dsl.startKoin
 import kotlin.random.Random
+import kotlin.test.assertIs
 
 /**
  * A new directory under the test's working directory (`build`), never created here, so a test can see whether
@@ -94,6 +102,18 @@ internal fun startTestApp(): Koin {
     startFollowingSettings(koin)
     return koin
 }
+
+/**
+ * Stores a person, as onboarding does, so the app starts on Today and not in onboarding (ADR 0014); call it before the
+ * root is shown.
+ */
+internal suspend fun Koin.seedPerson(name: String = "Sam"): Person {
+    val details = PersonDetails(name, Accent.Blue, IdentityShape.Square, Relation.CaredFor)
+    return assertIs<Outcome.Success<Person>>(get<PersonRepository>().create(details)).value
+}
+
+/** Whether the root shows more than the logo: the settings are read and the start is known. */
+internal fun Koin.isAppShown(): Boolean = get<StartupSettings>().isContentComposed.value
 
 /**
  * Stops what [startTestApp] started: the start-up read's scope first, so no follower of the settings outlives the test,

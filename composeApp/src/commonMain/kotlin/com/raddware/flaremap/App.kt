@@ -24,14 +24,15 @@ import org.koin.mp.KoinPlatform
  * The root every platform shows, after its entry has started Koin. A composition root (DI-02). It follows the stored
  * logging setting while it is shown; until the first read, log lines wait in memory (ADR 0008). There is no
  * application scope before C30, so the root's composition runs it. Until the stored language, theme and motion are read
- * it shows the app's logo (owner, 2026-12-12); after that everything below it is in the stored theme (ADR 0007) and
- * language (ADR 0012), and moves as the stored motion setting and the device say. The back
- * stack is saved with the root's saved state and restored into the navigator before the host shows it (plan, D3).
- * The debug crash overlay is composed first, so its controls come first in the tab order, and drawn above the host
- * (ADR 0010, decision 3); without the debug tools it draws nothing. On Android, Back at the first screen asks for a
- * second Back before the app is left (owner, 2026-12-05). The shell draws the navigation pill and the quick-log button
- * on a compact window, at the root of a destination (plan S3), and the window's toast host above them. While a change
- * waits because it would drop unsaved changes, "Discard changes?" is open above everything (S995).
+ * it shows the app's logo (owner, 2026-12-12), and until the start is decided too: the app, or onboarding while nobody
+ * exists or it was not finished (ADR 0014). A start that cannot be read is an error with "Try again". After that
+ * everything below it is in the stored theme (ADR 0007) and language (ADR 0012), and moves as the stored motion setting
+ * and the device say. The back stack is saved with the root's saved state and restored into the navigator before the
+ * host shows it (plan, D3). The debug crash overlay is composed first, so its controls come first in the tab order, and
+ * drawn above the host (ADR 0010, decision 3); without the debug tools it draws nothing. On Android, Back at the first
+ * screen asks for a second Back before the app is left (owner, 2026-12-05). The shell draws the navigation pill and the
+ * quick-log button on a compact window, at the root of a destination (plan S3), and the window's toast host above them.
+ * While a change waits because it would drop unsaved changes, "Discard changes?" is open above everything (S995).
  */
 @Composable
 public fun App(modifier: Modifier = Modifier) {
@@ -40,62 +41,86 @@ public fun App(modifier: Modifier = Modifier) {
 
 /**
  * The root of [App] over the given [entries]; a test gives its own to see what the screens receive from the shell. The
- * language is the stored setting's, followed from the app's start (ADR 0012); a test sets it through the store.
+ * language is the stored setting's, followed from the app's start (ADR 0012); a test sets it through the store. [start]
+ * decides between the app and onboarding; a test gives one whose reads fail, and a [systemBack] that leaves the app.
  */
 @Composable
-internal fun AppRoot(entries: EntryProviderScope<NavKey>.() -> Unit, modifier: Modifier = Modifier) {
+internal fun AppRoot(
+    entries: EntryProviderScope<NavKey>.() -> Unit,
+    modifier: Modifier = Modifier,
+    start: StartFollower = remember { KoinPlatform.getKoin().get<StartFollower>() },
+    systemBack: SystemBack = remember { KoinPlatform.getKoin().get<SystemBack>() },
+) {
     val navigator = remember { KoinPlatform.getKoin().get<AppNavigator>() }
     val logger = remember { KoinPlatform.getKoin().get<AppLogger>() }
     val loggingSwitch = remember { KoinPlatform.getKoin().get<LoggingSwitch>() }
     val maskingSwitch = remember { KoinPlatform.getKoin().get<MaskingSwitch>() }
     val appearance = remember { KoinPlatform.getKoin().get<AppearanceSettings>() }
     val languageSetting = remember { KoinPlatform.getKoin().get<LanguageSetting>() }
-    val systemBack = remember { KoinPlatform.getKoin().get<SystemBack>() }
     val shellMessages = remember { KoinPlatform.getKoin().get<ShellMessages>() }
     val undoOffers = remember { KoinPlatform.getKoin().get<UndoOfferOnPersonSwitch>() }
     val shell = remember { KoinPlatform.getKoin().get<ShellStore>() }
     val toastCenter = remember { KoinPlatform.getKoin().get<ToastCenter>() }
     val startup = remember { KoinPlatform.getKoin().get<StartupSettings>() }
-    val ready by startup.isReady.collectAsState()
+    val areSettingsRead by startup.isReady.collectAsState()
+    val startState by start.state.collectAsState()
     // Collected, so the logo's spoken name and direction follow a language read during the hold.
     val shownLanguage by languageSetting.language.collectAsState()
     LaunchedEffect(loggingSwitch) { loggingSwitch.follow() }
     LaunchedEffect(maskingSwitch) { maskingSwitch.follow() }
     LaunchedEffect(undoOffers) { undoOffers.follow() }
+    LaunchedEffect(start) { start.follow() }
     SideEffect { startup.onRootShown() }
     SavedBackStack(navigator, logger)
-    ExitOnSecondBack(navigator, systemBack.leavesAppAtRoot, shellMessages)
-    StartupGate(ready, shownLanguage, startup::onContentComposed, modifier) {
+    // The start error draws no toasts, so it does not ask for a second Back either (S1005).
+    ExitOnSecondBack(navigator, systemBack.leavesAppAtRoot && startState != StartState.Failed, shellMessages)
+    val isReady = areSettingsRead && startState != StartState.Reading
+    StartupGate(isReady, shownLanguage, startup::onContentComposed, modifier) {
         LocalAppProvider(languageSetting, appearance) {
-            val windowSize = currentAppWindowSize()
-            val shellState by shell.state.collectAsState()
-            val navigation = shellNavigation(shellState, windowSize, isKeyboardVisible())
-            val insets = shellInsetsOf(navigation?.kind)
-            AppWindowSizeProvider(windowSize) {
-                // The sheets and dialogs draw the window's toasts above their scrim (ADR 0011, layer amendment, S656).
-                AppToastLayer {
-                    Box {
-                        CrashOverlay(Modifier.zIndex(1f))
-                        AppShellInsetProvider(bottom = insets.bottom, start = insets.start) {
-                            AppNavHost(
-                                navigator = navigator,
-                                goBackFrom = navigator::goBackFrom,
-                                backWouldAsk = { navigator.backWouldAsk },
-                                entries = entries,
-                            )
-                        }
-                        if (navigation != null) {
-                            ShellNavigation(
-                                navigation = navigation,
-                                onSelect = { shell.dispatch(ShellIntent.SelectDestination(it)) },
-                                onQuickLog = { shell.dispatch(ShellIntent.OpenQuickLog) },
-                            )
-                        }
-                        DiscardQuestion(isAsked = shellState.asksToDiscard, onAnswer = shell::dispatch)
-                        val pillClearance = insets.bottom.takeIf { navigation?.kind == ShellNavigationKind.Pill }
-                        ToastHost(toastCenter, clearance = pillClearance, startInset = insets.start)
-                    }
+            if (startState == StartState.Failed) {
+                StartErrorScreen(onRetry = start::tryAgain)
+            } else {
+                AppWindow(navigator, shell, toastCenter, entries)
+            }
+        }
+    }
+}
+
+/** The app's host with what the shell and the toasts draw over it. */
+@Composable
+private fun AppWindow(
+    navigator: AppNavigator,
+    shell: ShellStore,
+    toastCenter: ToastCenter,
+    entries: EntryProviderScope<NavKey>.() -> Unit,
+) {
+    val windowSize = currentAppWindowSize()
+    val shellState by shell.state.collectAsState()
+    val navigation = shellNavigation(shellState, windowSize, isKeyboardVisible())
+    val insets = shellInsetsOf(navigation?.kind)
+    AppWindowSizeProvider(windowSize) {
+        // The sheets and dialogs draw the window's toasts above their scrim (ADR 0011, layer amendment, S656).
+        AppToastLayer {
+            Box {
+                CrashOverlay(Modifier.zIndex(1f))
+                AppShellInsetProvider(bottom = insets.bottom, start = insets.start) {
+                    AppNavHost(
+                        navigator = navigator,
+                        goBackFrom = navigator::goBackFrom,
+                        backWouldAsk = { navigator.backWouldAsk },
+                        entries = entries,
+                    )
                 }
+                if (navigation != null) {
+                    ShellNavigation(
+                        navigation = navigation,
+                        onSelect = { shell.dispatch(ShellIntent.SelectDestination(it)) },
+                        onQuickLog = { shell.dispatch(ShellIntent.OpenQuickLog) },
+                    )
+                }
+                DiscardQuestion(isAsked = shellState.asksToDiscard, onAnswer = shell::dispatch)
+                val pillClearance = insets.bottom.takeIf { navigation?.kind == ShellNavigationKind.Pill }
+                ToastHost(toastCenter, clearance = pillClearance, startInset = insets.start)
             }
         }
     }

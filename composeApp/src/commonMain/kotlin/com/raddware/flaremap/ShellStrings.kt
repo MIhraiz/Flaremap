@@ -44,6 +44,9 @@ internal interface ShellStrings {
     /** The question's close button's spoken name. */
     val closeQuestion: String
 
+    /** The start error: whether anyone exists could not be read (S1004, draft wording). */
+    val startDidNotLoad: String
+
     /** The debug crash overlay's texts. */
     val crash: Crash
 

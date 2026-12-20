@@ -4,7 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.PolymorphicModuleBuilder
 
-// The routes of A3 (P1 plan, section 3).
+// The one route of A3: its steps are State, not routes (ADR 0014, decision 3).
 
 @Serializable
 public data object OnboardingRoute : NavKey
