@@ -41,5 +41,13 @@ internal object EnglishDesignSystemStrings : DesignSystemStrings {
     override val sampleMetric: String = "Itch"
     override val sampleYes: String = "Yes"
     override val sampleNo: String = "No"
+    override val sampleOther: String = "Other"
+
+    override fun sampleDuration(minutes: Int): String = when {
+        minutes < MINUTES_PER_HOUR -> "$minutes min"
+        minutes % MINUTES_PER_HOUR == 0 -> "${minutes / MINUTES_PER_HOUR} h"
+        else -> "${minutes / MINUTES_PER_HOUR} h ${minutes % MINUTES_PER_HOUR} min"
+    }
+
     override val appLogo: String = "Flaremap"
 }

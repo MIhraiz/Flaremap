@@ -124,6 +124,12 @@ public interface DesignSystemStrings {
     /** The "No" choice of a yes/no input. */
     public val sampleNo: String
 
+    /** The last duration chip's label when no value of its own is shown. */
+    public val sampleOther: String
+
+    /** A sample duration of [minutes], whole minutes, as a duration chip reads it ("15 min", "1 h"). */
+    public fun sampleDuration(minutes: Int): String
+
     /** The logo's spoken name: the app's name, in Latin script in both languages (owner, Q8). */
     public val appLogo: String
 }
@@ -136,3 +142,6 @@ public fun designSystemStrings(language: AppLanguage): DesignSystemStrings =
 @Composable
 @ReadOnlyComposable
 internal fun currentDesignSystemStrings(): DesignSystemStrings = designSystemStrings(LocalAppLanguage.current)
+
+/** Minutes in an hour, for the sample durations. */
+internal const val MINUTES_PER_HOUR = 60
