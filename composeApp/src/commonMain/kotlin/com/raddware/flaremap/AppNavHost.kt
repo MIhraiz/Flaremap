@@ -33,13 +33,15 @@ import com.raddware.flaremap.core.navigation.Navigator
  *
  * Every back names the entry it leaves (ADR 0004, amendment of 2026-12-14; NAV-06): it asks that entry's back
  * interceptor while one is enabled, and otherwise pops through [goBackFrom] with the top route and the list's size read
- * when the back happens, so a back whose entry already left pops nothing (`AppNavigator.goBackFrom`).
+ * when the back happens, so a back whose entry already left pops nothing (`AppNavigator.goBackFrom`). While
+ * [backWouldAsk], the pop would wait for the user's answer, so a back gesture previews nothing (S996).
  */
 @Composable
 internal fun AppNavHost(
     navigator: Navigator,
     goBackFrom: (route: NavKey, size: Int) -> Unit,
     modifier: Modifier = Modifier,
+    backWouldAsk: () -> Boolean = { false },
     entries: EntryProviderScope<NavKey>.() -> Unit,
 ) {
     val provider = remember(entries) { entryProvider(builder = entries) }
@@ -53,6 +55,7 @@ internal fun AppNavHost(
             val stack = navigator.backStack
             goBackFrom(stack.last(), stack.size)
         },
+        previewsPop = { !backWouldAsk() },
     ) { backInterception, onBack ->
         NavDisplay(
             backStack = navigator.backStack,

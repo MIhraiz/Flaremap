@@ -11,6 +11,11 @@ internal object ArabicShellStrings : ShellStrings, ShellStrings.Crash {
     override val quickLog: String = "تسجيل سريع"
     override val quickLogShort: String = "سجّل"
     override val exitHint: String = "اضغط رجوع مرة أخرى للخروج"
+    override val discardTitle: String = "تجاهل التغييرات؟"
+    override val discardBody: String = "سيضيع كل ما لم تحفظه."
+    override val keepEditing: String = "متابعة التحرير"
+    override val discard: String = "تجاهل"
+    override val closeQuestion: String = "إغلاق"
     override val crash: ShellStrings.Crash = this
     override val bannerTitle: String = "حدث عطل"
     override val details: String = "التفاصيل"

@@ -11,6 +11,11 @@ internal object EnglishShellStrings : ShellStrings, ShellStrings.Crash {
     override val quickLog: String = "Quick log"
     override val quickLogShort: String = "Log"
     override val exitHint: String = "Press Back again to exit"
+    override val discardTitle: String = "Discard changes?"
+    override val discardBody: String = "Anything you haven't saved will be lost."
+    override val keepEditing: String = "Keep editing"
+    override val discard: String = "Discard"
+    override val closeQuestion: String = "Close"
     override val crash: ShellStrings.Crash = this
     override val bannerTitle: String = "Something crashed"
     override val details: String = "Details"

@@ -7,6 +7,7 @@ import com.raddware.flaremap.core.designsystem.AppModalRole
 import com.raddware.flaremap.core.designsystem.AppPaneRole
 import com.raddware.flaremap.core.mvi.Reducer
 import com.raddware.flaremap.core.mvi.StoreLogic
+import com.raddware.flaremap.core.navigation.EditorDraft
 import com.raddware.flaremap.core.testing.StoreHarness
 import com.raddware.flaremap.core.testing.TestAppDispatchers
 import com.raddware.flaremap.feature.checkin.api.CheckInRoute
@@ -43,7 +44,7 @@ class ShellProcessorTest {
         this,
         state,
         StoreLogic(ShellProcessor(navigator), countingReducer, ::shellPolicy),
-        startIntents = listOf<ShellIntent>(ShellIntent.ObserveDestination),
+        startIntents = listOf(ShellIntent.ObserveDestination, ShellIntent.ObserveHeldChange),
     )
 
     @Test
@@ -78,6 +79,29 @@ class ShellProcessorTest {
             assertEquals(rootOf(destination), navigator.activeDestination.value)
             assertEquals(destination, harness.state.destination)
         }
+    }
+
+    /** Owner, 2026-12-20 (S995): the shell asks, and its two answers apply the held change or drop it. */
+    @Test
+    fun aHeldChangeIsAskedAboutAndAnswered() = runTest {
+        val navigator = navigator()
+        val harness = harness(navigator)
+        navigator.switchTo(IllnessesRoute)
+        navigator.navigate(IllnessEditorRoute())
+        navigator.heldChange.register(IllnessEditorRoute()) { EditorDraft.Changed }
+        runCurrent()
+
+        for (answer in listOf(ShellIntent.KeepEditing, ShellIntent.DiscardChanges)) {
+            harness.dispatch(ShellIntent.SelectDestination(ShellDestination.Today))
+            runCurrent()
+            assertEquals(true, harness.state.asksToDiscard)
+            assertEquals(ShellDestination.Illnesses, harness.state.destination)
+
+            harness.dispatch(answer)
+            runCurrent()
+            assertEquals(false, harness.state.asksToDiscard)
+        }
+        assertEquals(ShellDestination.Today, harness.state.destination)
     }
 
     @Test

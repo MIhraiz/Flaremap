@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.flow
 private const val DESTINATION_KEY = "destination"
 private const val SELECT_KEY = "select"
 private const val QUICK_LOG_KEY = "quickLog"
+private const val HELD_KEY = "held"
+private const val ANSWER_KEY = "answer"
 
 /**
  * Follows the navigator's shown destination, switches destination when one is picked and opens the quick log (ADR 0004,
@@ -25,7 +27,8 @@ private const val QUICK_LOG_KEY = "quickLog"
  * writes State (MVI-07). A pick or a quick log while the shell is hidden (flare mode, onboarding, the lock) is ignored,
  * so a shortcut cannot get past the lock. The quick log opens a new check-in on the shown stack, also when an
  * unfinished one is kept in another stack, and does nothing when one is on top of the shown stack (owner, 2026-12-07);
- * [AppNavigator.openCheckIn] decides.
+ * [AppNavigator.openCheckIn] decides. It also follows the navigator's held change and takes the user's answer to it
+ * (ADR 0004, amendment of 2026-12-20).
  */
 internal class ShellProcessor(
     private val navigator: AppNavigator,
@@ -40,9 +43,17 @@ internal class ShellProcessor(
                 emit(Output.Partial(ShellPartial.DestinationChanged(destination, aboveRoot(stack, roleOf))))
             }
 
+            ShellIntent.ObserveHeldChange -> navigator.heldChange.isHeld.collect { isHeld ->
+                emit(Output.Partial(ShellPartial.HeldChanged(isHeld)))
+            }
+
             is ShellIntent.SelectDestination -> if (state().isShown) navigator.switchTo(rootOf(intent.destination))
 
             ShellIntent.OpenQuickLog -> if (state().isShown) navigator.openCheckIn()
+
+            ShellIntent.DiscardChanges -> navigator.answerHeldChange(discard = true)
+
+            ShellIntent.KeepEditing -> navigator.answerHeldChange(discard = false)
         }
     }
 }
@@ -101,11 +112,14 @@ internal fun destinationOf(root: NavKey): ShellDestination? =
     ShellDestination.entries.firstOrNull { rootOf(it) == root }
 
 /**
- * How each shell intent runs (MVI-12): the destination is observed once for the Store's life; navigation is `Once`
- * (P1 plan, decision 8), so a repeated tap in the same event switches once.
+ * How each shell intent runs (MVI-12): the destination is observed once for the Store's life; navigation is `Once` (P1
+ * plan, decision 8), so a repeated tap in the same event switches once. The held change is observed once too, and the
+ * two answers share one key, so the first one counts.
  */
 internal fun shellPolicy(intent: ShellIntent): IntentPolicy = when (intent) {
     ShellIntent.ObserveDestination -> IntentPolicy.Once(DESTINATION_KEY)
     is ShellIntent.SelectDestination -> IntentPolicy.Once(SELECT_KEY)
     ShellIntent.OpenQuickLog -> IntentPolicy.Once(QUICK_LOG_KEY)
+    ShellIntent.ObserveHeldChange -> IntentPolicy.Once(HELD_KEY)
+    ShellIntent.DiscardChanges, ShellIntent.KeepEditing -> IntentPolicy.Once(ANSWER_KEY)
 }

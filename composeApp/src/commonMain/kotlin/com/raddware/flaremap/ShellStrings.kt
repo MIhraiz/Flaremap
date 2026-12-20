@@ -29,6 +29,21 @@ internal interface ShellStrings {
     /** The toast after a first Back at the root (S15, draft wording). */
     val exitHint: String
 
+    /** The question before a change drops an editor with unsaved changes (S995). */
+    val discardTitle: String
+
+    /** The question's text; true for a check-in or metric over the editor too, which is lost with it (S995). */
+    val discardBody: String
+
+    /** The question's answer that changes nothing. */
+    val keepEditing: String
+
+    /** The question's answer that goes on and loses what is unsaved. */
+    val discard: String
+
+    /** The question's close button's spoken name. */
+    val closeQuestion: String
+
     /** The debug crash overlay's texts. */
     val crash: Crash
 

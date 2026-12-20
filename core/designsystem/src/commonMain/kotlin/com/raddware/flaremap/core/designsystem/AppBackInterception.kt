@@ -30,12 +30,14 @@ import androidx.navigationevent.compose.rememberNavigationEventState
  * enabled interceptor is asked and nothing is popped; otherwise [pop] runs. The system Back, a completed back gesture
  * and Escape name the top; a form scene's scrim, tap outside and sheet drag name the scene's own form. While the top
  * entry intercepts, a back gesture is kept from `NavDisplay`, so no pop is previewed that will not happen: the screen
- * stays still and is asked when the gesture completes.
+ * stays still and is asked when the gesture completes. The same holds while [previewsPop] is false: the app says the
+ * pop would not simply happen, and [pop] is still what runs.
  */
 @Composable
 public fun <T : Any> AppBackInterceptionHost(
     topContentKey: () -> Any,
     pop: () -> Unit,
+    previewsPop: () -> Boolean = { true },
     content: @Composable (entryDecorator: NavEntryDecorator<T>, onBack: () -> Unit) -> Unit,
 ) {
     val currentTop by rememberUpdatedState(topContentKey)
@@ -54,7 +56,7 @@ public fun <T : Any> AppBackInterceptionHost(
     // It draws nothing; if it is ever not the one asked, `NavDisplay` previews the pop and its `onBack` still asks.
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = interception.intercepts(interception.topContentKey()),
+        isBackEnabled = interception.intercepts(interception.topContentKey()) || !previewsPop(),
         onBackCompleted = onBack,
     )
 }
