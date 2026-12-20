@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.flow
 
 private const val LOAD_KEY = "load"
 private const val WATCH_KEY = "watch"
-private const val FORM_KEY = "form"
 private const val WRITE_KEY = "write"
 private const val CONFIRM_KEY = "confirm"
 private const val OPEN_KEY = "open"
@@ -53,6 +52,8 @@ internal class IllnessEditorProcessor(
             IllnessEditorIntent.WatchMetrics -> watchMetrics()
 
             is IllnessEditorIntent.NameChanged -> emit(IllnessEditorPartial.NameChanged(intent.name, intent.revision))
+
+            is IllnessEditorIntent.InputPending -> emit(IllnessEditorPartial.InputPending(intent.isPending))
 
             is IllnessEditorIntent.AccentChosen -> emit(IllnessEditorPartial.AccentChosen(intent.accent))
 
@@ -106,6 +107,7 @@ internal class IllnessEditorProcessor(
 
         IllnessEditorIntent.WatchMetrics,
         is IllnessEditorIntent.NameChanged,
+        is IllnessEditorIntent.InputPending,
         is IllnessEditorIntent.AccentChosen,
         is IllnessEditorIntent.ShapeChosen,
         is IllnessEditorIntent.MoveMetric,
@@ -199,7 +201,10 @@ internal class IllnessEditorProcessor(
         }
         when (result) {
             is Outcome.Success -> when (val save = result.value) {
-                is MetricSave.Saved -> navigation.closeEditor(afterAdding = illnessId == null)
+                is MetricSave.Saved -> {
+                    emit(IllnessEditorPartial.Left)
+                    navigation.closeEditor(afterAdding = illnessId == null)
+                }
 
                 is MetricSave.NameTaken ->
                     emit(IllnessEditorPartial.Rejected(IllnessEditorError.MetricNameTaken(save.name)))
@@ -257,8 +262,13 @@ internal class IllnessEditorProcessor(
     private suspend fun Emit.back(intent: IllnessEditorIntent.Back, current: IllnessEditorState) {
         when (current.backAction(intent.pendingInput)) {
             IllnessEditorBack.Wait -> Unit
+
             IllnessEditorBack.Ask -> emit(IllnessEditorPartial.Asked(IllnessEditorConfirm.Discard()))
-            IllnessEditorBack.Leave -> navigation.closeEditor()
+
+            IllnessEditorBack.Leave -> {
+                emit(IllnessEditorPartial.Left)
+                navigation.closeEditor()
+            }
         }
     }
 
@@ -269,6 +279,7 @@ internal class IllnessEditorProcessor(
                 emit(IllnessEditorPartial.Reverted)
                 emit(IllnessEditorPartial.Asked(IllnessEditorConfirm.Archive(current.loaded.name)))
             } else {
+                emit(IllnessEditorPartial.Left)
                 navigation.closeEditor()
             }
 
@@ -337,9 +348,13 @@ private fun AppError.toWritePartial(failed: IllnessEditorError): IllnessEditorPa
 
 /**
  * How each editor intent runs (MVI-12): a new load takes the place of the running one and the hand-back is watched
- * once; field changes and metric moves apply in the order they were made, so two moves sent together move twice; the
- * writes share one key, so only one runs at a time; the questions apply in order; opening another screen runs once at
- * a time; and leaving runs once.
+ * once; the writes share one key, so only one runs at a time; the questions apply in order; opening another screen runs
+ * once at a time; and leaving runs once.
+ *
+ * Field changes and metric moves run side by side and still apply in the order they were made, so two moves sent
+ * together move twice: each is one partial, emitted without waiting for anything. `Ordered` would hand them on some
+ * turns of the main queue later, and a navigation asked for in the same moment could then be judged before the change
+ * is in State and drop it unasked (ADR 0004, amendment of 2026-12-20).
  */
 internal fun illnessEditorPolicy(intent: IllnessEditorIntent): IntentPolicy = when (intent) {
     IllnessEditorIntent.Load -> IntentPolicy.Latest(LOAD_KEY)
@@ -347,11 +362,12 @@ internal fun illnessEditorPolicy(intent: IllnessEditorIntent): IntentPolicy = wh
     IllnessEditorIntent.WatchMetrics -> IntentPolicy.Once(WATCH_KEY)
 
     is IllnessEditorIntent.NameChanged,
+    is IllnessEditorIntent.InputPending,
     is IllnessEditorIntent.AccentChosen,
     is IllnessEditorIntent.ShapeChosen,
     is IllnessEditorIntent.MoveMetric,
     is IllnessEditorIntent.RequiredChanged,
-    -> IntentPolicy.Ordered(FORM_KEY)
+    -> IntentPolicy.Concurrent
 
     IllnessEditorIntent.Save,
     IllnessEditorIntent.ConfirmArchive,

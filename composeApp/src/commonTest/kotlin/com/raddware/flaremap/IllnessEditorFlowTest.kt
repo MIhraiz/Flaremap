@@ -55,6 +55,7 @@ import com.raddware.flaremap.feature.illnesses.api.IllnessEditorRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.illnesses.api.MetricEditorRoute
 import com.raddware.flaremap.feature.illnesses.impl.illnessesStrings
+import com.raddware.flaremap.feature.today.api.TodayRoute
 import org.koin.core.Koin
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -156,6 +157,39 @@ class IllnessEditorFlowTest {
         waitUntil { onAllNodes(hasText(editor.discardTitle)).fetchSemanticsNodes().isEmpty() }
         nameField().assertTextContains(HIVES)
         assertEquals(listOf(IllnessesRoute, AddIllnessRoute, IllnessEditorRoute()), stack())
+    }
+
+    // What the app is told of the draft (ADR 0004, amendment of 2026-12-20)
+
+    /** A letter still in the field's pause counts (S999), and deleting it again leaves nothing to ask about. */
+    @Test
+    fun typingThatIsNotInStateYetIsAskedAbout() = runComposeUiTest {
+        open(WidthsDp[0])
+        val shell = koin.get<ShellStore>()
+        waitUntil { shell.state.value.destination != null }
+        mainClock.autoAdvance = false
+
+        nameField().performTextReplacement(HIVES)
+        shell.dispatch(ShellIntent.SelectDestination(ShellDestination.Today))
+
+        waitUntil {
+            mainClock.advanceTimeByFrame()
+            shell.state.value.asksToDiscard
+        }
+        assertEquals(editorOnTop, stack())
+    }
+
+    @Test
+    fun typingThatWasDeletedAgainIsNotAskedAbout() = runComposeUiTest {
+        openWithAName(WidthsDp[0])
+        nameField().performTextReplacement("")
+        val navigator = koin.get<AppNavigator>()
+
+        // Until the field's pause has ended and State has the empty name, it would still ask.
+        waitUntil {
+            navigator.switchTo(TodayRoute)
+            navigator.backStack.toList() == listOf<NavKey>(TodayRoute)
+        }
     }
 
     // The metric editor over the illness editor (S850)

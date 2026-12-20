@@ -32,10 +32,14 @@ public val TextInputDebounce: Duration = 300.milliseconds
  * Whether every [DebouncedTextField] given this sync shows the text that State holds (UI-12). A screen enables its
  * submit button only when [isSettled] and its State is valid, and routes the button's tap through [submit], which
  * checks again at the moment of the tap: it is already false in the event that changed a field's text, before any
- * frame. The keyboard action of each field calls [submit] too.
+ * frame. The keyboard action of each field calls [submit] too. Each edit is also reported at once, in the event that
+ * made it, as whether text is now pending, for a screen that must count it before the pause ends (S999).
  */
 @Stable
-public class InputSync internal constructor(private val onSubmit: State<(() -> Unit)?>) {
+public class InputSync internal constructor(
+    private val onSubmit: State<(() -> Unit)?>,
+    private val onEdit: State<((isPending: Boolean) -> Unit)?>,
+) {
     private val fields = mutableStateListOf<FieldInput>()
 
     public val isSettled: Boolean get() = fields.none { it.differs }
@@ -46,6 +50,11 @@ public class InputSync internal constructor(private val onSubmit: State<(() -> U
     /** The screen's submit action, if it has one, only while [isSettled]; otherwise nothing happens. */
     public fun submit() {
         if (isSettled) onSubmit.value?.invoke()
+    }
+
+    /** A field's text was just edited. */
+    internal fun edited() {
+        onEdit.value?.invoke(!isSettled)
     }
 
     internal fun add(field: FieldInput) {
@@ -59,12 +68,17 @@ public class InputSync internal constructor(private val onSubmit: State<(() -> U
 
 /**
  * A sync for the fields of one screen, kept across recompositions. [onSubmit] is the screen's submit action, which the
- * fields' keyboard action calls through [InputSync.submit]; the latest one passed is used.
+ * fields' keyboard action calls through [InputSync.submit]. [onEdit] is called in the event of each edit, with whether
+ * any field then holds text that State does not. The latest ones passed are used.
  */
 @Composable
-public fun rememberInputSync(onSubmit: (() -> Unit)? = null): InputSync {
+public fun rememberInputSync(
+    onSubmit: (() -> Unit)? = null,
+    onEdit: ((isPending: Boolean) -> Unit)? = null,
+): InputSync {
     val submit = rememberUpdatedState(onSubmit)
-    return remember(submit) { InputSync(submit) }
+    val edit = rememberUpdatedState(onEdit)
+    return remember(submit, edit) { InputSync(submit, edit) }
 }
 
 /**
@@ -103,9 +117,12 @@ internal class FieldInput(
 
     override fun onRemembered() = Unit
 
+    /** Unsent text is sent, and the sync says whether anything is still pending once this field is gone from it. */
     override fun onForgotten() {
+        val wasPending = differs
         if (isUnsent(text.value)) sendNow(text.value)
         sync.remove(this)
+        if (wasPending) sync.edited()
     }
 
     override fun onAbandoned() {
@@ -182,7 +199,10 @@ public fun DebouncedTextField(
     }
     AppTextField(
         value = if (enabled) text.value else value,
-        onValueChange = { text.value = it },
+        onValueChange = {
+            text.value = it
+            sync.edited()
+        },
         label = label.text,
         modifier = modifier,
         options = AppTextFieldOptions(

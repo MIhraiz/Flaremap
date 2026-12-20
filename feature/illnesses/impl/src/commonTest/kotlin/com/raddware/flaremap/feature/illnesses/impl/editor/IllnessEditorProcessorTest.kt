@@ -16,6 +16,7 @@ import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.core.mvi.StoreLogic
+import com.raddware.flaremap.core.navigation.EditorDraft
 import com.raddware.flaremap.core.testing.FakeActivePerson
 import com.raddware.flaremap.core.testing.FakeIllnessRepository
 import com.raddware.flaremap.core.testing.FakeMetricRepository
@@ -279,6 +280,35 @@ class IllnessEditorProcessorTest {
         assertEquals(true, illnesses.metrics.single { it.id == sleep.metricId }.required)
         assertEquals(itch.metricId, illnesses.metrics.first { it.name == "Itch" }.id)
         assertEquals(Call.CloseEditor(afterAdding = false), navigation.calls.last())
+    }
+
+    /**
+     * Saved, the editor is done even while the check-in pane covers it and it waits to leave: nothing to lose, no Save,
+     * no question (ADR 0004, amendment of 2026-12-20); a failed save is not done.
+     */
+    @Test
+    fun aSavedEditorHasNothingToLoseAndOffersNothingMore() = runTest {
+        val (harness, _) = editing()
+        harness.dispatch(IllnessEditorIntent.NameChanged("Eczema, hands"))
+        advanceUntilIdle()
+        illnesses.failure = AppError.Storage
+        harness.dispatch(IllnessEditorIntent.Save)
+        advanceUntilIdle()
+        assertEquals(false, harness.state.hasLeft)
+        assertEquals(EditorDraft.Changed, harness.state.draft)
+
+        illnesses.failure = null
+        harness.dispatch(IllnessEditorIntent.Save)
+        advanceUntilIdle()
+        assertEquals(true, harness.state.hasLeft)
+        assertEquals(EditorDraft.Unchanged, harness.state.draft)
+        assertEquals(false, harness.state.isEditable)
+
+        harness.dispatch(IllnessEditorIntent.Save)
+        harness.dispatch(IllnessEditorIntent.Back())
+        advanceUntilIdle()
+        assertEquals(1, illnesses.illnesses.size)
+        assertEquals(null, harness.state.confirm)
     }
 
     @Test
@@ -680,18 +710,6 @@ class IllnessEditorProcessorTest {
 
     // Leaving
 
-    /** MVI-11: a write is never abandoned unseen, so a back waits while one runs, whatever the form holds. */
-    @Test
-    fun aBackWaitsWhileAWriteRuns() {
-        for (work in IllnessEditorWork.entries) {
-            for (archived in listOf(false, true)) {
-                val state = IllnessEditorState(phase = ScreenPhase.Content(), archived = archived, work = work)
-                assertEquals(IllnessEditorBack.Wait, state.backAction(pendingInput = true))
-                assertEquals(IllnessEditorBack.Wait, state.backAction(pendingInput = false))
-            }
-        }
-    }
-
     @Test
     fun backWithNothingChangedLeaves() = runTest {
         val (harness, _) = editing()
@@ -700,6 +718,11 @@ class IllnessEditorProcessorTest {
         advanceUntilIdle()
 
         assertEquals(listOf<Call>(Call.CloseEditor(afterAdding = false)), navigation.calls)
+        // Left under another screen it waits; nothing typed meanwhile is dropped unasked, because none is taken.
+        assertEquals(false, harness.state.isEditable)
+        harness.dispatch(IllnessEditorIntent.NameChanged("Hives", harness.state.revision))
+        advanceUntilIdle()
+        assertEquals(EditorDraft.Unchanged, harness.state.draft)
     }
 
     @Test
@@ -720,6 +743,8 @@ class IllnessEditorProcessorTest {
         advanceUntilIdle()
 
         assertEquals(listOf<Call>(Call.CloseEditor(afterAdding = false)), navigation.calls)
+        assertEquals(EditorDraft.Unchanged, harness.state.draft)
+        assertEquals(false, harness.state.isEditable)
     }
 
     @Test

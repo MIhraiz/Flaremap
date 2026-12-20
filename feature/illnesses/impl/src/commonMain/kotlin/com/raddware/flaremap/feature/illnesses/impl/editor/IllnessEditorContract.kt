@@ -6,6 +6,7 @@ import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
+import com.raddware.flaremap.core.navigation.EditorDraft
 
 /**
  * The illness editor (SPEC A2; illness profiles design 04, `editor-template`, `-blank`, `-editing`, `-saving`,
@@ -16,7 +17,10 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
  * [form] is what the fields hold; [loaded] is what they were filled with, so [isChanged] tells whether Close would drop
  * something. [archived] is whether the stored illness is archived: the form is then read-only, with Restore (04-b4).
  * [revision] counts the times the form was put back to [loaded] (discarded before archiving), so the name field, which
- * keeps its own text (UI-12), is filled again.
+ * keeps its own text (UI-12), is filled again. [hasPendingInput] is whether that field holds typing that [form] does
+ * not have yet (S999). [hasLeft] is set once the editor is done, saved or discarded, and asked to leave: it has nothing
+ * to lose and offers nothing more, also while the check-in pane covers it and it waits to leave (ADR 0004, amendment
+ * of 2026-12-20).
  */
 internal data class IllnessEditorState(
     val phase: ScreenPhase = ScreenPhase.Loading,
@@ -28,6 +32,8 @@ internal data class IllnessEditorState(
     val confirm: IllnessEditorConfirm? = null,
     val error: IllnessEditorError? = null,
     val revision: Int = 0,
+    val hasPendingInput: Boolean = false,
+    val hasLeft: Boolean = false,
 ) {
     /** Whether the fields differ from what they were filled with. */
     val isChanged: Boolean get() = form != loaded
@@ -38,8 +44,8 @@ internal data class IllnessEditorState(
     /** Whether a save, an archive or a restore is running. */
     val isBusy: Boolean get() = work != null
 
-    /** Whether the form takes changes: shown, not archived and with no write running. */
-    val isEditable: Boolean get() = phase is ScreenPhase.Content && !archived && !isBusy
+    /** Whether the form takes changes: shown, not archived, with no write running and not done. */
+    val isEditable: Boolean get() = phase is ScreenPhase.Content && !archived && !isBusy && !hasLeft
 
     /** Whether the flare threshold is offered: only for a saved illness (owner, 2026-12-18, S801). */
     val hasThreshold: Boolean get() = illnessId != null
@@ -73,7 +79,9 @@ internal enum class MetricMove { Up, Down }
  */
 internal fun IllnessEditorState.backAction(pendingInput: Boolean): IllnessEditorBack {
     val wouldLoseInput = phase is ScreenPhase.Content && !archived && (isChanged || pendingInput)
-    return if (isBusy) {
+    return if (hasLeft) {
+        IllnessEditorBack.Leave
+    } else if (isBusy) {
         IllnessEditorBack.Wait
     } else if (wouldLoseInput) {
         IllnessEditorBack.Ask
@@ -81,6 +89,17 @@ internal fun IllnessEditorState.backAction(pendingInput: Boolean): IllnessEditor
         IllnessEditorBack.Leave
     }
 }
+
+/**
+ * What the app is told before the user's navigation takes the editor away (ADR 0004, amendment of 2026-12-20): the same
+ * decision as a back's, from State alone, because the screen may not be shown then.
+ */
+internal val IllnessEditorState.draft: EditorDraft
+    get() = when (backAction(hasPendingInput)) {
+        IllnessEditorBack.Leave -> EditorDraft.Unchanged
+        IllnessEditorBack.Ask -> EditorDraft.Changed
+        IllnessEditorBack.Wait -> EditorDraft.Saving
+    }
 
 /** The three answers of [backAction]. */
 internal enum class IllnessEditorBack { Leave, Ask, Wait }
@@ -151,6 +170,9 @@ internal sealed interface IllnessEditorIntent {
      * since put back is not applied, so nothing typed before reaches it.
      */
     data class NameChanged(val name: String, val revision: Int = 0) : IllnessEditorIntent
+
+    /** The name field now holds typing that State does not have yet, or no longer does (S999). */
+    data class InputPending(val isPending: Boolean) : IllnessEditorIntent
 
     data class AccentChosen(val accent: Accent) : IllnessEditorIntent
 
@@ -223,6 +245,8 @@ internal sealed interface IllnessEditorPartial {
 
     data class NameChanged(val name: String, val revision: Int = 0) : IllnessEditorPartial
 
+    data class InputPending(val isPending: Boolean) : IllnessEditorPartial
+
     data class AccentChosen(val accent: Accent) : IllnessEditorPartial
 
     data class ShapeChosen(val shape: IdentityShape) : IllnessEditorPartial
@@ -254,6 +278,9 @@ internal sealed interface IllnessEditorPartial {
 
     /** The changes were discarded before archiving: the form is what it was filled with. */
     data object Reverted : IllnessEditorPartial
+
+    /** The editor is done, saved or discarded, and asked to leave: it has nothing to lose and takes nothing more. */
+    data object Left : IllnessEditorPartial
 
     data object ConfirmDismissed : IllnessEditorPartial
 

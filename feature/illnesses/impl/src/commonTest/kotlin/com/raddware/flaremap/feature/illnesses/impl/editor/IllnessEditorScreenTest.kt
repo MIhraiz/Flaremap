@@ -87,6 +87,9 @@ class IllnessEditorScreenTest {
                                     IllnessEditorPartial.NameChanged(intent.name, intent.revision),
                                 )
 
+                            is IllnessEditorIntent.InputPending ->
+                                IllnessEditorReducer.reduce(state, IllnessEditorPartial.InputPending(intent.isPending))
+
                             is IllnessEditorIntent.AccentChosen ->
                                 IllnessEditorReducer.reduce(state, IllnessEditorPartial.AccentChosen(intent.accent))
 
@@ -151,6 +154,7 @@ class IllnessEditorScreenTest {
         assertEquals(listOf<IllnessEditorIntent>(IllnessEditorIntent.Back()), intents.toList())
     }
 
+    /** The name says at once that it holds typing State does not have, and takes it back once State has it (S999). */
     @Test
     fun theFieldsSendTheirIntents() = runComposeUiTest {
         mainClock.autoAdvance = false
@@ -166,7 +170,9 @@ class IllnessEditorScreenTest {
 
         assertEquals(
             listOf(
+                IllnessEditorIntent.InputPending(isPending = true),
                 IllnessEditorIntent.NameChanged("Asthma"),
+                IllnessEditorIntent.InputPending(isPending = false),
                 IllnessEditorIntent.AccentChosen(Accent.Rose),
                 IllnessEditorIntent.ShapeChosen(IdentityShape.Diamond),
             ),
@@ -231,7 +237,8 @@ class IllnessEditorScreenTest {
         state.value = IllnessEditorReducer.reduce(state.value, IllnessEditorPartial.Reverted)
         mainClock.advanceTimeBy(400)
 
-        assertEquals(IllnessEditorIntent.NameChanged("Asthma", revision = 0), intents.last(), "sent as it left")
+        val lastName = intents.last { it !is IllnessEditorIntent.InputPending }
+        assertEquals(IllnessEditorIntent.NameChanged("Asthma", revision = 0), lastName, "sent as it left")
         assertEquals("Eczema", state.value.form.name)
         nameField().assertTextContains("Eczema")
         nameField().performTextReplacement("Hives")
