@@ -159,7 +159,12 @@ private data class ListDetailScene<T : Any>(
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-private fun <T : Any> ListDetailPanes(list: NavEntry<T>, detail: NavEntry<T>?, directive: PaneScaffoldDirective) {
+internal fun <T : Any> ListDetailPanes(
+    list: NavEntry<T>,
+    detail: NavEntry<T>?,
+    directive: PaneScaffoldDirective,
+    modifier: Modifier = Modifier,
+) {
     val value = remember(directive, list.contentKey, detail?.contentKey) {
         calculateThreePaneScaffoldValue(
             maxHorizontalPartitions = directive.maxHorizontalPartitions,
@@ -178,7 +183,7 @@ private fun <T : Any> ListDetailPanes(list: NavEntry<T>, detail: NavEntry<T>?, d
     ListDetailPaneScaffold(
         directive = directive.copy(horizontalPartitionSpacerSize = spacing.paneGap),
         value = value,
-        modifier = Modifier
+        modifier = modifier
             .onKeyEvent(closeOnEscape)
             .clipToBounds()
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
