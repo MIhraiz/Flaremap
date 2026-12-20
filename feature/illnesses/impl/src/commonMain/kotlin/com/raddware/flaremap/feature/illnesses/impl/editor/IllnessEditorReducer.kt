@@ -31,6 +31,8 @@ internal object IllnessEditorReducer : Reducer<IllnessEditorState, IllnessEditor
         is IllnessEditorPartial.NameChanged ->
             if (partial.revision != state.revision) state else state.edited { it.copy(name = partial.name) }
 
+        is IllnessEditorPartial.InputPending -> state.copy(hasPendingInput = partial.isPending)
+
         is IllnessEditorPartial.AccentChosen -> state.edited { it.copy(accent = partial.accent) }
 
         is IllnessEditorPartial.ShapeChosen -> state.edited { it.copy(shape = partial.shape) }
@@ -63,7 +65,10 @@ internal object IllnessEditorReducer : Reducer<IllnessEditorState, IllnessEditor
 
         is IllnessEditorPartial.ArchivedChanged -> state.copy(archived = partial.archived, work = null)
 
-        is IllnessEditorPartial.Asked -> if (state.isBusy) state else state.copy(confirm = partial.confirm)
+        is IllnessEditorPartial.Asked ->
+            if (state.isBusy || state.hasLeft) state else state.copy(confirm = partial.confirm)
+
+        IllnessEditorPartial.Left -> state.copy(hasLeft = true, work = null, confirm = null)
 
         IllnessEditorPartial.Reverted -> state.copy(form = state.loaded, confirm = null, revision = state.revision + 1)
 

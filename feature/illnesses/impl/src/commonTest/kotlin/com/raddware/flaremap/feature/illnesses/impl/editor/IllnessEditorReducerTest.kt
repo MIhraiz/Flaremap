@@ -256,6 +256,36 @@ class IllnessEditorReducerTest {
         )
     }
 
+    /** MVI-06: typing not yet in the form is recorded in every phase, and changes nothing else. */
+    @Test
+    fun pendingTypingIsRecordedInEveryPhaseAndChangesNothingElse() {
+        for (state in nothingShown + notEditable + listOf(shown, shown.copy(hasLeft = true))) {
+            for (pending in listOf(true, false)) {
+                val before = state.copy(hasPendingInput = !pending)
+                assertEquals(
+                    before.copy(hasPendingInput = pending),
+                    reduce(before, IllnessEditorPartial.InputPending(pending)),
+                )
+            }
+        }
+    }
+
+    /**
+     * Done, saved or discarded: in every phase the write and the question end, and nothing is editable or asked again
+     * (ADR 0004, amendment of 2026-12-20).
+     */
+    @Test
+    fun aDoneEditorEndsItsWriteAndItsQuestionInEveryPhaseAndAsksNothingMore() {
+        for (state in nothingShown + notEditable + listOf(shown)) {
+            for (question in questions) {
+                val done = reduce(state.copy(confirm = question), IllnessEditorPartial.Left)
+                assertEquals(state.copy(work = null, confirm = null, hasLeft = true), done)
+                assertEquals(false, done.isEditable)
+                assertEquals(done, reduce(done, IllnessEditorPartial.Asked(IllnessEditorConfirm.Discard())))
+            }
+        }
+    }
+
     @Test
     fun dismissingTheBannerClearsOnlyTheError() {
         for (error in errors) {

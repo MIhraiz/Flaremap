@@ -48,6 +48,7 @@ private class FormState(text: String = "", private val appliesLater: Boolean = f
     var fieldEnabled by mutableStateOf(true)
     val changes = mutableListOf<String>()
     val submits = mutableListOf<String>()
+    val pendingReports = mutableListOf<Boolean>()
     private val pending = mutableListOf<String>()
 
     fun change(new: String) {
@@ -72,6 +73,7 @@ private fun Form(state: FormState) {
             state.submits += state.text
             state.saveFailed = true
         },
+        onEdit = { state.pendingReports += it },
     )
     Column {
         if (state.fieldShown) {
@@ -189,6 +191,7 @@ class DebouncedTextFieldTest {
         assertEquals("Ada", state.text)
         advanceBy(TextInputDebounce)
         assertEquals(listOf("Ada"), state.changes, "Sent once")
+        assertEquals(listOf(true, false), state.pendingReports, "Nothing is pending once it has gone")
     }
 
     @Test

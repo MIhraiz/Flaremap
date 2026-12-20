@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -48,7 +49,8 @@ import com.raddware.flaremap.feature.illnesses.impl.currentIllnessesStrings
  * section 11). An archived illness is read-only (04-b4, S812): the archived line and "Restore" first, then the form
  * disabled, its metrics without actions, and no Save; while Save runs, the form is disabled and Save is the busy
  * button. Save and the name's keyboard action go through the [InputSync] (UI-12), and a back while the field holds
- * typing counts it as a change. While a back would not simply leave ([backAction]), every back, the host's included,
+ * typing counts it as a change; State is told of that typing too, for a navigation that takes the editor away (S999).
+ * While a back would not simply leave ([backAction]), every back, the host's included,
  * reaches the Back intent through [AppBackInterceptor] (MVI-11). Archiving and discarding each ask first (UI-11).
  */
 @Composable
@@ -58,7 +60,12 @@ internal fun IllnessEditorScreen(
     modifier: Modifier = Modifier,
 ) {
     val strings = currentIllnessesStrings()
-    val sync = rememberInputSync(onSubmit = { onIntent(IllnessEditorIntent.Save) })
+    val sync = rememberInputSync(
+        onSubmit = { onIntent(IllnessEditorIntent.Save) },
+        onEdit = { isPending -> onIntent(IllnessEditorIntent.InputPending(isPending)) },
+    )
+    val hasStalePending = state.hasPendingInput && sync.isSettled
+    SideEffect { if (hasStalePending) onIntent(IllnessEditorIntent.InputPending(isPending = false)) }
     val back = { onIntent(IllnessEditorIntent.Back(pendingInput = !sync.isSettled)) }
     val intercepts = state.backAction(pendingInput = !sync.isSettled) != IllnessEditorBack.Leave
     AppBackInterceptor(enabled = intercepts, onBack = back)

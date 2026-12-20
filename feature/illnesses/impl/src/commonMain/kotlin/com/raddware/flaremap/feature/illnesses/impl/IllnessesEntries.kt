@@ -72,7 +72,7 @@ private fun TemplatesEntry() {
 private fun IllnessEditorEntry(route: IllnessEditorRoute) {
     val viewModel = koinViewModel<IllnessEditorViewModel> { parametersOf(route) }
     val state by viewModel.state.collectAsState()
-    IllnessEditorScreen(state = state, onIntent = viewModel::dispatch)
+    IllnessEditorScreen(state = state, onIntent = viewModel::send)
 }
 
 /**
