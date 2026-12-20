@@ -306,6 +306,8 @@ Rules for Arabic text:
 - Numbers, dates and durations come from the locale-aware formatter, never from string
   concatenation. Month and weekday names follow the app language, the first day of the week and the
   12 or 24 hour clock the device (`SPEC.md` J4; ADR 0012).
+- A count has a comma between the thousands, "2,100", the same in both languages (`groupedNumber` in
+  `core:localization`; S952).
 - Digits are always Western, 0 to 9, in Arabic too; never Eastern Arabic (Arabic-Indic) digits
   (owner, 2026-11-30). A number a platform formatter wrote passes through `withWesternDigits()` in
   `core:ui` before it is shown.
@@ -437,6 +439,7 @@ b3, b4, b9); the owner's changes to the design follow the tables.
 | Floating pill | 64 | 64 (owner, 2026-12-07: "64dp on desktop too"; Material's toolbar keeps its 64 minimum) |
 | List row, one line / two lines | 64 min | 44 / 52 |
 | Settings switch row (`IconAppSwitchRow`) | 64 min | 44 |
+| Count row (`AppCountRow`) | 56 min | 56 min (Material's own; S952) |
 | Metric row (`AppMetricRow`, reorder handle 48 / 40) | 64 min | 52 |
 | Illness card | 72 min | 56 |
 | Bento row (Today) | 168 (tile min width 176) | 128 (144) |
@@ -691,9 +694,10 @@ next design round is in `docs/designs/FOLLOW-UPS.md`.
 | `ic_privacy` | Privacy and lock row in the Settings list: a shield (settings design, `icons/`) | no |
 | `ic_mask` | "Mask the app preview" in Privacy and lock: a hatched square (settings design, `icons/`) | no |
 | `ic_hidden` | A hidden person in Privacy and lock: a person with a slash (settings design, `icons/`) | no |
+| `ic_storage` | What is stored row in the Settings list: a storage drum (settings design, `icons/`) | no |
 | `ic_drag_handle` | The reorder handle of a metric row in the illness editor (illness-profiles design, `icons/`) | no |
 | `ic_restore` | Restore an archived illness (illness-profiles design, `icons/`) | no |
-| `ic_scale`, `ic_yes_no`, `ic_count`, `ic_duration`, `ic_bristol`, `ic_body_area` | The metric types Scale 0 to 10, Yes or no, Count, Duration, Bristol and Body area; Photo uses `ic_camera` and Note `ic_note` (illness-profiles design, `icons/`) | no |
+| `ic_scale`, `ic_yes_no`, `ic_count`, `ic_duration`, `ic_bristol`, `ic_body_area` | The metric types Scale 0 to 10 (also the check-ins count of What is stored, S952), Yes or no, Count, Duration, Bristol and Body area; Photo uses `ic_camera` and Note `ic_note` (illness-profiles design, `icons/`) | no |
 | `ic_sleep_quality_1` to `ic_sleep_quality_5` | The lit part of each sleep moon, drawn over a `surface` disc in code | no |
 
 ## 9. Navigation shell
@@ -835,7 +839,8 @@ editor is such a screen, so it and the metric editor are never two sheets on top
 | Settings switch row | A row with a switch and no screen of its own, such as Haptics (`IconAppSwitchRow`): the same disc, the label in `titleMedium`, Material 3's `Switch` at the end. 64dp minimum (44dp at Compact density, section 6.1), growing with its label. Built on Material 3's toggleable `ListItem`, whose checkbox role is replaced by the switch role; the whole row is one control, and the switch has no handler of its own. Keyboard focus draws the focus ring around the row |
 | Settings switch row with a line | `IconAppSwitchRow` given an `AppSwitchRowContent` with a `line`: the line in `bodyMedium` and `onSurfaceVariant` under the label, read after it (follow-ups F3, "App lock" over "The device's own unlock") |
 | Avatar switch row | A person's switch (`AvatarAppSwitchRow`; follow-ups F3, Hidden people): the list row's avatar, the name in `titleMedium`, an optional mark before the switch (`AppRowMark`: `ic_hidden` at 18dp and "Hidden" in `bodyMedium`, `onSurfaceVariant`), then the switch; the switch row's sizes. Not enabled, Material greys it, it ignores taps and screen readers announce it disabled ("Me", S762) |
-| Note | A neutral note in place of a control the device cannot offer (`AppNote`; settings design, "Not available"): `surfaceContainerHigh`, `large` corners, 16dp by 12dp padding, the text in `bodyMedium` and `onSurfaceVariant`, no role |
+| Note | A neutral note in place of a control the device cannot offer (`AppNote`; settings design, "Not available"): `surfaceContainerHigh`, `large` corners, 16dp by 12dp padding, the text in `bodyMedium` and `onSurfaceVariant`, no role. With an action (`AppNoteAction`; settings `REVIEW.md` c3, "The export didn't finish") it has a tonal button on `surface` 8dp under the text and is a polite live region, because it comes while the screen is open |
+| Count row | How many there are of something (`AppCountRow`; settings design, "What is stored"): the icon in `onSurfaceVariant`, the name in `titleMedium`, the count in `titleLarge` at the end, its tabular figures under each other. Built on Material 3's `ListItem` without an action: no role, read as "Check-ins, 2,100" |
 | Metric row | A metric of the illness editor (`AppMetricRow`, illness-profiles design 04, `HANDOFF.md` section 2; 04-a5): the reorder handle `ic_drag_handle` in a 48dp target (40dp at Compact density), the name in `titleMedium`, the type icon and its line ("Scale 0 to 10 · lower is better") in `bodyMedium` `onSurfaceVariant`, and Material 3's `Switch` for "Required" at the end, named "Itch required in check-in". Built on Material 3's clickable `ListItem`, whose tap opens the metric; 64dp minimum (52dp at Compact), growing with its text. The handle is its own control named "Reorder Itch": dragging it moves the row one place each time half of the next row, whatever its height, is passed, and the row stays under the finger (the rows are drawn in `AppMetricRows`, which lets a row see its neighbours), the Up and Down arrow keys move it while the handle has keyboard focus, and screen readers get the actions "Move up" and "Move down" where they apply. While dragged, the row uses the list item's dragged state: `surfaceContainerHigh`, no shadow, following the finger; the rows it passes move at once, without a spring (S809) |
 | Radio row | 64dp-minimum row with a 24dp radio (2dp ring, 12dp dot), a label and an optional helper line; used for Appearance, Display size and the Motion choice in Settings instead of segmented tabs (owner, 2026-11-30; design review 16-b11). Built as `AppRadioRow` in an `AppRadioGroup` on Material's single-selection `ListItem` and `RadioButton` (DS3c; S117, S118); Material's ring is 20dp (`UNVERIFIED.md`, DR18c) |
 | Buttons | Filled `primary` for the one main action; tonal `surfaceContainer` tier for the rest, label in `onSurface`; on a card the tonal button is `surface` (section 3.2), built as `OnCardAppButton` (C27); `secondaryContainer` for "Test" on a suspect. Onboarding's "Skip" is Material's text button, label in `primary`, and its "Next" is full width (owner, 2026-12-19; S920); "Skip" stands above "Next" (integrator's choice, 2026-12-19, for the owner to review; S921); not built yet. An optional leading icon (16dp before it, 24dp after the label). The filled `primary` button and the destructive `error` / `onError` one (the delete question's "Delete", the discard question's "Discard") are `PrimaryAppButton` and `DestructiveAppButton` on Material's `Button` (S589). Disabled: container `onSurface` at 12%, label at 38%: Material's values, which also match the switch and text field and separate a disabled button from the surface more clearly for people with low vision (plan choice, delegated by the owner, 2026-11-30). While its action runs, the primary button is `BusyPrimaryAppButton`: the same button disabled, with the small (20dp) progress indicator before its label, such as "Saving"; read as disabled and in progress, the indicator silent (illness profiles design, "Saving"; S812) |

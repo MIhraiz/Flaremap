@@ -195,3 +195,12 @@ Still open for the owner:
 
 Design follow-ups (`docs/designs/FOLLOW-UPS.md`): the Motion frame (F1), the crash and log screen
 (F2), the lock-off confirmation (F3), exports (F14).
+
+## 9. Texts changed after the hand-off (owner, 2026-12-20)
+
+`HANDOFF.md` stays as delivered. Two of its texts for What is stored were changed when the screen was built:
+
+- The desktop line "Stored only on this computer." is "Stored on this computer. It is included in your computer's
+  backup if you use one." (S958).
+- The note of an export that did not finish, "The export didn't finish. Nothing was changed.", is "The export didn't
+  finish." (S959): on Android an older export file that was picked can be lost (S943).
