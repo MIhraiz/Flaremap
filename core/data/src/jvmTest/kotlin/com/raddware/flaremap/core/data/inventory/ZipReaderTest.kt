@@ -20,7 +20,7 @@ class ZipReaderTest {
         "empty" to ByteArray(0),
         "large" to ByteArray(300_000) { (it % 251).toByte() },
     )
-    private val bytes = ExportedFile("a.zip", "application/zip") { write ->
+    private val bytes = ExportedFile("a.zip") { write ->
         val entries = contents.map { (name, content) -> ZipEntry(name) { content } }
         writeZip(entries, LocalDateTime(2026, 12, 19, 1, 30, 10), write = write)
     }.bytes()

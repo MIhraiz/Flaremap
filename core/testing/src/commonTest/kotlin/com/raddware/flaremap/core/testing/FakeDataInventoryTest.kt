@@ -38,7 +38,7 @@ class FakeDataInventoryTest {
     @Test
     fun anExportGivesTheFileAndTellsItsProgress() = runTest {
         val inventory = FakeDataInventory()
-        val file = ExportedFile("a.zip", "application/zip") {}
+        val file = ExportedFile("a.zip") {}
         val progress = mutableListOf<ExportProgress>()
         inventory.file = file
 
@@ -48,5 +48,21 @@ class FakeDataInventoryTest {
         inventory.failure = AppError.Storage
         assertEquals(Outcome.Failure(AppError.Storage), inventory.export(AppLanguage.English))
         assertEquals(listOf(AppLanguage.Arabic, AppLanguage.English), inventory.exports)
+    }
+
+    /** The hook runs once the progress was told and before the answer. */
+    @Test
+    fun theHookRunsWhileTheExportReads() = runTest {
+        val inventory = FakeDataInventory()
+        val late = ExportedFile("late.zip") {}
+        var told = 0
+        var toldAtHook = 0
+        inventory.whileReading = {
+            toldAtHook = told
+            inventory.file = late
+        }
+
+        assertEquals(Outcome.Success(late), inventory.export(AppLanguage.English) { told++ })
+        assertEquals(2, toldAtHook)
     }
 }

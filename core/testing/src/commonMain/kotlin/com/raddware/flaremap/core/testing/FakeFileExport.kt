@@ -14,12 +14,16 @@ public class FakeFileExport(override val isAvailable: Boolean = true) : FileExpo
     /** What the user does in the next dialog. */
     public var nextResult: ExportResult = ExportResult.Saved
 
+    /** Runs while a dialog is open, before it answers: a test waits or throws here. */
+    public var whileOpen: suspend () -> Unit = {}
+
     /** The file of every dialog opened so far, oldest first. */
     public val requests: List<ExportFile> get() = recorded.toList()
 
     override suspend fun save(file: ExportFile): ExportResult {
         if (!isAvailable) return ExportResult.NotAvailable
         recorded += file
+        whileOpen()
         return nextResult
     }
 }

@@ -23,12 +23,15 @@ public class FakeDataInventory(counts: DataCounts = DataCounts(0, 0, 0, 0, 0, 0)
     public var counts: DataCounts by stored::value
 
     /** What [export] returns. */
-    public var file: ExportedFile = ExportedFile("flaremap.zip", "application/zip") { write -> write(byteArrayOf(1)) }
+    public var file: ExportedFile = ExportedFile("flaremap.zip") { write -> write(byteArrayOf(1)) }
 
     /** The language of each [export], in order. */
     public val exports: List<AppLanguage> get() = languages.toList()
 
     private val languages = mutableListOf<AppLanguage>()
+
+    /** Runs once an [export] has told its progress and before it answers: a test waits or throws here. */
+    public var whileReading: suspend () -> Unit = {}
 
     /** Makes every later call fail with this error until set back to `null`; a flow emits it once and completes. */
     public var failure: AppError? = null
@@ -45,6 +48,7 @@ public class FakeDataInventory(counts: DataCounts = DataCounts(0, 0, 0, 0, 0, 0)
         failure?.let { return Outcome.Failure(it) }
         onProgress(ExportProgress(done = 1, total = 2))
         onProgress(ExportProgress(done = 2, total = 2))
+        whileReading()
         return Outcome.Success(file)
     }
 }

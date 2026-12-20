@@ -90,7 +90,7 @@ class RoomDataInventoryTest {
 
         val file = inventory(database).export(AppLanguage.Arabic) { progress += it }.value()
 
-        assertEquals("flaremap-2026-12-19.zip" to "application/zip", file.name to file.mimeType)
+        assertEquals("flaremap-2026-12-19.zip", file.name)
         // Stored, not compressed, so the names and the texts can be read as they are.
         val text = file.bytes().decodeToString()
         assertContains(text, "flaremap-2026-12-19.json{\"app\":\"Flaremap\"")

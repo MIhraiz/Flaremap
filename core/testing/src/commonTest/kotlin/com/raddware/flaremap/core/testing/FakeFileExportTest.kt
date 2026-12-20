@@ -21,6 +21,20 @@ class FakeFileExportTest {
         assertSame(file, export.requests.single())
     }
 
+    /** The hook runs once the dialog is open and before it answers, and not where no dialog opens. */
+    @Test
+    fun theHookRunsWhileTheDialogIsOpen() = runTest {
+        val export = FakeFileExport()
+        val opened = mutableListOf<Int>()
+        export.whileOpen = {
+            opened += export.requests.size
+            export.nextResult = ExportResult.NotSaved
+        }
+
+        assertEquals(ExportResult.NotSaved, export.save(file))
+        assertEquals(listOf(1), opened)
+    }
+
     @Test
     fun withoutExportItAnswersNotAvailableAndOpensNoDialog() = runTest {
         val export = FakeFileExport(isAvailable = false)
