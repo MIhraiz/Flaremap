@@ -7,8 +7,6 @@ import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.logging.LoggingModule
 import com.raddware.flaremap.core.toast.ToastModule
 import com.raddware.flaremap.feature.checkin.impl.CheckInModule
-import com.raddware.flaremap.feature.demo.impl.DemoModule
-import com.raddware.flaremap.feature.demodetail.impl.DemoDetailModule
 import com.raddware.flaremap.feature.flare.impl.FlareModule
 import com.raddware.flaremap.feature.illnessdetail.impl.IllnessDetailModule
 import com.raddware.flaremap.feature.illnesses.impl.IllnessesModule
@@ -67,8 +65,6 @@ internal class TestDirectoriesModule {
         DataModule::class,
         LoggingModule::class,
         ToastModule::class,
-        DemoModule::class,
-        DemoDetailModule::class,
         TodayModule::class,
         PeopleModule::class,
         OnboardingModule::class,

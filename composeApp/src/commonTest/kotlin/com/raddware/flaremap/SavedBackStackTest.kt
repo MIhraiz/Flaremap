@@ -228,6 +228,31 @@ class SavedBackStackTest {
         )
     }
 
+    /**
+     * The demo's screens are gone (2026-12-20), but a device that updates may still have a stack saved with them. The
+     * whole saved navigation is left out, the other tabs' stacks included, and the app starts on Today.
+     */
+    @Test
+    fun aBackStackSavedWithTheDeletedDemoScreensStartsOnToday() {
+        val detail = RetiredDetailRoute(itemId = "1")
+        val savedByOlderVersions = listOf(
+            savedWithTheDemo(listOf(RetiredListRoute)),
+            savedWithTheDemo(listOf(RetiredListRoute, detail)),
+            savedWithTheDemo(listOf(RetiredListRoute), listOf(IllnessesRoute, IllnessDetailRoute("2"))),
+            savedWithTheDemo(listOf(StartRoute, detail)),
+        )
+
+        for (saved in savedByOlderVersions) {
+            val navigator = AppNavigator(ImmediateDispatchers)
+            val logger = RecordingLogger()
+
+            restoreBackStack(navigator, saved, logger)
+
+            assertEquals(listOf<NavKey>(StartRoute), navigator.backStack)
+            assertEquals(listOf(warning(SavedBackStackEvent.UnreadableSerialization)), logger.entries)
+        }
+    }
+
     @Test
     fun savedNavigationWithNoStackIsNotRestored() {
         assertNotRestored(unchecked(emptyList()), SavedBackStackEvent.UnreadableIllegalArgument)
@@ -303,24 +328,14 @@ class SavedBackStackTest {
             runOnIdle {
                 val values = registry.performSave().mapValues { (_, values) ->
                     values.map { value ->
-                        if (value is SavedState && isBackStack(value)) replaceBackStack(value) else value
+                        val isBackStack = value is SavedState && value.isBackStack(testRouteSerializers)
+                        if (isBackStack) replaceBackStack(value) else value
                     }
                 }
                 restored = SaveableStateRegistry(values) { true }
             }
         }
         return restored
-    }
-
-    /** The same two failures that `restoreBackStack` handles; any other throw fails the test. */
-    private fun isBackStack(value: SavedState): Boolean = try {
-        decodeBackStack(value, testRouteSerializers)
-        true
-    } catch (_: SerializationException) {
-        false
-    } catch (_: IllegalArgumentException) {
-        // `SerializationException` is an `IllegalArgumentException` too; it is caught above.
-        false
     }
 
     /**

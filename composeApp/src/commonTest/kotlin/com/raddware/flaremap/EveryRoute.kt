@@ -2,8 +2,6 @@ package com.raddware.flaremap
 
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.feature.checkin.api.CheckInRoute
-import com.raddware.flaremap.feature.demo.api.DemoListRoute
-import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
 import com.raddware.flaremap.feature.flare.api.EpisodeRoute
 import com.raddware.flaremap.feature.flare.api.FlareRoute
 import com.raddware.flaremap.feature.illnessdetail.api.IllnessDetailRoute
@@ -46,8 +44,6 @@ import com.raddware.flaremap.feature.treatments.api.TreatmentsRoute
  * feature adds its routes here when it registers them.
  */
 internal val everyRoute: List<NavKey> = listOf(
-    DemoListRoute,
-    DemoDetailRoute(itemId = "1"),
     TodayRoute,
     DayRoute(epochDay = 20_000L),
     EditTodayRoute,

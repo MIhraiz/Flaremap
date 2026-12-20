@@ -5,7 +5,6 @@ import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.testing.TestAppDispatchers
 import com.raddware.flaremap.feature.checkin.api.CheckInRoute
-import com.raddware.flaremap.feature.demo.api.DemoListRoute
 import com.raddware.flaremap.feature.today.api.TodayRoute
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -354,26 +353,6 @@ class AppNavigatorTest {
         navigator.restore(NavigationSnapshot(listOf(listOf(Illnesses), listOf(StartRoute, TestDetailRoute("1")))))
 
         assertEquals(listOf(StartRoute, TestDetailRoute(itemId = "1")), navigator.backStack)
-    }
-
-    /** S974: a version that started on the demo list saved it as the start; its stack comes back as Today alone. */
-    @Test
-    fun aRestoredStackOfTheDemoListIsTheStartRouteAloneAndOtherStacksStay() = runTest {
-        val demo = listOf(DemoListRoute, TestDetailRoute("1"))
-        val illnesses = listOf(Illnesses, TestDetailRoute("2"))
-        val restored = listOf(
-            listOf(demo) to listOf(listOf(StartRoute)),
-            listOf(demo, illnesses) to listOf(listOf(StartRoute), illnesses),
-            listOf(listOf(Insights), demo, illnesses) to listOf(listOf(Insights), listOf(StartRoute), illnesses),
-            listOf(demo, listOf(StartRoute, TestDetailRoute("3"))) to listOf(listOf(StartRoute, TestDetailRoute("3"))),
-        )
-        for ((saved, expected) in restored) {
-            val navigator = AppNavigator(TestAppDispatchers(testScheduler))
-
-            navigator.restore(NavigationSnapshot(saved))
-
-            assertEquals(expected, navigator.snapshot().stacks)
-        }
     }
 
     // NAV-06: a pop applies only if its entry is still on top when the change runs.

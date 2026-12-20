@@ -15,8 +15,6 @@ import com.raddware.flaremap.core.logging.LogTag
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.navigation.Navigator
 import com.raddware.flaremap.feature.checkin.api.checkInRoutes
-import com.raddware.flaremap.feature.demo.api.demoRoutes
-import com.raddware.flaremap.feature.demodetail.api.demoDetailRoutes
 import com.raddware.flaremap.feature.flare.api.flareRoutes
 import com.raddware.flaremap.feature.illnessdetail.api.illnessDetailRoutes
 import com.raddware.flaremap.feature.illnesses.api.illnessesRoutes
@@ -40,8 +38,6 @@ import kotlinx.serialization.modules.polymorphic
  */
 internal val routeSerializers: SerializersModule = SerializersModule {
     polymorphic(NavKey::class) {
-        demoRoutes()
-        demoDetailRoutes()
         todayRoutes()
         peopleRoutes()
         onboardingRoutes()

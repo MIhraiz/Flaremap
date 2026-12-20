@@ -16,10 +16,6 @@ kotlin {
             implementation(project(":core:toast"))
             // `AppStrings` holds `UiStrings`, every module's strings being one of its properties (ADR 0012).
             implementation(project(":core:ui"))
-            implementation(project(":feature:demo:api"))
-            implementation(project(":feature:demo:impl"))
-            implementation(project(":feature:demodetail:api"))
-            implementation(project(":feature:demodetail:impl"))
             implementation(project(":feature:checkin:api"))
             implementation(project(":feature:checkin:impl"))
             implementation(project(":feature:flare:api"))
