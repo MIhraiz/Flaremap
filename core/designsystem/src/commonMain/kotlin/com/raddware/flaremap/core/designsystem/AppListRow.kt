@@ -217,7 +217,7 @@ internal fun String.firstLetter(): String {
 /** What a list row preview shows. */
 internal enum class ListRowPreviewState { LetterRows, PlainRows }
 
-/** The proof list's rows first (selected, unselected, one line), then the rows without a letter. */
+/** The rows with a letter first (selected, unselected, one line), then the rows without a letter. */
 internal class ListRowPreviewProvider : ThemedPreviewParameterProvider<ListRowPreviewState>() {
     override fun parameters(language: AppLanguage): Set<ListRowPreviewState> = ListRowPreviewState.entries.toSet()
 }

@@ -39,7 +39,7 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
     private val destination = MutableStateFlow(StartRoute)
     private val shownStack = MutableStateFlow(listOf<NavKey>(StartRoute))
 
-    /** The host's list as a `Flow`, for app code that observes it outside a composition, such as the open item. */
+    /** The host's list as a `Flow`. Only tests read it; app code reads [shownStackFlow]. */
     val backStackFlow: StateFlow<List<NavKey>> = mirror.asStateFlow()
 
     /** The root route of the shown destination, for the shell (ADR 0004). */
