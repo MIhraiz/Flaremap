@@ -9,6 +9,7 @@ import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.illnesses.api.MetricEditorRoute
 import com.raddware.flaremap.feature.illnesses.api.ThresholdRoute
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -49,6 +50,21 @@ class AppIllnessesNavigationTest {
         navigator.goBack()
         testScheduler.runCurrent()
         assertEquals(listOf<NavKey>(IllnessesRoute), navigator.shownStackFlow.value)
+    }
+
+    /** Only an open detail is replaced: over any other screen the detail is pushed, and Back returns there. */
+    @Test
+    fun openingAnIllnessOverAnotherRouteStillPushes() = runTest {
+        val navigator = navigator()
+        navigator.navigate(TestDetailRoute(itemId = "1"))
+
+        AppIllnessesNavigation(navigator).openIllness("i2")
+        testScheduler.runCurrent()
+
+        assertEquals(
+            listOf(IllnessesRoute, TestDetailRoute(itemId = "1"), IllnessDetailRoute(illnessId = "i2")),
+            navigator.shownStackFlow.value,
+        )
     }
 
     @Test
@@ -316,5 +332,20 @@ class AppIllnessesNavigationTest {
 
         // `[list]`, `[list, i1]`, `[list, i2]`, `[list, i2, add]`, `[list, i2]`, `[list]`.
         assertEquals(listOf(null, "i1", "i2", null, "i2", null), seen)
+    }
+
+    /** Pushed directly, as no wish does (L5), to show the rule holds for `[list, d1, d2]` too. */
+    @Test
+    fun withTwoDetailsOpenTheOpenIllnessIsTheTopOne() = runTest {
+        val navigator = navigator()
+        val navigation = AppIllnessesNavigation(navigator)
+        navigation.openIllness("i1")
+        navigator.navigate(IllnessDetailRoute(illnessId = "i2"))
+        testScheduler.runCurrent()
+        assertEquals("i2", navigation.openIllnessId.first())
+
+        navigator.goBack()
+        testScheduler.runCurrent()
+        assertEquals("i1", navigation.openIllnessId.first())
     }
 }

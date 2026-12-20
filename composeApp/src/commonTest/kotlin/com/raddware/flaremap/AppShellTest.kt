@@ -41,9 +41,9 @@ import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.toast.Toast
 import com.raddware.flaremap.core.toast.Toaster
 import com.raddware.flaremap.feature.checkin.api.CheckInRoute
-import com.raddware.flaremap.feature.demo.api.DemoListRoute
-import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
+import com.raddware.flaremap.feature.illnessdetail.api.IllnessDetailRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
+import com.raddware.flaremap.feature.settings.api.SettingsRoute
 import com.raddware.flaremap.feature.today.api.TodayRoute
 import org.koin.core.Koin
 import kotlin.test.AfterTest
@@ -146,11 +146,11 @@ class AppShellTest {
         onNodeWithContentDescription(EnglishShellStrings.quickLog).assertIsDisplayed()
     }
 
-    /** Owner, 2026-12-07/10: the proof list is full screen with no pill; nothing opens it any more. */
+    /** Owner, 2026-12-07/10: a screen that is no destination's root, such as Settings, is full screen with no pill. */
     @Test
-    fun theProofListShowsNoPill() = withApp {
+    fun aScreenThatIsNoDestinationShowsNoPill() = withApp {
         untilPill()
-        koin.get<AppNavigator>().navigate(DemoListRoute)
+        koin.get<AppNavigator>().navigate(SettingsRoute)
         untilNoPill()
 
         onAllNodes(isTab).assertCountEquals(0)
@@ -324,8 +324,10 @@ class AppShellTest {
                 navigator.switchTo(IllnessesRoute)
                 untilDestination(IllnessesRoute)
                 untilRail()
-                navigator.navigate(DemoDetailRoute("a"))
-                waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStackFlow.value.lastOrNull() is DemoDetailRoute }
+                navigator.navigate(IllnessDetailRoute("a"))
+                waitUntil(timeoutMillis = WAIT_MILLIS) {
+                    navigator.backStackFlow.value.lastOrNull() is IllnessDetailRoute
+                }
                 untilShellSees(ShellAbove.Details)
                 if (width == MEDIUM_WIDTH) untilNoRail()
                 railShown =
@@ -341,7 +343,7 @@ class AppShellTest {
     private val probeEntries: EntryProviderScope<NavKey>.() -> Unit = {
         entry<TodayRoute> { InsetProbe("today") }
         entry<CheckInRoute> { InsetProbe("checkin") }
-        entry<DemoListRoute> { InsetProbe("demo") }
+        entry<SettingsRoute> { InsetProbe("settings") }
     }
 
     @Composable
@@ -405,11 +407,11 @@ class AppShellTest {
     }
 
     @Test
-    fun theProofListGetsNoSpace() = withApp(entries = probeEntries) {
-        koin.get<AppNavigator>().navigate(DemoListRoute)
-        waitUntil(timeoutMillis = WAIT_MILLIS) { inset("demo") == "demo inset 0.0 start 0.0" }
+    fun aScreenThatIsNoDestinationGetsNoSpace() = withApp(entries = probeEntries) {
+        koin.get<AppNavigator>().navigate(SettingsRoute)
+        waitUntil(timeoutMillis = WAIT_MILLIS) { inset("settings") == "settings inset 0.0 start 0.0" }
 
-        assertEquals("demo inset 0.0 start 0.0", inset("demo"))
+        assertEquals("settings inset 0.0 start 0.0", inset("settings"))
     }
 
     /** S120: content starts 16dp past the floating rail (112dp) and at the docked rail's edge (220dp). */

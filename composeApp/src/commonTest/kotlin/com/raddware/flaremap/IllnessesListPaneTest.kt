@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.ViewModelStore
@@ -42,16 +43,21 @@ import org.koin.core.Koin
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 private const val WIDE_DP = 1000
 private const val COMPACT_DP = 400
 private const val HEIGHT_DP = 800
 
+/** Frames into a one-pane push with full motion: both the list and the detail are still drawn. */
+private const val PUSH_FRAMES = 5
+
 /**
  * The Illnesses list as the list pane on the app's own graph and entries (P1 plan, section 7.7, row 1; ADR 0010,
  * decision 1): on a wide window it sits beside the detail placeholder, or beside an illness's detail with that
- * illness's card selected; on a compact window the detail is shown alone.
+ * illness's card selected, which follows every opening and Back; on a compact window the detail is shown alone, and no
+ * card is selected even while the detail pushes in.
  */
 class IllnessesListPaneTest {
     private lateinit var koin: Koin
@@ -101,18 +107,77 @@ class IllnessesListPaneTest {
         onNodeWithText(strings.pickAnIllness).assertDoesNotExist()
     }
 
+    @Test
+    fun openingACardSelectsItAndOpeningAnotherMovesTheSelection() = runComposeUiTest {
+        val eczema = seedEczema()
+        val migraine = seed(MIGRAINE, eczema.personId)
+        val navigator = show(WIDE_DP, IllnessesRoute)
+        waitUntil { onAllNodes(hasText(MIGRAINE)).fetchSemanticsNodes().isNotEmpty() }
+
+        onNodeWithText(MIGRAINE).performClick()
+        assertSelected(MIGRAINE)
+        assertEquals(listOf(IllnessesRoute, IllnessDetailRoute(migraine.id)), navigator.shownStackFlow.value)
+
+        onNodeWithText(ECZEMA).performClick()
+        assertSelected(ECZEMA)
+        assertEquals(listOf(IllnessesRoute, IllnessDetailRoute(eczema.id)), navigator.shownStackFlow.value)
+    }
+
+    @Test
+    fun backClearsTheSelectionAndShowsThePlaceholder() = runComposeUiTest {
+        val eczema = seedEczema()
+        val navigator = show(WIDE_DP, IllnessesRoute, IllnessDetailRoute(illnessId = eczema.id))
+        assertSelected(ECZEMA)
+
+        navigator.goBack()
+
+        waitUntil { onAllNodes(isSelected()).fetchSemanticsNodes().isEmpty() }
+        onNodeWithText(ECZEMA).assertIsDisplayed()
+        onNodeWithText(strings.pickAnIllness).assertIsDisplayed()
+    }
+
+    /**
+     * Part of the way into the one-pane push the list is still drawn while the detail is already open, so the list's
+     * State carries the open illness; still no card is selected, because the list is not beside a detail.
+     */
+    @Test
+    fun onOnePaneNoCardIsSelectedWhileTheDetailPushesIn() = runComposeUiTest {
+        val eczema = seedEczema()
+        val navigator = show(COMPACT_DP, IllnessesRoute, reducedMotion = false)
+        waitUntil { onAllNodes(hasText(ECZEMA)).fetchSemanticsNodes().isNotEmpty() }
+        mainClock.autoAdvance = false
+
+        onNodeWithText(ECZEMA).performClick()
+        repeat(PUSH_FRAMES) { mainClock.advanceTimeByFrame() }
+
+        assertEquals(IllnessDetailRoute(eczema.id), navigator.shownStackFlow.value.last())
+        onNodeWithText(ECZEMA).assertExists()
+        onAllNodes(isSelected()).assertCountEquals(0)
+        onNodeWithText(strings.pickAnIllness).assertDoesNotExist()
+    }
+
+    /** One card is selected, the card of [name]. */
+    private fun ComposeUiTest.assertSelected(name: String) {
+        waitUntil { onAllNodes(isSelected() and hasText(name)).fetchSemanticsNodes().isNotEmpty() }
+        onAllNodes(isSelected()).assertCountEquals(1)
+    }
+
     /** One person, made active, with one illness named [ECZEMA]. */
     private suspend fun seedEczema(): Illness {
         val details = PersonDetails("Sam", Accent.Blue, IdentityShape.Square, Relation.Me)
         val sam = assertIs<Outcome.Success<Person>>(koin.get<PersonRepository>().create(details)).value
         koin.get<ActivePerson>().select(sam.id)
+        return seed(ECZEMA, sam.id)
+    }
+
+    private suspend fun seed(name: String, personId: String): Illness {
         val illness = koin.get<IllnessRepository>()
-            .create(sam.id, IllnessDetails(ECZEMA, Accent.Olive, IdentityShape.Arch))
+            .create(personId, IllnessDetails(name, Accent.Olive, IdentityShape.Arch))
         return assertIs<MetricSave.Saved<Illness>>(assertIs<Outcome.Success<MetricSave<Illness>>>(illness).value).value
     }
 
     /** The app's host with the illness entries over [stack], in a window [widthDp] wide. */
-    private fun ComposeUiTest.show(widthDp: Int, vararg stack: NavKey) {
+    private fun ComposeUiTest.show(widthDp: Int, vararg stack: NavKey, reducedMotion: Boolean = true): AppNavigator {
         val navigator = koin.get<AppNavigator>()
         navigator.restore(NavigationSnapshot(listOf(stack.toList())))
         val owner = object : ViewModelStoreOwner {
@@ -121,7 +186,7 @@ class IllnessesListPaneTest {
         val window = PaneTestWindow(widthDp, density.density)
         setContent {
             CompositionLocalProvider(LocalViewModelStoreOwner provides owner, LocalWindowInfo provides window) {
-                AppTheme(darkTheme = false, reducedMotion = true) {
+                AppTheme(darkTheme = false, reducedMotion = reducedMotion) {
                     AppWindowSizeProvider(currentAppWindowSize()) {
                         AppNavHost(navigator = navigator, goBackFrom = navigator::goBackFrom) {
                             // The start destination's stack stays below the restored one (`AppNavigator.restore`).
@@ -134,10 +199,12 @@ class IllnessesListPaneTest {
             }
         }
         waitForIdle()
+        return navigator
     }
 
     private companion object {
         const val ECZEMA = "Eczema"
+        const val MIGRAINE = "Migraine"
     }
 }
 

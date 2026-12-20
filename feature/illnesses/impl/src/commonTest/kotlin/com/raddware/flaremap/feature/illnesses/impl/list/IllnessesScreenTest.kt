@@ -6,11 +6,14 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.AnnotatedString
+import com.raddware.flaremap.core.designsystem.AppDensity
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.model.Accent
@@ -120,6 +123,44 @@ class IllnessesScreenTest {
         card("Eczema").assertExists()
     }
 
+    /** The updating pill pushes the cards down by its height and a block gap, 8dp, at both densities. */
+    @Test
+    fun theUpdatingPillSitsABlockGapAboveTheCardsAtBothDensities() {
+        val gaps = atEachDensity {
+            showAt(it, content.copy(phase = ScreenPhase.Content(isRefreshing = true)))
+            card("Eczema").getBoundsInRoot().top.value - onNodeWithText(strings.updating).getBoundsInRoot().bottom.value
+        }
+
+        assertEquals(mapOf(AppDensity.Default to BLOCK_GAP, AppDensity.Compact to BLOCK_GAP), gaps)
+    }
+
+    /** The placeholder's picture is 96dp and the text a section gap, 16dp, under it, centred as a pair. */
+    @Test
+    fun thePlaceholderKeepsASectionGapUnderThePictureAtBothDensities() {
+        val gaps = atEachDensity {
+            setContent { AppTheme(darkTheme = false, density = it) { IllnessesPlaceholder() } }
+            val text = onNodeWithText(strings.pickAnIllness).getBoundsInRoot()
+            val window = onRoot().getBoundsInRoot()
+            // The pair is centred: text.top = (H - (96 + gap + textHeight)) / 2 + 96 + gap.
+            val windowHeight = (window.bottom - window.top).value
+            val textHeight = (text.bottom - text.top).value
+            2 * text.top.value - windowHeight - PICTURE + textHeight
+        }
+
+        assertEquals(mapOf(AppDensity.Default to SECTION_GAP, AppDensity.Compact to SECTION_GAP), gaps)
+    }
+
+    private fun atEachDensity(measure: ComposeUiTest.(AppDensity) -> Float): Map<AppDensity, Float> =
+        AppDensity.entries.associateWith { density ->
+            var measured = 0f
+            runComposeUiTest { measured = measure(density) }
+            measured
+        }
+
+    private fun ComposeUiTest.showAt(density: AppDensity, state: IllnessesState) {
+        setContent { AppTheme(darkTheme = false, density = density) { IllnessesScreen(state, onIntent = {}) } }
+    }
+
     @Test
     fun theListSpeaksArabicWhenTheThemeIsArabic() = runComposeUiTest {
         val (english, arabic) = EnglishIllnessesStrings to ArabicIllnessesStrings
@@ -177,6 +218,12 @@ class IllnessesScreenTest {
 
     private fun readAs(vararg texts: String) =
         SemanticsMatcher.expectValue(SemanticsProperties.Text, texts.map { AnnotatedString(it) })
+
+    private companion object {
+        const val BLOCK_GAP = 8f
+        const val SECTION_GAP = 16f
+        const val PICTURE = 96f
+    }
 }
 
 @Composable

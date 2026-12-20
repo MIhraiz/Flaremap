@@ -10,12 +10,12 @@ import com.raddware.flaremap.core.mvi.StoreLogic
 import com.raddware.flaremap.core.testing.StoreHarness
 import com.raddware.flaremap.core.testing.TestAppDispatchers
 import com.raddware.flaremap.feature.checkin.api.CheckInRoute
-import com.raddware.flaremap.feature.demo.api.DemoListRoute
-import com.raddware.flaremap.feature.demodetail.api.DemoDetailRoute
+import com.raddware.flaremap.feature.illnessdetail.api.IllnessDetailRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessEditorRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.insights.api.InsightsRoute
 import com.raddware.flaremap.feature.people.api.PersonSwitcherRoute
+import com.raddware.flaremap.feature.settings.api.SettingsRoute
 import com.raddware.flaremap.feature.today.api.TodayRoute
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -58,7 +58,7 @@ class ShellProcessorTest {
     fun aRootOutsideTheThreeIsNoDestination() = runTest {
         val navigator = navigator()
         val harness = harness(navigator)
-        navigator.switchTo(DemoListRoute)
+        navigator.switchTo(SettingsRoute)
         runCurrent()
 
         assertNull(harness.state.destination)
@@ -111,7 +111,7 @@ class ShellProcessorTest {
         assertEquals(ShellState(ShellDestination.Illnesses, above = ShellAbove.Forms), harness.state)
 
         navigator.goBack()
-        navigator.navigate(DemoDetailRoute("a"))
+        navigator.navigate(IllnessDetailRoute("a"))
         runCurrent()
         assertEquals(ShellState(ShellDestination.Illnesses, above = ShellAbove.Details), harness.state)
 
@@ -136,18 +136,18 @@ class ShellProcessorTest {
             CheckInRoute() to EntryRole.Form,
             IllnessEditorRoute() to EntryRole.Screen,
             PersonSwitcherRoute to EntryRole.Form,
-            DemoDetailRoute("a") to EntryRole.Detail,
+            IllnessDetailRoute("a") to EntryRole.Detail,
             TodayRoute to EntryRole.Screen,
         )
 
         assertEquals(roles, roles.keys.associateWith(::appEntryRole))
         assertEquals(ShellAbove.None, aboveRoot(listOf(IllnessesRoute), ::appEntryRole))
         assertEquals(ShellAbove.Forms, aboveRoot(listOf(IllnessesRoute, CheckInRoute()), ::appEntryRole))
-        assertEquals(ShellAbove.Details, aboveRoot(listOf(IllnessesRoute, DemoDetailRoute("a")), ::appEntryRole))
+        assertEquals(ShellAbove.Details, aboveRoot(listOf(IllnessesRoute, IllnessDetailRoute("a")), ::appEntryRole))
         assertEquals(ShellAbove.Screens, aboveRoot(listOf(IllnessesRoute, TodayRoute), ::appEntryRole))
         assertEquals(
             ShellAbove.Screens,
-            aboveRoot(listOf(IllnessesRoute, DemoDetailRoute("a"), CheckInRoute()), ::appEntryRole),
+            aboveRoot(listOf(IllnessesRoute, IllnessDetailRoute("a"), CheckInRoute()), ::appEntryRole),
             "A mix is not judged to leave the root shown",
         )
     }
@@ -190,7 +190,7 @@ class ShellProcessorTest {
             ShellDestination.entries.map(::rootOf),
         )
         for (destination in ShellDestination.entries) assertEquals(destination, destinationOf(rootOf(destination)))
-        assertNull(destinationOf(DemoListRoute))
+        assertNull(destinationOf(SettingsRoute))
     }
 
     @Test

@@ -9,8 +9,6 @@ import com.raddware.flaremap.core.platform.FileExport
 import com.raddware.flaremap.core.toast.ToastCenter
 import com.raddware.flaremap.core.toast.Toaster
 import com.raddware.flaremap.feature.checkin.api.CheckInNavigation
-import com.raddware.flaremap.feature.demo.api.DemoNavigation
-import com.raddware.flaremap.feature.demodetail.api.DemoDetailNavigation
 import com.raddware.flaremap.feature.flare.api.FlareNavigation
 import com.raddware.flaremap.feature.illnessdetail.api.IllnessDetailNavigation
 import com.raddware.flaremap.feature.illnesses.api.IllnessesNavigation
@@ -49,10 +47,10 @@ class AppKoinTest {
 
     @Test
     fun theFeatureNavigationIsImplementedHereAsOneInstance() {
-        val navigation = koin.get<DemoNavigation>()
+        val navigation = koin.get<TodayNavigation>()
 
-        assertIs<AppDemoNavigation>(navigation)
-        assertSame(navigation, koin.get<DemoNavigation>())
+        assertIs<AppTodayNavigation>(navigation)
+        assertSame(navigation, koin.get<TodayNavigation>())
     }
 
     @Test
@@ -64,11 +62,6 @@ class AppKoinTest {
     fun theLoggingSwitchResolvesOverTheStorageAndLoggingModules() {
         assertIs<TestDirectories>(koin.get<AppDirectories>())
         assertSame(koin.get<LoggingSwitch>(), koin.get<LoggingSwitch>())
-    }
-
-    @Test
-    fun theProofSlicesNavigationsAreImplementedHere() {
-        assertIs<AppDemoDetailNavigation>(koin.get<DemoDetailNavigation>())
     }
 
     @Test

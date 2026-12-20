@@ -32,9 +32,11 @@ import com.raddware.flaremap.core.testing.StoreHarness
 import com.raddware.flaremap.core.testing.TestClock
 import com.raddware.flaremap.feature.illnesses.impl.FakeIllnessesNavigation
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -457,6 +459,64 @@ class IllnessesProcessorTest {
         harness.dispatch(IllnessesIntent.Retry)
         advanceUntilIdle()
         assertEquals(shown, harness.state)
+    }
+
+    /** A refresh that fails while the list is shown, with no Retry: the illnesses stay and the notice says so. */
+    @Test
+    fun aFailureLaterInTheStreamKeepsTheIllnessesAndIsTheRefreshNotice() = runTest {
+        val updates = MutableSharedFlow<Outcome<IllnessRows>>()
+        val harness = harness(
+            rowsOf(
+                flow {
+                    emit(Outcome.Success(shownRows))
+                    emitAll(updates)
+                },
+            ),
+        )
+        advanceUntilIdle()
+        assertEquals(shownState, harness.state)
+
+        updates.emit(Outcome.Failure(AppError.Storage))
+        advanceUntilIdle()
+
+        assertEquals(shownState.copy(notice = IllnessesNotice.RefreshFailed), harness.state)
+    }
+
+    /** The Reducer decides the notice from the State the failure lands on, so no earlier read can be stale. */
+    @Test
+    fun aFailureStraightAfterTheIllnessesIsTheRefreshNotice() = runTest {
+        val harness = harness(rowsOf(flowOf(Outcome.Success(shownRows), Outcome.Failure(AppError.Storage))))
+        advanceUntilIdle()
+
+        assertEquals(shownState.copy(notice = IllnessesNotice.RefreshFailed), harness.state)
+    }
+
+    /** A throw after content goes through the Store's `failureOutput`, and the user is still told (E5). */
+    @Test
+    fun rowsThatThrowAfterTheIllnessesKeepThemAndAreTheRefreshNotice() = runTest {
+        val harness = harness(
+            rowsOf(
+                flow {
+                    emit(Outcome.Success(shownRows))
+                    error("rows")
+                },
+            ),
+        )
+        advanceUntilIdle()
+
+        assertEquals(shownState.copy(notice = IllnessesNotice.RefreshFailed), harness.state)
+        assertEquals(1, harness.failures.size)
+    }
+
+    private val shownRows = IllnessRows(
+        active = listOf(IllnessRow("1", "Eczema", Accent.Olive, IdentityShape.Arch, TodayValue.NoEntry)),
+        archived = emptyList(),
+        day = DEC_12,
+    )
+    private val shownState = IllnessesState(ScreenPhase.Content(), active = shownRows.active, day = DEC_12)
+
+    private fun rowsOf(rows: Flow<Outcome<IllnessRows>>) = object : IllnessRowsSource {
+        override fun rows(): Flow<Outcome<IllnessRows>> = rows
     }
 
     @Test
