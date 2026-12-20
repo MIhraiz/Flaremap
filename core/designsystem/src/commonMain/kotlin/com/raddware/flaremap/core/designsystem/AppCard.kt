@@ -3,22 +3,14 @@ package com.raddware.flaremap.core.designsystem
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.dp
-
-/** The widest a text card gets, so its lines stay readable (`DESIGN_SYSTEM.md` section 10; owner, 2026-12-03, n3). */
-private val CardMaxWidth = 720.dp
 
 internal const val CARD_SURFACE_TAG = "AppCard.surface"
 
@@ -34,10 +26,7 @@ internal const val CARD_SURFACE_TAG = "AppCard.surface"
 public fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier = modifier
-            .fillMaxWidth()
-            .wrapContentWidth(Alignment.Start)
-            .widthIn(max = CardMaxWidth)
-            .fillMaxWidth()
+            .appReadableWidth()
             .testTag(CARD_SURFACE_TAG),
         shape = AppTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(

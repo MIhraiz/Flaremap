@@ -128,6 +128,20 @@ class IllnessEditorScreenTest {
         onNodeWithText(editor.archivedTitle).assertIsDisplayed()
     }
 
+    /** Owner, 2026-12-19 (S998): at most 720dp wide, at the start, also where the window is wider. */
+    @Test
+    fun theFieldsAndSaveAreAtMost720Wide() = runComposeUiTest {
+        show(editing)
+        val root = onRoot().getUnclippedBoundsInRoot()
+        assertTrue((root.right - root.left).value > 900f, "A window wide enough to show it: $root")
+
+        for (node in listOf(nameField(), onNodeWithText(editor.save))) {
+            val bounds = node.getUnclippedBoundsInRoot()
+            assertEquals(720f, (bounds.right - bounds.left).value, 0.5f)
+            assertTrue(bounds.left.value < 33f, "At the start: $bounds")
+        }
+    }
+
     /** Owner, 2026-12-19 (S850): a full screen; the fields scroll and Save stays at the bottom. */
     @Test
     fun theFormFillsTheScreenAndScrollsOverSave() = runComposeUiTest {

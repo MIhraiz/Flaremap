@@ -30,6 +30,7 @@ import com.raddware.flaremap.core.designsystem.AppTopBar
 import com.raddware.flaremap.core.designsystem.BusyPrimaryAppButton
 import com.raddware.flaremap.core.designsystem.PrimaryAppButton
 import com.raddware.flaremap.core.designsystem.ThemedPreviewParameter
+import com.raddware.flaremap.core.designsystem.appReadableWidth
 import com.raddware.flaremap.core.ui.DebouncedTextField
 import com.raddware.flaremap.core.ui.InputSync
 import com.raddware.flaremap.core.ui.ScreenStateLayout
@@ -69,7 +70,7 @@ internal fun IllnessEditorScreen(
     val back = { onIntent(IllnessEditorIntent.Back(pendingInput = !sync.isSettled)) }
     val intercepts = state.backAction(pendingInput = !sync.isSettled) != IllnessEditorBack.Leave
     AppBackInterceptor(enabled = intercepts, onBack = back)
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(modifier = modifier.fillMaxSize().padding(start = AppTheme.shellStartInset)) {
         AppTopBar(
             title = state.title(strings.editor),
             actions = { AppIconButton(AppIcons.Close, contentDescription = strings.close, onClick = back) },
@@ -114,11 +115,12 @@ private fun SaveButton(state: IllnessEditorState, sync: InputSync) {
 
 /**
  * The fields, scrolling, over Save in a bottom bar that an archived illness does not have. Both keep the screen margin
- * and clear of the side system bars; what is at the bottom keeps clear of the bottom one and of the keyboard.
+ * and clear of the side system bars, and are at most 720dp wide (owner, 2026-12-19; S998); what is at the bottom keeps
+ * clear of the bottom one and of the keyboard.
  */
 @Composable
 private fun IllnessEditorContent(state: IllnessEditorState, sync: InputSync, onIntent: (IllnessEditorIntent) -> Unit) {
-    val margin = AppTheme.spacing.screenMargin.of(AppTheme.windowSize)
+    val margin = AppTheme.screenMargin
     val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
     Column(Modifier.fillMaxSize().windowInsetsPadding(insets)) {
         Column(
@@ -131,7 +133,7 @@ private fun IllnessEditorContent(state: IllnessEditorState, sync: InputSync, onI
             IllnessEditorFields(state, sync, onIntent)
         }
         if (!state.archived) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = margin, vertical = AppTheme.spacing.x4)) {
+            Box(Modifier.padding(horizontal = margin, vertical = AppTheme.spacing.x4).appReadableWidth()) {
                 SaveButton(state, sync)
             }
         }
@@ -141,7 +143,7 @@ private fun IllnessEditorContent(state: IllnessEditorState, sync: InputSync, onI
 @Composable
 private fun IllnessEditorFields(state: IllnessEditorState, sync: InputSync, onIntent: (IllnessEditorIntent) -> Unit) {
     val editor = currentIllnessesStrings().editor
-    Column {
+    Column(Modifier.appReadableWidth()) {
         state.error?.let { error ->
             AppBanner(
                 title = error.message(editor),

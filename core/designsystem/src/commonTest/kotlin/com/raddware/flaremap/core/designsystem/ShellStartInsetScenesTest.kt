@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -41,6 +42,9 @@ private const val EXPANDED_DP = 1000
 @OptIn(ExperimentalTestApi::class)
 class ShellStartInsetScenesTest {
     private val stack = mutableStateListOf<String>()
+
+    /** The `AppTheme.screenMargin` each entry last read. */
+    private val margins = mutableMapOf<String, Float>()
 
     private fun ComposeUiTest.inset(tag: String): Float {
         val text = onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.Text].joinToString { it.text }
@@ -107,6 +111,28 @@ class ShellStartInsetScenesTest {
         )
     }
 
+    /** A form beside a list leaves the list alone: it stands clear of the rail as it does beside a detail (S990). */
+    @Test
+    fun aListAloneBesideASupportingPaneIsClearOfTheRail() = runComposeUiTest {
+        show(EXPANDED_DP, LIST, FORM)
+
+        assertEquals(0f, inset(LIST))
+        assertEquals(RAIL_INSET + 16f, left(LIST))
+    }
+
+    /** Alone in the window a screen's margin is 32 here; in a pane the scene puts 16 of it outside (S998). */
+    @Test
+    fun aPanesContentReadsWhatIsLeftOfTheScreenMargin() = runComposeUiTest {
+        show(EXPANDED_DP, LIST, DETAIL)
+        assertEquals(mapOf(LIST to 16f, DETAIL to 16f), margins.toMap())
+
+        stack.removeAt(1)
+        stack.add(FORM)
+        waitForIdle()
+        assertEquals(16f, margins[LIST])
+        assertEquals(32f, margins[FORM])
+    }
+
     /** One pane below 840dp: the detail alone is the leading screen, so it keeps the space. */
     @Test
     fun aDetailAloneAtMediumGetsTheSpace() = runComposeUiTest {
@@ -160,6 +186,8 @@ class ShellStartInsetScenesTest {
 
     @Composable
     private fun Probe(name: String) {
+        val margin = AppTheme.screenMargin.value
+        SideEffect { margins[name] = margin }
         Box { BasicText("inset=${AppTheme.shellStartInset.value}", Modifier.testTag(name)) }
     }
 }

@@ -51,7 +51,7 @@ internal fun TemplatesScreen(
     modifier: Modifier = Modifier,
 ) {
     val strings = currentIllnessesStrings()
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(modifier = modifier.fillMaxSize().padding(start = AppTheme.shellStartInset)) {
         AppTopBar(
             title = strings.addIllness,
             actions = {
