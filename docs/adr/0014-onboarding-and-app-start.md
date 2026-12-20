@@ -1,10 +1,10 @@
 # 0014: Onboarding and the app's start
 
 - Status: Accepted (owner, 2026-12-19). Stages 2 and 3 of the build order, the data and the navigator (ADR 0004,
-  amendment of 2026-12-20), are built; nothing in the app uses them yet. Amended on 2026-12-19 (the last section): the
-  start is one read, and any record that names an illness stops its removal. The owner answered Q1 to Q4 and Q7 on
-  2026-12-19 and the text follows those answers; Q5, Q6 and the other integrator's choices listed below are for the
-  owner to review; Q8 stays open until the check-in is built.
+  amendment of 2026-12-20), are built. Stage 4, the start, is built on a branch that reaches `main` with stage 5; its
+  details are the last section. Amended on 2026-12-19: the start is one read, and any record that names an illness
+  stops its removal. The owner answered Q1 to Q4 and Q7 on 2026-12-19 and the text follows those answers; Q5, Q6 and
+  the other integrator's choices listed below are for the owner to review; Q8 stays open until the check-in is built.
 - Date: 2026-12-19
 - Rules: PROC-01 to PROC-04, ARCH-01, ARCH-03, MVI-01, MVI-02, MVI-06, MVI-10, MVI-11, MVI-13, NAV-01 to NAV-06,
   MOD-01, KT-06, DATA-03, DATA-04, UI-12, UI-13, UI-16.
@@ -570,3 +570,48 @@ Found while building stage 2. Where the text above says otherwise, this section 
   too (integrator's choice, for the owner to review): they are stored only when someone changes them, which means real
   use. All are checked in the transaction of the delete. Only the illness's metrics are no bar and go with it. The other
   two conditions, the marker and the person being set up, stay as they are.
+
+## Amendment, 2026-12-20: how the start is built (build step 4)
+
+Details found while designing stage 4. They are the integrator's choice, for the owner to review (S1004 and S1005).
+
+- **One class, `StartFollower`,** a Koin single in `:composeApp`. The root runs its `follow()` as it runs the logging
+  switch's, so it starts again with the root, while its state lives as long as the process. The state is `Reading`,
+  `Failed` or `Decided`, and `Decided` never ends.
+- **The gate opens** when the settings are read and the state is not `Reading`. `Decided` is set only once
+  `activeDestination` agrees with the start, so neither Today on a first install nor onboarding at an ordinary start is
+  composed for a frame.
+- **`followSetting` gets its pause as a parameter,** the five seconds by default. The follower's pause ends early when
+  "Try again" is tapped. A tap while a read is running is kept for the pause after it, so none is lost and there is never
+  a loop.
+- **The start error** is a screen of `:composeApp`, the design system's error state over the whole window: "Couldn't load
+  your data" and "Try again" (S1004). It stays until a read succeeds. The shell, the host and the toasts are not composed
+  under it.
+- **Back on the start error leaves the app at once** on Android (S1005). "Press Back again to exit" is a toast, and no
+  toast is drawn there. Back on the logo is as it was before.
+- **The step to resume at is not handed to the entry.** The follower puts onboarding on screen; its Store reads the step
+  from `observeStart` itself (decision 3). Until stage 5 the entry stays the blank placeholder.
+- **What assumed that someone always exists, or that nobody can use the app:** the app's tests start with a person, and
+  the test of Today with nobody (S930) is replaced by one that shows onboarding. Today keeps its bar without an avatar,
+  because it shows that while the person loads and when the person does not load too (S971).
+  `PersonRepository.delete` keeps refusing the last person, which is the delete flow's to change (stage 6).
+
+Tests: `StartFollowerTest` (the rows of "The follower" and "No marker and onboarding shown" that need no Store, the
+pause, "Try again") and `AppStartTest` (the app's own root: first install, unfinished, failed read, Back on
+the start error, everyone gone). "Everyone gone" uses the fake: nothing in the app can delete the last person yet.
+
+Options rejected:
+
+- The start as a fifth read of `StartupSettings`: there a failed read counts as read, which is exactly what the start
+  must not do, and it would have to know the navigator.
+- A Store for the follower: it has no screen State beyond three values and no input but "Try again".
+- Showing the logo again while "Try again" reads: the read is local and fast, so it would only flash.
+
+Design check:
+
+- Patterns: Observer, as decided; the three states are an enum, not a State machine class, since only one class moves
+  them.
+- SOLID: single responsibility, since the follower decides which root is shown and knows no step; the gate only knows
+  "ready". Open-closed: `followSetting` takes the pause instead of a second loop beside it.
+- Clean Architecture: the rule stays in `core:data`. `:composeApp` reads the start and moves the navigator; the
+  onboarding feature and the follower do not know each other.
