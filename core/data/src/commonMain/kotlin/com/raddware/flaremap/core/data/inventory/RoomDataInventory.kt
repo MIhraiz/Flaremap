@@ -48,7 +48,7 @@ internal class RoomDataInventory(
         val cells = ExportCells(dataStrings(language), definitions.associateBy { it.key.storedName }, zone)
         val local = now.toLocalDateTime(zone)
         val files = exportFiles(rows, cells, now, local.date.toString())
-        return ExportedFile("flaremap-${local.date}.zip", "application/zip") { write ->
+        return ExportedFile("flaremap-${local.date}.zip") { write ->
             writeZip(files, local, write = write)
         }
     }

@@ -56,11 +56,7 @@ public data class ExportProgress(val done: Int, val total: Int)
  *   file would be larger than a ZIP can be, which may be after its first pieces; whoever saves it maps that to a
  *   result.
  */
-public class ExportedFile(
-    public val name: String,
-    public val mimeType: String,
-    public val writeTo: (write: (ByteArray) -> Unit) -> Unit,
-)
+public class ExportedFile(public val name: String, public val writeTo: (write: (ByteArray) -> Unit) -> Unit)
 
 /** The export is larger than its file format can hold: 4 GiB, or 65,535 files (S940). */
 public class ExportTooLargeException(message: String) : Exception(message)

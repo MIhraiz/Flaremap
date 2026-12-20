@@ -64,7 +64,7 @@ class ZipArchiveTest {
     }
 
     private fun zip(entry: ZipEntry): ByteArray =
-        ExportedFile("a.zip", "application/zip") { write -> writeZip(listOf(entry), time, write = write) }.bytes()
+        ExportedFile("a.zip") { write -> writeZip(listOf(entry), time, write = write) }.bytes()
 
     private fun String.reversedBytes(): String = chunked(2).reversed().joinToString("")
 }
