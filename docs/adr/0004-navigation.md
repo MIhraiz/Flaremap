@@ -6,6 +6,7 @@
   shape of S593).
   Accepted by the owner, 2026-12-17: the menu role, `AppModalRole.menu()` (the amendment of that date; S719, S720
   and S722; S721 is the integrator's choice; built in lane `app` on 2026-12-17).
+  The start over and a root alone (the amendment of 2026-12-20) carry out ADR 0014, decision 4.
 - Date: 2026-11-25
 - Rules: NAV-01 to NAV-06, MVI-14, UI-02, UI-09, MOD-02, BUILD-05.
 
@@ -1198,6 +1199,80 @@ the strategy that owns modals, and no host code changes. Presentation only; the 
 - `TodayNavigation` has `openPersonSwitcher()` and `openSettings()`, both of which do nothing while either
   screen is on top (S973). Today's avatar is marked `AppMenuAnchor.PersonAvatar`, so the switcher's menu opens under it.
 - The "start over" and the change for a lone onboarding root, which ADR 0014 asks for, are not part of this.
+
+## Amendment, 2026-12-20: the start over, and a root alone (ADR 0014, build step 3)
+
+- Status: accepted as part of ADR 0014, decision 4 (owner, 2026-12-19). The details marked S1000 to S1003 are the
+  integrator's choice, for the owner to review.
+- Rules: NAV-04, NAV-05, NAV-06, MVI-07.
+
+Onboarding is shown by the host as the only stack, `[[OnboardingRoute]]`. The amendment of 2026-12-05 cannot say that:
+it puts the start stack under every other root, in `restore` and in Back. Nothing calls the new functions yet; build
+step 4 does, and `OnboardingNavigation.finish` in step 5.
+
+Decision:
+
+- **`startOver(root, from)`** is a new member of `AppNavigator`, not of `Navigator`. It puts `[[root]]` in place of every
+  stack if `from` accepts the shown destination's root. It is queued on the main dispatcher (NAV-04) and `from` is asked
+  when it runs, after every change queued before it, so a second call finds the first one done and changes nothing.
+  Every entry leaves the host's list in that one change, so each loses its ViewModel and its saved state (NAV-05).
+- **Two extensions name its uses.** `enterOnboarding()` goes to `OnboardingRoute` unless it is the shown root already.
+  `leaveOnboarding()` goes to `StartRoute` only while `OnboardingRoute` is the shown root. A screen opened right after
+  `leaveOnboarding()` is queued behind it and so opens over Today.
+- **The app's own resets are never held (S1000).** The lane `illness-panes` is adding a hold: a navigation by the user
+  that would drop an illness editor with unsaved changes waits until the editor allows it. That is for what the user
+  asks for. `startOver`, and so both extensions, run when their turn on the main dispatcher comes, also while a change
+  is held, and they drop the held change: it was meant for stacks that are gone. So `startOver` does not go through
+  `change`, the path of the user's navigation, but queues its own block. The hold is not built here.
+  When `from` refuses, nothing changes and the held change stays. Whichever of the two lanes lands second adds the
+  dropping of the held change and tests both cases: a `startOver` that replaces the stacks, and one that is refused.
+- **While onboarding is the shown root, no other change applies (S1003).** `change`, which every call but the start over
+  and `restore` goes through, does nothing then. It is judged when the change runs, so it also stops what was queued
+  before onboarding was shown: a tab or a quick log just picked, or a late tap on a screen that is still sliding out.
+  Any of them would put the app's screens over onboarding with nobody in the app. Onboarding itself pushes nothing over
+  its root: its steps are State (ADR 0014, decision 3), and the illness editor of the hand-over is queued behind
+  `leaveOnboarding()`, so it opens over Today.
+- **Back at onboarding changes nothing,** by the same rule. `canGoBack` is false there, as the host's list has one entry,
+  so on Android the "Press Back again to exit" of S15 answers the Back.
+- **`restore` brings a shown onboarding back alone,** as `[[OnboardingRoute]]`: nothing saved above it or beside it is
+  kept, and an onboarding stack that is not the shown one is dropped. The app never writes such state (S1001). Any other
+  saved state is restored as before this change, also one without the start stack.
+- **The shell hides for onboarding.** The bar is drawn only for the three destinations, but the desktop shortcuts do not
+  depend on the bar. `ShellProcessor` sends `HiddenChanged(Onboarding, ...)` from the observation it already has, true
+  while the shown root is `OnboardingRoute`. It sends it before the destination, so there is no State with a
+  destination's bar and onboarding at once. It is built here and not with the start, because it needs only the
+  navigator (S1002).
+- **`navigateUnlessOnTop` becomes an extension** over `navigateReplacing` with nothing replaced, which is what it did.
+  That keeps the class at detekt's limit of 11 functions.
+
+Known limit: an entry is let go when its exit animation ends, not when it leaves the stacks, because `NavDisplay` still
+draws it. The same root put back before that is the old entry, with its ViewModel and its text. Measured with full motion
+in `OnboardingHostTest`. The app cannot do it: between leaving onboarding and entering it again someone has to delete
+everybody, and between entering and leaving are the steps, while an exit takes well under a second. If that ever changes,
+`OnboardingRoute` needs a number for each run, as `CheckInRoute` has one for each opening.
+
+Tests: `OnboardingRootTest` (the stacks), `OnboardingHostTest` (the host: what leaves, Back, process death) and
+`ShellProcessorTest`.
+
+Options rejected, besides those of ADR 0014, decision 4:
+
+- `startOver` through `change` with a flag that skips the hold: every later rule for the user's navigation would have to
+  remember the flag.
+- The rule of S1003 in `switchTo` and `openCheckIn` only: `navigate` and the functions over it can put a screen over
+  onboarding in the same way.
+- `restore` keeping any single stack alone: a stack saved without the start stack would lose the way to Today that the
+  amendment of 2026-12-05 gives it.
+
+Design check:
+
+- Patterns: none added. `startOver` is one more command of the Mediator, with its condition as a function, as
+  `goBackIf` and `navigateReplacing` have theirs. A State machine for "onboarding or app" was rejected: the stacks
+  already say which one is shown, and a second record could differ from them.
+- SOLID: interface segregation holds, because `Navigator` does not widen and features still see only their own
+  `<Feature>Navigation`. Single responsibility is under pressure in `AppNavigator`, now at its function limit, so the two
+  uses are extensions in a file of their own.
+- Clean Architecture: presentation only, in `:composeApp`. The navigator knows the onboarding route as it knows Today's,
+  and nothing about people or the stored step: the start rule stays in `core:data`.
 
 ## Options rejected
 
