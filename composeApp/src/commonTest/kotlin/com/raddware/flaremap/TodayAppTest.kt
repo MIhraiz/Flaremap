@@ -29,14 +29,10 @@ import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
 import com.raddware.flaremap.core.data.people.ActivePerson
 import com.raddware.flaremap.core.data.people.Person
-import com.raddware.flaremap.core.data.people.PersonDetails
-import com.raddware.flaremap.core.data.people.PersonRepository
-import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.localization.AppLanguage
-import com.raddware.flaremap.core.model.Accent
-import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
+import com.raddware.flaremap.feature.onboarding.api.OnboardingRoute
 import com.raddware.flaremap.feature.settings.api.SettingsRoute
 import com.raddware.flaremap.feature.today.api.TodayRoute
 import kotlinx.coroutines.flow.first
@@ -55,7 +51,7 @@ private const val WAIT_MILLIS = 5_000L
 
 /**
  * Today as the app's start screen, on the app's own root, graph and entries (ADR 0014, build step 1): its bar opens the
- * person switcher and Settings, Back and the tabs return to it, and an app with nobody in it is usable (S930).
+ * person switcher and Settings, Back and the tabs return to it, and an app with nobody in it opens onboarding instead.
  */
 class TodayAppTest {
     private lateinit var koin: Koin
@@ -76,15 +72,25 @@ class TodayAppTest {
         stopTestApp()
     }
 
-    /** A first install until onboarding is built: Today with Settings and no avatar, and every way on still works. */
+    /** ADR 0014: a first install starts in onboarding, alone, with no navigation around it. */
     @Test
-    fun withNobodyTheAppStartsOnTodayAndSettingsAndTheTabsWork() = runComposeUiTest {
+    fun withNobodyTheAppStartsInOnboardingWithoutTodayAndTheTabs() = runComposeUiTest {
+        show(COMPACT_WIDTH_DP)
+        waitForIdle()
+
+        untilStack(OnboardingRoute)
+        onAllNodes(isTab).assertCountEquals(0)
+        onAllNodes(settingsButton).assertCountEquals(0)
+    }
+
+    @Test
+    fun withAPersonTheAppStartsOnTodayAndSettingsAndTheTabsWork() = runComposeUiTest {
+        seed(SAM)
         show(COMPACT_WIDTH_DP)
         until(isTab)
 
         onNode(isHeading() and hasText(strings.title)).assertIsDisplayed()
         onNode(isTab and hasText(EnglishAppStrings.shell.navToday)).assertIsSelected()
-        onAllNodes(hasContentDescription("Switch person", substring = true)).assertCountEquals(0)
 
         onNode(settingsButton).performClick()
         until(settingsTitle)
@@ -163,6 +169,7 @@ class TodayAppTest {
         val first = SaveableStateRegistry(restoredValues = null) { true }
         var values: Map<String, List<Any?>> = emptyMap()
         runComposeUiTest {
+            seed(SAM)
             show(COMPACT_WIDTH_DP, first)
             until(isTab)
             runOnIdle { values = first.performSave() }
@@ -175,6 +182,7 @@ class TodayAppTest {
         }
         assertEquals(1, replaced.values.flatten().count { it === saved }, "the app saves one back stack")
         runComposeUiTest {
+            seed(SAM)
             show(COMPACT_WIDTH_DP, SaveableStateRegistry(replaced) { true })
             check()
         }
@@ -199,10 +207,7 @@ class TodayAppTest {
     private suspend fun active(): Person? =
         assertIs<Outcome.Success<Person?>>(koin.get<ActivePerson>().observe().first()).value
 
-    private suspend fun seed(name: String): Person {
-        val details = PersonDetails(name, Accent.Blue, IdentityShape.Square, Relation.CaredFor)
-        return assertIs<Outcome.Success<Person>>(koin.get<PersonRepository>().create(details)).value
-    }
+    private suspend fun seed(name: String): Person = koin.seedPerson(name)
 
     private fun ComposeUiTest.until(matcher: SemanticsMatcher) {
         waitUntil(timeoutMillis = WAIT_MILLIS) { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
@@ -235,8 +240,8 @@ class TodayAppTest {
                 AppRoot(appEntries)
             }
         }
-        // The first frame waits for the start-up read of the settings (owner, 2026-12-12).
-        waitUntil(timeoutMillis = WAIT_MILLIS) { koin.get<StartupSettings>().isReady.value }
+        // The first frame waits for the start-up read of the settings and of the start.
+        waitUntil(timeoutMillis = WAIT_MILLIS) { koin.isAppShown() }
     }
 
     private companion object {

@@ -4,9 +4,9 @@ import com.raddware.flaremap.core.common.Outcome
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Which weekdays a person works; the rest are their free days. It is set in a required onboarding screen with no
- * default and edited later in Settings (owner, 2026-12-07). Until then it is `null`. A night takes its work or free
- * label from this when it is recorded and keeps it, so changing the days never relabels past nights.
+ * Which weekdays a person works; the rest are their free days. Onboarding sets it, where choosing no day means that
+ * every day is free (owner, 2026-12-19), and Settings edits it later. Until then it is `null`. A night takes its work
+ * or free label from this when it is recorded and keeps it, so changing the days never relabels past nights.
  */
 public interface WorkDaysRepository {
     /** The person's work days, `null` while not set, then each change. */

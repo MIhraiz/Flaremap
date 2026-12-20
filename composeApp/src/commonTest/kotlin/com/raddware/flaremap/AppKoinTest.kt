@@ -83,6 +83,12 @@ class AppKoinTest {
         assertIs<AppLockNavigation>(koin.get<LockNavigation>())
     }
 
+    /** Its state outlives the root, so a root that starts again does not decide the start again (ADR 0014). */
+    @Test
+    fun theStartFollowerIsOne() {
+        assertSame(koin.get<StartFollower>(), koin.get<StartFollower>())
+    }
+
     /** Each platform has one, found by scanning (KMP-02). */
     @Test
     fun theFileExportAndTheDataLocationAreOneEach() {

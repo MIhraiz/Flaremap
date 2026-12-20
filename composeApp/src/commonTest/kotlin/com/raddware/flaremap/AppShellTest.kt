@@ -80,6 +80,7 @@ class AppShellTest {
         displaySize: String = DISPLAY_SIZE_DEFAULT,
         block: suspend ComposeUiTest.() -> Unit,
     ) = runComposeUiTest {
+        koin.seedPerson()
         koin.get<SettingsStore>().put(SettingKey.Language, storedTextOf(language))
         // The sizes these tests expect are the Default density's, whatever the platform's Automatic gives.
         koin.get<SettingsStore>().put(SettingKey.DisplaySize, displaySize)
@@ -98,8 +99,8 @@ class AppShellTest {
                 AppRoot(entries)
             }
         }
-        // The first frame waits for the start-up read of the settings (owner, 2026-12-12).
-        waitUntil(timeoutMillis = WAIT_MILLIS) { koin.get<StartupSettings>().isReady.value }
+        // The first frame waits for the start-up read of the settings and of the start.
+        waitUntil(timeoutMillis = WAIT_MILLIS) { koin.isAppShown() }
         block()
     }
 

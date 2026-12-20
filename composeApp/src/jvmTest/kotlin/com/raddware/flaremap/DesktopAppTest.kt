@@ -14,13 +14,6 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.raddware.flaremap.core.common.AppDirectories
-import com.raddware.flaremap.core.common.Outcome
-import com.raddware.flaremap.core.data.people.Person
-import com.raddware.flaremap.core.data.people.PersonDetails
-import com.raddware.flaremap.core.data.people.PersonRepository
-import com.raddware.flaremap.core.data.people.Relation
-import com.raddware.flaremap.core.model.Accent
-import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.feature.people.api.PeopleRoute
 import org.koin.core.Koin
 import kotlin.test.AfterTest
@@ -53,8 +46,6 @@ class DesktopAppTest {
     @Test
     fun thePeopleListOpensAPersonOnTheRealGraphAndTheSwingMainDispatcher() = runComposeUiTest {
         val koin = showApp()
-        val sam = PersonDetails("Sam", Accent.Blue, IdentityShape.Square, Relation.Me)
-        assertIs<Outcome.Success<Person>>(koin.get<PersonRepository>().create(sam))
         koin.get<AppNavigator>().navigate(PeopleRoute)
 
         val row = hasText("Sam") and hasClickAction()
@@ -66,9 +57,10 @@ class DesktopAppTest {
         waitUntil(timeoutMillis = TIMEOUT_MILLIS) { onAllNodes(name).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun ComposeUiTest.showApp(): Koin {
+    private suspend fun ComposeUiTest.showApp(): Koin {
         val koin = startTestApp()
         assertIs<TestDirectories>(koin.get<AppDirectories>())
+        koin.seedPerson("Sam")
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
         }

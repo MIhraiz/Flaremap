@@ -16,6 +16,7 @@ internal object ArabicShellStrings : ShellStrings, ShellStrings.Crash {
     override val keepEditing: String = "متابعة التحرير"
     override val discard: String = "تجاهل"
     override val closeQuestion: String = "إغلاق"
+    override val startDidNotLoad: String = "تعذّر تحميل بياناتك"
     override val crash: ShellStrings.Crash = this
     override val bannerTitle: String = "حدث عطل"
     override val details: String = "التفاصيل"

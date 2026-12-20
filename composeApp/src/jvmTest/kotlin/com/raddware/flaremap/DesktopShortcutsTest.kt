@@ -67,6 +67,7 @@ class DesktopShortcutsTest {
             override val viewModelStore = ViewModelStore()
         }
         val focus = FocusRequester()
+        koin.seedPerson()
         setContent {
             CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
                 Column(Modifier.fillMaxSize()) {
@@ -88,6 +89,7 @@ class DesktopShortcutsTest {
     private val windowFocus = FocusRequester()
 
     private fun withWrappedApp(block: ComposeUiTest.() -> Unit) = runComposeUiTest {
+        koin.seedPerson()
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
         }
@@ -105,9 +107,9 @@ class DesktopShortcutsTest {
         block()
     }
 
-    /** The app's first frame waits for the start-up read of the settings (owner, 2026-12-12). */
+    /** The app's first frame waits for the start-up read of the settings and of the start. */
     private fun ComposeUiTest.untilReady() {
-        waitUntil(timeoutMillis = WAIT_MILLIS) { koin.get<StartupSettings>().isReady.value }
+        waitUntil(timeoutMillis = WAIT_MILLIS) { koin.isAppShown() }
     }
 
     private fun KeyInjectionScope.pressWith(key: Key) {

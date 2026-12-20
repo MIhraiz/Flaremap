@@ -44,8 +44,9 @@ internal class StartupSettings(
     val isReady: StateFlow<Boolean> = ready.asStateFlow()
 
     /**
-     * Whether the root has composed the app's screens, not the logo, after [isReady]: the frame to draw is then the
-     * app's. Android holds its launch screen until this, not until [isReady], because the root recomposes after it.
+     * Whether the root has composed the app's screens or the start error, not the logo, after [isReady] and the first
+     * read of the start ([StartFollower]): the frame to draw is then the app's. Android holds its launch screen until
+     * this, not until [isReady], because the root recomposes after it.
      */
     val isContentComposed: StateFlow<Boolean> = contentComposed.asStateFlow()
 
