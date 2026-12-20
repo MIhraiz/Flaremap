@@ -40,7 +40,7 @@ class IosFileExportTest {
         files.sink(Path(folder, "old.zip")).buffered().use { it.write(byteArrayOf(1)) }
         val dispatchers = TestAppDispatchers(testScheduler)
 
-        IosFileExport(dispatchers, ApplicationScope(backgroundScope) {}, ExportWriter(dispatchers, RecordingLogger()))
+        IosFileExport(ApplicationScope(backgroundScope) {}, ExportWriter(dispatchers, RecordingLogger()))
         runCurrent()
 
         assertEquals(emptyList(), files.list(folder).toList())

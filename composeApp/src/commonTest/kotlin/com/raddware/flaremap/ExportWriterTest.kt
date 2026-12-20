@@ -170,6 +170,53 @@ class ExportWriterTest {
         assertEquals(emptyList(), files.list(folder).toList())
     }
 
+    /** The dialog that comes after the writing has the whole file, and the waiting copy goes whatever it ended with. */
+    @Test
+    fun aWaitingFileIsWholeWhileTheDialogIsOpenAndRemovedAfter() = runTest {
+        for (answer in listOf(ExportResult.Saved, ExportResult.Cancelled)) {
+            val result = writer().writeThenAsk(whole, fileTarget(place, files), ::clear) {
+                assertContentEquals(pieces.reduce(ByteArray::plus), read(place))
+                answer
+            }
+
+            assertEquals(answer, result)
+            assertEquals(emptyList(), files.list(folder).toList())
+        }
+        assertFailsWith<IllegalStateException> {
+            writer().writeThenAsk(whole, fileTarget(place, files), ::clear) { error("a bug") }
+        }
+        assertEquals(emptyList(), files.list(folder).toList())
+    }
+
+    /** S950: asked once the file is written, so a user who went elsewhere meanwhile sees no dialog. */
+    @Test
+    fun aWaitingFileNoLongerWantedOpensNoDialogAndIsRemoved() = runTest {
+        var dialogs = 0
+        var written = 0
+        val unwanted = ExportFile("flaremap.zip", isWanted = { written == 0 }) { write ->
+            pieces.forEach(write)
+            written++
+        }
+
+        val result = writer().writeThenAsk(unwanted, fileTarget(place, files), ::clear) {
+            dialogs++
+            ExportResult.Saved
+        }
+
+        assertEquals(ExportResult.Cancelled, result)
+        assertEquals(0, dialogs)
+        assertEquals(emptyList(), files.list(folder).toList())
+    }
+
+    @Test
+    fun aWaitingFileThatCouldNotBeWrittenOpensNoDialog() = runTest {
+        val result = writer().writeThenAsk(failing, fileTarget(place, files), ::clear) { error("no dialog") }
+
+        assertEquals(ExportResult.NotSaved, result)
+    }
+
+    private fun clear() = files.delete(place)
+
     private fun TestScope.writer() = ExportWriter(TestAppDispatchers(testScheduler), logger)
 
     private fun read(path: Path): ByteArray = files.source(path).buffered().use { it.readByteArray() }

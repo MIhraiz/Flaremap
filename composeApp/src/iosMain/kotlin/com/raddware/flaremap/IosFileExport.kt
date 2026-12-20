@@ -1,6 +1,5 @@
 package com.raddware.flaremap
 
-import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.platform.ExportFile
 import com.raddware.flaremap.core.platform.ExportResult
@@ -8,7 +7,6 @@ import com.raddware.flaremap.core.platform.FileExport
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import kotlinx.io.files.FileSystem
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -34,11 +32,8 @@ private const val WAITING_FOLDER = "export"
  * removed when the app starts, which is why this is made when Koin starts, and again before the next export.
  */
 @Single(createdAtStart = true)
-internal class IosFileExport(
-    private val dispatchers: AppDispatchers,
-    private val applicationScope: ApplicationScope,
-    private val writer: ExportWriter,
-) : FileExport {
+internal class IosFileExport(private val applicationScope: ApplicationScope, private val writer: ExportWriter) :
+    FileExport {
     private val oneAtATime = Mutex()
     private val waiting = WaitingExport(Path(NSTemporaryDirectory(), WAITING_FOLDER), SystemFileSystem)
 
@@ -55,16 +50,7 @@ internal class IosFileExport(
     override suspend fun save(file: ExportFile): ExportResult = applicationScope.finish {
         oneAtATime.withLock {
             val path = waiting.pathOf(file.name)
-            val written = writer.write(file, waiting.target(path))
-            if (written == ExportResult.Saved) {
-                try {
-                    withContext(dispatchers.main) { ask(path) }
-                } finally {
-                    withContext(dispatchers.io) { writer.removeNow(waiting::clear) }
-                }
-            } else {
-                written
-            }
+            writer.writeThenAsk(file, waiting.target(path), waiting::clear) { ask(path) }
         }
     }
 
