@@ -22,8 +22,8 @@ public interface FileExport {
  * One file to save.
  *
  * @param name the file name offered to the user, with its extension.
- * @param writeTo hands the file's bytes, in order and in pieces, to the function it is given. It is called at most
- *   once, off the main thread.
+ * @param writeTo hands the file's bytes, in order and in pieces, to the function it is given. It is called off the
+ *   main thread, and again from the start when the file is saved again after a failure.
  */
 public class ExportFile(public val name: String, public val writeTo: (write: (ByteArray) -> Unit) -> Unit)
 
