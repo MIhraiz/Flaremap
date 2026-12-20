@@ -115,6 +115,15 @@ public interface DesignSystemStrings {
     /** A sample person's status in the person switcher's row: not yet today. */
     public val sampleNotYetToday: String
 
+    /** A metric's name in a sample metric input (a symptom). */
+    public val sampleMetric: String
+
+    /** The "Yes" choice of a yes/no input. */
+    public val sampleYes: String
+
+    /** The "No" choice of a yes/no input. */
+    public val sampleNo: String
+
     /** The logo's spoken name: the app's name, in Latin script in both languages (owner, Q8). */
     public val appLogo: String
 }

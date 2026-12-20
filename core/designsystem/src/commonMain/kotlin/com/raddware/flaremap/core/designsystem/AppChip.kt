@@ -26,6 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -88,26 +91,27 @@ public fun AppChip(
     modifier: Modifier = Modifier,
     options: AppChipOptions = AppChipOptions(),
 ) {
+    ChipFrame(chip = chipSpec(label, selected, options), onClick = onClick, modifier = modifier)
+}
+
+@Composable
+internal fun chipSpec(label: String, selected: Boolean, options: AppChipOptions): ChipSpec {
     val colors = AppTheme.colors
     val ownIcon = options.leadingIcon
-    ChipFrame(
-        chip = ChipSpec(
-            label = label,
-            selected = selected,
-            enabled = options.enabled,
-            look = ChipLook(
-                container = if (selected) colors.primaryContainer else options.placement.container(),
-                content = if (selected) colors.onPrimaryContainer else colors.onSurface,
-                outline = null,
-            ),
-            leading = when {
-                selected -> checkIcon()
-                ownIcon != null -> ownIcon(ownIcon)
-                else -> null
-            },
+    return ChipSpec(
+        label = label,
+        selected = selected,
+        enabled = options.enabled,
+        look = ChipLook(
+            container = if (selected) colors.primaryContainer else options.placement.container(),
+            content = if (selected) colors.onPrimaryContainer else colors.onSurface,
+            outline = null,
         ),
-        onClick = onClick,
-        modifier = modifier,
+        leading = when {
+            selected -> checkIcon()
+            ownIcon != null -> ownIcon(ownIcon)
+            else -> null
+        },
     )
 }
 
@@ -155,14 +159,14 @@ public fun AppIdentityChip(
 }
 
 /** A chip's colours in its current state; [outline] null draws none. */
-private class ChipLook(val container: Color, val content: Color, val outline: BorderStroke?)
+internal class ChipLook(val container: Color, val content: Color, val outline: BorderStroke?)
 
 /**
  * What a chip shows; [leading] draws in the content colour Material gives it, which follows [enabled]. With
  * [fadesWhole], a disabled chip keeps its [look] and fades whole to [DISABLED_ALPHA] in place of Material's disabled
  * colours.
  */
-private class ChipSpec(
+internal class ChipSpec(
     val label: String,
     val selected: Boolean,
     val enabled: Boolean,
@@ -181,7 +185,7 @@ internal const val DISABLED_ALPHA = 0.38f
  * constraint, which Material's own 32dp minimum gives way to, so the chip still grows with its text.
  */
 @Composable
-private fun ChipFrame(chip: ChipSpec, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ChipFrame(chip: ChipSpec, onClick: () -> Unit, modifier: Modifier = Modifier, role: Role? = null) {
     val look = chip.look
     val motion = AppTheme.motion
     val container by animateColorAsState(look.container, motion.effects(), label = "chip container")
@@ -200,6 +204,7 @@ private fun ChipFrame(chip: ChipSpec, onClick: () -> Unit, modifier: Modifier = 
                 modifier = Modifier
                     .focusRing(visible = focused, shape = shape, color = AppTheme.colors.onSurface)
                     .heightIn(min = if (AppTheme.density == AppDensity.Compact) CompactChipHeight else ChipHeight)
+                    .then(role?.let { chosen -> Modifier.semantics { this.role = chosen } } ?: Modifier)
                     .alpha(if (fades) DISABLED_ALPHA else 1f),
                 enabled = chip.enabled,
                 leadingIcon = chip.leading,
