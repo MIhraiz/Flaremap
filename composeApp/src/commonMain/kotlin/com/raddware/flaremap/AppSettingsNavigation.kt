@@ -3,10 +3,12 @@ package com.raddware.flaremap
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.feature.settings.api.AboutRoute
 import com.raddware.flaremap.feature.settings.api.AppearanceRoute
+import com.raddware.flaremap.feature.settings.api.DataRoute
 import com.raddware.flaremap.feature.settings.api.LicencesRoute
 import com.raddware.flaremap.feature.settings.api.PrivacyRoute
 import com.raddware.flaremap.feature.settings.api.SettingsNavigation
 import com.raddware.flaremap.feature.settings.api.SettingsRoute
+import com.raddware.flaremap.feature.settings.api.SettingsSectionId
 import com.raddware.flaremap.feature.settings.api.TrackersRoute
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -25,23 +27,13 @@ internal class AppSettingsNavigation(private val navigator: AppNavigator) : Sett
 
     override val privacyIsOpen: Flow<Boolean> = navigator.topIs { it == PrivacyRoute }
 
+    override val storedIsOpen: Flow<Boolean> = navigator.topIs { it == DataRoute }
+
     override val aboutIsOpen: Flow<Boolean> = navigator.topIs { it == AboutRoute || it == LicencesRoute }
 
     /** Replaces a section open already, with the licences above it, so Back returns to the list. */
-    override fun openAppearance() {
-        navigator.navigateReplacing(AppearanceRoute, replaceRun = true) { it.isSettingsSection() }
-    }
-
-    override fun openTrackers() {
-        navigator.navigateReplacing(TrackersRoute, replaceRun = true) { it.isSettingsSection() }
-    }
-
-    override fun openPrivacy() {
-        navigator.navigateReplacing(PrivacyRoute, replaceRun = true) { it.isSettingsSection() }
-    }
-
-    override fun openAbout() {
-        navigator.navigateReplacing(AboutRoute, replaceRun = true) { it.isSettingsSection() }
+    override fun open(section: SettingsSectionId) {
+        navigator.navigateReplacing(section.route(), replaceRun = true) { it.isSettingsSection() }
     }
 
     /** Licences open above About, so Back returns to About. */
@@ -65,6 +57,10 @@ internal class AppSettingsNavigation(private val navigator: AppNavigator) : Sett
         navigator.goBackFrom { it == PrivacyRoute }
     }
 
+    override fun leaveStored() {
+        navigator.goBackFrom { it == DataRoute }
+    }
+
     override fun leaveAbout() {
         navigator.goBackFrom { it == AboutRoute }
     }
@@ -79,6 +75,14 @@ private fun AppNavigator.topIs(matches: (NavKey?) -> Boolean): Flow<Boolean> = s
     .map { matches(it.lastOrNull()) }
     .distinctUntilChanged()
 
-/** Whether this route is one of the sections that open beside the Settings list. */
-private fun NavKey.isSettingsSection(): Boolean = this == AppearanceRoute || this == TrackersRoute ||
-    this == PrivacyRoute || this == AboutRoute || this == LicencesRoute
+private fun SettingsSectionId.route(): NavKey = when (this) {
+    SettingsSectionId.Appearance -> AppearanceRoute
+    SettingsSectionId.Trackers -> TrackersRoute
+    SettingsSectionId.Privacy -> PrivacyRoute
+    SettingsSectionId.Stored -> DataRoute
+    SettingsSectionId.About -> AboutRoute
+}
+
+/** Whether this route is one of the sections that open beside the Settings list, or opens above one. */
+private fun NavKey.isSettingsSection(): Boolean =
+    this == LicencesRoute || SettingsSectionId.entries.any { it.route() == this }

@@ -3,6 +3,7 @@ package com.raddware.flaremap.feature.settings.impl.list
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.core.toast.ToastHandle
+import com.raddware.flaremap.feature.settings.api.SettingsSectionId
 import com.raddware.flaremap.feature.settings.impl.NoticeEntry
 import com.raddware.flaremap.feature.settings.impl.choice.SettingChange
 import com.raddware.flaremap.feature.settings.impl.choice.ThemeChoice
@@ -10,7 +11,8 @@ import com.raddware.flaremap.feature.settings.impl.choice.ThemeChoice
 /**
  * The Settings list (SPEC H4; design 16, `settings-content`): the rows of the screens that are built, Appearance with
  * the theme as its value, the Haptics switch where the device has haptics, Trackers, Privacy and lock with the lock's
- * position as its value, and About. Each later screen adds its own row when it lands (owner, 2026-12-13).
+ * position as its value, What is stored, and About. Each later screen adds its own row when it lands (owner,
+ * 2026-12-13).
  *
  * [hapticsAvailable] is whether the device can play haptics, fixed for the process, so the switch is hidden where it
  * cannot (ARCH-02). [keptHaptics] is the switch position of a failed save, kept while its Error toast is open
@@ -24,7 +26,7 @@ internal data class SettingsListState(
     val haptics: Boolean = true,
     val lockOn: Boolean = false,
     val hapticsAvailable: Boolean = false,
-    val openSection: SettingsSection? = null,
+    val openSection: SettingsSectionId? = null,
     val keptHaptics: Boolean? = null,
     val keptToast: ToastHandle? = null,
     val notices: List<NoticeEntry<SettingsListNotice>> = emptyList(),
@@ -32,14 +34,6 @@ internal data class SettingsListState(
 ) {
     /** The switch position shown: the kept one of a failed save, else the stored one. */
     val shownHaptics: Boolean get() = keptHaptics ?: haptics
-}
-
-/** A section of Settings that opens beside the list on a wide window. */
-internal enum class SettingsSection {
-    Appearance,
-    Trackers,
-    Privacy,
-    About,
 }
 
 /**
@@ -76,6 +70,8 @@ internal sealed interface SettingsListIntent {
 
     data object OpenPrivacy : SettingsListIntent
 
+    data object OpenStored : SettingsListIntent
+
     data object OpenAbout : SettingsListIntent
 
     /**
@@ -99,7 +95,7 @@ internal sealed interface SettingsListPartial {
     /** The settings did not load; with them shown the Reducer makes it the refresh notice instead (MVI-02). */
     data class Failed(val error: ScreenError) : SettingsListPartial
 
-    data class SectionChanged(val section: SettingsSection?) : SettingsListPartial
+    data class SectionChanged(val section: SettingsSectionId?) : SettingsListPartial
 
     /** The Haptics choice was stored: the switch no longer keeps a failed position. */
     data object HapticsSaved : SettingsListPartial

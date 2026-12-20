@@ -29,6 +29,9 @@ import com.raddware.flaremap.feature.settings.impl.privacy.PrivacyIntent
 import com.raddware.flaremap.feature.settings.impl.privacy.PrivacyScreen
 import com.raddware.flaremap.feature.settings.impl.privacy.PrivacyViewModel
 import com.raddware.flaremap.feature.settings.impl.privacy.SendPrivacyNotices
+import com.raddware.flaremap.feature.settings.impl.stored.SendStoredNotices
+import com.raddware.flaremap.feature.settings.impl.stored.StoredScreen
+import com.raddware.flaremap.feature.settings.impl.stored.StoredViewModel
 import com.raddware.flaremap.feature.settings.impl.trackers.SendTrackersNotices
 import com.raddware.flaremap.feature.settings.impl.trackers.TrackersScreen
 import com.raddware.flaremap.feature.settings.impl.trackers.TrackersViewModel
@@ -40,7 +43,7 @@ public fun EntryProviderScope<NavKey>.settingsEntries() {
     entry<AppearanceRoute>(metadata = AppPaneRole.detail()) { AppearanceEntry() }
     entry<TrackersRoute>(metadata = AppPaneRole.detail()) { TrackersEntry() }
     entry<PrivacyRoute>(metadata = AppPaneRole.detail()) { PrivacyEntry() }
-    entry<DataRoute> { SettingsPlaceholder() }
+    entry<DataRoute>(metadata = AppPaneRole.detail()) { StoredEntry() }
     entry<LogsRoute> { SettingsPlaceholder() }
     entry<AboutRoute>(metadata = AppPaneRole.detail()) { AboutEntry() }
     entry<LicencesRoute>(metadata = AppPaneRole.detail()) { LicencesEntry() }
@@ -84,6 +87,15 @@ private fun PrivacyEntry() {
     OnStartedAgain { viewModel.dispatch(PrivacyIntent.StartedAgain) }
     SendPrivacyNotices(state.notices, viewModel.toasts, viewModel::dispatch)
     PrivacyScreen(state = state, onIntent = viewModel::dispatch)
+}
+
+/** The entry wrapper of What is stored: the same, with its own notices. */
+@Composable
+private fun StoredEntry() {
+    val viewModel = koinViewModel<StoredViewModel>()
+    val state by viewModel.state.collectAsState()
+    SendStoredNotices(state.notices, viewModel.toasts, viewModel::dispatch)
+    StoredScreen(state = state, onIntent = viewModel::dispatch)
 }
 
 /** About's entry wrapper: the same, with no notices. */

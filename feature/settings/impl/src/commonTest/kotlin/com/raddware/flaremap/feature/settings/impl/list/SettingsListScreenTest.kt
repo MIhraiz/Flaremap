@@ -25,7 +25,7 @@ class SettingsListScreenTest {
     private val content = SettingsListState(phase = ScreenPhase.Content(), hapticsAvailable = true)
     private val intents = mutableListOf<SettingsListIntent>()
 
-    /** Only the built rows show (owner, 2026-12-13): Appearance and its theme, Haptics, Trackers, Privacy, About. */
+    /** Only the built rows show (owner, 2026-12-13): Appearance and its theme, Haptics, Trackers and the rest. */
     @Test
     fun theBuiltRowsAreShownAndNoOther() = runComposeUiTest {
         show(content.copy(theme = ThemeChoice.Dark))
@@ -38,8 +38,9 @@ class SettingsListScreenTest {
         onNodeWithText(strings.privacy.title).assertIsDisplayed()
         onNodeWithText(strings.privacy.lockOff).assertIsDisplayed()
         onNodeWithText(strings.about).assertIsDisplayed()
-        // Back, Appearance, the Haptics switch row, Trackers, Privacy and lock, About.
-        onAllNodes(hasClickAction()).assertCountEquals(6)
+        onNodeWithText(strings.stored.title).assertIsDisplayed()
+        // Back, Appearance, the Haptics switch row, Trackers, Privacy and lock, What is stored, About.
+        onAllNodes(hasClickAction()).assertCountEquals(7)
     }
 
     @Test
@@ -49,6 +50,7 @@ class SettingsListScreenTest {
         onNodeWithText(strings.appearance).performClick()
         onNodeWithText(strings.trackers).performClick()
         onNodeWithText(strings.privacy.title).performClick()
+        onNodeWithText(strings.stored.title).performClick()
         onNodeWithText(strings.about).performClick()
         onNodeWithContentDescription(strings.back).performClick()
 
@@ -57,6 +59,7 @@ class SettingsListScreenTest {
                 SettingsListIntent.OpenAppearance,
                 SettingsListIntent.OpenTrackers,
                 SettingsListIntent.OpenPrivacy,
+                SettingsListIntent.OpenStored,
                 SettingsListIntent.OpenAbout,
                 SettingsListIntent.Back,
             ),

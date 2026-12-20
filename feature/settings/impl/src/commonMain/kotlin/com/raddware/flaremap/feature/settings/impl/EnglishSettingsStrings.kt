@@ -1,5 +1,6 @@
 package com.raddware.flaremap.feature.settings.impl
 
+import com.raddware.flaremap.core.localization.groupedNumber
 import com.raddware.flaremap.core.localization.isolate
 import com.raddware.flaremap.core.localization.pluralEnglish
 
@@ -41,6 +42,7 @@ internal object EnglishSettingsStrings : SettingsStrings {
     override val hapticsDidNotTurnOn: String = "Haptics did not turn on"
     override val hapticsDidNotTurnOff: String = "Haptics did not turn off"
     override val privacy: SettingsStrings.Privacy = EnglishPrivacy
+    override val stored: SettingsStrings.Stored = EnglishStored
     override val appName: String = "Flaremap"
     override val aboutLine: String = "Flaremap is a personal tracker. It is not medical advice and does not diagnose."
     override val licences: String = "Open-source licences"
@@ -100,4 +102,33 @@ private object EnglishPrivacy : SettingsStrings.Privacy {
     override fun personNotHidden(person: String): String = "${isolate(person)} was not hidden"
 
     override fun personNotShown(person: String): String = "${isolate(person)} was not shown"
+}
+
+/** [SettingsStrings.Stored] in English. */
+private object EnglishStored : SettingsStrings.Stored {
+    override val title: String = "What is stored"
+    override val people: String = "People"
+    override val illnesses: String = "Illnesses"
+    override val checkIns: String = "Check-ins"
+    override val meals: String = "Meals"
+    override val sleep: String = "Sleep"
+    override val treatments: String = "Treatments"
+    override val onPhoneOnly: String = "Stored only on this phone. It is not part of any cloud backup."
+    override val onPhoneAndItsBackups: String =
+        "Stored on this iPhone. It is included in your iCloud or computer backup if you use one."
+    override val onComputerAndItsBackups: String =
+        "Stored on this computer. It is included in your computer's backup if you use one."
+    override val export: String = "Export everything"
+    override val exportFormat: String = "The export is one ZIP file with a JSON file and a set of CSV files."
+    override val exportNotAvailable: String = "Saving an export is not available on this device."
+    override val exportFailed: String = "The export didn't finish."
+    override val exportFailedToast: String = "The export didn't finish"
+    override val exportSaved: String = "Export saved"
+    override val didNotLoad: String = "Couldn't load what is stored"
+    override val didNotUpdate: String = "The counts did not update"
+
+    override fun exporting(done: Int, total: Int): String {
+        val progress = "Exporting ${groupedNumber(done)} of ${groupedNumber(total)}"
+        return pluralEnglish(total, one = "$progress record", other = "$progress records")
+    }
 }
