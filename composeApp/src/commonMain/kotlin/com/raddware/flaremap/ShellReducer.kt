@@ -10,5 +10,7 @@ internal object ShellReducer : Reducer<ShellState, ShellPartial> {
         is ShellPartial.HiddenChanged -> state.copy(
             hiddenFor = if (partial.isHidden) state.hiddenFor + partial.reason else state.hiddenFor - partial.reason,
         )
+
+        is ShellPartial.HeldChanged -> state.copy(isChangeHeld = partial.isHeld)
     }
 }

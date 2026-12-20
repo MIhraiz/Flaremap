@@ -10,6 +10,8 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,10 +78,30 @@ internal fun ToastLayerNested(content: @Composable () -> Unit) {
     }
 }
 
+/**
+ * Keeps the sheets and dialogs of [content] above every other one, for a question about all that is open (ADR 0004,
+ * amendment of 2026-12-20). Which of two is above is the order they opened in, and a window that is recreated or
+ * resized opens its own again in any order; [content] is then composed anew, so it opens last. It is inside the
+ * window's [AppToastLayer], and its sheets and dialogs show the toasts over all others.
+ */
+@Composable
+public fun AppTopLayer(content: @Composable () -> Unit) {
+    val layer = LocalAppToastLayer.current?.layer
+    val nest = remember(layer) { layer?.let { ToastLayerNest(it, TOP_LAYER_DEPTH) } }
+    CompositionLocalProvider(LocalAppToastLayer provides nest) { key(layer?.openedBelowTop) { content() } }
+}
+
+/** Deeper than sheets and dialogs are ever nested, for what [AppTopLayer] holds. */
+private const val TOP_LAYER_DEPTH = 100
+
 /** The open sheets and dialogs, and what the window's host published for them to draw. */
 @Stable
 internal class ToastLayer {
     private val surfaces = mutableStateListOf<ToastSurface>()
+
+    /** How many surfaces have opened outside an [AppTopLayer], which composes its content anew for each. */
+    var openedBelowTop by mutableIntStateOf(0)
+        private set
 
     /** The window's stack, for a surface's copy to draw the same; null while the window has no host. */
     var stack: (@Composable () -> Unit)? by mutableStateOf(null)
@@ -100,6 +122,7 @@ internal class ToastLayer {
 
     fun open(surface: ToastSurface) {
         surfaces += surface
+        if (surface.depth <= TOP_LAYER_DEPTH) openedBelowTop++
     }
 
     fun close(surface: ToastSurface) {

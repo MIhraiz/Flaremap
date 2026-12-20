@@ -31,11 +31,25 @@ internal val StartRoute: NavKey = TodayRoute
  * order (NAV-04). No coroutine scope is needed: each change is a plain block given to the dispatcher (KT-05). The
  * list and the shown destination are mirrored into flows in the same block, because snapshot state is not seen as a
  * `Flow` without a composition (ADR 0010, "Not verified").
+ *
+ * A change by the user that would drop an editor with unsaved changes waits in [heldChange] until [answerHeldChange]
+ * (amendment of 2026-12-20). A screen's own leave, which has asked already, [startOver] and [restore] never wait.
  */
 @Single
 internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator {
-    /** The kept stacks, the shown one last; changed only on the main dispatcher or by [restore]. */
-    private var stacks: List<List<NavKey>> = listOf(listOf(StartRoute))
+    /** The kept stacks, the shown one last; changed only on the main dispatcher or by [restore], and shown at once. */
+    private var stacks: BackStacks = listOf(listOf(StartRoute))
+        set(value) {
+            // A change that waits, or alters nothing, shows nothing new.
+            if (value == field) return
+            field = value
+            val list = value.flatten()
+            shown.clear()
+            shown.addAll(list)
+            mirror.value = list
+            destination.value = value.last().first()
+            shownStack.value = value.last()
+        }
     private val shown = mutableStateListOf(StartRoute)
     private val mirror = MutableStateFlow(shown.toList())
     private val destination = MutableStateFlow(StartRoute)
@@ -53,12 +67,21 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
      */
     val shownStackFlow: StateFlow<List<NavKey>> = shownStack.asStateFlow()
 
+    /** The editors that are open, and the change that waits for the user's answer about them. */
+    val heldChange = HeldChange()
+
+    /**
+     * Whether a back now would have to wait for an answer, so the host previews no pop. Backed by the snapshot state of
+     * the stacks; what an editor has to lose is read with it, and does not change while another destination is shown.
+     */
+    val backWouldAsk: Boolean get() = shown.isNotEmpty() && heldChange.wouldAsk(stacks, stacks.popped())
+
     override val backStack: List<NavKey> get() = shown
 
     override val canGoBack: Boolean get() = shown.size > 1
 
     override fun navigate(route: NavKey) {
-        change { stacks = stacks.withShown { it + route } }
+        change { it.withShown { stack -> stack + route } }
     }
 
     /**
@@ -75,7 +98,7 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
         replaces: (NavKey) -> Boolean,
     ) {
         change {
-            stacks = stacks.withShown { stack ->
+            it.withShown { stack ->
                 when {
                     unlessOnTop(stack.last()) -> stack
 
@@ -97,9 +120,9 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
      * change runs, after every change queued before it (NAV-04).
      */
     fun openCheckIn() {
-        change {
+        change { stacks ->
             val next = stacks.flatten().filterIsInstance<CheckInRoute>().maxOfOrNull { it.opening + 1 } ?: 0
-            stacks = stacks.withShown { stack ->
+            stacks.withShown { stack ->
                 if (stack.last() is CheckInRoute) stack else stack + CheckInRoute(opening = next)
             }
         }
@@ -111,8 +134,8 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
      * the shown destination's.
      */
     fun switchTo(root: NavKey) {
-        change {
-            stacks = when (root) {
+        change { stacks ->
+            when (root) {
                 stacks.last().first() -> stacks
 
                 StartRoute -> listOf(stacks.startStack())
@@ -129,16 +152,14 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
      * The app's own reset: puts a stack of [root] alone in place of every stack, if [from] accepts the shown
      * destination's root. That is judged when it runs on the main dispatcher, after every change queued before it
      * (NAV-04), so a second call finds the first one done and changes nothing. It does not go through [change], the
-     * path of the user's navigation, so nothing that makes the user's navigation wait makes this wait (S1000).
+     * path of the user's navigation, so nothing that makes the user's navigation wait makes this wait; a change that
+     * waits is dropped with the stacks it was made for, and stays when [from] refuses (S1000).
      */
     fun startOver(root: NavKey, from: (NavKey) -> Boolean) {
         dispatchers.main.dispatch(
             EmptyCoroutineContext,
             Runnable {
-                if (from(stacks.last().first())) {
-                    stacks = listOf(listOf(root))
-                    publish()
-                }
+                if (from(stacks.last().first())) stacks = heldChange.unasked(stacks, listOf(listOf(root)))
             },
         )
     }
@@ -148,7 +169,7 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
      * other stack (owner, 2026-12-05). At the start destination's root it does nothing.
      */
     override fun goBack() {
-        change { stacks = stacks.popped() }
+        change { it.popped() }
     }
 
     /**
@@ -156,10 +177,17 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
      * amendment of 2026-12-14; NAV-06), all in that one change: judged after every change queued before it (NAV-04),
      * never when called, so two backs for one entry give one pop. Only the three [goBackFrom] in this file call it
      * (NAV-06): Kotlin has no file-private member, and detekt's limit of 11 functions leaves no room for them as
-     * members (S640).
+     * members (S640). With [isOwnLeave] a screen leaves by its own wish, which never waits for an answer.
      */
-    internal fun goBackIf(pops: (List<NavKey>) -> Int) {
-        change { repeat(pops(stacks.flatten())) { stacks = stacks.popped() } }
+    internal fun goBackIf(isOwnLeave: Boolean = false, pops: (List<NavKey>) -> Int) {
+        change(asks = !isOwnLeave) { stacks ->
+            (0 until pops(stacks.flatten())).fold(stacks) { left, _ -> left.popped() }
+        }
+    }
+
+    /** Ends the wait of the held change: applies it if the user agreed to [discard], otherwise drops it. */
+    fun answerHeldChange(discard: Boolean) {
+        change(asks = false) { heldChange.answered(it, discard) }
     }
 
     override fun snapshot(): NavigationSnapshot = NavigationSnapshot(stacks)
@@ -177,7 +205,7 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
         val saved = snapshot.stacks
         val shownStack = saved.last()
         val start = saved.firstOrNull { it.first() == StartRoute } ?: listOf(StartRoute)
-        stacks = when (shownStack.first()) {
+        val restored = when (shownStack.first()) {
             OnboardingRoute -> listOf(listOf(OnboardingRoute))
 
             StartRoute -> listOf(shownStack)
@@ -185,33 +213,25 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
             else -> saved.dropLast(1).filter { it.first() !in listOf(StartRoute, OnboardingRoute) } +
                 listOf(start, shownStack)
         }
-        publish()
+        stacks = heldChange.unasked(stacks, restored)
     }
 
     /**
-     * Runs [edit] on the main dispatcher, then shows its result (NAV-04). Every change but [startOver] and [restore]
-     * goes through it, and none applies while onboarding is the shown root when it runs: it would put the app's screens
-     * over onboarding with nobody in the app (ADR 0004, amendment of 2026-12-20; S1003).
+     * Runs [edit] of the stacks on the main dispatcher and shows its result (NAV-04). Every change but [startOver] and
+     * [restore] goes through it, and none applies while onboarding is the shown root when it runs: it would put the
+     * app's screens over onboarding with nobody in the app (ADR 0004, amendment of 2026-12-20; S1003). With [asks], the
+     * user's navigation, the result waits while it would drop an editor with something to lose.
      */
-    private fun change(edit: () -> Unit) {
+    private fun change(asks: Boolean = true, edit: (BackStacks) -> BackStacks) {
         dispatchers.main.dispatch(
             EmptyCoroutineContext,
             Runnable {
                 if (stacks.last().first() != OnboardingRoute) {
-                    edit()
-                    publish()
+                    val next = edit(stacks)
+                    stacks = if (asks) heldChange.judged(stacks, next) else heldChange.unasked(stacks, next)
                 }
             },
         )
-    }
-
-    private fun publish() {
-        val list = stacks.flatten()
-        shown.clear()
-        shown.addAll(list)
-        mirror.value = list
-        destination.value = stacks.last().first()
-        shownStack.value = stacks.last()
     }
 }
 
@@ -237,7 +257,7 @@ internal fun AppNavigator.goBackFrom(route: NavKey, size: Int) {
  * own route type, so a second leave queued before the first ran pops nothing more.
  */
 internal fun AppNavigator.goBackFrom(leaving: (NavKey) -> Boolean) {
-    goBackIf { if (leaving(it.last())) 1 else 0 }
+    goBackIf(isOwnLeave = true) { if (leaving(it.last())) 1 else 0 }
 }
 
 /**
@@ -247,7 +267,7 @@ internal fun AppNavigator.goBackFrom(leaving: (NavKey) -> Boolean) {
  * names both, so a second leave queued before the first ran pops nothing more, and a screen not under it stays.
  */
 internal fun AppNavigator.goBackFrom(leaving: (NavKey) -> Boolean, alsoLeaving: (NavKey) -> Boolean) {
-    goBackIf { list ->
+    goBackIf(isOwnLeave = true) { list ->
         when {
             !leaving(list.last()) -> 0
             list.size > 2 && alsoLeaving(list[list.lastIndex - 1]) -> 2
@@ -257,18 +277,16 @@ internal fun AppNavigator.goBackFrom(leaving: (NavKey) -> Boolean, alsoLeaving: 
 }
 
 /** The start destination's stack, or a new one. */
-private fun List<List<NavKey>>.startStack(): List<NavKey> =
-    firstOrNull { it.first() == StartRoute } ?: listOf(StartRoute)
+private fun BackStacks.startStack(): List<NavKey> = firstOrNull { it.first() == StartRoute } ?: listOf(StartRoute)
 
 /** These stacks with the shown one, the last, replaced by [edit] of it. */
-private fun List<List<NavKey>>.withShown(edit: (List<NavKey>) -> List<NavKey>): List<List<NavKey>> =
-    dropLast(1) + listOf(edit(last()))
+private fun BackStacks.withShown(edit: (List<NavKey>) -> List<NavKey>): BackStacks = dropLast(1) + listOf(edit(last()))
 
 /**
  * These stacks after a back: the shown stack popped; at another destination's root, the start destination alone
  * (owner, 2026-12-05); at the start destination's root, unchanged.
  */
-private fun List<List<NavKey>>.popped(): List<List<NavKey>> {
+private fun BackStacks.popped(): BackStacks {
     val current = last()
     return when {
         current.size > 1 -> dropLast(1) + listOf(current.dropLast(1))

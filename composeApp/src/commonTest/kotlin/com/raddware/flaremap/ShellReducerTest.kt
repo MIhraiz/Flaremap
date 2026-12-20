@@ -66,4 +66,16 @@ class ShellReducerTest {
             ShellReducer.reduce(hiddenByLock, ShellPartial.HiddenChanged(ShellHideReason.Lock, isHidden = true)),
         )
     }
+
+    /** "Discard changes?" is open while a change waits, but never over what hides the shell, such as the lock. */
+    @Test
+    fun aHeldChangeAsksOnlyWhileTheShellIsShown() {
+        for (state in every) {
+            val held = ShellReducer.reduce(state, ShellPartial.HeldChanged(isHeld = true))
+
+            assertEquals(state.copy(isChangeHeld = true), held)
+            assertEquals(state.isShown, held.asksToDiscard)
+            assertEquals(state, ShellReducer.reduce(held, ShellPartial.HeldChanged(isHeld = false)))
+        }
+    }
 }

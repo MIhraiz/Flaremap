@@ -30,7 +30,8 @@ import org.koin.mp.KoinPlatform
  * The debug crash overlay is composed first, so its controls come first in the tab order, and drawn above the host
  * (ADR 0010, decision 3); without the debug tools it draws nothing. On Android, Back at the first screen asks for a
  * second Back before the app is left (owner, 2026-12-05). The shell draws the navigation pill and the quick-log button
- * on a compact window, at the root of a destination (plan S3), and the window's toast host above them.
+ * on a compact window, at the root of a destination (plan S3), and the window's toast host above them. While a change
+ * waits because it would drop unsaved changes, "Discard changes?" is open above everything (S995).
  */
 @Composable
 public fun App(modifier: Modifier = Modifier) {
@@ -76,7 +77,12 @@ internal fun AppRoot(entries: EntryProviderScope<NavKey>.() -> Unit, modifier: M
                     Box {
                         CrashOverlay(Modifier.zIndex(1f))
                         AppShellInsetProvider(bottom = insets.bottom, start = insets.start) {
-                            AppNavHost(navigator = navigator, goBackFrom = navigator::goBackFrom, entries = entries)
+                            AppNavHost(
+                                navigator = navigator,
+                                goBackFrom = navigator::goBackFrom,
+                                backWouldAsk = { navigator.backWouldAsk },
+                                entries = entries,
+                            )
                         }
                         if (navigation != null) {
                             ShellNavigation(
@@ -85,6 +91,7 @@ internal fun AppRoot(entries: EntryProviderScope<NavKey>.() -> Unit, modifier: M
                                 onQuickLog = { shell.dispatch(ShellIntent.OpenQuickLog) },
                             )
                         }
+                        DiscardQuestion(isAsked = shellState.asksToDiscard, onAnswer = shell::dispatch)
                         val pillClearance = insets.bottom.takeIf { navigation?.kind == ShellNavigationKind.Pill }
                         ToastHost(toastCenter, clearance = pillClearance, startInset = insets.start)
                     }

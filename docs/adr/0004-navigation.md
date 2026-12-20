@@ -1219,13 +1219,11 @@ Decision:
 - **Two extensions name its uses.** `enterOnboarding()` goes to `OnboardingRoute` unless it is the shown root already.
   `leaveOnboarding()` goes to `StartRoute` only while `OnboardingRoute` is the shown root. A screen opened right after
   `leaveOnboarding()` is queued behind it and so opens over Today.
-- **The app's own resets are never held (S1000).** The lane `illness-panes` is adding a hold: a navigation by the user
-  that would drop an illness editor with unsaved changes waits until the editor allows it. That is for what the user
-  asks for. `startOver`, and so both extensions, run when their turn on the main dispatcher comes, also while a change
+- **The app's own resets are never held (S1000).** The next amendment adds a hold: a navigation by the user that would
+  drop an illness editor with unsaved changes waits for an answer. That is for what the user asks for. `startOver`, and so both extensions, run when their turn on the main dispatcher comes, also while a change
   is held, and they drop the held change: it was meant for stacks that are gone. So `startOver` does not go through
-  `change`, the path of the user's navigation, but queues its own block. The hold is not built here.
-  When `from` refuses, nothing changes and the held change stays. Whichever of the two lanes lands second adds the
-  dropping of the held change and tests both cases: a `startOver` that replaces the stacks, and one that is refused.
+  `change`, the path of the user's navigation, but queues its own block. When `from` refuses, nothing changes and the
+  held change stays. The hold and the tests of both cases came with the next amendment (`HeldChangeTest`).
 - **While onboarding is the shown root, no other change applies (S1003).** `change`, which every call but the start over
   and `restore` goes through, does nothing then. It is judged when the change runs, so it also stops what was queued
   before onboarding was shown: a tab or a quick log just picked, or a late tap on a screen that is still sliding out.
@@ -1327,17 +1325,22 @@ stacks. A screen's own leave and the app's own resets never wait.
    that has to wait takes the place of the held one. Any other change that is applied drops it, as it was made for stacks
    that are gone. A change that alters nothing drops nothing. It also goes when the last editor it waits for is cleared.
 4. *The shell asks.* Its Store follows whether a change is held, as State (MVI-10), and the root shows one `AppDialog`,
-   "Discard changes?", over the host. It is the newest layer, so it is above a sheet, a dialog or the check-in pane, and
-   it draws the toasts above its scrim (ADR 0011). "Discard" applies the held change. "Keep editing", Close, Back, Escape
-   and a tap outside drop it, and nothing else changes: what covered the editor is still there (S995). There is one
-   question, however many changed editors would go. It is not shown while the shell is hidden.
+   "Discard changes?", over the host. It is above a sheet, a dialog or the check-in pane, and it draws the toasts above
+   its scrim (ADR 0011). Of two windows the one opened last is above, and a root that is recreated or resized opens the
+   sheet under the question again after it. So the root shows it in `AppTopLayer` (`core:designsystem`), which opens
+   its content again whenever another sheet, dialog or menu opens. "Discard" applies the held change. "Keep editing",
+   Close, Back, Escape and a tap outside drop it, and nothing else changes: what covered the editor is still there
+   (S995). There is one question, however many changed editors would go. It is not shown while the shell is hidden.
 5. *A screen's own leave* (`goBackFrom` by route type) does not wait: the screen has asked or saved already. `closeEditor`
    stays the one leave method (NAV-06), and the editor's Close and Back keep the question they have. The host's pop is
    judged, so a back in the frame before the editor's interceptor is on asks too.
 6. *Resets* (`startOver`, and so `enterOnboarding()` and `leaveOnboarding()`, and `restore`) do not go through `change`.
-   They apply when their turn comes and drop the held change (S1000, ADR 0014). `restore` with the stacks as they are, as
+   They apply when their turn comes and drop the held change (S1000, ADR 0014). A `startOver` that its `from` refuses
+   changes nothing, so the held change and its question stay. `restore` with the stacks as they are, as
    after a rotation, changes nothing, so the question stays. A person being deleted changes no stack by itself; the editor
    then shows its "removed" error, which has nothing to lose.
+   While `OnboardingRoute` is the shown root, `change` does nothing (ADR 0014), and it decides that before it judges, so
+   nothing can be held there either.
 7. *Only editors ask.* What else the change drops goes with it, as before: the stack of Insights, a check-in.
 8. *Nothing of it is saved.* After a process end there is no held change and no question.
 
@@ -1400,7 +1403,8 @@ metric over the editor too, which go with "Discard" (S995, drafts, integrator's 
 On the navigator, without Compose: each row of the table; the two quick taps; "Discard" and "Keep editing" queued twice; a
 held change dropped by another change, by the editor's own leave, by its ViewModel being cleared, and by `restore` with
 other stacks, and kept by `restore` with the same ones; an editor route with no Store; two live editors, each dropped or
-not; a covered editor. `startOver` while a change is held is tested by the lane that lands second (S1000).
+not; a covered editor; an accepted `startOver` drops the held change, a refused one keeps it, and nothing is held while
+onboarding is shown (S1000, S1003).
 
 On the editor's Store: what it answers in each State; a letter typed, or a colour picked, then a change with nothing run
 between them; it answers from its creation and no longer once cleared.
