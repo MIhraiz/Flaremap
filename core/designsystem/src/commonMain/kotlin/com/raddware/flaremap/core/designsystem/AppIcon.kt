@@ -69,6 +69,7 @@ import flaremap.core.designsystem.generated.resources.ic_sleep_quality_2
 import flaremap.core.designsystem.generated.resources.ic_sleep_quality_3
 import flaremap.core.designsystem.generated.resources.ic_sleep_quality_4
 import flaremap.core.designsystem.generated.resources.ic_sleep_quality_5
+import flaremap.core.designsystem.generated.resources.ic_storage
 import flaremap.core.designsystem.generated.resources.ic_stress
 import flaremap.core.designsystem.generated.resources.ic_theme
 import flaremap.core.designsystem.generated.resources.ic_today
@@ -160,6 +161,7 @@ public object AppIcons {
     public val Privacy: AppIconSource = AppIconSource(Res.drawable.ic_privacy, mirrorsInRtl = false)
     public val Mask: AppIconSource = AppIconSource(Res.drawable.ic_mask, mirrorsInRtl = false)
     public val Hidden: AppIconSource = AppIconSource(Res.drawable.ic_hidden, mirrorsInRtl = false)
+    public val Storage: AppIconSource = AppIconSource(Res.drawable.ic_storage, mirrorsInRtl = false)
 
     // Illness profiles (design 04): the reorder handle, Restore and the metric types.
     public val DragHandle: AppIconSource = AppIconSource(Res.drawable.ic_drag_handle, mirrorsInRtl = false)
@@ -232,6 +234,7 @@ public object AppIcons {
         Privacy,
         Mask,
         Hidden,
+        Storage,
         DragHandle,
         Restore,
         Scale,
