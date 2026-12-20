@@ -778,14 +778,16 @@ the Check-in row says; the pane is beside the screen in the screen's own scene, 
 after the fold instead of 400dp, and the screen ends at the hinge (owner, 2026-12-10, "Split at the hinge").
 A form that opens from a full screen it must leave whole is marked `AppModalRole.dialog()`: a bottom sheet at Compact
 and the 560dp dialog at every other size, never a pane (S850; ADR 0004, amendment of 2026-12-19). The illness
-editor is such a screen, so it and the metric editor are never two sheets on top of each other.
+editor is such a screen, also where it is the detail beside its list, so it and the metric editor are never two sheets
+on top of each other. Navigation that would drop an editor with unsaved changes asks "Discard changes?" first, in one
+dialog above whatever is open (owner, 2026-12-20; S995).
 
 | Screen | Compact | Medium | Expanded and larger |
 |---|---|---|---|
 | Today | Bento, 2 columns | Bento, 4 columns | Bento, 6 columns, max content width 1200dp |
 | Illnesses and Illness detail | One pane, push to detail | One pane | List and detail side by side |
 | Insights | One pane | One pane | List and chart side by side |
-| Illness editor | Full screen | Full screen | Full screen (owner, 2026-12-19; S850) |
+| Illness editor, and its templates | Full screen | Full screen | Beside the Illnesses list, which keeps its narrow pane; the fields and Save at most 720dp wide (owner, 2026-12-19; S991). Full screen where there is no list |
 | Metric editor, over the illness editor | Modal bottom sheet | Centred dialog, max width 560dp | Centred dialog, max width 560dp (owner, 2026-12-19; S850) |
 | Check-in | Modal bottom sheet | Centred dialog, max width 560dp | Supporting pane beside the current screen, 400dp wide on the trailing side (owner, 2026-11-30; design review 06-b9) |
 | Date range picker | Full-screen modal | Dialog | Dialog |
