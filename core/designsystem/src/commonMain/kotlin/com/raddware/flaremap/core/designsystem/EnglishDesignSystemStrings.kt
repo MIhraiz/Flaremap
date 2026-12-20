@@ -38,5 +38,8 @@ internal object EnglishDesignSystemStrings : DesignSystemStrings {
     override val samplePeople: String = "People"
     override val sampleLoggedToday: String = "Logged today"
     override val sampleNotYetToday: String = "Not yet today"
+    override val sampleMetric: String = "Itch"
+    override val sampleYes: String = "Yes"
+    override val sampleNo: String = "No"
     override val appLogo: String = "Flaremap"
 }

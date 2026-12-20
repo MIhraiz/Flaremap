@@ -38,5 +38,8 @@ internal object ArabicDesignSystemStrings : DesignSystemStrings {
     override val samplePeople: String = "الأشخاص"
     override val sampleLoggedToday: String = "سُجِّل اليوم"
     override val sampleNotYetToday: String = "لم يُسجَّل اليوم بعد"
+    override val sampleMetric: String = "الحكة"
+    override val sampleYes: String = "نعم"
+    override val sampleNo: String = "لا"
     override val appLogo: String = "Flaremap"
 }
