@@ -518,7 +518,7 @@ private data object Illnesses : NavKey
 private data object Insights : NavKey
 
 /** [TestAppDispatchers] whose main dispatcher counts the blocks it is given. */
-private class RecordingMainDispatchers(scheduler: TestCoroutineScheduler) : AppDispatchers {
+internal class RecordingMainDispatchers(scheduler: TestCoroutineScheduler) : AppDispatchers {
     private val delegate = TestAppDispatchers(scheduler)
 
     var mainDispatches = 0

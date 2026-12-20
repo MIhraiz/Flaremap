@@ -1,9 +1,10 @@
 # 0014: Onboarding and the app's start
 
-- Status: Accepted (owner, 2026-12-19). Stage 2 of the build order, the data, is built; nothing in the app uses it
-  yet. Amended on 2026-12-19 (the last section): the start is one read, and any record that names an illness stops its
-  removal. The owner answered Q1 to Q4 and Q7 on 2026-12-19 and the text follows those answers; Q5, Q6 and the other
-  integrator's choices listed below are for the owner to review; Q8 stays open until the check-in is built.
+- Status: Accepted (owner, 2026-12-19). Stages 2 and 3 of the build order, the data and the navigator (ADR 0004,
+  amendment of 2026-12-20), are built; nothing in the app uses them yet. Amended on 2026-12-19 (the last section): the
+  start is one read, and any record that names an illness stops its removal. The owner answered Q1 to Q4 and Q7 on
+  2026-12-19 and the text follows those answers; Q5, Q6 and the other integrator's choices listed below are for the
+  owner to review; Q8 stays open until the check-in is built.
 - Date: 2026-12-19
 - Rules: PROC-01 to PROC-04, ARCH-01, ARCH-03, MVI-01, MVI-02, MVI-06, MVI-10, MVI-11, MVI-13, NAV-01 to NAV-06,
   MOD-01, KT-06, DATA-03, DATA-04, UI-12, UI-13, UI-16.

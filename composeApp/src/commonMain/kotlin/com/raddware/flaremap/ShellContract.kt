@@ -67,8 +67,8 @@ internal sealed interface ShellPartial {
     data class DestinationChanged(val destination: ShellDestination?, val above: ShellAbove) : ShellPartial
 
     /**
-     * [reason] started or stopped hiding the shell. Nothing sends it yet: flare mode, onboarding-done and the lock
-     * have no source on `main` (lanes D and P).
+     * [reason] started or stopped hiding the shell. Only onboarding is sent so far, from the navigator's shown root;
+     * flare mode and the lock have no source yet.
      */
     data class HiddenChanged(val reason: ShellHideReason, val isHidden: Boolean) : ShellPartial
 }

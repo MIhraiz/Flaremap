@@ -21,11 +21,11 @@ import kotlin.time.Duration
 internal val ExitConfirmationWindow: Duration = PlainToastTimeout
 
 /**
- * Back at the start destination's root does not leave the app at once (owner, 2026-12-05): the first Back sends
- * [ShellMessage.PressBackAgainToExit], and for [window] after it this takes no Back, so a second one reaches the
- * platform, which leaves the app. Only where [leavesAppAtRoot]; elsewhere it takes no Back at all. The wait is not
- * saved: a root restored during it (activity recreated, process ended) asks again. Compose it before the host, so
- * every Back handler of the host and of the screens comes first.
+ * Back at the start destination's root, or at onboarding shown alone (ADR 0014), does not leave the app at once (owner,
+ * 2026-12-05): the first Back sends [ShellMessage.PressBackAgainToExit], and for [window] after it this takes no Back,
+ * so a second one reaches the platform, which leaves the app. Only where [leavesAppAtRoot]; elsewhere it takes no Back
+ * at all. The wait is not saved: a root restored during it (activity recreated, process ended) asks again.
+ * Compose it before the host, so every Back handler of the host and of the screens comes first.
  */
 @Composable
 internal fun ExitOnSecondBack(
