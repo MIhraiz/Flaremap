@@ -1417,6 +1417,12 @@ hinge; right-to-left; 200% text and Compact density at 840dp; the rail under the
 Insights with and without changes. A blank editor discarded, then "Add illness" and "Blank" before its exit ends: the new
 editor must be empty. Two blank editors have equal routes, so if this fails the route gets a number, as `CheckInRoute` has.
 
+It failed (2026-12-21): with real taps, "Blank" is reachable three frames after "Discard" and a tap gets through a few
+frames later, while the old editor still slides out, and the new one showed the discarded text. So `IllnessEditorRoute`
+has an `opening`. `AppIllnessesNavigation` gives each new editor a number past every editor it opened and past every one
+in the stacks when it was made, which is before a restored editor's ViewModel, as that needs it. A number taken only from
+the stacks would not do: the old editor has left them by then.
+
 Each test is planted once to prove that it can fail.
 
 ### Options rejected

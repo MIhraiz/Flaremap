@@ -40,6 +40,7 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
     /** The kept stacks, the shown one last; changed only on the main dispatcher or by [restore], and shown at once. */
     private var stacks: BackStacks = listOf(listOf(StartRoute))
         set(value) {
+            waitingLeaves.keepOnly(value)
             // A change that waits, or alters nothing, shows nothing new.
             if (value == field) return
             field = value
@@ -69,6 +70,9 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
 
     /** The editors that are open, and the change that waits for the user's answer about them. */
     val heldChange = HeldChange()
+
+    /** The screens that asked to leave while covered, which leave once they are on top. */
+    val waitingLeaves = WaitingLeaves()
 
     /**
      * Whether a back now would have to wait for an answer, so the host previews no pop. Backed by the snapshot state of
@@ -190,7 +194,8 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
         change(asks = false) { heldChange.answered(it, discard) }
     }
 
-    override fun snapshot(): NavigationSnapshot = NavigationSnapshot(stacks)
+    /** The stacks without the screens that wait to leave ([WaitingLeaves.left]): after a process end they are gone. */
+    override fun snapshot(): NavigationSnapshot = NavigationSnapshot(waitingLeaves.left(stacks))
 
     /**
      * Applied at once, not queued: the root calls it on the main dispatcher before the host first reads the stack, so
@@ -199,7 +204,8 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
      * shown, it is the only stack, and otherwise it is directly below the shown stack, added if it is missing, so Back
      * leads there and Back at its root reaches the platform.
      * Onboarding shown comes back as its root alone, with nothing above or under it, and an onboarding stack that is
-     * not the shown one is dropped (ADR 0014; S1001).
+     * not the shown one is dropped (ADR 0014; S1001). This navigator's own snapshot, as after a rotation, keeps the
+     * screens that wait to leave where they are.
      */
     override fun restore(snapshot: NavigationSnapshot) {
         val saved = snapshot.stacks
@@ -213,21 +219,24 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
             else -> saved.dropLast(1).filter { it.first() !in listOf(StartRoute, OnboardingRoute) } +
                 listOf(start, shownStack)
         }
-        stacks = heldChange.unasked(stacks, restored)
+        // This navigator's own snapshot, as after a rotation: the screens waiting to leave stay until they are on top.
+        val kept = if (restored == waitingLeaves.left(stacks)) stacks else restored
+        stacks = heldChange.unasked(stacks, kept)
     }
 
     /**
      * Runs [edit] of the stacks on the main dispatcher and shows its result (NAV-04). Every change but [startOver] and
      * [restore] goes through it, and none applies while onboarding is the shown root when it runs: it would put the
      * app's screens over onboarding with nobody in the app (ADR 0004, amendment of 2026-12-20; S1003). With [asks], the
-     * user's navigation, the result waits while it would drop an editor with something to lose.
+     * user's navigation, the result waits while it would drop an editor with something to lose. A screen that asked to
+     * leave while covered leaves in the change that puts it on top ([waitingLeaves]).
      */
     private fun change(asks: Boolean = true, edit: (BackStacks) -> BackStacks) {
         dispatchers.main.dispatch(
             EmptyCoroutineContext,
             Runnable {
                 if (stacks.last().first() != OnboardingRoute) {
-                    val next = edit(stacks)
+                    val next = waitingLeaves.applied(edit(stacks))
                     stacks = if (asks) heldChange.judged(stacks, next) else heldChange.unasked(stacks, next)
                 }
             },
@@ -265,12 +274,25 @@ internal fun AppNavigator.goBackFrom(leaving: (NavKey) -> Boolean) {
  * the same change the screen directly under it too when [alsoLeaving] accepts that one (NAV-06; S806): a screen that
  * leaves together with the one that opened it, such as a saved new illness's editor with the templates under it,
  * names both, so a second leave queued before the first ran pops nothing more, and a screen not under it stays.
+ *
+ * With [waitsIfCovered], the last screen [leaving] accepts, if it is in a stack but not on top, leaves as soon as it is
+ * on top ([AppNavigator.waitingLeaves]): an editor saved beside the check-in pane never stays behind with nothing left
+ * to do (ADR 0004, amendment of 2026-12-20).
  */
-internal fun AppNavigator.goBackFrom(leaving: (NavKey) -> Boolean, alsoLeaving: (NavKey) -> Boolean) {
+internal fun AppNavigator.goBackFrom(
+    leaving: (NavKey) -> Boolean,
+    alsoLeaving: (NavKey) -> Boolean,
+    waitsIfCovered: Boolean = false,
+) {
     goBackIf(isOwnLeave = true) { list ->
         when {
-            !leaving(list.last()) -> 0
+            !leaving(list.last()) -> {
+                if (waitsIfCovered) list.lastOrNull(leaving)?.let { waitingLeaves.add(it, alsoLeaving) }
+                0
+            }
+
             list.size > 2 && alsoLeaving(list[list.lastIndex - 1]) -> 2
+
             else -> 1
         }
     }

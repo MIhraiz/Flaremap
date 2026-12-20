@@ -12,8 +12,11 @@ import com.raddware.flaremap.core.testing.StoreHarness
 import com.raddware.flaremap.core.testing.TestAppDispatchers
 import com.raddware.flaremap.feature.checkin.api.CheckInRoute
 import com.raddware.flaremap.feature.illnessdetail.api.IllnessDetailRoute
+import com.raddware.flaremap.feature.illnesses.api.AddIllnessRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessEditorRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
+import com.raddware.flaremap.feature.illnesses.api.MetricEditorRoute
+import com.raddware.flaremap.feature.illnesses.api.ThresholdRoute
 import com.raddware.flaremap.feature.insights.api.InsightsRoute
 import com.raddware.flaremap.feature.onboarding.api.OnboardingRoute
 import com.raddware.flaremap.feature.people.api.PersonSwitcherRoute
@@ -159,7 +162,10 @@ class ShellProcessorTest {
     fun whatIsAboveTheRootComesFromTheEntriesRoles() {
         val roles = mapOf<NavKey, EntryRole>(
             CheckInRoute() to EntryRole.Form,
-            IllnessEditorRoute() to EntryRole.Screen,
+            AddIllnessRoute to EntryRole.Detail,
+            IllnessEditorRoute() to EntryRole.Detail,
+            MetricEditorRoute("r") to EntryRole.Form,
+            ThresholdRoute("i") to EntryRole.Screen,
             PersonSwitcherRoute to EntryRole.Form,
             IllnessDetailRoute("a") to EntryRole.Detail,
             TodayRoute to EntryRole.Screen,
@@ -171,9 +177,18 @@ class ShellProcessorTest {
         assertEquals(ShellAbove.Details, aboveRoot(listOf(IllnessesRoute, IllnessDetailRoute("a")), ::appEntryRole))
         assertEquals(ShellAbove.Screens, aboveRoot(listOf(IllnessesRoute, TodayRoute), ::appEntryRole))
         assertEquals(
+            ShellAbove.Details,
+            aboveRoot(listOf(IllnessesRoute, IllnessEditorRoute(), MetricEditorRoute("r")), ::appEntryRole),
+            "The rail stays when a dialog opens over the editor (S997)",
+        )
+        assertEquals(
             ShellAbove.Screens,
-            aboveRoot(listOf(IllnessesRoute, IllnessDetailRoute("a"), CheckInRoute()), ::appEntryRole),
-            "A mix is not judged to leave the root shown",
+            aboveRoot(listOf(IllnessesRoute, CheckInRoute(), IllnessEditorRoute()), ::appEntryRole),
+            "A form under a detail is not judged to leave the root shown",
+        )
+        assertEquals(
+            ShellAbove.Screens,
+            aboveRoot(listOf(IllnessesRoute, IllnessEditorRoute(), ThresholdRoute("i")), ::appEntryRole),
         )
     }
 

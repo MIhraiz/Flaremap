@@ -19,7 +19,7 @@ class IllnessesRoutesTest {
     private val everyRoute: List<Pair<NavKey, KSerializer<out NavKey>>> = listOf(
         IllnessesRoute to IllnessesRoute.serializer(),
         AddIllnessRoute to AddIllnessRoute.serializer(),
-        IllnessEditorRoute(illnessId = "i1", templateKey = "t1") to IllnessEditorRoute.serializer(),
+        IllnessEditorRoute(illnessId = "i1", templateKey = "t1", opening = 3) to IllnessEditorRoute.serializer(),
         MetricEditorRoute(requestKey = "r1") to MetricEditorRoute.serializer(),
         ThresholdRoute(illnessId = "i1") to ThresholdRoute.serializer(),
     )

@@ -71,9 +71,10 @@ private const val ITCH = "Itch"
 private val WidthsDp = listOf(400, 700, 1000, 1300)
 
 /**
- * The illness editor on the app's own host and entries, opened from the templates (owner, 2026-12-19, S850): a full
- * screen at every window size, where every back reaches its own Back intent (MVI-11, NAV-06). The metric editor opens
- * over it as the only modal, a bottom sheet in a compact window and a dialog in any other, and answers into its draft.
+ * The illness editor on the app's own host and entries, opened from the templates: a full screen in a compact or medium
+ * window and beside the list in a wider one (owner, 2026-12-19, S850, S991), where every back reaches its own Back
+ * intent (MVI-11, NAV-06). The metric editor opens over it as the only modal, a bottom sheet in a compact window and a
+ * dialog in any other, and answers into its draft.
  */
 @OptIn(ExperimentalTestApi::class)
 class IllnessEditorFlowTest {
@@ -105,15 +106,16 @@ class IllnessEditorFlowTest {
     @Test
     fun theEditorIsAScreenAndNotAModalInAMediumWindow() = runComposeUiTest { editorIsAScreen(WidthsDp[1]) }
 
+    /** Owner, 2026-12-19 (S991): from 840dp the editor is beside the list. */
     @Test
-    fun theEditorIsAScreenAndNotAPaneInAnExpandedWindow() = runComposeUiTest { editorIsAScreen(WidthsDp[2]) }
+    fun theEditorIsBesideTheListInAnExpandedWindow() = runComposeUiTest { editorIsAPane(WidthsDp[2]) }
 
     @Test
-    fun theEditorIsAScreenAndNotAPaneInALargeWindow() = runComposeUiTest { editorIsAScreen(WidthsDp[3]) }
+    fun theEditorIsBesideTheListInALargeWindow() = runComposeUiTest { editorIsAPane(WidthsDp[3]) }
 
-    /** A saved illness opened over the list, with no templates under it: no pane beside the list and no sheet. */
+    /** A saved illness opened from the list, with no templates under it. */
     @Test
-    fun aSavedIllnessIsAScreenOverTheListInAnExpandedWindow() = runComposeUiTest {
+    fun aSavedIllnessIsBesideTheListInAnExpandedWindow() = runComposeUiTest {
         val person = PersonDetails("Sam", Accent.Blue, IdentityShape.Square, Relation.Me)
         val sam = assertIs<Outcome.Success<Person>>(koin.get<PersonRepository>().create(person)).value
         koin.get<ActivePerson>().select(sam.id)
@@ -127,7 +129,7 @@ class IllnessEditorFlowTest {
 
         onNodeWithText(editor.editTitle).assertIsDisplayed()
         onNode(isDialog()).assertDoesNotExist()
-        onNodeWithText(strings.title).assertDoesNotExist()
+        onNodeWithText(strings.title).assertIsDisplayed()
         nameField().assertTextContains(HIVES)
     }
 
@@ -327,7 +329,16 @@ class IllnessEditorFlowTest {
 
         onNodeWithText(editor.newTitle).assertIsDisplayed()
         onNode(isDialog()).assertDoesNotExist()
+        onNodeWithText(strings.title).assertDoesNotExist()
         onNodeWithText(strings.addIllness).assertDoesNotExist()
+    }
+
+    private fun ComposeUiTest.editorIsAPane(width: Int) {
+        open(width)
+
+        onNodeWithText(editor.newTitle).assertIsDisplayed()
+        onNodeWithText(strings.title).assertIsDisplayed()
+        onNode(isDialog()).assertDoesNotExist()
     }
 
     private fun ComposeUiTest.openWithAName(width: Int) {

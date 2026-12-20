@@ -12,8 +12,18 @@ public data object IllnessesRoute : NavKey
 @Serializable
 public data object AddIllnessRoute : NavKey
 
+/**
+ * @param opening tells apart editors with equal other fields: the navigation host keeps an entry, its saved state and
+ * its ViewModel, until its exit animation ends, so an equal route opened before then would be the old editor with its
+ * discarded text (ADR 0004, amendment of 2026-12-20). `:composeApp` gives each new editor the next number; nothing else
+ * reads it.
+ */
 @Serializable
-public data class IllnessEditorRoute(val illnessId: String? = null, val templateKey: String? = null) : NavKey
+public data class IllnessEditorRoute(
+    val illnessId: String? = null,
+    val templateKey: String? = null,
+    val opening: Int = 0,
+) : NavKey
 
 /**
  * The metric editor for the illness editor's request [requestKey]: the illness editor keeps its unsaved draft, so the

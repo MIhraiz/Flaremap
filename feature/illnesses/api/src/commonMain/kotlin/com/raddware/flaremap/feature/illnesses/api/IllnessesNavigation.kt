@@ -5,12 +5,16 @@ import kotlinx.coroutines.flow.Flow
 /** Where the Illnesses feature can go; only `:composeApp` implements it (NAV-02). */
 public interface IllnessesNavigation {
     /**
-     * The id of the illness whose detail is open above the list, or `null`, derived from the back stack (ADR 0010,
-     * decision 1). It gives the current value at once and each change after.
+     * The id of the saved illness that is open above the list, its detail or its editor, or `null`, derived from the
+     * back stack (ADR 0010, decision 1; S997). It gives the current value at once and each change after.
      */
     public val openIllnessId: Flow<String?>
 
-    /** Opens the detail of an active illness, beside the list on a wide window. */
+    /**
+     * Opens the detail of an active illness, beside the list on a wide window. This, [openArchived] and [addIllness]
+     * take the place of what the list opened before, and do nothing when the same is open already (ADR 0004, amendment
+     * of 2026-12-20).
+     */
     public fun openIllness(illnessId: String)
 
     /** Opens an archived illness, which shows read-only with "Restore" (04-b4). */

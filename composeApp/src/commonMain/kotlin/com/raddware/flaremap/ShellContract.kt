@@ -27,7 +27,10 @@ internal enum class ShellAbove {
     /** Only forms, a sheet, a dialog or a supporting pane over the root. */
     Forms,
 
-    /** Only details, which sit beside the root's list when the window is wide enough. */
+    /**
+     * Details, which sit beside the root's list when the window is wide enough, and any forms over them, so a dialog
+     * over the illness editor does not take the rail away (S997).
+     */
     Details,
 
     /** Any other screen, which replaces the root; also the value before the navigator has been observed. */
