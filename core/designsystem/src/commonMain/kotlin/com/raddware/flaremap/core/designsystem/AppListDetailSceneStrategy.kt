@@ -187,18 +187,33 @@ private fun <T : Any> ListDetailPanes(list: NavEntry<T>, detail: NavEntry<T>?, d
         listPane = {
             AnimatedPane(Modifier.preferredWidth(spacing.listPaneWidth)) {
                 CompositionLocalProvider(LocalListBesideDetail provides besideDetail) {
-                    WithoutShellStartInset { list.Content() }
+                    PaneContent { list.Content() }
                 }
             }
         },
-        detailPane = { WithoutShellStartInset { DetailPane(detail, placeholder) } },
+        detailPane = { PaneContent { DetailPane(detail, placeholder) } },
     )
 }
 
 /**
+ * What a pane of the scene holds. The scene has put the rail and the rest of the screen margin outside the pane, so the
+ * content gets no start inset and [AppSpacing.paneInset] as its `AppTheme.screenMargin`: a screen reads the same token
+ * in a pane as it does alone in the window (S998).
+ */
+@Composable
+private fun PaneContent(content: @Composable () -> Unit) {
+    val spacing = AppTheme.spacing
+    val inPane = remember(spacing) {
+        spacing.copy(screenMargin = ByWindowSize(spacing.paneInset, spacing.paneInset, spacing.paneInset))
+    }
+    WithoutShellStartInset { CompositionLocalProvider(LocalSpacing provides inPane, content = content) }
+}
+
+/**
  * The scene's top entry alone beside the supporting pane, with the margins the two panes have on the start side: the
- * start system-bar inset and `screenMargin - paneInset`, so its content, kept [AppSpacing.paneInset] inside, starts on
- * the screen margin. The pane brings the gap after it, and the end inset is not taken here (S97).
+ * start system-bar inset, the shell's rail (S990) and `screenMargin - paneInset`, so its content, kept
+ * [AppSpacing.paneInset] inside, starts on the screen margin. The pane brings the gap after it, and the end inset is
+ * not taken here (S97).
  */
 @Composable
 private fun <T : Any> LoneEntry(entry: NavEntry<T>) {
@@ -206,8 +221,9 @@ private fun <T : Any> LoneEntry(entry: NavEntry<T>) {
         Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Start))
+            .padding(start = AppTheme.shellStartInset)
             .padding(start = AppTheme.screenMargin - AppTheme.spacing.paneInset),
-    ) { entry.Content() }
+    ) { PaneContent { entry.Content() } }
 }
 
 /**
