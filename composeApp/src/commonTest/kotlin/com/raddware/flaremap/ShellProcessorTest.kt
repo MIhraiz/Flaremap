@@ -325,6 +325,28 @@ class ShellProcessorTest {
         assertEquals(listOf(ShellDestination.Today, null), seen.map { it.destination })
     }
 
+    /** S1006: behind the start error a shortcut changes no stack; once it is gone, one does. */
+    @Test
+    fun theStartErrorHidesTheShellUntilItIsGone() = runTest {
+        val navigator = navigator()
+        val harness = harness(navigator)
+        harness.dispatch(ShellIntent.StartErrorShown(isShown = true))
+        runCurrent()
+        assertEquals(setOf(ShellHideReason.StartError), harness.state.hiddenFor)
+
+        harness.dispatch(ShellIntent.OpenQuickLog)
+        harness.dispatch(ShellIntent.SelectDestination(ShellDestination.Insights))
+        runCurrent()
+        assertEquals(listOf<NavKey>(TodayRoute), navigator.backStack.toList())
+
+        harness.dispatch(ShellIntent.StartErrorShown(isShown = false))
+        runCurrent()
+        assertEquals(emptySet(), harness.state.hiddenFor)
+        harness.dispatch(ShellIntent.SelectDestination(ShellDestination.Insights))
+        runCurrent()
+        assertEquals(InsightsRoute, navigator.activeDestination.value)
+    }
+
     @Test
     fun nothingIsDoneWhileTheShellIsHidden() = runTest {
         for (reason in ShellHideReason.entries) {

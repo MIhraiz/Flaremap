@@ -573,7 +573,7 @@ Found while building stage 2. Where the text above says otherwise, this section 
 
 ## Amendment, 2026-12-20: how the start is built (build step 4)
 
-Details found while designing stage 4. They are the integrator's choice, for the owner to review (S1004 and S1005).
+Details found while designing stage 4. They are the integrator's choice, for the owner to review (S1004 to S1006).
 
 - **One class, `StartFollower`,** a Koin single in `:composeApp`. The root runs its `follow()` as it runs the logging
   switch's, so it starts again with the root, while its state lives as long as the process. The state is `Reading`,
@@ -587,6 +587,9 @@ Details found while designing stage 4. They are the integrator's choice, for the
 - **The start error** is a screen of `:composeApp`, the design system's error state over the whole window: "Couldn't load
   your data" and "Try again" (S1004). It stays until a read succeeds. The shell, the host and the toasts are not composed
   under it.
+- **The start error hides the shell** (S1006): a fourth hide reason, `StartError`, which the root sends to the shell's
+  Store as the error is shown and left, so the shell follows the same follower as the root. The bar is not drawn
+  there anyway; this stops the desktop shortcuts, which would otherwise change the stacks behind the error.
 - **Back on the start error leaves the app at once** on Android (S1005). "Press Back again to exit" is a toast, and no
   toast is drawn there. Back on the logo is as it was before.
 - **The step to resume at is not handed to the entry.** The follower puts onboarding on screen; its Store reads the step

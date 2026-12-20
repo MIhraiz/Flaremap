@@ -17,6 +17,9 @@ internal enum class ShellHideReason {
 
     /** The lock screen is shown above everything. */
     Lock,
+
+    /** The start error is shown in place of the app (S1006). */
+    StartError,
 }
 
 /** What the shown stack holds above the destination's root: it decides whether the root is still shown (S121). */
@@ -67,6 +70,9 @@ internal sealed interface ShellIntent {
     /** A start intent: follows whether a change waits for the user's answer. */
     data object ObserveHeldChange : ShellIntent
 
+    /** The root shows the start error in place of the app, or no longer shows it ([isShown]). */
+    data class StartErrorShown(val isShown: Boolean) : ShellIntent
+
     /** The user picked [destination] in the bar or rail. */
     data class SelectDestination(val destination: ShellDestination) : ShellIntent
 
@@ -84,8 +90,8 @@ internal sealed interface ShellPartial {
     data class DestinationChanged(val destination: ShellDestination?, val above: ShellAbove) : ShellPartial
 
     /**
-     * [reason] started or stopped hiding the shell. Only onboarding is sent so far, from the navigator's shown root;
-     * flare mode and the lock have no source yet.
+     * [reason] started or stopped hiding the shell. Onboarding is sent from the navigator's shown root and the start
+     * error from the root; flare mode and the lock have no source yet.
      */
     data class HiddenChanged(val reason: ShellHideReason, val isHidden: Boolean) : ShellPartial
 
