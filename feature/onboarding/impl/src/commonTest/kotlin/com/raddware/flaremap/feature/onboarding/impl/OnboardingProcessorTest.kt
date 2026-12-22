@@ -1,34 +1,15 @@
 package com.raddware.flaremap.feature.onboarding.impl
 
 import com.raddware.flaremap.core.common.AppError
-import com.raddware.flaremap.core.common.Outcome
-import com.raddware.flaremap.core.data.illnesses.IllnessDetails
-import com.raddware.flaremap.core.data.illnesses.MetricDetails
-import com.raddware.flaremap.core.data.illnesses.MetricDirection
-import com.raddware.flaremap.core.data.illnesses.MetricType
 import com.raddware.flaremap.core.data.onboarding.OnboardingStep
 import com.raddware.flaremap.core.data.onboarding.StartPoint
-import com.raddware.flaremap.core.data.people.Person
-import com.raddware.flaremap.core.data.people.PersonDetails
-import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.logging.LogTag
-import com.raddware.flaremap.core.model.Accent
-import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.mvi.Output
 import com.raddware.flaremap.core.mvi.ScreenPhase
-import com.raddware.flaremap.core.mvi.StoreLogic
-import com.raddware.flaremap.core.testing.FakeActivePerson
-import com.raddware.flaremap.core.testing.FakeIllnessRepository
-import com.raddware.flaremap.core.testing.FakeMetricRepository
-import com.raddware.flaremap.core.testing.FakeOnboardingProgress
-import com.raddware.flaremap.core.testing.FakePersonRepository
-import com.raddware.flaremap.core.testing.FakeSettingsStore
 import com.raddware.flaremap.core.testing.RecordingLogger
-import com.raddware.flaremap.core.testing.StoreHarness
 import com.raddware.flaremap.core.toast.Toast
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -37,61 +18,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-private val ITCH = MetricDetails(MetricType.Scale, "Itch", required = true, MetricDirection.Lower, unit = null)
-
-/** Onboarding's Processor, Reducer and policy on a real Store (StoreHarness), with the data fakes (ADR 0014). */
-class OnboardingProcessorTest {
-    private val people = FakePersonRepository()
-    private val settings = FakeSettingsStore()
-    private val progress = FakeOnboardingProgress(people, settings)
-    private val illnesses = FakeIllnessRepository(people = people)
-    private val metrics = FakeMetricRepository(illnesses)
-    private val logger = RecordingLogger()
-    private val navigation = FakeOnboardingNavigation()
-    private val toaster = RecordingToaster()
-    private val toasts = OnboardingToasts(toaster)
-
-    private fun processor() = OnboardingProcessor(
-        OnboardingWork(progress, FakeActivePerson(people), illnesses, metrics, logger),
-        navigation,
-        toasts,
-    )
-
-    private fun TestScope.harness() = StoreHarness(
-        this,
-        OnboardingState(),
-        StoreLogic(
-            processor(),
-            OnboardingReducer,
-            ::onboardingPolicy,
-        ),
-        startIntents = listOf<OnboardingIntent>(OnboardingIntent.Load),
-    )
-
-    private suspend fun sam(): Person {
-        val made = people.create(PersonDetails("Sam", Accent.Blue, IdentityShape.Square, Relation.Me))
-        return assertIs<Outcome.Success<Person>>(made).value
-    }
-
-    /** A person stopped at [step]. */
-    private suspend fun stoppedAt(step: OnboardingStep): Person {
-        val person = sam()
-        assertEquals(Outcome.Success(Unit), progress.moveTo(step))
-        return person
-    }
-
-    private suspend fun illness(person: Person, withMetric: Boolean) {
-        val details = IllnessDetails(if (withMetric) "Eczema" else "Sinusitis", Accent.Olive, IdentityShape.Square)
-        illnesses.create(person.id, details, metrics = if (withMetric) listOf(ITCH) else emptyList())
-    }
-
-    /** Where the app would start now, which names the stored step. */
-    private suspend fun stored(): StartPoint =
-        assertIs<Outcome.Success<StartPoint>>(progress.observeStart().first()).value
-
-    private fun shown(step: OnboardingStep, showsMetrics: Boolean = false) =
-        OnboardingState(phase = ScreenPhase.Content(), step = step, showsMetrics = showsMetrics)
-
+/** Onboarding's step machine on a real Store, with the data fakes (ADR 0014, decisions 2 and 3). */
+class OnboardingProcessorTest : OnboardingStoreTest() {
     @Test
     fun withNobodyItStartsAtTheNameStep() = runTest {
         val store = harness()

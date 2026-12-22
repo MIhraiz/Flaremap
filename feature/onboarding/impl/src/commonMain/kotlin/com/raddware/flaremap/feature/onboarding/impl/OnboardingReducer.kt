@@ -15,6 +15,7 @@ internal object OnboardingReducer : Reducer<OnboardingState, OnboardingPartial> 
             phase = ScreenPhase.Content(),
             step = OnboardingSteps.shown(partial.step, partial.showsMetrics),
             showsMetrics = partial.showsMetrics,
+            answers = partial.answers,
         )
 
         is OnboardingPartial.Failed -> state.copy(phase = ScreenPhase.Error(partial.error))
@@ -29,5 +30,12 @@ internal object OnboardingReducer : Reducer<OnboardingState, OnboardingPartial> 
 
         // The busy button stays until the entry is gone.
         OnboardingPartial.Leaving -> state.copy(isLeaving = true)
+
+        is OnboardingPartial.NameChanged -> state.withName { it.copy(name = partial.name) }
+
+        is OnboardingPartial.RelationChosen -> state.withName { it.copy(relation = partial.relation) }
     }
 }
+
+private fun OnboardingState.withName(change: (NameAnswer) -> NameAnswer): OnboardingState =
+    copy(answers = answers.copy(name = change(answers.name)))

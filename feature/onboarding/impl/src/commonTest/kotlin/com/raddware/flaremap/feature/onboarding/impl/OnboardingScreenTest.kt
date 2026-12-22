@@ -7,13 +7,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.raddware.flaremap.core.data.onboarding.OnboardingStep
+import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.mvi.ScreenPhase
@@ -22,12 +25,21 @@ import kotlin.test.assertEquals
 
 private val english = EnglishOnboardingStrings
 
+/** Longer than the typing pause of a field (DebouncedTextField). */
+private const val TYPING_PAUSE = 400L
+
 /** The step frame of onboarding (onboarding drafts; S915, S917, S920, S921, S927, S928). */
+
 class OnboardingScreenTest {
     private val sent = mutableListOf<OnboardingIntent>()
 
-    private fun step(step: OnboardingStep, showsMetrics: Boolean = true, isMoving: Boolean = false) =
-        OnboardingState(ScreenPhase.Content(), step, showsMetrics, isMoving)
+    private fun step(step: OnboardingStep, showsMetrics: Boolean = true, isMoving: Boolean = false) = OnboardingState(
+        ScreenPhase.Content(),
+        step,
+        showsMetrics,
+        isMoving,
+        answers = OnboardingAnswers(NameAnswer("Sam")),
+    )
 
     @Test
     fun theFirstStepHasItsCountAndTitleAndNextButNoBackOrSkip() = runComposeUiTest {
@@ -80,6 +92,26 @@ class OnboardingScreenTest {
         onNodeWithText(english.start).performClick()
 
         assertEquals(listOf<OnboardingIntent>(OnboardingIntent.Next(OnboardingStep.Reminder)), sent)
+    }
+
+    /** S912, S918: the choice above the name; "Next" is off until a name is typed. */
+    @Test
+    fun theNameStepAsksWhoItIsForAndNeedsAName() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val nobody = step(OnboardingStep.Name).copy(answers = OnboardingAnswers())
+        setContent { Themed { OnboardingScreen(nobody, onIntent = sent::add) } }
+        mainClock.advanceTimeByFrame()
+
+        onNodeWithText(english.me).assertIsSelected()
+        onNodeWithText(english.next).assertIsNotEnabled()
+        onNodeWithText(english.someoneICareFor).performClick()
+        onNodeWithText(english.nameLabel).performTextInput("Noor")
+        mainClock.advanceTimeBy(TYPING_PAUSE)
+
+        assertEquals(
+            listOf(OnboardingIntent.RelationChosen(Relation.CaredFor), OnboardingIntent.NameChanged("Noor")),
+            sent,
+        )
     }
 
     @Test

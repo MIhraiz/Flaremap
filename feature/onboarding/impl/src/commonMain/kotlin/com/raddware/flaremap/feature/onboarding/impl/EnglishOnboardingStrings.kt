@@ -18,6 +18,9 @@ internal object EnglishOnboardingStrings : OnboardingStrings {
     override val workDaysLine: String = "Leave empty if every day is free."
     override val reminderTitle: String = "When should we remind you?"
     override val reminderLine: String = "Evening works for most people."
+    override val me: String = "Me"
+    override val someoneICareFor: String = "Someone I care for"
+    override val nameLabel: String = "Name"
 
     override fun count(step: Int, of: Int): String = "$step of $of"
 

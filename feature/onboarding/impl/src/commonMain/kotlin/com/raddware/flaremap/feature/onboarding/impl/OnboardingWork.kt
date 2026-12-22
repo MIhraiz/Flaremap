@@ -47,17 +47,6 @@ internal class OnboardingWork(
     private val metrics: MetricRepository,
     private val logger: AppLogger,
 ) {
-    /** The work of [step]. */
-    fun of(step: OnboardingStep): OnboardingStepWork = when (step) {
-        OnboardingStep.Name,
-        OnboardingStep.Illnesses,
-        OnboardingStep.Metrics,
-        OnboardingStep.Trackers,
-        OnboardingStep.WorkDays,
-        OnboardingStep.Reminder,
-        -> MarkerOnly
-    }
-
     /** Where the app starts now: the first value only (ADR 0014, decision 3). */
     suspend fun start(): Outcome<StartPoint> = progress.observeStart().first()
 
