@@ -60,6 +60,12 @@ internal object EnglishDesignSystemStrings : DesignSystemStrings {
 
     override fun sampleBristolType(type: Int): String = "Bristol type $type"
 
+    override val sampleNone: String = "None"
+
+    override fun sampleSeverityValue(value: Int): String = "Severity $value of 10"
+
+    override fun sampleSeverityBand(lower: Int, upper: Int): String = "Severity $lower to $upper"
+
     override val sampleNote: String = "Note"
     override val appLogo: String = "Flaremap"
 }

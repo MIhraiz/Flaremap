@@ -148,6 +148,15 @@ public interface DesignSystemStrings {
     /** A sample Bristol type read aloud ("Bristol type 4"). */
     public fun sampleBristolType(type: Int): String
 
+    /** The sample "None" chip of the severity input. */
+    public val sampleNone: String
+
+    /** A sample severity read aloud ("Severity 7 of 10"). */
+    public fun sampleSeverityValue(value: Int): String
+
+    /** A sample severity band read aloud ("Severity 7 to 8"). */
+    public fun sampleSeverityBand(lower: Int, upper: Int): String
+
     /** A note field's label. */
     public val sampleNote: String
 
