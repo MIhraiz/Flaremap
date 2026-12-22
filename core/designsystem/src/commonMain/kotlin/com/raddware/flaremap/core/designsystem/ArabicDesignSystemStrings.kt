@@ -1,5 +1,7 @@
 package com.raddware.flaremap.core.designsystem
 
+import com.raddware.flaremap.core.localization.ArabicPlural
+
 /** [DesignSystemStrings] in Arabic. */
 internal object ArabicDesignSystemStrings : DesignSystemStrings {
     override val sampleAction: String = "حفظ"
@@ -48,6 +50,20 @@ internal object ArabicDesignSystemStrings : DesignSystemStrings {
         minutes % MINUTES_PER_HOUR == 0 -> "${minutes / MINUTES_PER_HOUR} س"
         else -> "${minutes / MINUTES_PER_HOUR} س ${minutes % MINUTES_PER_HOUR} د"
     }
+
+    override val sampleFewer: String = "أقل بواحد"
+    override val sampleMore: String = "أكثر بواحد"
+    override val sampleNoValue: String = "لا قيمة"
+    override val sampleUnit: String = "أكواب"
+
+    override fun sampleCountValue(count: Int): String = ArabicPlural(
+        zero = "$count كوب",
+        one = "كوب واحد",
+        two = "كوبان",
+        few = "$count أكواب",
+        many = "$count كوبًا",
+        other = "$count كوب",
+    ).forCount(count)
 
     override val appLogo: String = "Flaremap"
 }

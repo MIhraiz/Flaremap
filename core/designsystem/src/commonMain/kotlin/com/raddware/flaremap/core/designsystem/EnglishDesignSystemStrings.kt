@@ -1,5 +1,7 @@
 package com.raddware.flaremap.core.designsystem
 
+import com.raddware.flaremap.core.localization.pluralEnglish
+
 /** [DesignSystemStrings] in English. */
 internal object EnglishDesignSystemStrings : DesignSystemStrings {
     override val sampleAction: String = "Save"
@@ -48,6 +50,13 @@ internal object EnglishDesignSystemStrings : DesignSystemStrings {
         minutes % MINUTES_PER_HOUR == 0 -> "${minutes / MINUTES_PER_HOUR} h"
         else -> "${minutes / MINUTES_PER_HOUR} h ${minutes % MINUTES_PER_HOUR} min"
     }
+
+    override val sampleFewer: String = "One fewer"
+    override val sampleMore: String = "One more"
+    override val sampleNoValue: String = "No value"
+    override val sampleUnit: String = "glasses"
+
+    override fun sampleCountValue(count: Int): String = pluralEnglish(count, one = "1 glass", other = "$count glasses")
 
     override val appLogo: String = "Flaremap"
 }

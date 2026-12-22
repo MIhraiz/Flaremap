@@ -130,6 +130,21 @@ public interface DesignSystemStrings {
     /** A sample duration of [minutes], whole minutes, as a duration chip reads it ("15 min", "1 h"). */
     public fun sampleDuration(minutes: Int): String
 
+    /** The name of the button that lowers a count by one. */
+    public val sampleFewer: String
+
+    /** The name of the button that raises a count by one. */
+    public val sampleMore: String
+
+    /** What is read for a field that has no value. */
+    public val sampleNoValue: String
+
+    /** The unit shown under a sample count. */
+    public val sampleUnit: String
+
+    /** A sample count read aloud with its unit ("3 glasses"). */
+    public fun sampleCountValue(count: Int): String
+
     /** The logo's spoken name: the app's name, in Latin script in both languages (owner, Q8). */
     public val appLogo: String
 }
