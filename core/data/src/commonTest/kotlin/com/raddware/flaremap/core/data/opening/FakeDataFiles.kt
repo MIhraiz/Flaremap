@@ -13,6 +13,12 @@ internal class FakeDataFiles(vararg there: DataFile) : DataFiles {
     /** What [create] does before it fails; `null`: it works. */
     var createFailure: ((DataFile) -> Unit)? = null
 
+    /** What is in each file, in pieces; none for one that is not here. */
+    val pieces = mutableMapOf<DataFile, List<ByteArray>>()
+
+    /** Those that cannot be read. */
+    val unreadable = mutableSetOf<DataFile>()
+
     /** Every call that changes a file, oldest first. */
     val changes = mutableListOf<String>()
 
@@ -34,5 +40,10 @@ internal class FakeDataFiles(vararg there: DataFile) : DataFiles {
         changes += "delete ${file.name}"
         if (file in held && file in there) throw IOException("in use")
         there -= file
+    }
+
+    override fun read(file: DataFile, piece: (ByteArray) -> Unit) {
+        if (file !in there || file in unreadable) throw IOException("cannot be read")
+        pieces[file].orEmpty().forEach(piece)
     }
 }
