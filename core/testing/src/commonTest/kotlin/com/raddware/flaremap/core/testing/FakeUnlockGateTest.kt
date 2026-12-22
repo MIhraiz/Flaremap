@@ -17,4 +17,15 @@ class FakeUnlockGateTest {
         assertEquals(null, gate.ask("second"))
         assertEquals(listOf("first", "second"), gate.reasons)
     }
+
+    @Test
+    fun theDevicesQuestionHasItsOwnReasonsAndAnswer() = runTest {
+        val gate = FakeUnlockGate()
+        gate.nextAnswer = null
+        gate.whileAsked = { gate.nextDeviceAnswer = UnlockResult.Cancelled }
+
+        assertEquals(UnlockResult.Cancelled, gate.askDevice("copy"))
+        assertEquals(listOf("copy"), gate.deviceReasons)
+        assertEquals(emptyList(), gate.reasons)
+    }
 }
