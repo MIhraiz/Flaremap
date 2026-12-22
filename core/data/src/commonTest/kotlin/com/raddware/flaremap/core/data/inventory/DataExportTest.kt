@@ -130,7 +130,7 @@ class DataExportTest {
     private suspend fun AppDatabase.exportedJson(): JsonObject {
         val file = exportFiles(RoomDataExportReader(this).read {}, cells(AppLanguage.English), EVENING, "2026-12-19")
             .first()
-        return Json.parseToJsonElement(file.content().decodeToString()).jsonObject
+        return Json.parseToJsonElement(file.bytes().decodeToString()).jsonObject
     }
 
     private fun JsonObject.rows(table: ExportTable): List<JsonObject> =

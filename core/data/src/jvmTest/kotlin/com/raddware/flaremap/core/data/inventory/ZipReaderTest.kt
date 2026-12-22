@@ -20,8 +20,18 @@ class ZipReaderTest {
         "empty" to ByteArray(0),
         "large" to ByteArray(300_000) { (it % 251).toByte() },
     )
+
+    /** In pieces, between entries that are in memory. */
+    private val measured = "measured" to ByteArray(300_000) { (it % 241).toByte() }
+    private val all = contents + measured + ("last" to byteArrayOf(1))
     private val bytes = ExportedFile("a.zip") { write ->
-        val entries = contents.map { (name, content) -> ZipEntry(name) { content } }
+        val entries = all.map { (name, content) ->
+            if (name == measured.first) {
+                ZipEntry(name, measure { piece -> content.asList().chunked(7_000).forEach { piece(it.toByteArray()) } })
+            } else {
+                ZipEntry(name) { content }
+            }
+        }
         writeZip(entries, LocalDateTime(2026, 12, 19, 1, 30, 10), write = write)
     }.bytes()
 
@@ -36,9 +46,9 @@ class ZipReaderTest {
 
         ZipFile(file).use { zip ->
             val entries = zip.entries().toList()
-            assertEquals(contents.keys.toList(), entries.map { it.name })
+            assertEquals(all.keys.toList(), entries.map { it.name })
             for (entry in entries) {
-                val expected = contents.getValue(entry.name)
+                val expected = all.getValue(entry.name)
                 assertContentEquals(expected, zip.getInputStream(entry).use { it.readBytes() }, entry.name)
                 assertEquals(crc32(expected), entry.crc, entry.name)
                 assertEquals("2026-12-19T01:30:10", entry.timeLocal.toString())
@@ -55,8 +65,8 @@ class ZipReaderTest {
             }
         }
 
-        assertEquals(contents.keys, read.keys)
-        for ((name, content) in contents) assertContentEquals(content, read[name], name)
+        assertEquals(all.keys, read.keys)
+        for ((name, content) in all) assertContentEquals(content, read[name], name)
     }
 
     @Test

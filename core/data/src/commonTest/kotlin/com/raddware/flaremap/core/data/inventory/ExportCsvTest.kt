@@ -176,7 +176,7 @@ class ExportCsvTest {
         exportFiles(RoomDataExportReader(this).read {}, cells(language), EVENING, DAY_NAME).drop(1)
             .associate { file ->
                 val name = file.name.removePrefix("flaremap-$DAY_NAME-").removeSuffix(".csv")
-                name to file.content().decodeToString()
+                name to file.bytes().decodeToString()
             }
 }
 

@@ -28,11 +28,21 @@ private const val DOS_HOUR_SHIFT = 11
 /** Where the month and the minute start, above the day and the two-second step. */
 private const val DOS_MIDDLE_SHIFT = 5
 
+/** The fields before an entry's name: the signature and what [describe] gives. */
+private const val LOCAL_HEADER_SIZE = 30L
+
 /**
- * Writes [entries] as a ZIP through [write], one after the other, so only one entry's content is in memory at a time.
- * Each is dated [modified]. The directory a reader starts from comes last, so a file cut off before its end does not
- * open as a ZIP. It has no ZIP64, so a file of 4 GiB or 65,535 entries is refused with an [ExportTooLargeException],
- * before the entry that would pass [limit] is written.
+ * Whether files of these names and sizes fit in one ZIP without ZIP64, as [writeZip] counts it, so a caller that knows
+ * the sizes can tell before the first byte.
+ */
+internal fun fitsInZip(sizes: Map<String, Long>, limit: Long = MAX_32_BITS): Boolean =
+    sizes.entries.sumOf { (name, size) -> LOCAL_HEADER_SIZE + name.encodeToByteArray().size + size } < limit
+
+/**
+ * Writes [entries] as a ZIP through [write], one after the other, so only one entry's content is in memory at a time,
+ * and of a [measure]d one only a piece. Each is dated [modified]. The directory a reader starts from comes last, so a
+ * file cut off before its end does not open as a ZIP. It has no ZIP64, so a file of 4 GiB or 65,535 entries is refused
+ * with an [ExportTooLargeException], before the entry that would pass [limit] is written.
  */
 internal fun writeZip(
     entries: List<ZipEntry>,
@@ -45,7 +55,7 @@ internal fun writeZip(
     val directory = LittleEndianBytes()
     for (entry in entries) {
         val name = entry.name.encodeToByteArray()
-        val content = entry.content()
+        val content = entry.measured()
         val described = describe(name, content, modified)
         directory.four(CENTRAL_HEADER).two(VERSION).bytes(described)
             // Comment, disk number and file attributes: none.
@@ -55,7 +65,7 @@ internal fun writeZip(
         val next = offset + local.size + content.size
         if (next >= limit) throw ExportTooLargeException("too large for a ZIP without ZIP64")
         write(local)
-        write(content)
+        content.writeTo(write)
         offset = next
     }
     val listed = directory.toByteArray()
@@ -66,14 +76,12 @@ internal fun writeZip(
 }
 
 /** The fields that the header before an entry and its line in the directory have in common. */
-private fun describe(name: ByteArray, content: ByteArray, modified: LocalDateTime): ByteArray {
-    val size = content.size.toLong()
-    return LittleEndianBytes().two(VERSION).two(UTF8_NAMES).two(STORED)
+private fun describe(name: ByteArray, content: MeasuredContent, modified: LocalDateTime): ByteArray =
+    LittleEndianBytes().two(VERSION).two(UTF8_NAMES).two(STORED)
         .two(dosTime(modified)).two(dosDate(modified))
         // The stored size is the size itself; no extra field.
-        .four(crc32(content)).four(size).four(size).two(name.size).two(0)
+        .four(content.checksum).four(content.size).four(content.size).two(name.size).two(0)
         .toByteArray()
-}
 
 /** Hours, minutes and two-second steps in 5, 6 and 5 bits. */
 private fun dosTime(time: LocalDateTime): Int =
@@ -114,7 +122,7 @@ private val CRC_TABLE = LongArray(BYTE_MASK + 1) { index ->
     }
 }
 
-/** The CRC-32 a ZIP keeps of each entry. */
-internal fun crc32(content: ByteArray): Long = content.fold(MAX_32_BITS) { crc, byte ->
+/** The CRC-32 a ZIP keeps of each entry; of content in pieces, [before] is that of the pieces before this one. */
+internal fun crc32(content: ByteArray, before: Long = 0): Long = content.fold(before xor MAX_32_BITS) { crc, byte ->
     CRC_TABLE[((crc xor byte.toLong()) and BYTE_MASK.toLong()).toInt()] xor (crc shr BYTE_BITS)
 } xor MAX_32_BITS

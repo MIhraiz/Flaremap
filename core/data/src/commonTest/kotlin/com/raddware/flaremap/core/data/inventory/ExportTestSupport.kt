@@ -44,7 +44,11 @@ internal suspend fun TestScope.withNewDatabase(block: suspend (AppDatabase) -> U
 }
 
 /** The whole file, as it would be on disk. */
-internal fun ExportedFile.bytes(): ByteArray {
+internal fun ExportedFile.bytes(): ByteArray = joined(writeTo)
+
+internal fun ZipEntry.bytes(): ByteArray = joined(measured().writeTo)
+
+private fun joined(writeTo: (write: (ByteArray) -> Unit) -> Unit): ByteArray {
     val pieces = mutableListOf<ByteArray>()
     writeTo(pieces::add)
     return pieces.fold(ByteArray(0), ByteArray::plus)
