@@ -2,12 +2,12 @@
 
 - Status: Accepted for Kermit 2.2.0 and `kermit-io` 2.2.0 behind `core:logging`, a redacted rolling
   local log that is on by default with a Settings switch, a crash leading to a previewed GitHub
-  issue, no Firebase now and none on desktop. Proposed for the contract. Open: the report repository
-  name (`ARCHITECTURE_REFERENCES.md`, open decision 5). Accepted on 2026-11-25: an early crash is
+  issue, no Firebase now and none on desktop. Proposed for the contract. The issue page and its repository name are
+  replaced by an email (below, "Amended for the logs screen", 2026-12-22). Accepted on 2026-11-25: an early crash is
   recorded locally regardless of the setting (plan, D16). Amended by the owner on 2026-11-28 (below,
   "Amended in C14"): exception messages are kept with emails and numbers masked, `CrashRecorder` is
   added and `issueUrl` moves to its own class.
-- Date: 2026-11-25; amended 2026-11-28
+- Date: 2026-11-25; amended 2026-11-28 and 2026-12-22
 - Rules: SEC-01, SEC-02, ARCH-02, ARCH-03, ARCH-04, KT-02, KT-03, KT-04, KT-05, KT-07.
 
 ## Context
@@ -313,6 +313,97 @@ ADR does not have. The owner kept this ADR's model:
   approves a reporting SDK. When one is approved, its switch sits on onboarding step 3 (phones only)
   and in Settings, and its line says who receives the reports and what they hold, after the owner
   has checked what the SDK collects (design review 07-b2; open until then).
+
+## Amended for the logs screen (owner, 2026-12-13 and 2026-12-22)
+
+Settings row 5 and the start error (ADR 0015) share the report. This amendment replaces the issue page of the
+sections above; their contract keeps every other part.
+
+**1. An email, not an issue page** (owner, 2026-12-13, S523). "Report a problem" opens an email draft to
+`mohammad.a.ihraiz@gmail.com`, which the owner gave for this purpose. `CrashIssueLink` and its tests are removed, and
+the repository name (open decision 5, plan X7) is no longer needed. Nothing is sent by the app: the user sends the
+draft from their own mail app (SEC-02).
+
+**2. File paths are masked** (owner, 2026-12-22, approved with the start error's draft). A path can hold the user's
+name, which no pattern finds. `MessageMasker` gains a first pass, before emails and numbers, that turns a path into
+`<path>`, so the log, the crash record and every report get it:
+
+- A path starts at the start of a token (after the text's start, whitespace or one of `( [ < ' " = , :`) with a drive
+  letter, a colon and a slash or backslash (`C:\`, `C:/`); two backslashes (`\\server`); `file:` or `content:`; `~/`;
+  or a slash followed by a character other than whitespace and a slash (`/data/user/0/...`). `and/or` and `1/2` are
+  not paths: the slash is not at a token's start.
+- It ends with the last token on the same line that holds its separator (a backslash for a drive with a backslash and
+  for `\\`, else a slash), less any of `) ] } > ' " , ; : .` at that token's end. So `C:\Users\Sara Ann Smith\x.db
+  (Access is denied)` becomes `<path> (Access is denied)`. A name that is the last part of a path, with no separator
+  after it, is kept (`C:\Users\Sara Ann` gives `<path> Ann`): the residual of names (above) applies.
+- Each character is read at most twice, as in the email pass; `<path>` holds no character a pass matches, so masking
+  twice gives the same text (tested). The report builder runs this pass, and only this one, over the log as read,
+  because lines written before it existed are not masked; the number pass cannot run there, as it would take the
+  times and line numbers.
+
+**3. The report builder**, `ProblemReports` in `core:logging`, needs no database (ADR 0015 calls it the builder):
+
+```kotlin
+public data class ProblemReport(val to: String, val subject: String, val body: String, val attachment: ReportFile?)
+public data class ReportFile(val name: String, val text: String)
+public data class ReportFailure(val type: String, val message: String?, val frames: List<String>)
+
+public interface ProblemReports {
+    /** The start error's report: everything in the body, no attachment. */
+    public fun ofFailure(problem: String, cause: String, failure: ReportFailure): ProblemReport
+    /** Settings' report: the facts in the body; the log and the pending crash record attached. */
+    public fun ofLog(log: String, crash: CrashReport?): ProblemReport
+}
+```
+
+- The facts, in this order: "App: Flaremap 1.0 (build 1)", "Platform: Android 15", "Time: ..." (UTC). `BuildInfo`
+  gains `buildNumber` and `systemVersion` for them; a desktop build has no build number and says none.
+- A failure is its type, its message cut and masked, and at most 8 frames of the app's own code (frames naming
+  `com.raddware.flaremap`), the throwable first and then its causes, as `CrashReport` lists them. The cause line is
+  the caller's text, so `core:logging` does not see `core:data`'s causes. The report text is English, whatever the
+  app's language, for the reader of the email.
+- The body is at most 1,800 characters, so it fits a `mailto:` link on Windows: the message is cut first, then frames
+  are left out from the last. The attachment has no limit: the whole log (three files, under 768 KiB) and the crash
+  record.
+- **What the preview shows is what is sent.** The screen builds the report once into its state and sends that same
+  value; nothing is read again at send. A log deleted or grown while the preview is open changes nothing that is sent.
+  The text is held in memory only, never in saved state or an intent's extras.
+
+**4. Opening the email**, `ReportMail` in `core:platform`, implemented per platform in `:composeApp`:
+
+```kotlin
+public sealed interface MailResult {
+    public data object Opened : MailResult         // a draft is open in a mail app
+    public data object NoMailApp : MailResult      // nothing on the device takes it (ARCH-02)
+    public data object NotSaved : MailResult       // the attachment could not be written
+    public data object Cancelled : MailResult      // the user closed the save dialog (desktop)
+}
+
+public interface ReportMail {
+    public suspend fun open(report: ProblemReport): MailResult
+    public suspend fun share(report: ProblemReport): MailResult   // the system share sheet (S524), phones only
+}
+```
+
+- **Android.** The attachment is written to `reports/` in the app's cache folder and offered through the app's own
+  `ContentProvider` (platform API, no new dependency; `FileProvider` would need `androidx.core`). The provider is not
+  exported, grants read access per intent only, serves files of `reports/` alone (a canonical path outside it, or any
+  other name, is refused), opens read-only, and answers a query with the display name and size only. The draft is
+  `ACTION_SEND` with a `mailto:` selector, so only mail apps answer; with none, starting it throws
+  `ActivityNotFoundException`, which is the "no mail app" answer (minSdk 30 would need a `<queries>` entry to ask
+  first). "Share report" is a plain `ACTION_SEND` chooser.
+- **iOS.** The system mail composer (`MessageUI`, part of the SDK) with the file attached, when the device can send
+  mail; otherwise "no mail app", and "Share report" opens the share sheet with the file. Compiled only.
+- **Desktop** (owner, 2026-12-22). The report file goes through the normal save dialog first; then the email opens
+  (`java.awt.Desktop.mail`) with a line asking to attach that file, by its name and never its folder's path, which can
+  hold the user's name. Closing the dialog opens no email. Without a mail handler the answer is "no mail app", after
+  the file is saved. The export's `ExportSaves` is not used: its toasts, "Try again" and unlock are the export's.
+- Report files are removed when the next report is written and at the next start, never while a draft could still
+  read one in the same run.
+
+**5. Unchanged.** The crash record (one, masked, offered at the next start once the setting is known and on), the
+three logger states and the masker's email and number passes stay as above. Turning the log off keeps what is written;
+"Delete log" deletes it (owner, 2026-12-13, S525).
 
 ## Options rejected
 
