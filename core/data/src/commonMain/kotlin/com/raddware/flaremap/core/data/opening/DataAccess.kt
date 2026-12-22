@@ -26,4 +26,12 @@ internal class DataAccess {
             is DataState.NotTried, is DataState.Refused -> attempt().also { current.value = it }
         }
     }
+
+    /** Runs [work] while nothing has the data open and nothing can open it, or answers [ifOpen] when it is open. */
+    suspend fun <T> whileClosed(ifOpen: T, work: suspend () -> T): T = lock.withLock {
+        when (current.value) {
+            is DataState.Opened -> ifOpen
+            is DataState.NotTried, is DataState.Refused -> work()
+        }
+    }
 }
