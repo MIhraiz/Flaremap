@@ -1,22 +1,22 @@
 package com.raddware.flaremap.feature.onboarding.impl
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import com.raddware.flaremap.core.designsystem.AppScaffold
 import com.raddware.flaremap.feature.onboarding.api.OnboardingRoute
+import org.koin.compose.viewmodel.koinViewModel
 
 /** Adds this feature's entries; the `:composeApp` host calls it (ADR 0004). */
 public fun EntryProviderScope<NavKey>.onboardingEntries() {
-    entry<OnboardingRoute> { OnboardingPlaceholder() }
+    entry<OnboardingRoute> { OnboardingEntry() }
 }
 
-/**
- * Stage 5 of ADR 0014 replaces this with the screens, whose Store reads the step to resume at from
- * `OnboardingProgress.observeStart`. The app already shows it while nobody exists or onboarding is unfinished, with no
- * way on, so stage 4 reaches `main` only together with stage 5.
- */
+/** Onboarding's entry wrapper (DI-02, MVI-14): it owns the ViewModel and shows the screen. */
 @Composable
-private fun OnboardingPlaceholder() {
-    AppScaffold {}
+private fun OnboardingEntry() {
+    val viewModel = koinViewModel<OnboardingViewModel>()
+    val state by viewModel.state.collectAsState()
+    OnboardingScreen(state = state, onIntent = viewModel::dispatch)
 }

@@ -160,17 +160,18 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
     }
 
     /**
-     * The app's own reset: puts a stack of [root] alone in place of every stack, if [from] accepts the shown
-     * destination's root. That is judged when it runs on the main dispatcher, after every change queued before it
-     * (NAV-04), so a second call finds the first one done and changes nothing. It does not go through [change], the
-     * path of the user's navigation, so nothing that makes the user's navigation wait makes this wait; a change that
-     * waits is dropped with the stacks it was made for, and stays when [from] refuses (S1000).
+     * The app's own reset: puts a stack of [root], with [above] over it, alone in place of every stack, if [from]
+     * accepts the shown destination's root. That is judged when it runs on the main dispatcher, after every change
+     * queued before it (NAV-04), so a second call finds the first one done and changes nothing; [above] is opened only
+     * by the reset that ran. It does not go through [change], the path of the user's navigation, so nothing that makes
+     * the user's navigation wait makes this wait; a change that waits is dropped with the stacks it was made for, and
+     * stays when [from] refuses (S1000).
      */
-    fun startOver(root: NavKey, from: (NavKey) -> Boolean) {
+    fun startOver(root: NavKey, above: List<NavKey> = emptyList(), from: (NavKey) -> Boolean) {
         dispatchers.main.dispatch(
             EmptyCoroutineContext,
             Runnable {
-                if (from(stacks.last().first())) stacks = heldChange.unasked(stacks, listOf(listOf(root)))
+                if (from(stacks.last().first())) stacks = heldChange.unasked(stacks, listOf(listOf(root) + above))
             },
         )
     }

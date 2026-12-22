@@ -22,7 +22,8 @@ import org.koin.core.annotation.Single
  */
 @Single
 internal class AppIllnessesNavigation(private val navigator: AppNavigator) : IllnessesNavigation {
-    private val openings = EditorOpenings(navigator) { (it as? IllnessEditorRoute)?.opening }
+    /** Numbers every illness editor, also one opened from outside the list, as onboarding's end opens "Other". */
+    val openings = EditorOpenings(navigator) { (it as? IllnessEditorRoute)?.opening }
 
     /** The shown stack's top illness, as a detail or in the editor, also under the metric editor; otherwise `null`. */
     override val openIllnessId: Flow<String?> = navigator.shownStackFlow

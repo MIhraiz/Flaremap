@@ -9,6 +9,8 @@ import com.raddware.flaremap.core.data.people.PersonDetails
 import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -30,6 +32,22 @@ class FakeOnboardingProgressTest {
         Outcome.Success(StartPoint.Onboarding(step, nobody = false))
 
     private suspend fun addSam() = people.create(PersonDetails("Sam", Accent.Rose, IdentityShape.Arch, Relation.Me))
+
+    @Test
+    fun aGatedWriteWaitsForTheGateThenStores() = runTest {
+        addSam()
+        val gate = CompletableDeferred<Unit>()
+        progress.writeGate = gate
+
+        val write = async { progress.moveTo(OnboardingStep.Trackers) }
+        advanceUntilIdle()
+        assertEquals(false, write.isCompleted)
+        assertEquals(emptyList<Pair<SettingKey, String?>>(), settings.writes)
+
+        gate.complete(Unit)
+        assertEquals(Outcome.Success(Unit), write.await())
+        assertEquals(at(OnboardingStep.Trackers), progress.observeStart().first())
+    }
 
     @Test
     fun theStartFollowsThePeopleAndTheStepAsTheRealOneDoes() = runTest {

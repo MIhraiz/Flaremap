@@ -234,8 +234,9 @@ Options rejected:
   illness, so the person lands on Today. All are local reads. `phase` is `Loading` until then, `Error` with its
   own message and "Try again" if it fails, and `Content` after, for every step: a step change is a field change, never
   a reload (MVI-01, MVI-02). The start step and the start intents are constructor parameters (MVI-13).
-- **Next, Skip and Back** are pure functions of the step and whether a stored illness has a metric, in the Reducer,
-  with a table test (MVI-06): the skipped metrics step, the first step and the last are rows of that table.
+- **Next, Skip and Back** are pure functions of the step and whether a stored illness has a metric, with a table test:
+  the skipped metrics step, the first step and the last are rows of that table. They are called by the Processor, not
+  the Reducer (amendment of 2026-12-22).
 - **The progress count follows the steps shown (Q7; owner, 2026-12-19):** five when the metrics step is skipped, six
   otherwise, with no jump in the numbers. It is a pure function of the same State, in the same table test. The label
   reads "of 6" until the illnesses step is finished, then "of 5" if the metrics step is skipped (integrator's choice,
@@ -250,7 +251,7 @@ Options rejected:
 - **The step change** is drawn by the screen, the progress and the buttons staying in place (the hand-off's slide,
   a cross-fade with reduced motion; S139).
 - **A failed write** keeps the step and its input and is reported as the settings screens do, an Error toast with "Try
-  again" sent and awaited by the Processor (MVI-02, MVI-10; ADR 0011, decision 8).
+  again" sent by the Processor (MVI-02, MVI-10; ADR 0011, decision 8). It is not awaited (amendment of 2026-12-22).
 - **Size.** One Processor for six steps would pass detekt's limits, so each step's reads and writes are one small
   class the Processor calls, and State holds one value per step. The screen file keeps the previews; each step's
   content is its own composable.
@@ -402,7 +403,7 @@ Option rejected: store nothing. A person who chose a time would have no reminder
   metrics step when one of them has a metric.
 - Each step: "Next" twice stores what "Next" once stores; a failed write keeps the input (UI-12) and the step; Back
   stores the step it shows.
-- The Reducer table: next, skip and back for each step, with no illness, with only "Other", and with a template; the
+- The step table (`OnboardingStepsTest`; amendment of 2026-12-22): next, skip and back for each step, with no illness, with only "Other", and with a template; the
   progress count is five in the first two and six in the third.
 - The removal: an illness with an entry, an illness of another person, and any illness once the marker is gone are
   each refused and left as they were; an unticked illness of this onboarding is gone, not archived.
@@ -618,3 +619,24 @@ Design check:
   "ready". Open-closed: `followSetting` takes the pause instead of a second loop beside it.
 - Clean Architecture: the rule stays in `core:data`. `:composeApp` reads the start and moves the navigator; the
   onboarding feature and the follower do not know each other.
+
+## Amendment, 2026-12-22: the step machine as built (build step 5)
+
+Decision 3 is built with two changes, both found when the Store was built:
+
+- **The step functions are called by the Processor, not the Reducer.** "Next" stores the step after before that step
+  is shown (decision 2), so the Processor needs the step after before any Partial reaches the Reducer; it also needs
+  it to choose between `moveTo` and `finish`, and, after the illnesses step, it has just read whether a stored illness
+  has a metric. Computing it again in the Reducer would give two places that must agree. So the functions are pure
+  ones in `OnboardingSteps`, with their own table test (`OnboardingStepsTest`), and the Processor sends the step it
+  stored in `Shown`. The Reducer only copies what it is given, and it shows a stored metrics step with nothing to
+  confirm as the trackers step (S1011). It has its own table test of every Partial in every kind of State (MVI-06).
+- **The "could not save" toast is not awaited.** Awaiting it would keep the step intents' key held until the toast
+  ends, so nothing on the step could be tapped meanwhile, and "Try again" would wait for its own toast. The toast's
+  "Try again" sends the same intent again through `OnboardingToasts.retries`, which the ViewModel dispatches, so
+  nothing is lost by not waiting. An intent that throws despite MVI-07 gets the same toast and keeps the step.
+- **Taps during a write are dropped.** "Next", "Skip" and Back share one `Once` key, so whatever is tapped while one of
+  them stores (Back included) is dropped, and two writes of the marker never cross (S1010, S1012). `Ordered` was tried
+  so that a "Next" right after Back is kept: its results reach State only after the earlier intent's results are
+  handed on, a step later than the next intent's guard reads State, so a Back queued behind "Next" went back from the
+  step "Next" had left. A "Next" during Back's one small write needs a second tap.

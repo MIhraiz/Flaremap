@@ -288,6 +288,25 @@ class HeldChangeTest {
         assertEquals(listOf<NavKey>(OnboardingRoute), navigator.backStack.toList(), "no late answer applies")
     }
 
+    /** Onboarding's end opens "Other" over Today in the same reset (S907): it is opened and the held change dropped. */
+    @Test
+    fun anAcceptedStartOverWithARouteAboveOpensItAndDropsTheHeldChange() = runTest {
+        val navigator = navigator()
+        navigator.switchTo(TodayRoute)
+        runCurrent()
+        assertTrue(navigator.isHeld())
+        val other = IllnessEditorRoute(illnessId = "other", opening = 9)
+
+        navigator.startOver(TodayRoute, above = listOf(other)) { true }
+        runCurrent()
+
+        assertEquals(listOf(TodayRoute, other), navigator.backStack.toList())
+        assertFalse(navigator.isHeld())
+        navigator.answerHeldChange(discard = true)
+        runCurrent()
+        assertEquals(listOf(TodayRoute, other), navigator.backStack.toList(), "no late answer applies")
+    }
+
     @Test
     fun aRefusedStartOverKeepsTheHeldChange() = runTest {
         val navigator = navigator()

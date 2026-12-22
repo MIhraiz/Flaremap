@@ -14,6 +14,8 @@ import com.raddware.flaremap.feature.checkin.impl.CheckInStrings
 import com.raddware.flaremap.feature.checkin.impl.checkInStrings
 import com.raddware.flaremap.feature.illnesses.impl.IllnessesStrings
 import com.raddware.flaremap.feature.illnesses.impl.illnessesStrings
+import com.raddware.flaremap.feature.onboarding.impl.OnboardingStrings
+import com.raddware.flaremap.feature.onboarding.impl.onboardingStrings
 import com.raddware.flaremap.feature.people.impl.PeopleStrings
 import com.raddware.flaremap.feature.people.impl.peopleStrings
 import com.raddware.flaremap.feature.settings.impl.SettingsStrings
@@ -33,6 +35,7 @@ internal data class AppStrings(
     val data: DataStrings,
     val designSystem: DesignSystemStrings,
     val illnesses: IllnessesStrings,
+    val onboarding: OnboardingStrings,
     val people: PeopleStrings,
     val settings: SettingsStrings,
     val shell: ShellStrings,
@@ -56,6 +59,7 @@ private fun appStringsOf(language: AppLanguage): AppStrings = AppStrings(
     data = dataStrings(language),
     designSystem = designSystemStrings(language),
     illnesses = illnessesStrings(language),
+    onboarding = onboardingStrings(language),
     people = peopleStrings(language),
     settings = settingsStrings(language),
     shell = shellStrings(language),
