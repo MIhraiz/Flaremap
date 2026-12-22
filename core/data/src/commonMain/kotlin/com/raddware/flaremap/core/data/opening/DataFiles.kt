@@ -1,9 +1,11 @@
 package com.raddware.flaremap.core.data.opening
 
 import com.raddware.flaremap.core.common.AppDirectories
+import kotlinx.io.Buffer
 import kotlinx.io.IOException
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.readByteArray
 import org.koin.core.annotation.Single
 
 /** The files the database is made of, and the marker beside them, in the app's data directory. */
@@ -36,7 +38,13 @@ internal interface DataFiles {
 
     /** Deletes [file]; one that is not there is as good. Fails with an [IOException]. */
     fun delete(file: DataFile)
+
+    /** Hands the bytes of [file], in order and in pieces, to [piece]. Fails with an [IOException]. */
+    fun read(file: DataFile, piece: (ByteArray) -> Unit)
 }
+
+/** The most that one read asks for; the system may give less. */
+private const val PIECE_SIZE = 65_536L
 
 @Single
 internal class SystemDataFiles(private val directories: AppDirectories) : DataFiles {
@@ -47,4 +55,11 @@ internal class SystemDataFiles(private val directories: AppDirectories) : DataFi
     override fun create(file: DataFile) = SystemFileSystem.sink(Path(pathOf(file))).close()
 
     override fun delete(file: DataFile) = SystemFileSystem.delete(Path(pathOf(file)), mustExist = false)
+
+    override fun read(file: DataFile, piece: (ByteArray) -> Unit) {
+        SystemFileSystem.source(Path(pathOf(file))).use { source ->
+            val waiting = Buffer()
+            while (source.readAtMostTo(waiting, PIECE_SIZE) >= 0) piece(waiting.readByteArray())
+        }
+    }
 }

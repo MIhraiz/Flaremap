@@ -19,6 +19,9 @@ private const val STORED = 0
 /** Marks a size or offset kept in the ZIP64 extension, so without it every one is smaller. */
 private const val MAX_32_BITS = 0xFFFFFFFFL
 
+/** A ZIP without ZIP64 is smaller than this: 4 GiB. */
+internal const val MAX_ZIP_SIZE: Long = MAX_32_BITS
+
 /** The same mark for the number of entries. */
 private const val MAX_ENTRIES = 0xFFFF
 private const val DOS_EPOCH_YEAR = 1980
@@ -35,7 +38,7 @@ private const val LOCAL_HEADER_SIZE = 30L
  * Whether files of these names and sizes fit in one ZIP without ZIP64, as [writeZip] counts it, so a caller that knows
  * the sizes can tell before the first byte.
  */
-internal fun fitsInZip(sizes: Map<String, Long>, limit: Long = MAX_32_BITS): Boolean =
+internal fun fitsInZip(sizes: Map<String, Long>, limit: Long = MAX_ZIP_SIZE): Boolean =
     sizes.entries.sumOf { (name, size) -> LOCAL_HEADER_SIZE + name.encodeToByteArray().size + size } < limit
 
 /**
@@ -47,7 +50,7 @@ internal fun fitsInZip(sizes: Map<String, Long>, limit: Long = MAX_32_BITS): Boo
 internal fun writeZip(
     entries: List<ZipEntry>,
     modified: LocalDateTime,
-    limit: Long = MAX_32_BITS,
+    limit: Long = MAX_ZIP_SIZE,
     write: (ByteArray) -> Unit,
 ) {
     if (entries.size >= MAX_ENTRIES) throw ExportTooLargeException("too many entries for a ZIP without ZIP64")
