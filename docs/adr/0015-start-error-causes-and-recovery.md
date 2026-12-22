@@ -224,7 +224,8 @@ sheet), so the screen gets a Store, as the shell has one:
   lives for the process, so a rotation or a resized window keeps the ticked box and a running action.
 - **A named exception to MVI-01 and UI-06:** State has no `phase`, and the screen does not go through the shared
   screen-state composable. The screen is itself the app's error state: it has no loading, empty or content of its own
-  (the draft's section 12), and the logo covers the wait. `ShellState` is built the same way. It holds the cause, the running action (retrying, saving, deleting), the confirmation
+  (the draft's section 12), and the logo covers the wait. `ShellState` is built the same way. It holds the cause, the
+  running action (retrying, saving, deleting), the confirmation
   dialog (ticked, its failure, whether a copy was saved), the report sheet, and one sealed `notice` for the status card
   (MVI-10): copy saved with its name, copy not written, data file not read, unlock not confirmed, update not built.
   No Effect: nothing here is safe to lose, and the screen has no toasts.
@@ -276,7 +277,8 @@ navigator there with its existing "start over", which also drops a back stack th
 opens the new file at its first use. No repository holds anything from the old file, because none ever read it.
 
 **Windows.** This process holds no handle on the files: Koin's database never opened them, no reader touches it before
-`Opened` (so `.lck` is not held either), and the opener's database is closed before the lock is released. A delete can still be refused by another program (a backup tool, a virus scanner, a second
+`Opened` (so `.lck` is not held either), and the opener's database is closed before the lock is released. A delete can
+still be refused by another program (a backup tool, a virus scanner, a second
 Flaremap); that is `Unfinished`. That `close()` has let go of the files when it returns is read from the source and is
 proved by the JVM test of decision 9.
 
@@ -402,7 +404,8 @@ would sit away from the first.
 ## Decision 9: tests
 
 - **The classifier:** decision 2's real exceptions.
-- **A really damaged file** (real files in a temporary directory, on the JVM; common or JVM-only as question 5 says): a database is created
+- **A really damaged file** (real files in a temporary directory, on the JVM; common or JVM-only as question 5 says):
+  a database is created
   with rows through the real builder, closed, and damaged in three ways: random bytes over the whole file, pages
   overwritten in the middle, the file cut short. Each must give `Refused(Damaged)`, must leave the gate closed (a DAO
   call is `AppError.Storage`), must then let every file be deleted (on Windows this proves no handle is left), and
