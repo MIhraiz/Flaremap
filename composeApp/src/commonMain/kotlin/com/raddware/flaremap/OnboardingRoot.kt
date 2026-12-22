@@ -1,5 +1,6 @@
 package com.raddware.flaremap
 
+import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.feature.onboarding.api.OnboardingRoute
 
 /**
@@ -11,9 +12,9 @@ internal fun AppNavigator.enterOnboarding() {
 }
 
 /**
- * Goes from onboarding to the start destination, and changes nothing when onboarding is not shown (ADR 0014, decision
- * 4). A screen opened right after it is queued behind it, so it opens over the start destination (NAV-04).
+ * Goes from onboarding to the start destination, with [opening] over it, and changes nothing when onboarding is not
+ * shown (ADR 0014, decision 4): [opening] is opened only by the leave itself, never by a later call.
  */
-internal fun AppNavigator.leaveOnboarding() {
-    startOver(StartRoute) { it == OnboardingRoute }
+internal fun AppNavigator.leaveOnboarding(opening: NavKey? = null) {
+    startOver(StartRoute, above = listOfNotNull(opening)) { it == OnboardingRoute }
 }

@@ -89,6 +89,8 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
     Allowed(featureMain("settings", "SettingsEntries"), adr = "0005"),
     // Today's entry wrapper.
     Allowed(featureMain("today", "TodayEntries"), adr = "0005"),
+    // Onboarding's entry wrapper.
+    Allowed(featureMain("onboarding", "OnboardingEntries"), adr = "0005"),
 )
 
 /** KMP-02. */
@@ -114,6 +116,7 @@ internal val ALLOWED_PUBLIC_IN_IMPL = listOf(
     Allowed(featureMain("people", "PeopleModule"), adr = "0005"),
     Allowed(featureMain("people", "PeopleEntries"), adr = "0004"),
     Allowed(featureMain("onboarding", "OnboardingModule"), adr = "0005"),
+    Allowed(featureMain("onboarding", "OnboardingStrings"), adr = "0012"),
     Allowed(featureMain("onboarding", "OnboardingEntries"), adr = "0004"),
     Allowed(featureMain("illnesses", "IllnessesModule"), adr = "0005"),
     Allowed(featureMain("illnesses", "IllnessesEntries"), adr = "0004"),
