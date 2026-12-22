@@ -169,7 +169,7 @@ class DataOpeningTest {
 
             override fun pathOf(file: DataFile): String = start.files.pathOf(file).also { user?.cancel() }
         }
-        val attempt = launch { RoomDataOpening(files, start.dispatchers, start.access).open() }
+        val attempt = launch { RoomDataOpening(files, start.dispatchers, start.access, PendingReset(files)).open() }
         files.user = attempt
         attempt.join()
 
