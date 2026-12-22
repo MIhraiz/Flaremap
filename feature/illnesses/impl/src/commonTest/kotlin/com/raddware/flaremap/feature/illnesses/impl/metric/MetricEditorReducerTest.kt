@@ -85,6 +85,25 @@ class MetricEditorReducerTest {
         }
     }
 
+    /** MVI-06: a field's report of pending typing, in every phase, the answered one included, changes that alone. */
+    @Test
+    fun pendingTypingIsRecordedInEveryPhaseAndChangesNothingElse() {
+        val states = listOf(
+            MetricEditorState(),
+            MetricEditorState(phase = ScreenPhase.Error(MetricEditorFailure.RequestLost)),
+            shown,
+            reduce(shown, MetricEditorPartial.Asked(MetricEditorQuestion.Discard)),
+            reduce(shown, MetricEditorPartial.Finished),
+        )
+        for (state in states) {
+            for (pending in listOf(true, false)) {
+                val before = state.copy(hasPendingInput = !pending)
+                val after = reduce(before, MetricEditorPartial.InputPending(pending))
+                assertEquals(before.copy(hasPendingInput = pending), after)
+            }
+        }
+    }
+
     /** "Try again" after a failed load fills the form as a first load does. */
     @Test
     fun aLoadAfterAFailureFillsTheForm() {

@@ -5,6 +5,7 @@ import com.raddware.flaremap.core.data.illnesses.MetricDirection
 import com.raddware.flaremap.core.data.illnesses.MetricType
 import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.core.mvi.StoreLogic
+import com.raddware.flaremap.core.navigation.EditorDraft
 import com.raddware.flaremap.core.testing.SequentialIdGenerator
 import com.raddware.flaremap.core.testing.StoreHarness
 import com.raddware.flaremap.feature.illnesses.impl.FakeIllnessesNavigation
@@ -250,6 +251,12 @@ class MetricEditorProcessorTest {
         send(harness, MetricEditorIntent.Leave)
 
         assertEquals(listOf<Call>(Call.CloseMetric), navigation.calls)
+        assertEquals(emptyList(), results())
+        // Left under another screen it waits: nothing more is taken, so nothing is lost unasked, and it asks no more.
+        assertEquals(EditorDraft.Unchanged, harness.state.draft)
+        send(harness, MetricEditorIntent.NameChanged("Itch"))
+        send(harness, MetricEditorIntent.Save)
+        assertEquals("Puffs", harness.state.form.name)
         assertEquals(emptyList(), results())
     }
 }

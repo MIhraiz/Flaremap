@@ -4,6 +4,7 @@ import com.raddware.flaremap.core.data.illnesses.MetricDetails
 import com.raddware.flaremap.core.data.illnesses.MetricDirection
 import com.raddware.flaremap.core.data.illnesses.MetricType
 import com.raddware.flaremap.core.mvi.ScreenPhase
+import com.raddware.flaremap.core.navigation.EditorDraft
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -87,5 +88,30 @@ class MetricEditorStateTest {
         val lost = changed.copy(question = MetricEditorQuestion.RequestLost)
         assertEquals(MetricEditorBack.Leave, lost.backAction(pendingInput = true))
         assertEquals(MetricEditorBack.Leave, MetricEditorState().backAction(pendingInput = true))
+    }
+
+    /** What the app is told is what a back would do, the reported typing counting (owner, 2026-12-22, S994). */
+    @Test
+    fun whatItHasToLoseIsWhatItsBackWouldDo() {
+        val changed = editing.copy(form = PUFFS_FORM.copy(name = "Puffs"))
+        val states = listOf(
+            editing,
+            editing.copy(hasPendingInput = true),
+            changed,
+            changed.copy(finished = true, hasPendingInput = true),
+            changed.copy(question = MetricEditorQuestion.RequestLost),
+            MetricEditorState(hasPendingInput = true),
+        )
+        for (state in states) {
+            val expected = when (state.backAction(state.hasPendingInput)) {
+                MetricEditorBack.Leave -> EditorDraft.Unchanged
+                MetricEditorBack.Ask -> EditorDraft.Changed
+            }
+            assertEquals(expected, state.draft, "$state")
+        }
+        assertEquals(
+            listOf(false, true, true, false, false, false),
+            states.map { it.draft == EditorDraft.Changed },
+        )
     }
 }
