@@ -45,6 +45,8 @@ internal class MetricEditorProcessor(
 
             is MetricEditorIntent.NameChanged -> emit(MetricEditorPartial.NameChanged(intent.name))
 
+            is MetricEditorIntent.InputPending -> emit(MetricEditorPartial.InputPending(intent.isPending))
+
             is MetricEditorIntent.TypeChosen -> emit(MetricEditorPartial.TypeChosen(intent.type))
 
             is MetricEditorIntent.DirectionChosen -> emit(MetricEditorPartial.DirectionChosen(intent.direction))
@@ -62,10 +64,10 @@ internal class MetricEditorProcessor(
 
             is MetricEditorIntent.Back -> when (state().backAction(intent.pendingInput)) {
                 MetricEditorBack.Ask -> emit(MetricEditorPartial.Asked(MetricEditorQuestion.Discard))
-                MetricEditorBack.Leave -> navigation.closeMetric()
+                MetricEditorBack.Leave -> leave()
             }
 
-            MetricEditorIntent.Leave -> navigation.closeMetric()
+            MetricEditorIntent.Leave -> leave()
 
             MetricEditorIntent.DismissQuestion -> emit(MetricEditorPartial.QuestionDismissed)
         }
@@ -76,6 +78,7 @@ internal class MetricEditorProcessor(
             MetricEditorIntent.Load -> Output.Partial(MetricEditorPartial.Failed(ScreenError.Unexpected))
 
             is MetricEditorIntent.NameChanged,
+            is MetricEditorIntent.InputPending,
             is MetricEditorIntent.TypeChosen,
             is MetricEditorIntent.DirectionChosen,
             is MetricEditorIntent.UnitChanged,
@@ -90,6 +93,15 @@ internal class MetricEditorProcessor(
         }
 
     private suspend fun Emit.emit(partial: MetricEditorPartial) = emit(Output.Partial(partial))
+
+    /**
+     * Leaves with nothing more to lose or to edit: under another screen it leaves only once that one closes, and
+     * nothing typed in the meantime would then be dropped unasked (ADR 0004, amendment of 2026-12-22).
+     */
+    private suspend fun Emit.leave() {
+        emit(MetricEditorPartial.Finished)
+        navigation.closeMetric()
+    }
 
     /** Save is disabled while there is no answer to give; this guards the hand-back all the same. */
     private suspend fun Emit.save(current: MetricEditorState) {
@@ -150,6 +162,8 @@ internal fun metricEditorPolicy(intent: MetricEditorIntent): IntentPolicy = when
     is MetricEditorIntent.UnitChanged,
     is MetricEditorIntent.RequiredChanged,
     -> IntentPolicy.Ordered(FORM_KEY)
+
+    is MetricEditorIntent.InputPending -> IntentPolicy.Concurrent
 
     MetricEditorIntent.Save, MetricEditorIntent.ConfirmRemove -> IntentPolicy.Once(ANSWER_KEY)
 

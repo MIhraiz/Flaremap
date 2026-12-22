@@ -6,6 +6,7 @@ import com.raddware.flaremap.core.data.illnesses.MetricDirection
 import com.raddware.flaremap.core.data.illnesses.MetricType
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
+import com.raddware.flaremap.core.navigation.EditorDraft
 
 /**
  * The metric editor (SPEC A2; illness profiles design, `HANDOFF.md` section 2): one metric of the illness editor's
@@ -25,6 +26,8 @@ internal data class MetricEditorState(
     val otherNames: List<String> = emptyList(),
     val question: MetricEditorQuestion? = null,
     val finished: Boolean = false,
+    /** Whether a field said it holds typing this State does not have yet (S1041). */
+    val hasPendingInput: Boolean = false,
 ) {
     /** Whether the metric would differ from what the fields were filled with; a hidden unit or direction does not. */
     val isChanged: Boolean get() = form.details != loaded.details
@@ -115,11 +118,25 @@ internal fun MetricEditorState.backAction(pendingInput: Boolean): MetricEditorBa
 /** The two answers of [backAction]. */
 internal enum class MetricEditorBack { Leave, Ask }
 
+/**
+ * What the app is told before the user's navigation takes the editor away: a half-filled metric is a change the user
+ * is asked about, as at its own back, and once the draft has taken the answer there is nothing to lose (owner,
+ * 2026-12-22, S994). From State alone, because the sheet may not be shown then.
+ */
+internal val MetricEditorState.draft: EditorDraft
+    get() = when (backAction(hasPendingInput)) {
+        MetricEditorBack.Leave -> EditorDraft.Unchanged
+        MetricEditorBack.Ask -> EditorDraft.Changed
+    }
+
 internal sealed interface MetricEditorIntent {
     /** The start intent: fills the form from the request. */
     data object Load : MetricEditorIntent
 
     data class NameChanged(val name: String) : MetricEditorIntent
+
+    /** A field now holds typing that State does not have yet, or no longer does (S1041). */
+    data class InputPending(val isPending: Boolean) : MetricEditorIntent
 
     data class TypeChosen(val type: MetricType) : MetricEditorIntent
 
@@ -165,6 +182,8 @@ internal sealed interface MetricEditorPartial {
 
     data class NameChanged(val name: String) : MetricEditorPartial
 
+    data class InputPending(val isPending: Boolean) : MetricEditorPartial
+
     data class TypeChosen(val type: MetricType) : MetricEditorPartial
 
     data class DirectionChosen(val direction: MetricDirection) : MetricEditorPartial
@@ -177,6 +196,6 @@ internal sealed interface MetricEditorPartial {
 
     data object QuestionDismissed : MetricEditorPartial
 
-    /** The draft took the answer; the editor is leaving. */
+    /** The draft took the answer, or the user left: nothing more is edited or lost, and the editor is leaving. */
     data object Finished : MetricEditorPartial
 }

@@ -78,6 +78,7 @@ class MetricEditorScreenTest {
         is MetricEditorIntent.DirectionChosen -> MetricEditorPartial.DirectionChosen(intent.direction)
         is MetricEditorIntent.UnitChanged -> MetricEditorPartial.UnitChanged(intent.unit)
         is MetricEditorIntent.RequiredChanged -> MetricEditorPartial.RequiredChanged(intent.required)
+        is MetricEditorIntent.InputPending -> MetricEditorPartial.InputPending(intent.isPending)
         else -> null
     }
 
@@ -317,6 +318,51 @@ class MetricEditorScreenTest {
             listOf(MetricEditorIntent.Back(), MetricEditorIntent.Back(pendingInput = true)),
             intents.filterIsInstance<MetricEditorIntent.Back>(),
         )
+    }
+
+    /** Each field tells the editor it holds typing, and when that has reached State (owner, 2026-12-22, S1041). */
+    @Test
+    fun eachFieldReportsItsTypingUntilItHasReachedState() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        show(editing)
+
+        for (label in listOf(editor.nameLabel, metric.unitLabel)) {
+            intents.clear()
+            field(label).performTextReplacement("Doses")
+            mainClock.advanceTimeByFrame()
+            assertEquals(true, state.hasPendingInput, label)
+            mainClock.advanceTimeBy(400)
+            waitForIdle()
+
+            val reports = intents.filterIsInstance<MetricEditorIntent.InputPending>().map { it.isPending }
+            assertEquals(listOf(true, false), reports)
+            assertEquals(false, state.hasPendingInput, label)
+        }
+    }
+
+    /** The unit field goes with a type that has no unit: its typing is sent and nothing is pending any more. */
+    @Test
+    fun aUnitFieldThatGoesWithinThePauseSendsItsTextAndReportsNothingPending() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        show(editing)
+
+        field(metric.unitLabel).performTextReplacement("doses")
+        mainClock.advanceTimeByFrame()
+        radio(typeName(MetricType.Scale)).performClick()
+        mainClock.advanceTimeByFrame()
+        waitForIdle()
+
+        field(metric.unitLabel).assertDoesNotExist()
+        assertEquals("doses", state.form.unit)
+        assertEquals(false, state.hasPendingInput)
+    }
+
+    /** Once the draft has taken the answer, Save is not offered again, even while the sheet is still there. */
+    @Test
+    fun anAnsweredEditorOffersNoSave() = runComposeUiTest {
+        show(editing.copy(form = count.copy(name = "Puffs"), finished = true))
+
+        onNodeWithText(editor.save).assertIsNotEnabled()
     }
 
     @Test

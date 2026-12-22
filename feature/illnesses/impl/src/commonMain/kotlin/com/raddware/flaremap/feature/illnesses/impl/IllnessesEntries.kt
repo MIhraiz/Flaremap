@@ -84,7 +84,7 @@ private fun IllnessEditorEntry(route: IllnessEditorRoute) {
 private fun MetricEditorEntry(route: MetricEditorRoute) {
     val viewModel = koinViewModel<MetricEditorViewModel> { parametersOf(route) }
     val state by viewModel.state.collectAsState()
-    MetricEditorScreen(state = state, onIntent = viewModel::dispatch)
+    MetricEditorScreen(state = state, onIntent = viewModel::send)
 }
 
 /**

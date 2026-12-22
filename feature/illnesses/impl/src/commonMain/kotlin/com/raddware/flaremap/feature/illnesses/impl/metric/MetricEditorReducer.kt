@@ -28,6 +28,8 @@ internal object MetricEditorReducer : Reducer<MetricEditorState, MetricEditorPar
 
         is MetricEditorPartial.NameChanged -> state.edited { it.copy(name = partial.name) }
 
+        is MetricEditorPartial.InputPending -> state.copy(hasPendingInput = partial.isPending)
+
         is MetricEditorPartial.TypeChosen -> state.edited { it.copy(type = partial.type) }
 
         is MetricEditorPartial.DirectionChosen -> state.edited { it.copy(direction = partial.direction) }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -47,7 +48,12 @@ internal fun MetricEditorScreen(
     modifier: Modifier = Modifier,
 ) {
     val strings = currentIllnessesStrings()
-    val sync = rememberInputSync(onSubmit = { if (state.answer != null) onIntent(MetricEditorIntent.Save) })
+    val sync = rememberInputSync(
+        onSubmit = { if (state.answer != null) onIntent(MetricEditorIntent.Save) },
+        onEdit = { isPending -> onIntent(MetricEditorIntent.InputPending(isPending)) },
+    )
+    val hasStalePending = state.hasPendingInput && sync.isSettled
+    SideEffect { if (hasStalePending) onIntent(MetricEditorIntent.InputPending(isPending = false)) }
     val back = { onIntent(MetricEditorIntent.Back(pendingInput = !sync.isSettled)) }
     val intercepts = state.backAction(pendingInput = !sync.isSettled) != MetricEditorBack.Leave
     AppBackInterceptor(enabled = intercepts, onBack = back)
@@ -60,7 +66,7 @@ internal fun MetricEditorScreen(
                     text = strings.editor.save,
                     onClick = sync::submit,
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = sync.isSettled && state.answer != null,
+                    enabled = sync.isSettled && state.answer != null && !state.finished,
                 )
             }
         },
