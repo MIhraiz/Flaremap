@@ -208,6 +208,8 @@ Options rejected: a copy of the database file (not readable by a person, and bou
 - C13 proves the compilation: KSP runs with the Android multiplatform library plugin and for both iOS targets on
   a Windows host. Still unproven: Android's `Context`-free builder at run time, and how the iOS simulator test
   finds the schema directory (needs a Mac).
+- ADR 0015 (proposed, 2026-12-22) puts a gate around the builder's driver and makes one explicit step the first
+  to open the file, so a file that cannot be opened is named and never reaches a reader as an exception.
 
 ## Design check
 
