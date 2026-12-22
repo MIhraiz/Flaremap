@@ -1,5 +1,9 @@
 package com.raddware.flaremap.feature.onboarding.impl
 
+import com.raddware.flaremap.core.data.illnesses.MetricDirection
+import com.raddware.flaremap.core.data.illnesses.MetricType
+import com.raddware.flaremap.core.localization.isolate
+
 /** Onboarding's Arabic texts (onboarding drafts; a machine draft for the owner to check). */
 internal object ArabicOnboardingStrings : OnboardingStrings {
     override val back: String = "رجوع"
@@ -21,6 +25,28 @@ internal object ArabicOnboardingStrings : OnboardingStrings {
     override val me: String = "أنا"
     override val someoneICareFor: String = "شخص أرعاه"
     override val nameLabel: String = "الاسم"
+    override val other: String = "مرض آخر"
+    override val illnessNameLabel: String = "اسم المرض"
+    override val required: String = "مطلوب"
+    override val notRequired: String = "غير مطلوب"
+
+    override fun metricLine(type: MetricType, direction: MetricDirection, unit: String?): String {
+        val kind = when (type) {
+            MetricType.Scale -> "مقياس من 0 إلى 10"
+            MetricType.YesNo -> "نعم أو لا"
+            MetricType.Count -> if (unit == null) "عدد" else "عدد بوحدة ${isolate(unit)}"
+            MetricType.Duration -> "مدة"
+            MetricType.Bristol -> "مقياس بريستول"
+            MetricType.BodyArea -> "منطقة من الجسم"
+            MetricType.Photo -> "صورة"
+            MetricType.Note -> "ملاحظة"
+        }
+        return when (direction) {
+            MetricDirection.Lower -> "$kind · الأقل أفضل"
+            MetricDirection.Higher -> "$kind · الأعلى أفضل"
+            MetricDirection.None -> kind
+        }
+    }
 
     override fun count(step: Int, of: Int): String = "$step من $of"
 

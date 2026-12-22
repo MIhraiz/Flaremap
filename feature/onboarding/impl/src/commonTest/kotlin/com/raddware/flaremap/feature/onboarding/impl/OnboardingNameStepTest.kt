@@ -41,7 +41,7 @@ class OnboardingNameStepTest : OnboardingStoreTest() {
         store.dispatch(toasts.retries.first())
         advanceUntilIdle()
 
-        assertEquals(shown(OnboardingStep.Illnesses), store.state)
+        assertEquals(shown(OnboardingStep.Illnesses), store.state.withoutAnswers())
         assertEquals(StartPoint.Onboarding(OnboardingStep.Illnesses, nobody = false), stored())
         val sam = people.people.single()
         assertEquals(listOf("Sam", Relation.Me), listOf(sam.name, sam.relation))

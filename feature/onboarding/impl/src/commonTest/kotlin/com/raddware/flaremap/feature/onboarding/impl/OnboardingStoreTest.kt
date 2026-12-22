@@ -2,6 +2,7 @@ package com.raddware.flaremap.feature.onboarding.impl
 
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.illnesses.IllnessDetails
+import com.raddware.flaremap.core.data.illnesses.IllnessTemplate
 import com.raddware.flaremap.core.data.illnesses.MetricDetails
 import com.raddware.flaremap.core.data.illnesses.MetricDirection
 import com.raddware.flaremap.core.data.illnesses.MetricType
@@ -10,6 +11,8 @@ import com.raddware.flaremap.core.data.onboarding.StartPoint
 import com.raddware.flaremap.core.data.people.Person
 import com.raddware.flaremap.core.data.people.PersonDetails
 import com.raddware.flaremap.core.data.people.Relation
+import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.core.localization.LanguageSource
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.mvi.ScreenPhase
@@ -17,17 +20,24 @@ import com.raddware.flaremap.core.mvi.StoreLogic
 import com.raddware.flaremap.core.testing.FakeActivePerson
 import com.raddware.flaremap.core.testing.FakeIllnessRepository
 import com.raddware.flaremap.core.testing.FakeMetricRepository
+import com.raddware.flaremap.core.testing.FakeOnboardingIllnesses
 import com.raddware.flaremap.core.testing.FakeOnboardingProgress
 import com.raddware.flaremap.core.testing.FakePersonRepository
 import com.raddware.flaremap.core.testing.FakeSettingsStore
+import com.raddware.flaremap.core.testing.FakeTemplateRepository
 import com.raddware.flaremap.core.testing.RecordingLogger
 import com.raddware.flaremap.core.testing.StoreHarness
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 internal val ITCH = MetricDetails(MetricType.Scale, "Itch", required = true, MetricDirection.Lower, unit = null)
+internal val SORENESS =
+    MetricDetails(MetricType.Scale, "Soreness", required = false, MetricDirection.Lower, unit = null)
+internal val ECZEMA = IllnessTemplate("eczema", "Eczema", draft = false, metrics = listOf(ITCH, SORENESS))
+internal val SINUSITIS = IllnessTemplate("sinusitis", "Sinusitis", draft = false, metrics = emptyList())
 
 /** Onboarding's Processor, Reducer and policy on a real Store (StoreHarness), with the data fakes (ADR 0014). */
 open class OnboardingStoreTest {
@@ -42,10 +52,19 @@ open class OnboardingStoreTest {
     internal val toasts = OnboardingToasts(toaster)
 
     internal val activePerson = FakeActivePerson(people)
+    internal val templates = FakeTemplateRepository(offered = listOf(ECZEMA, SINUSITIS))
+    internal val removal = FakeOnboardingIllnesses(illnesses, activePerson, settings)
+    private val languages = object : LanguageSource {
+        override val language = MutableStateFlow(AppLanguage.English)
+    }
 
     internal fun processor() = OnboardingProcessor(
-        OnboardingWork(progress, activePerson, illnesses, metrics, logger),
-        OnboardingStepWorks(NameStepWork(people, activePerson)),
+        OnboardingWork(progress, logger),
+        OnboardingStepWorks(
+            NameStepWork(people, activePerson),
+            IllnessesStepWork(illnesses, removal, activePerson, templates, languages),
+            MetricsStepWork(illnesses, metrics, activePerson),
+        ),
         navigation,
         toasts,
     )
@@ -73,22 +92,21 @@ open class OnboardingStoreTest {
         return person
     }
 
+    /** A stored illness of [person] from a template: Eczema with a metric, or Sinusitis with none. */
     internal suspend fun illness(person: Person, withMetric: Boolean) {
-        val details = IllnessDetails(if (withMetric) "Eczema" else "Sinusitis", Accent.Olive, IdentityShape.Square)
-        illnesses.create(person.id, details, metrics = if (withMetric) listOf(ITCH) else emptyList())
+        val template = if (withMetric) ECZEMA else SINUSITIS
+        val details = IllnessDetails(template.name, Accent.Olive, IdentityShape.Square)
+        illnesses.create(person.id, details, metrics = template.metrics, templateKey = template.key)
     }
 
     /** Where the app would start now, which names the stored step. */
     internal suspend fun stored(): StartPoint =
         assertIs<Outcome.Success<StartPoint>>(progress.observeStart().first()).value
 
-    /** [step] shown with what is stored for each step. */
-    internal fun shown(step: OnboardingStep, showsMetrics: Boolean = false) = OnboardingState(
-        phase = ScreenPhase.Content(),
-        step = step,
-        showsMetrics = showsMetrics,
-        answers = OnboardingAnswers(
-            name = people.people.firstOrNull()?.let { NameAnswer(it.name, it.relation) } ?: NameAnswer(),
-        ),
-    )
+    /** [step] shown with [showsMetrics]; its answers are compared by the tests of each step ([withoutAnswers]). */
+    internal fun shown(step: OnboardingStep, showsMetrics: Boolean = false) =
+        OnboardingState(phase = ScreenPhase.Content(), step = step, showsMetrics = showsMetrics)
+
+    /** This State without its answers, to compare with [shown]. */
+    internal fun OnboardingState.withoutAnswers() = copy(answers = OnboardingAnswers())
 }

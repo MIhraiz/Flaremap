@@ -1,5 +1,9 @@
 package com.raddware.flaremap.feature.onboarding.impl
 
+import com.raddware.flaremap.core.data.illnesses.MetricDirection
+import com.raddware.flaremap.core.data.illnesses.MetricType
+import com.raddware.flaremap.core.localization.isolate
+
 /** Onboarding's English texts (onboarding drafts). */
 internal object EnglishOnboardingStrings : OnboardingStrings {
     override val back: String = "Back"
@@ -21,6 +25,28 @@ internal object EnglishOnboardingStrings : OnboardingStrings {
     override val me: String = "Me"
     override val someoneICareFor: String = "Someone I care for"
     override val nameLabel: String = "Name"
+    override val other: String = "Other"
+    override val illnessNameLabel: String = "Illness name"
+    override val required: String = "Required"
+    override val notRequired: String = "Not required"
+
+    override fun metricLine(type: MetricType, direction: MetricDirection, unit: String?): String {
+        val kind = when (type) {
+            MetricType.Scale -> "Scale 0 to 10"
+            MetricType.YesNo -> "Yes or no"
+            MetricType.Count -> if (unit == null) "Count" else "Count in ${isolate(unit)}"
+            MetricType.Duration -> "Duration"
+            MetricType.Bristol -> "Bristol scale"
+            MetricType.BodyArea -> "Body area"
+            MetricType.Photo -> "Photo"
+            MetricType.Note -> "Note"
+        }
+        return when (direction) {
+            MetricDirection.Lower -> "$kind · lower is better"
+            MetricDirection.Higher -> "$kind · higher is better"
+            MetricDirection.None -> kind
+        }
+    }
 
     override fun count(step: Int, of: Int): String = "$step of $of"
 

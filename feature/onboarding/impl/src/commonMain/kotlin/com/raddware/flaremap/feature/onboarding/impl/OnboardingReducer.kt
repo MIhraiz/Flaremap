@@ -25,8 +25,12 @@ internal object OnboardingReducer : Reducer<OnboardingState, OnboardingPartial> 
         // Once leaving, the busy button stays: nothing can move any more.
         OnboardingPartial.MoveFailed -> if (state.isLeaving) state else state.copy(isMoving = false)
 
-        is OnboardingPartial.Shown ->
-            state.copy(step = partial.step, showsMetrics = partial.showsMetrics, isMoving = false)
+        is OnboardingPartial.Shown -> state.copy(
+            step = partial.step,
+            showsMetrics = partial.showsMetrics,
+            isMoving = false,
+            answers = partial.answers ?: state.answers,
+        )
 
         // The busy button stays until the entry is gone.
         OnboardingPartial.Leaving -> state.copy(isLeaving = true)
@@ -34,8 +38,30 @@ internal object OnboardingReducer : Reducer<OnboardingState, OnboardingPartial> 
         is OnboardingPartial.NameChanged -> state.withName { it.copy(name = partial.name) }
 
         is OnboardingPartial.RelationChosen -> state.withName { it.copy(relation = partial.relation) }
+
+        is OnboardingPartial.IllnessTicked -> state.withIllnesses {
+            it.copy(ticked = if (partial.ticked) it.ticked + partial.key else it.ticked - partial.key)
+        }
+
+        is OnboardingPartial.OtherTicked -> state.withIllnesses { it.copy(otherTicked = partial.ticked) }
+
+        is OnboardingPartial.OtherNameChanged -> state.withIllnesses { it.copy(otherName = partial.name) }
+
+        is OnboardingPartial.RequiredChanged -> state.withMetrics { group ->
+            group.copy(
+                metrics = group.metrics.map {
+                    if (it.id == partial.metricId) it.copy(required = partial.required) else it
+                },
+            )
+        }
     }
 }
 
 private fun OnboardingState.withName(change: (NameAnswer) -> NameAnswer): OnboardingState =
     copy(answers = answers.copy(name = change(answers.name)))
+
+private fun OnboardingState.withIllnesses(change: (IllnessesAnswer) -> IllnessesAnswer): OnboardingState =
+    copy(answers = answers.copy(illnesses = change(answers.illnesses)))
+
+private fun OnboardingState.withMetrics(change: (MetricGroup) -> MetricGroup): OnboardingState =
+    copy(answers = answers.copy(metrics = MetricsAnswer(answers.metrics.groups.map(change))))

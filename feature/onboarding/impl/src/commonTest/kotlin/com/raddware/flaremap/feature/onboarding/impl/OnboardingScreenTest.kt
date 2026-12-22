@@ -5,6 +5,9 @@ import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -15,13 +18,20 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.raddware.flaremap.core.data.illnesses.Illness
+import com.raddware.flaremap.core.data.illnesses.Metric
+import com.raddware.flaremap.core.data.illnesses.MetricDirection
+import com.raddware.flaremap.core.data.illnesses.MetricType
 import com.raddware.flaremap.core.data.onboarding.OnboardingStep
 import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.core.model.Accent
+import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.mvi.ScreenPhase
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Instant
 
 private val english = EnglishOnboardingStrings
 
@@ -109,9 +119,70 @@ class OnboardingScreenTest {
         mainClock.advanceTimeBy(TYPING_PAUSE)
 
         assertEquals(
-            listOf(OnboardingIntent.RelationChosen(Relation.CaredFor), OnboardingIntent.NameChanged("Noor")),
+            listOf<OnboardingIntent>(
+                OnboardingIntent.RelationChosen(Relation.CaredFor),
+                OnboardingIntent.NameChanged("Noor"),
+            ),
             sent,
         )
+    }
+
+    /** S907, S931: a row per template and "Other", whose name field shows once it is ticked; "Next" needs the name. */
+    @Test
+    fun theIllnessesStepTicksRowsAndAsksOthersName() = runComposeUiTest {
+        val answer = IllnessesAnswer(offered = listOf(ECZEMA, SINUSITIS), ticked = setOf(ECZEMA.key))
+        var state by mutableStateOf(
+            step(OnboardingStep.Illnesses).copy(answers = OnboardingAnswers(illnesses = answer)),
+        )
+        setContent { Themed { OnboardingScreen(state, onIntent = sent::add) } }
+
+        onNodeWithText(english.illnessNameLabel).assertDoesNotExist()
+        onNodeWithText(SINUSITIS.name).performClick()
+        onNodeWithText(english.other).performClick()
+        assertEquals(
+            listOf<OnboardingIntent>(
+                OnboardingIntent.IllnessTicked(SINUSITIS.key, true),
+                OnboardingIntent.OtherTicked(true),
+            ),
+            sent,
+        )
+
+        state = state.copy(answers = OnboardingAnswers(illnesses = answer.copy(otherTicked = true)))
+        waitForIdle()
+        onNodeWithText(english.illnessNameLabel).assertExists()
+        onNodeWithText(english.next).assertIsNotEnabled()
+
+        // While the step stores, a tap on a row sends nothing.
+        state = state.copy(isMoving = true)
+        waitForIdle()
+        onNodeWithText(ECZEMA.name).performClick()
+        assertEquals(2, sent.size)
+    }
+
+    @Test
+    fun theMetricsStepHasASwitchPerMetricUnderEachIllness() = runComposeUiTest {
+        val illness =
+            Illness("e", "p", "Eczema", Accent.Olive, IdentityShape.Square, "eczema", 0, null, Instant.DISTANT_PAST)
+        val itch = Metric("itch", "e", MetricType.Scale, "Itch", true, MetricDirection.Lower, null, 0, null, null)
+        val metrics = MetricsAnswer(listOf(MetricGroup(illness, listOf(itch))))
+        setContent {
+            Themed {
+                OnboardingScreen(
+                    step(OnboardingStep.Metrics).copy(answers = OnboardingAnswers(metrics = metrics)),
+                    sent::add,
+                )
+            }
+        }
+
+        onNodeWithText("Eczema").assertExists()
+        onNodeWithText(english.required).assertExists()
+        // A11Y-03: the switch is read as "Required" while on.
+        onNodeWithText("Itch").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, english.required),
+        )
+        onNodeWithText("Itch").performClick()
+
+        assertEquals(listOf<OnboardingIntent>(OnboardingIntent.RequiredChanged("itch", false)), sent)
     }
 
     @Test

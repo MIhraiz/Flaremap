@@ -1,6 +1,10 @@
 package com.raddware.flaremap.feature.onboarding.impl
 
 import androidx.compose.runtime.Immutable
+import com.raddware.flaremap.core.data.illnesses.Illness
+import com.raddware.flaremap.core.data.illnesses.IllnessRules
+import com.raddware.flaremap.core.data.illnesses.IllnessTemplate
+import com.raddware.flaremap.core.data.illnesses.Metric
 import com.raddware.flaremap.core.data.onboarding.OnboardingStep
 import com.raddware.flaremap.core.data.people.PersonRules
 import com.raddware.flaremap.core.data.people.Relation
@@ -23,17 +27,54 @@ internal data class OnboardingState(
     val isLeaving: Boolean = false,
     val answers: OnboardingAnswers = OnboardingAnswers(),
 ) {
-    /** Whether "Next" can be tapped on the step shown: the name step needs a name (S912). */
+    /**
+     * Whether "Next" can be tapped on the step shown: the name step needs a name (S912), and a ticked "Other" needs
+     * its name (S931).
+     */
     val canGoNext: Boolean
         get() = when (step) {
             OnboardingStep.Name -> answers.name.isValid
+            OnboardingStep.Illnesses -> answers.illnesses.isValid
             else -> true
         }
 }
 
 /** One answer per step, each as stored until the person changes it on screen. */
 @Immutable
-internal data class OnboardingAnswers(val name: NameAnswer = NameAnswer())
+internal data class OnboardingAnswers(
+    val name: NameAnswer = NameAnswer(),
+    val illnesses: IllnessesAnswer = IllnessesAnswer(),
+    val metrics: MetricsAnswer = MetricsAnswer(),
+)
+
+/**
+ * The illnesses step: the [offered] templates in the app's language, the keys of those [ticked], and "Other" with its
+ * name. [otherId] is the stored "Other" illness, which the end of onboarding opens in its editor (S907, S925).
+ */
+@Immutable
+internal data class IllnessesAnswer(
+    val offered: List<IllnessTemplate> = emptyList(),
+    val ticked: Set<String> = emptySet(),
+    val otherTicked: Boolean = false,
+    val otherName: String = "",
+    val otherId: String? = null,
+) {
+    val isValid: Boolean get() = !otherTicked || IllnessRules.validName(otherName) != null
+}
+
+/**
+ * The metrics step: each stored illness that has metrics, with its metrics as the step shows them, the "Required"
+ * switches as the person set them. Read when Load runs and again when the illnesses step is left.
+ */
+@Immutable
+internal data class MetricsAnswer(val groups: List<MetricGroup> = emptyList()) {
+    /** Whether the metrics step is one of the steps (S927). */
+    val hasAny: Boolean get() = groups.isNotEmpty()
+}
+
+/** One illness on the metrics step with its active [metrics]. */
+@Immutable
+internal data class MetricGroup(val illness: Illness, val metrics: List<Metric>)
 
 /**
  * The name step: who the person is for and their [name]. A new person is "Me" until the person chooses (onboarding
@@ -67,11 +108,26 @@ internal sealed interface OnboardingIntent {
     data class Back(val from: OnboardingStep) : OnboardingIntent
 
     /** The name step's field, after the typing pause. */
-    data class NameChanged(val name: String) : OnboardingIntent
+    data class NameChanged(val name: String) : OnboardingInput
 
     /** "Me" or "Someone I care for" on the name step. */
-    data class RelationChosen(val relation: Relation) : OnboardingIntent
+    data class RelationChosen(val relation: Relation) : OnboardingInput
+
+    /** A template's row on the illnesses step, [ticked] or not. */
+    data class IllnessTicked(val key: String, val ticked: Boolean) : OnboardingInput
+
+    /** "Other" on the illnesses step. */
+    data class OtherTicked(val ticked: Boolean) : OnboardingInput
+
+    /** The "Other" illness's name, after the typing pause. */
+    data class OtherNameChanged(val name: String) : OnboardingInput
+
+    /** A metric's "Required" switch on the metrics step. */
+    data class RequiredChanged(val metricId: String, val required: Boolean) : OnboardingInput
 }
+
+/** What the person changes on a step: applied at once, none waiting for another (MVI-12). */
+internal sealed interface OnboardingInput : OnboardingIntent
 
 internal sealed interface OnboardingPartial {
     data object Loading : OnboardingPartial
@@ -88,8 +144,12 @@ internal sealed interface OnboardingPartial {
     /** "Next" or "Skip" did not store: the step and its input stay. */
     data object MoveFailed : OnboardingPartial
 
-    /** [step] is shown, with [showsMetrics]: after "Next", "Skip" or Back. */
-    data class Shown(val step: OnboardingStep, val showsMetrics: Boolean) : OnboardingPartial
+    /**
+     * [step] is shown, with [showsMetrics]: after "Next", "Skip" or Back. [answers] replaces the answers when the
+     * step that was left read them again, as the illnesses step does; `null` keeps them.
+     */
+    data class Shown(val step: OnboardingStep, val showsMetrics: Boolean, val answers: OnboardingAnswers? = null) :
+        OnboardingPartial
 
     /** Onboarding is finished, or already was: only the leave is left. */
     data object Leaving : OnboardingPartial
@@ -97,4 +157,12 @@ internal sealed interface OnboardingPartial {
     data class NameChanged(val name: String) : OnboardingPartial
 
     data class RelationChosen(val relation: Relation) : OnboardingPartial
+
+    data class IllnessTicked(val key: String, val ticked: Boolean) : OnboardingPartial
+
+    data class OtherTicked(val ticked: Boolean) : OnboardingPartial
+
+    data class OtherNameChanged(val name: String) : OnboardingPartial
+
+    data class RequiredChanged(val metricId: String, val required: Boolean) : OnboardingPartial
 }

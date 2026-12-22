@@ -25,7 +25,7 @@ class OnboardingProcessorTest : OnboardingStoreTest() {
         val store = harness()
         advanceUntilIdle()
 
-        assertEquals(shown(OnboardingStep.Name), store.state)
+        assertEquals(shown(OnboardingStep.Name), store.state.withoutAnswers())
     }
 
     @Test
@@ -34,7 +34,7 @@ class OnboardingProcessorTest : OnboardingStoreTest() {
         val store = harness()
         advanceUntilIdle()
 
-        assertEquals(shown(OnboardingStep.Trackers, showsMetrics = true), store.state)
+        assertEquals(shown(OnboardingStep.Trackers, showsMetrics = true), store.state.withoutAnswers())
     }
 
     /** A stored metrics step whose illnesses lost their metrics shows the trackers step, and stores nothing. */
@@ -44,7 +44,7 @@ class OnboardingProcessorTest : OnboardingStoreTest() {
         val store = harness()
         advanceUntilIdle()
 
-        assertEquals(shown(OnboardingStep.Trackers), store.state)
+        assertEquals(shown(OnboardingStep.Trackers), store.state.withoutAnswers())
         assertEquals(StartPoint.Onboarding(OnboardingStep.Metrics, nobody = false), stored())
     }
 
@@ -72,7 +72,7 @@ class OnboardingProcessorTest : OnboardingStoreTest() {
         store.dispatch(OnboardingIntent.Retry)
         advanceUntilIdle()
 
-        assertEquals(shown(OnboardingStep.Illnesses), store.state)
+        assertEquals(shown(OnboardingStep.Illnesses), store.state.withoutAnswers())
     }
 
     @Test
@@ -84,7 +84,7 @@ class OnboardingProcessorTest : OnboardingStoreTest() {
         store.dispatch(OnboardingIntent.Next(OnboardingStep.Trackers))
         advanceUntilIdle()
 
-        assertEquals(shown(OnboardingStep.WorkDays), store.state)
+        assertEquals(shown(OnboardingStep.WorkDays), store.state.withoutAnswers())
         assertEquals(StartPoint.Onboarding(OnboardingStep.WorkDays, nobody = false), stored())
     }
 
@@ -102,7 +102,7 @@ class OnboardingProcessorTest : OnboardingStoreTest() {
         store.dispatch(OnboardingIntent.Next(OnboardingStep.Trackers))
         advanceUntilIdle()
 
-        assertEquals(shown(OnboardingStep.WorkDays), store.state)
+        assertEquals(shown(OnboardingStep.WorkDays), store.state.withoutAnswers())
         assertEquals(StartPoint.Onboarding(OnboardingStep.WorkDays, nobody = false), stored())
     }
 
@@ -148,7 +148,7 @@ class OnboardingProcessorTest : OnboardingStoreTest() {
         gate.complete(Unit)
         advanceUntilIdle()
 
-        assertEquals(shown(OnboardingStep.WorkDays), store.state)
+        assertEquals(shown(OnboardingStep.WorkDays), store.state.withoutAnswers())
         assertEquals(StartPoint.Onboarding(OnboardingStep.WorkDays, nobody = false), stored())
         assertEquals(writes + 1, settings.writes.size)
     }
@@ -170,7 +170,7 @@ class OnboardingProcessorTest : OnboardingStoreTest() {
         gate.complete(Unit)
         advanceUntilIdle()
 
-        assertEquals(shown(OnboardingStep.Trackers), store.state)
+        assertEquals(shown(OnboardingStep.Trackers), store.state.withoutAnswers())
         assertEquals(1, toaster.shown.size)
     }
 
@@ -188,7 +188,7 @@ class OnboardingProcessorTest : OnboardingStoreTest() {
 
         store.dispatch(OnboardingIntent.Back(OnboardingStep.WorkDays))
         runCurrent()
-        assertEquals(shown(OnboardingStep.Trackers), store.state)
+        assertEquals(shown(OnboardingStep.Trackers), store.state.withoutAnswers())
         // Only Back's write waits; a "Next" run beside it would store first and then be overwritten.
         progress.writeGate = null
         store.dispatch(OnboardingIntent.Next(OnboardingStep.Trackers))
@@ -196,7 +196,7 @@ class OnboardingProcessorTest : OnboardingStoreTest() {
         gate.complete(Unit)
         advanceUntilIdle()
 
-        assertEquals(shown(OnboardingStep.Trackers), store.state)
+        assertEquals(shown(OnboardingStep.Trackers), store.state.withoutAnswers())
         assertEquals(StartPoint.Onboarding(OnboardingStep.Trackers, nobody = false), stored())
     }
 
@@ -222,7 +222,7 @@ class OnboardingProcessorTest : OnboardingStoreTest() {
         store.dispatch(OnboardingIntent.Next(OnboardingStep.Trackers))
         advanceUntilIdle()
 
-        assertEquals(shown(OnboardingStep.Trackers), store.state)
+        assertEquals(shown(OnboardingStep.Trackers), store.state.withoutAnswers())
         assertEquals(StartPoint.Onboarding(OnboardingStep.Trackers, nobody = false), stored())
         assertEquals(OnboardingMessage.DidNotSave, assertIs<Toast.Error>(toaster.shown.single()).message)
 
@@ -232,29 +232,29 @@ class OnboardingProcessorTest : OnboardingStoreTest() {
         store.dispatch(assertIs<OnboardingIntent.Next>(toasts.retries.first()))
         advanceUntilIdle()
 
-        assertEquals(shown(OnboardingStep.WorkDays), store.state)
+        assertEquals(shown(OnboardingStep.WorkDays), store.state.withoutAnswers())
     }
 
     /** S927: after the illnesses step the stored illnesses decide, for "Next" and for "Skip", and the count follows. */
     @Test
     fun afterTheIllnessesStepTheStoredIllnessesDecideWhetherTheMetricsStepFollows() = runTest {
-        val person = stoppedAt(OnboardingStep.Illnesses)
+        stoppedAt(OnboardingStep.Illnesses)
         val store = harness()
         advanceUntilIdle()
 
         store.dispatch(OnboardingIntent.Skip(OnboardingStep.Illnesses))
         advanceUntilIdle()
-        assertEquals(shown(OnboardingStep.Trackers), store.state)
+        assertEquals(shown(OnboardingStep.Trackers), store.state.withoutAnswers())
         assertEquals(StartPoint.Onboarding(OnboardingStep.Trackers, nobody = false), stored())
 
         store.dispatch(OnboardingIntent.Back(OnboardingStep.Trackers))
         advanceUntilIdle()
-        assertEquals(shown(OnboardingStep.Illnesses), store.state)
-        illness(person, withMetric = true)
+        assertEquals(shown(OnboardingStep.Illnesses), store.state.withoutAnswers())
+        store.dispatch(OnboardingIntent.IllnessTicked(ECZEMA.key, ticked = true))
 
         store.dispatch(OnboardingIntent.Next(OnboardingStep.Illnesses))
         advanceUntilIdle()
-        assertEquals(shown(OnboardingStep.Metrics, showsMetrics = true), store.state)
+        assertEquals(shown(OnboardingStep.Metrics, showsMetrics = true), store.state.withoutAnswers())
         assertEquals(StartPoint.Onboarding(OnboardingStep.Metrics, nobody = false), stored())
     }
 
@@ -267,14 +267,14 @@ class OnboardingProcessorTest : OnboardingStoreTest() {
 
         store.dispatch(OnboardingIntent.Back(OnboardingStep.WorkDays))
         advanceUntilIdle()
-        assertEquals(shown(OnboardingStep.Trackers), store.state)
+        assertEquals(shown(OnboardingStep.Trackers), store.state.withoutAnswers())
         assertEquals(StartPoint.Onboarding(OnboardingStep.Trackers, nobody = false), stored())
         assertEquals(emptyList(), logger.entries)
 
         progress.writeFailure = AppError.Storage
         store.dispatch(OnboardingIntent.Back(OnboardingStep.Trackers))
         advanceUntilIdle()
-        assertEquals(shown(OnboardingStep.Illnesses), store.state)
+        assertEquals(shown(OnboardingStep.Illnesses), store.state.withoutAnswers())
         assertEquals(
             listOf(RecordingLogger.Entry(RecordingLogger.Level.Warn, LogTag.Data, OnboardingEvent.BackNotStored)),
             logger.entries,
@@ -289,7 +289,7 @@ class OnboardingProcessorTest : OnboardingStoreTest() {
         store.dispatch(OnboardingIntent.Back(OnboardingStep.Name))
         advanceUntilIdle()
 
-        assertEquals(shown(OnboardingStep.Name), store.state)
+        assertEquals(shown(OnboardingStep.Name), store.state.withoutAnswers())
         assertEquals(StartPoint.Onboarding(OnboardingStep.Name, nobody = true), stored())
     }
 
@@ -304,7 +304,7 @@ class OnboardingProcessorTest : OnboardingStoreTest() {
         store.dispatch(OnboardingIntent.Skip(OnboardingStep.Illnesses))
         advanceUntilIdle()
 
-        assertEquals(shown(OnboardingStep.Trackers), store.state)
+        assertEquals(shown(OnboardingStep.Trackers), store.state.withoutAnswers())
         assertEquals(StartPoint.Onboarding(OnboardingStep.Trackers, nobody = false), stored())
     }
 
@@ -338,7 +338,7 @@ class OnboardingProcessorTest : OnboardingStoreTest() {
         store.dispatch(OnboardingIntent.Next(OnboardingStep.Reminder))
         advanceUntilIdle()
 
-        assertEquals(shown(OnboardingStep.Reminder), store.state)
+        assertEquals(shown(OnboardingStep.Reminder), store.state.withoutAnswers())
         assertEquals(emptyList(), navigation.finished)
         assertEquals(1, toaster.shown.size)
     }

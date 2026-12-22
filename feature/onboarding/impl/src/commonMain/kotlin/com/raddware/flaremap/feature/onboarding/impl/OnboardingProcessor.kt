@@ -51,6 +51,18 @@ internal class OnboardingProcessor(
 
             is OnboardingIntent.RelationChosen ->
                 emit(Output.Partial(OnboardingPartial.RelationChosen(intent.relation)))
+
+            is OnboardingIntent.IllnessTicked ->
+                emit(Output.Partial(OnboardingPartial.IllnessTicked(intent.key, intent.ticked)))
+
+            is OnboardingIntent.OtherTicked -> emit(Output.Partial(OnboardingPartial.OtherTicked(intent.ticked)))
+
+            is OnboardingIntent.OtherNameChanged -> emit(
+                Output.Partial(OnboardingPartial.OtherNameChanged(intent.name)),
+            )
+
+            is OnboardingIntent.RequiredChanged ->
+                emit(Output.Partial(OnboardingPartial.RequiredChanged(intent.metricId, intent.required)))
         }
     }
 
@@ -65,7 +77,7 @@ internal class OnboardingProcessor(
                 Output.Partial(OnboardingPartial.MoveFailed)
             }
 
-            is OnboardingIntent.Back, is OnboardingIntent.NameChanged, is OnboardingIntent.RelationChosen -> null
+            is OnboardingIntent.Back, is OnboardingInput -> null
         }
 
     /**
@@ -87,15 +99,9 @@ internal class OnboardingProcessor(
     }
 
     /** The stored [step] with what every step has stored, or the load failure. */
-    private suspend fun loaded(step: OnboardingStep): OnboardingPartial {
-        val metrics = when (val read = work.showsMetrics()) {
-            is Outcome.Failure -> return OnboardingPartial.Failed(OnboardingFailure.DidNotLoad)
-            is Outcome.Success -> read.value
-        }
-        return when (val answers = steps.read()) {
-            is Outcome.Failure -> OnboardingPartial.Failed(OnboardingFailure.DidNotLoad)
-            is Outcome.Success -> OnboardingPartial.Loaded(step, metrics, answers.value)
-        }
+    private suspend fun loaded(step: OnboardingStep): OnboardingPartial = when (val answers = steps.read()) {
+        is Outcome.Failure -> OnboardingPartial.Failed(OnboardingFailure.DidNotLoad)
+        is Outcome.Success -> OnboardingPartial.Loaded(step, answers.value.metrics.hasAny, answers.value)
     }
 
     /**
@@ -106,24 +112,7 @@ internal class OnboardingProcessor(
         // "Next" also needs the step's answer to be complete, as its button does (S912).
         if (!isShowing(from, state()) || (!skipping && !state().canGoNext)) return
         emit(Output.Partial(OnboardingPartial.Moving))
-        val marker: suspend () -> Outcome<Reached> = {
-            val metrics = if (from == OnboardingStep.Illnesses) {
-                work.showsMetrics()
-            } else {
-                Outcome.Success(state().showsMetrics)
-            }
-            when (metrics) {
-                is Outcome.Failure -> metrics
-
-                is Outcome.Success -> {
-                    val to = OnboardingSteps.after(from, metrics.value)
-                    when (val stored = if (to == null) work.finish() else work.moveTo(to)) {
-                        is Outcome.Failure -> stored
-                        is Outcome.Success -> Outcome.Success(Reached(to, metrics.value))
-                    }
-                }
-            }
-        }
+        val marker: suspend () -> Outcome<Reached> = { reach(from, state) }
         val step = steps.of(from)
         // A step can only end with what the marker returned, so it has moved exactly when this is a success.
         val moved = if (skipping) step.skip(marker) else step.next(state, marker)
@@ -139,7 +128,29 @@ internal class OnboardingProcessor(
                 navigation.finish()
             }
 
-            else -> emit(Output.Partial(OnboardingPartial.Shown(to.step, to.showsMetrics)))
+            else -> emit(Output.Partial(OnboardingPartial.Shown(to.step, to.showsMetrics, to.answers)))
+        }
+    }
+
+    /**
+     * The marker of a move from [from]: the step after it stored, or the onboarding finished after the last. After the
+     * illnesses or the metrics step both answers are read again as stored (S927, S1014), so what "Skip" left unsaved
+     * is not shown again.
+     */
+    private suspend fun reach(from: OnboardingStep, state: () -> OnboardingState): Outcome<Reached> {
+        val rereads = from == OnboardingStep.Illnesses || from == OnboardingStep.Metrics
+        return when (val read = if (rereads) steps.afterIllnesses() else Outcome.Success(null)) {
+            is Outcome.Failure -> read
+
+            is Outcome.Success -> {
+                val answers = read.value?.let { state().answers.copy(illnesses = it.illnesses, metrics = it.metrics) }
+                val showsMetrics = answers?.metrics?.hasAny ?: state().showsMetrics
+                val to = OnboardingSteps.after(from, showsMetrics)
+                when (val stored = if (to == null) work.finish() else work.moveTo(to)) {
+                    is Outcome.Failure -> stored
+                    is Outcome.Success -> Outcome.Success(Reached(to, showsMetrics, answers))
+                }
+            }
         }
     }
 
@@ -162,8 +173,11 @@ internal class OnboardingProcessor(
         action = ToastAction(OnboardingMessage.TryAgain, ToastActionIcon.Retry) { toasts.tryAgain(retry) },
     )
 
-    /** The step stored after a step's writes, `null` when onboarding was finished, with [showsMetrics] as read. */
-    private data class Reached(val step: OnboardingStep?, val showsMetrics: Boolean)
+    /**
+     * The step stored after a step's writes, `null` when onboarding was finished, with [showsMetrics] as read and the
+     * [answers] read again, if they were.
+     */
+    private data class Reached(val step: OnboardingStep?, val showsMetrics: Boolean, val answers: OnboardingAnswers?)
 }
 
 /**
@@ -175,5 +189,5 @@ internal class OnboardingProcessor(
 internal fun onboardingPolicy(intent: OnboardingIntent): IntentPolicy = when (intent) {
     OnboardingIntent.Load, OnboardingIntent.Retry -> IntentPolicy.Latest(LOAD_KEY)
     is OnboardingIntent.Next, is OnboardingIntent.Skip, is OnboardingIntent.Back -> IntentPolicy.Once(STEP_KEY)
-    is OnboardingIntent.NameChanged, is OnboardingIntent.RelationChosen -> IntentPolicy.Concurrent
+    is OnboardingInput -> IntentPolicy.Concurrent
 }
