@@ -2,8 +2,8 @@
 
 - Status: Proposed (2026-12-22), for the owner to accept. The screen, its wording and its buttons are the approved
   draft, `docs/designs/start-error-draft/` (owner, 2026-12-22; `REVIEW.md` holds every answer). This ADR decides how it
-  is built. Five questions at the end are the owner's; the text says where an answer would change it. Nothing was built
-  or run.
+  is built. Its questions were answered on 2026-12-22 and the text follows the answers (section "Answers, 2026-12-22").
+  Nothing was built or run.
 - Date: 2026-12-22
 - Rules: PROC-01 to PROC-05, ARCH-01 to ARCH-03, MVI-04 to MVI-08, MVI-10 to MVI-14, DI-02, DI-03, KT-04, KT-05, KT-08,
   KMP-01, KMP-02, DATA-01, DATA-03, UI-10, UI-13, UI-16, TEST-01, TEST-02, SEC-01, SEC-02.
@@ -26,7 +26,8 @@
 - `UnlockGate.ask` reads the App lock setting from the database and answers `null` when it cannot (`AppUnlockGate.kt`).
 - `writeZip` takes each entry as one `ByteArray` and needs its CRC before its bytes (`ZipArchive.kt`). `ExportWriter`
   turns every `IOException` into `NotSaved`, whichever side failed (`ExportWriter.kt`).
-- `core:data` has no file API: `kotlinx-io-core` is used by `:composeApp` and `core:logging` only.
+- `core:data` had no file API. The owner approved `org.jetbrains.kotlinx:kotlinx-io-core` 0.9.3, already shipped
+  through `:composeApp` and `core:logging`, as an `implementation` dependency of `core:data` (2026-12-22; PROC-04).
 
 **What the libraries do** (Room 3.0.3 and androidx.sqlite 2.7.1). The Gradle cache holds no sources jar for them, so the
 sources jars of the same coordinates were fetched from Google's Maven repository and checked against the cached class
@@ -129,14 +130,31 @@ So a reader that uses Koin's database before the data is open creates and locks 
 cannot be taken (a data folder that cannot be written) it receives Room's `IllegalStateException`, which no repository
 catches. The first guard is therefore that nothing uses Koin's database before `Opened`.
 
-**Who waits.** The first attempt is started at the app's start on the application scope, before the settings are read.
-The readers that start with the app (`StartupSettings`, the language follower, the root's followers of the logging and
-masking settings and of the undo offers) do not read until the state is `Opened`. For the first frame, `StartupSettings`
-waits only until the state is no longer `NotTried`: after `Refused` it counts its four settings as read without reading
-them, which leaves System, as decided for an unreadable setting. The wait is one function on `DataOpening`'s state, used
-at those places; the building stage lists every reader that starts before the host. A test finds one that was
-forgotten: the gate counts every call it gets before `Opened`, and both a healthy start and a start that stays refused
-through several pauses, on the real graph, must count none.
+**Who waits.** The first attempt is started at the app's start on the application scope, before anything is read.
+Every reader that starts before the host waits for `Opened` through one function on `DataOpening`'s state:
+
+| Reader at the start | Reads | What shows until the data is open |
+|---|---|---|
+| `LanguageSetting`, followed from the app's start | `setting` | The device's language, English if the app does not have it |
+| `ThemeSetting`, through `StartupSettings` and the theme's follower | `setting` | System |
+| `MotionSetting`, the same way | `setting` | What the device says about reduced motion |
+| `DisplaySizeSetting`, the same way | `setting` | Automatic |
+| `LoggingSwitch` | `setting` | Lines wait in memory. After `Refused` the choice is "unknown", as after a failed read today: lines are dropped and a crash is still recorded |
+| `MaskingSwitch` | `setting` | Nothing is applied, as before its first read today |
+| `UndoOfferOnPersonSwitch` | the active person | Nothing: no offer can exist yet |
+| `StartFollower` | the start | The logo; it gets its first start from `open()` itself |
+
+- **A healthy start does not change.** The logo is held until the data is open, the four settings of `StartupSettings`
+  are read and the start is decided, as today. The first frame is in the stored language and theme.
+- **After `Refused`** `StartupSettings` counts its four settings as read without reading them, so the logo is released
+  and the start error shows in the device's language and the System theme (S1072). The theme's follower around the
+  start error (`LocalAppProvider`) is one of the waiting readers, so it does not read under the error.
+- **When the data opens later** (after "Try again", a re-read or "Start fresh"), the start error stays until the four
+  settings have been read once, then the app shows. So the app's first frame is in the stored language and theme
+  then too, and never changes them in view (S1084).
+- The building stage lists the readers again from the code, since the table is read from `lane/onboarding-app`. A test
+  finds one that was forgotten: the gate counts every call it gets before `Opened`, and both a healthy start and a
+  start that stays refused through several pauses, on the real graph, must count none.
 
 **The follower** (amends ADR 0014's stage 4). `StartFollower` stays what it is. Its loop calls `open()` instead of
 collecting `observeStart()` until a start is decided: `Refused` gives `Failed` with the cause, and the pause and "Try
@@ -163,8 +181,31 @@ Options rejected:
 - **Restart Koin, or the process, after "Start fresh".** Every single, scope and platform hook would be built twice,
   and iOS cannot restart itself.
 
-Cost: a healthy start opens the file twice, once by the opener and once by Koin's database. Unmeasured; expected to be
-a few milliseconds, since the second open finds nothing to migrate.
+**What two opens cost, and why they stay.** A healthy start now does three things where it did one:
+
+- The probe: one read-only open through the driver and one statement that reads the file's first page. No Room.
+- The opener's own database: Room's lock file, one connection, four settings statements, the version and the identity
+  hash, the start query, and a close. When the last run was ended without closing, the close also writes the `-wal`
+  back into the main file, which Koin's database would otherwise do later.
+- Koin's database then opens as it does today, and finds nothing to create or migrate.
+
+None of this was run. Each is a handful of local statements on a file the system has just read, behind the logo that
+already waits for five reads; the estimate is a few milliseconds on a desktop and some tens at most on a phone. SE3
+measures it on the JVM and SE8 on the owner's phone, and the figure goes into this ADR.
+
+Could a healthy start open Koin's database directly, and take this path only after a failure? Looked at and rejected:
+
+- **The start read can fail after a good open** (a damaged page in `person` or `setting`). Koin's database would then
+  hold the file on the start error, and it can only be let go by closing it for good (context item 8). "Start fresh"
+  would need a restart of the process, which is the thing this design avoids.
+- **The gate would have to let everyone in while the opener forces the open.** A reader that was forgotten could then
+  be the one that receives Room's exception. With an own database the gate stays shut until the file is known good,
+  so the guarantee does not depend on every reader waiting.
+- **A newer file would be touched by Room** before it is refused (context item 5).
+
+**The probe could move behind a failure** (run it only when Room refuses, to tell "newer" from "not known"). That saves
+the cheapest of the three steps and lets Room set its journal mode on a newer app's file. It is the fallback if the
+measurement asks for one; it changes nothing else in this ADR.
 
 ## Decision 2: the classifier, and the test that pins it
 
@@ -191,8 +232,8 @@ driver and asserts the cause: a file of random bytes (26); a real database with 
 a database with `PRAGMA max_page_count` set low and then filled (13); a second connection holding `BEGIN EXCLUSIVE`
 (5); a path whose folder does not exist (14, no message part). One more asserts the message of a failed statement
 starts with `Error code: `. A library update that changes the text, or turns extended codes off or on, fails these
-tests. They need real files: with question 5 answered (a) they are common tests and run on the JVM and on iOS; with (b)
-the ones that write a file are JVM tests, a named exception to TEST-01. Android runs the same common code on the same
+tests. They need real files and are common tests, written with `kotlinx-io-core`, so they run on the JVM and on iOS.
+Android runs the same common code on the same
 bundled SQLite and is not run (ADR 0006), which stays unverified.
 
 Option rejected: a table of expected message strings. It would pass while the library changed under it.
@@ -203,7 +244,7 @@ Option rejected: a table of expected message strings. It would pass while the li
 |---|---|---|
 | `DataOpening`, the gate, the probe, the classifier, the lock | `core:data`, `opening` | It owns the file, Room and the driver (ADR 0006) |
 | The copy and the reset (decisions 4 and 5) | `core:data`, `opening` | They need the file's names and the same lock |
-| The file calls they make | An internal interface, `DataFiles`, in `core:data` | So the order and a half-done delete are tested with a fake. Where its real implementation lives is question 5 |
+| The file calls they make | An internal interface, `DataFiles`, in `core:data`, implemented there on `kotlinx-io-core` | So the order and a half-done delete are tested with a fake |
 | The streamed ZIP entry | `core:data`, `inventory` | `writeZip` is there |
 | `askDevice` on `UnlockGate` | `core:platform`, implemented in `:composeApp` | Decision 7 |
 | The screen, its Store, its strings | `:composeApp` | It stands outside the host and the shell, where `StartErrorScreen` already is |
@@ -245,7 +286,7 @@ public sealed interface ResetResult {
     public data object Done : ResetResult
     /** The marker could not be written, so no file was touched. */
     public data object NothingDeleted : ResetResult
-    /** The marker is written and a file is still there. It is finished at the next attempt to open. */
+    /** The marker is written and a file is still there. The app finishes it at the next attempt to open. */
     public data object Unfinished : ResetResult
     /** The data opened before the delete began. Nothing was deleted. */
     public data object DataOpened : ResetResult
@@ -271,6 +312,18 @@ at every later start. So the file is never opened while the marker exists: the r
 database file without its `-wal`, which has lost commits) are never shown as the user's data, and a re-read cannot open
 them. The same rule keeps a later start from deleting data that opened after a half-done delete.
 
+**A delete that did not finish** (integrator's choice on the coordinator's answer, 2026-12-22; S1081). The app finishes
+it by itself at the next read, 5 seconds later at most, or at the next start. The dialog says so and offers no
+"Cancel", because the data is not kept. This replaces the draft's wording for `Unfinished`; `NothingDeleted` keeps the
+draft's "Nothing was deleted" with "Try again" and "Cancel". Draft words (UI-14; the Arabic is a draft, as the page's):
+
+| | English | Arabic |
+|---|---|---|
+| Title | Couldn't finish deleting | تعذّر إكمال الحذف |
+| Text | Flaremap will finish deleting by itself, now or the next time it opens. | سيُكمل Flaremap الحذف تلقائيًا، الآن أو عند فتحه في المرة القادمة. |
+| Filled button | Try again | حاول مجددًا |
+| Second button | Close | إغلاق |
+
 **After `Done`** the Processor asks the follower to try again at once. The attempt creates the new file through the
 opener's own database, reads "nobody", and answers `Opened` with onboarding at the name step; the follower puts the
 navigator there with its existing "start over", which also drops a back stack that Android restored. Koin's database
@@ -285,7 +338,7 @@ proved by the JVM test of decision 9.
 **A second window or process.** Android and iOS run one process; two windows share the Store, the lock and the
 follower, so they show the same thing and one delete runs. The desktop has no guard against a second Flaremap process
 today. On Windows its open files stop the delete (`Unfinished`). On macOS and Linux the delete succeeds under it and it
-keeps writing to files that are gone. This ADR does not solve that: question 3.
+keeps writing to files that are gone. This ADR does not solve that. It is recorded as a plan item (S1082).
 
 **Language and theme** on the start error are System, since both are stored in the data that cannot be read (the
 draft's section 10, approved).
@@ -368,16 +421,16 @@ public suspend fun askDevice(reason: String): UnlockResult
 ```
 
 - `DeviceLock.availability()` is `Available`: `unlock(reason)` is asked and its answer returned.
-- It is `NoCredential` or `NotAvailable`: nothing is asked and the answer is `Unlocked` (S1079; the second half of
-  question 1).
+- It is `NoCredential` or `NotAvailable`: nothing is asked and the answer is `Unlocked`. The owner's rule is "whenever
+  the device has a screen lock", and a device with no lock the app can use has none to ask (S1079).
 - The Processor: `Unlocked` goes on; `Cancelled` does nothing and shows nothing; anything else is the "Couldn't confirm
   it's you" notice, on the screen for the copy and inside the dialog for the delete, which keeps its ticked box.
 - The reasons are two new strings. "Report a problem" never asks.
 
-**A conflict the owner must settle (question 1).** The draft draws that card for "a failed or refused unlock". S783
-(owner, 2026-12-18) made a failed unlock the same as a cancel on every platform, with four results and no `Failed`. As
-built here the card shows only when the prompt answers `NoCredential` or `NotAvailable` after the device said it had a
-lock, which is rare.
+**The failure card** (integrator's choice on the coordinator's answer, 2026-12-22; S1080). The draft draws "Couldn't
+confirm it's you" for "a failed or refused unlock". S783 (owner, 2026-12-18) made a failed unlock the same as a cancel
+on every platform, and that stands: a failed try shows nothing. The card shows only when the device said it had a lock
+and the prompt then could not be shown (`NoCredential` or `NotAvailable` from `unlock`), which is rare.
 
 Option rejected: a start-error class of its own on `DeviceLock`, as `PrivacyUnlock` is. It works, but the second rule
 would sit away from the first.
@@ -398,13 +451,13 @@ would sit away from the first.
   where the user puts it; the iOS temporary copy is removed by the export's own code and by "Start fresh".
 - **The report** gets the failure's type and message from `Refused.detail`, through the masker. The owner accepted
   that a name can pass; the draft's proposal to mask paths as `<path>` was approved with it and belongs to the masker,
-  so to the Logs lane. The report's "Message" line is not shipped before that pattern exists.
+  so to the Logs lane, which builds it. The report's "Message" line is not shipped before that pattern exists.
 - **SEC-02.** Nothing is sent. "Update the app" opens nothing.
 
 ## Decision 9: tests
 
 - **The classifier:** decision 2's real exceptions.
-- **A really damaged file** (real files in a temporary directory, on the JVM; common or JVM-only as question 5 says):
+- **A really damaged file** (a common test on real files in a temporary directory; the JVM run is the proof on Windows):
   a database is created
   with rows through the real builder, closed, and damaged in three ways: random bytes over the whole file, pages
   overwritten in the middle, the file cut short. Each must give `Refused(Damaged)`, must leave the gate closed (a DAO
@@ -446,53 +499,43 @@ placeholder with its own row.
 - That a read-only open of a database in WAL mode, with a `-wal` beside it, reads `user_version` without changing or
   checkpointing anything, and what it does when the `-shm` is missing. A probe that fails decides nothing, so the
   risk is a wrong label for a newer file, not a refused healthy one.
-- That the theme, motion and display size are read again when the data opens after the start error without "Start
-  fresh" (a full disk freed, a program that let go). `StartupSettings` reads them once; whether the appearance
-  follower picks them up was not traced. The language follower starts again with the root.
+- How `StartupSettings` and the theme's follower are changed so that the four settings are read once after a late
+  open and before the app shows (decision 1, "Who waits"). `StartupSettings` reads them once today; the change is
+  designed here and not traced through `AppearanceSettings`.
 - That an Android device throws the same message text. Android's exception is the framework's class, built by the same
   JNI code; common tests do not run as Android tests.
 - That a full disk gives code 13 at an open on each platform, and not an I/O error (10), which is `NotKnown`.
-- The cost of opening the file twice at a healthy start.
+- The cost of the probe and the second open at a healthy start; estimated in decision 1, measured in SE3 and SE8.
 - That kotlinx's stack-trace recovery, if it copies the exception, keeps its message (the classifier reads it).
-- The Logs lane's interfaces: it has no commit yet, so they are named by role only.
+- The Logs lane's interfaces, named by role only: a report builder that needs no database and takes the cause, the
+  failure's type and its message; the masker with file paths as `<path>`; the email opening with "not available", which
+  on the desktop saves the report as a file and then opens the email (owner, 2026-12-22).
 - Onboarding's stage 4 is read on its branch and can change before it reaches `main`.
 - Every platform's save dialog and unlock prompt from this screen, and everything on iOS (PROC-05).
 
-## Questions for the owner
+## Answers, 2026-12-22
 
-0. **A correction to the approved draft, to note.** The draft's section 3 and `REVIEW.md` say the error number is a
-   primary result code because extended codes are off. The library turns them on (context item 3). The causes shown
-   do not change; the classifier takes the low byte. The draft is not edited here.
-1. **When does "Couldn't confirm it's you" show?** The draft says after a failed or refused unlock; S783 says a failed
-   unlock is a cancel, which shows nothing. (a) Keep S783: the card shows only when the device has a lock and the
-   prompt cannot be shown (recommended; nothing else changes). (b) Add a "failed" result to the device lock on all
-   three platforms, so a failed try shows the card here; Settings would see it too. Also: when the platform has no lock
-   the app can use (some Linux systems), the copy and the delete go on without asking (recommended), or are refused.
-2. **"Cancel" after "Couldn't finish deleting".** (a) The delete is finished by itself at the next read, 5 seconds
-   later at most, and at the next start, as the approved draft recommends (recommended; the dialog's "or cancel" then
-   needs other words, since the data is not kept). (b) Cancel stops it for good: what is left is opened if it can be,
-   which can be an older state of the data.
-3. **A second Flaremap on the same computer.** (a) Leave it for now and record it (recommended for this build).
-   (b) Let only one run: a second start brings the first to the front. It is a change of its own, in its own lane.
-4. **iOS with no free space.** "Save a copy" is offered for that cause, but iOS writes the whole file into its
-   temporary folder before its dialog opens, which needs the space that is missing. (a) Keep the button; it fails with
-   "Couldn't save the copy" (recommended: freeing a little space makes it work). (b) Leave the button out on iOS for
-   this cause.
-5. **A library in one more module** (PROC-04). `org.jetbrains.kotlinx:kotlinx-io-core` 0.9.3, already approved and
-   shipped in the app through `:composeApp` and `core:logging`, as an `implementation` dependency of `core:data`, to
-   read and delete its own files. (a) Approve (recommended: the file code and its tests stay in common code and run on
-   iOS too). (b) No: `DataFiles` becomes public and `:composeApp` implements it; the damaged-file test becomes a JVM
-   test and a named exception to TEST-01.
+Given by the coordinator. Only the library is the owner's own answer; the others are integrator's choices, logged for
+the owner to review.
+
+| # | Question | Answer |
+|---|---|---|
+| 0 | The draft says extended result codes are off | Corrected in the page's sentence and in `REVIEW.md`, with a dated note. The causes shown do not change |
+| 1 | When "Couldn't confirm it's you" shows | S783 stands: a failed unlock is a cancel. The card shows only when the prompt cannot be shown. With no usable lock the copy and the delete go on unasked (S1079, S1080) |
+| 2 | "Cancel" after a delete that did not finish | The app finishes the delete by itself; the dialog says so and has "Close" (S1081; decision 4) |
+| 3 | A second Flaremap on one computer | Recorded as a plan item, not solved here (S1082) |
+| 4 | iOS with no free space | "Save a copy" stays; it fails with "Couldn't save the copy" until space is freed, because iOS writes the file to its temporary folder first (S1083) |
+| 5 | `kotlinx-io-core` 0.9.3 in `core:data` | Approved by the owner, 2026-12-22, as an `implementation` dependency; it already ships in the app |
 
 ## Integrator's choices
 
-S1070 to S1079, in `docs/DECISIONS-TO-REVIEW.md`, each for the owner to review.
+S1070 to S1084, in `docs/DECISIONS-TO-REVIEW.md`, each for the owner to review.
 
 ## Consequences
 
-- No dependency is added by this ADR; question 5 proposes one use of an approved one.
+- No new artifact: `core:data` uses `kotlinx-io-core` 0.9.3, which the app already ships (owner, 2026-12-22).
 - `core:data` gains one package and three public interfaces; `UnlockGate` gains one member; `ZipEntry` gains a kind.
-- The app's start gains one step before the settings are read, and the file is opened twice.
+- The app's start gains one step before the settings are read: a probe and a short-lived open, then Koin's own.
 - A file from a newer app, and a changed schema on a developer's device, no longer end the app.
 - `OnboardingProgress.observeStart()` is unchanged; the follower takes its first start from `DataOpening`.
 
