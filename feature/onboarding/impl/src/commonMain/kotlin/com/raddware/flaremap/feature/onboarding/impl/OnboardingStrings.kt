@@ -2,6 +2,8 @@ package com.raddware.flaremap.feature.onboarding.impl
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import com.raddware.flaremap.core.data.illnesses.MetricDirection
+import com.raddware.flaremap.core.data.illnesses.MetricType
 import com.raddware.flaremap.core.designsystem.LocalAppLanguage
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.localization.pick
@@ -48,6 +50,21 @@ public interface OnboardingStrings {
 
     /** The name step's field. */
     public val nameLabel: String
+
+    /** The illnesses step's last row. */
+    public val other: String
+
+    /** The field under "Other" for its name. */
+    public val illnessNameLabel: String
+
+    /** Above the switches of the metrics step. */
+    public val required: String
+
+    /** A metric switch's state when it is off, read by screen readers where "Required" is read when it is on. */
+    public val notRequired: String
+
+    /** A metric's line on the metrics step: its type, and which way is better ("Scale 0 to 10 · lower is better"). */
+    public fun metricLine(type: MetricType, direction: MetricDirection, unit: String?): String
 
     /** The count beside Back: "2 of 6". */
     public fun count(step: Int, of: Int): String

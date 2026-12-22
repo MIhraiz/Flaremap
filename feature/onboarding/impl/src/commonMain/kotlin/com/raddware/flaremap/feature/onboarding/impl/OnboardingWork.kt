@@ -1,13 +1,9 @@
 package com.raddware.flaremap.feature.onboarding.impl
 
 import com.raddware.flaremap.core.common.Outcome
-import com.raddware.flaremap.core.data.illnesses.Illness
-import com.raddware.flaremap.core.data.illnesses.IllnessRepository
-import com.raddware.flaremap.core.data.illnesses.MetricRepository
 import com.raddware.flaremap.core.data.onboarding.OnboardingProgress
 import com.raddware.flaremap.core.data.onboarding.OnboardingStep
 import com.raddware.flaremap.core.data.onboarding.StartPoint
-import com.raddware.flaremap.core.data.people.ActivePerson
 import com.raddware.flaremap.core.logging.AppLogger
 import com.raddware.flaremap.core.logging.LogEvent
 import com.raddware.flaremap.core.logging.LogTag
@@ -40,13 +36,7 @@ internal object MarkerOnly : OnboardingStepWork {
  * onboarding is the only one (ADR 0014, decision 2).
  */
 @Factory
-internal class OnboardingWork(
-    private val progress: OnboardingProgress,
-    private val activePerson: ActivePerson,
-    private val illnesses: IllnessRepository,
-    private val metrics: MetricRepository,
-    private val logger: AppLogger,
-) {
+internal class OnboardingWork(private val progress: OnboardingProgress, private val logger: AppLogger) {
     /** Where the app starts now: the first value only (ADR 0014, decision 3). */
     suspend fun start(): Outcome<StartPoint> = progress.observeStart().first()
 
@@ -58,33 +48,6 @@ internal class OnboardingWork(
     /** Stores [step] after Back has shown it; a failure is logged and costs a resume one step later (decision 2). */
     suspend fun moveBackTo(step: OnboardingStep) {
         if (progress.moveTo(step) is Outcome.Failure) logger.warn(LogTag.Data, OnboardingEvent.BackNotStored)
-    }
-
-    /**
-     * Whether the metrics step is one of the steps: an active illness of the person being set up has an active metric
-     * (S927). With nobody yet, it is not.
-     */
-    suspend fun showsMetrics(): Outcome<Boolean> = when (val person = activePerson.observe().first()) {
-        is Outcome.Failure -> person
-        is Outcome.Success -> person.value?.let { hasMetric(it.id) } ?: Outcome.Success(false)
-    }
-
-    private suspend fun hasMetric(personId: String): Outcome<Boolean> =
-        when (val active = illnesses.observeActive(personId).first()) {
-            is Outcome.Failure -> active
-            is Outcome.Success -> anyHasMetric(active.value)
-        }
-
-    private suspend fun anyHasMetric(active: List<Illness>): Outcome<Boolean> {
-        var found: Outcome<Boolean> = Outcome.Success(false)
-        for (illness in active) {
-            found = when (val read = metrics.observeActive(illness.id).first()) {
-                is Outcome.Failure -> read
-                is Outcome.Success -> Outcome.Success(read.value.isNotEmpty())
-            }
-            if (found != Outcome.Success(false)) break
-        }
-        return found
     }
 }
 

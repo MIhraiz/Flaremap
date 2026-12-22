@@ -109,8 +109,11 @@ private fun OnboardingStepFrame(state: OnboardingState, onIntent: (OnboardingInt
         when (step) {
             OnboardingStep.Name -> NameStepContent(state.answers.name, sync, enabled = !state.isMoving, onIntent)
 
-            OnboardingStep.Illnesses,
-            OnboardingStep.Metrics,
+            OnboardingStep.Illnesses ->
+                IllnessesStepContent(state.answers.illnesses, sync, enabled = !state.isMoving, onIntent)
+
+            OnboardingStep.Metrics -> MetricsStepContent(state.answers.metrics, enabled = !state.isMoving, onIntent)
+
             OnboardingStep.Trackers,
             OnboardingStep.WorkDays,
             OnboardingStep.Reminder,
