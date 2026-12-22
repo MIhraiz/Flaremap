@@ -13,46 +13,56 @@ internal class OnboardingStepWorks(
     private val name: NameStepWork,
     private val illnesses: IllnessesStepWork,
     private val metrics: MetricsStepWork,
+    private val trackers: TrackersStepWork,
+    private val workDays: WorkDaysStepWork,
 ) {
     /** The work of [step]. */
     fun of(step: OnboardingStep): OnboardingStepWork = when (step) {
         OnboardingStep.Name -> name
-
         OnboardingStep.Illnesses -> illnesses
-
         OnboardingStep.Metrics -> metrics
-
-        OnboardingStep.Trackers,
-        OnboardingStep.WorkDays,
-        OnboardingStep.Reminder,
-        -> MarkerOnly
+        OnboardingStep.Trackers -> trackers
+        OnboardingStep.WorkDays -> workDays
+        OnboardingStep.Reminder -> MarkerOnly
     }
 
     /** What is stored for every step, read once by Load. */
-    suspend fun read(): Outcome<OnboardingAnswers> {
-        val name = when (val read = name.read()) {
-            is Outcome.Failure -> return read
-            is Outcome.Success -> read.value
-        }
-        return when (val after = afterIllnesses()) {
-            is Outcome.Failure -> after
-            is Outcome.Success -> Outcome.Success(after.value.copy(name = name))
+    suspend fun read(): Outcome<OnboardingAnswers> = when (val read = name.read()) {
+        is Outcome.Failure -> read
+
+        is Outcome.Success -> when (val stored = stored()) {
+            is Outcome.Failure -> stored
+            is Outcome.Success -> Outcome.Success(stored.value.copy(name = read.value))
         }
     }
 
     /**
-     * The illnesses and the metrics steps as stored, read again when either step is left: the metrics step shows the
-     * illnesses just stored, the stored "Other" is known before the end (decision 4), and what "Skip" left unsaved
-     * is not shown again.
+     * What is stored for every step but the name, read again after each move: the metrics step shows the illnesses
+     * just stored, the stored "Other" is known before the end (decision 4), and what "Skip" left unsaved is not shown
+     * again (S1014).
      */
-    suspend fun afterIllnesses(): Outcome<OnboardingAnswers> {
-        val stored = when (val read = illnesses.read()) {
-            is Outcome.Failure -> return read
-            is Outcome.Success -> read.value
+    suspend fun stored(): Outcome<OnboardingAnswers> {
+        var answers = OnboardingAnswers()
+        val reads = listOf<suspend () -> Outcome<Unit>>(
+            { illnesses.read().into { answers = answers.copy(illnesses = it) } },
+            { metrics.read().into { answers = answers.copy(metrics = it) } },
+            { trackers.read().into { answers = answers.copy(trackers = it) } },
+            { workDays.read().into { answers = answers.copy(workDays = it) } },
+        )
+        for (read in reads) {
+            val done = read()
+            if (done is Outcome.Failure) return done
         }
-        return when (val read = metrics.read()) {
-            is Outcome.Failure -> read
-            is Outcome.Success -> Outcome.Success(OnboardingAnswers(illnesses = stored, metrics = read.value))
-        }
+        return Outcome.Success(answers)
+    }
+}
+
+/** This value given to [keep], or the failure. */
+private inline fun <T> Outcome<T>.into(keep: (T) -> Unit): Outcome<Unit> = when (this) {
+    is Outcome.Failure -> this
+
+    is Outcome.Success -> {
+        keep(value)
+        Outcome.Success(Unit)
     }
 }

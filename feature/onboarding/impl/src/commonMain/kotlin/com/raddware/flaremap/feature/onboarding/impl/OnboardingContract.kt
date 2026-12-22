@@ -8,6 +8,8 @@ import com.raddware.flaremap.core.data.illnesses.Metric
 import com.raddware.flaremap.core.data.onboarding.OnboardingStep
 import com.raddware.flaremap.core.data.people.PersonRules
 import com.raddware.flaremap.core.data.people.Relation
+import com.raddware.flaremap.core.data.sleep.Weekday
+import com.raddware.flaremap.core.data.trackers.TrackerKey
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
 
@@ -45,6 +47,8 @@ internal data class OnboardingAnswers(
     val name: NameAnswer = NameAnswer(),
     val illnesses: IllnessesAnswer = IllnessesAnswer(),
     val metrics: MetricsAnswer = MetricsAnswer(),
+    val trackers: TrackersAnswer = TrackersAnswer(),
+    val workDays: WorkDaysAnswer = WorkDaysAnswer(),
 )
 
 /**
@@ -71,6 +75,20 @@ internal data class MetricsAnswer(val groups: List<MetricGroup> = emptyList()) {
     /** Whether the metrics step is one of the steps (S927). */
     val hasAny: Boolean get() = groups.isNotEmpty()
 }
+
+/** The trackers step: the [offered] trackers in the definition file's order, and those [ticked] (S914). */
+@Immutable
+internal data class TrackersAnswer(
+    val offered: List<TrackerKey> = emptyList(),
+    val ticked: Set<TrackerKey> = emptySet(),
+)
+
+/**
+ * The work or school days step: the week in the device region's [order] (ADR 0012), and the [chosen] days; none
+ * chosen means every day is free (S902).
+ */
+@Immutable
+internal data class WorkDaysAnswer(val order: List<Weekday> = Weekday.entries, val chosen: Set<Weekday> = emptySet())
 
 /** One illness on the metrics step with its active [metrics]. */
 @Immutable
@@ -124,6 +142,12 @@ internal sealed interface OnboardingIntent {
 
     /** A metric's "Required" switch on the metrics step. */
     data class RequiredChanged(val metricId: String, val required: Boolean) : OnboardingInput
+
+    /** A tracker's row on the trackers step. */
+    data class TrackerTicked(val key: TrackerKey, val ticked: Boolean) : OnboardingInput
+
+    /** A day's row on the work or school days step. */
+    data class DayTicked(val day: Weekday, val ticked: Boolean) : OnboardingInput
 }
 
 /** What the person changes on a step: applied at once, none waiting for another (MVI-12). */
@@ -165,4 +189,8 @@ internal sealed interface OnboardingPartial {
     data class OtherNameChanged(val name: String) : OnboardingPartial
 
     data class RequiredChanged(val metricId: String, val required: Boolean) : OnboardingPartial
+
+    data class TrackerTicked(val key: TrackerKey, val ticked: Boolean) : OnboardingPartial
+
+    data class DayTicked(val day: Weekday, val ticked: Boolean) : OnboardingPartial
 }

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import com.raddware.flaremap.core.data.illnesses.MetricDirection
 import com.raddware.flaremap.core.data.illnesses.MetricType
+import com.raddware.flaremap.core.data.sleep.Weekday
 import com.raddware.flaremap.core.designsystem.LocalAppLanguage
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.localization.pick
@@ -65,6 +66,9 @@ public interface OnboardingStrings {
 
     /** A metric's line on the metrics step: its type, and which way is better ("Scale 0 to 10 · lower is better"). */
     public fun metricLine(type: MetricType, direction: MetricDirection, unit: String?): String
+
+    /** A day's row on the work or school days step. */
+    public fun weekday(day: Weekday): String
 
     /** The count beside Back: "2 of 6". */
     public fun count(step: Int, of: Int): String

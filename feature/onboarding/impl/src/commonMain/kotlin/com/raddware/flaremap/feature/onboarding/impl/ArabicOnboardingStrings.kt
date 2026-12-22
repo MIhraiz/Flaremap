@@ -2,6 +2,7 @@ package com.raddware.flaremap.feature.onboarding.impl
 
 import com.raddware.flaremap.core.data.illnesses.MetricDirection
 import com.raddware.flaremap.core.data.illnesses.MetricType
+import com.raddware.flaremap.core.data.sleep.Weekday
 import com.raddware.flaremap.core.localization.isolate
 
 /** Onboarding's Arabic texts (onboarding drafts; a machine draft for the owner to check). */
@@ -46,6 +47,16 @@ internal object ArabicOnboardingStrings : OnboardingStrings {
             MetricDirection.Higher -> "$kind · الأعلى أفضل"
             MetricDirection.None -> kind
         }
+    }
+
+    override fun weekday(day: Weekday): String = when (day) {
+        Weekday.Monday -> "الاثنين"
+        Weekday.Tuesday -> "الثلاثاء"
+        Weekday.Wednesday -> "الأربعاء"
+        Weekday.Thursday -> "الخميس"
+        Weekday.Friday -> "الجمعة"
+        Weekday.Saturday -> "السبت"
+        Weekday.Sunday -> "الأحد"
     }
 
     override fun count(step: Int, of: Int): String = "$step من $of"

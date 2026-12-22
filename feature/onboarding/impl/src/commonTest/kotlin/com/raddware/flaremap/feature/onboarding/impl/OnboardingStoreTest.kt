@@ -11,6 +11,9 @@ import com.raddware.flaremap.core.data.onboarding.StartPoint
 import com.raddware.flaremap.core.data.people.Person
 import com.raddware.flaremap.core.data.people.PersonDetails
 import com.raddware.flaremap.core.data.people.Relation
+import com.raddware.flaremap.core.data.trackers.InputStyle
+import com.raddware.flaremap.core.data.trackers.TrackerDefinition
+import com.raddware.flaremap.core.data.trackers.TrackerKey
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.localization.LanguageSource
 import com.raddware.flaremap.core.model.Accent
@@ -24,7 +27,11 @@ import com.raddware.flaremap.core.testing.FakeOnboardingIllnesses
 import com.raddware.flaremap.core.testing.FakeOnboardingProgress
 import com.raddware.flaremap.core.testing.FakePersonRepository
 import com.raddware.flaremap.core.testing.FakeSettingsStore
+import com.raddware.flaremap.core.testing.FakeSleepData
 import com.raddware.flaremap.core.testing.FakeTemplateRepository
+import com.raddware.flaremap.core.testing.FakeTrackerDefinitionRepository
+import com.raddware.flaremap.core.testing.FakeTrackerRepository
+import com.raddware.flaremap.core.testing.FakeWorkDaysRepository
 import com.raddware.flaremap.core.testing.RecordingLogger
 import com.raddware.flaremap.core.testing.StoreHarness
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +45,7 @@ internal val SORENESS =
     MetricDetails(MetricType.Scale, "Soreness", required = false, MetricDirection.Lower, unit = null)
 internal val ECZEMA = IllnessTemplate("eczema", "Eczema", draft = false, metrics = listOf(ITCH, SORENESS))
 internal val SINUSITIS = IllnessTemplate("sinusitis", "Sinusitis", draft = false, metrics = emptyList())
+internal val TRACKERS = TrackerKey.entries.map { TrackerDefinition(it, InputStyle.ShapeScale, unit = null) }
 
 /** Onboarding's Processor, Reducer and policy on a real Store (StoreHarness), with the data fakes (ADR 0014). */
 open class OnboardingStoreTest {
@@ -57,6 +65,13 @@ open class OnboardingStoreTest {
     private val languages = object : LanguageSource {
         override val language = MutableStateFlow(AppLanguage.English)
     }
+    internal val trackerDefinitions = FakeTrackerDefinitionRepository(TRACKERS)
+    internal val trackers = FakeTrackerRepository(trackerDefinitions, people = people)
+    internal val sleep = FakeSleepData()
+    internal val workDays = FakeWorkDaysRepository(sleep, people)
+
+    /** The region's first day as the platforms number it ([RegionWeek]): Monday unless a test sets another. */
+    internal var firstDay = 2
 
     internal fun processor() = OnboardingProcessor(
         OnboardingWork(progress, logger),
@@ -64,6 +79,8 @@ open class OnboardingStoreTest {
             NameStepWork(people, activePerson),
             IllnessesStepWork(illnesses, removal, activePerson, templates, languages),
             MetricsStepWork(illnesses, metrics, activePerson),
+            TrackersStepWork(trackers, trackerDefinitions, activePerson),
+            WorkDaysStepWork(workDays, activePerson) { firstDay },
         ),
         navigation,
         toasts,
