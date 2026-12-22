@@ -1421,7 +1421,8 @@ It failed (2026-12-21): with real taps, "Blank" is reachable three frames after 
 frames later, while the old editor still slides out, and the new one showed the discarded text. So `IllnessEditorRoute`
 has an `opening`. `AppIllnessesNavigation` gives each new editor a number past every editor it opened and past every one
 in the stacks when it was made, which is before a restored editor's ViewModel, as that needs it. A number taken only from
-the stacks would not do: the old editor has left them by then.
+the stacks would not do: the old editor has left them by then. Integrator's choice, 2026-12-21; for the owner to
+review.
 
 Each test is planted once to prove that it can fail.
 
@@ -1442,6 +1443,8 @@ Each test is planted once to prove that it can fail.
 
 - The gesture itself, and the question above a sheet, on an Android device and an iPhone. The tests run on the desktop
   host.
+- The panes right to left and at Compact density at 840dp: no host test draws them; the previews show right to left but
+  were not viewed. The hinge is tested on the scene with stand-in panes only.
 - The Arabic words, by a native reader.
 
 ### Design check
