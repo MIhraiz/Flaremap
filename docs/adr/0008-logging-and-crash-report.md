@@ -395,8 +395,9 @@ public interface ReportMail {
 - **iOS.** The system mail composer (`MessageUI`, part of the SDK) with the file attached, when the device can send
   mail; otherwise "no mail app", and "Share report" opens the share sheet with the file. Compiled only.
 - **Desktop** (owner, 2026-12-22). The report file goes through the normal save dialog first; then the email opens
-  (`java.awt.Desktop.mail`) with a line asking to attach that file, by its name and never its folder's path, which can
-  hold the user's name. Closing the dialog opens no email. Without a mail handler the answer is "no mail app", after
+  (`java.awt.Desktop.mail`). The body's last line, the same on every platform, asks for the file by its name, never its
+  folder's path, which can hold the user's name: "The report is in the file flaremap-report.txt. If it is not attached,
+  please attach it." So the preview shows exactly what is sent. Closing the dialog opens no email. Without a mail handler the answer is "no mail app", after
   the file is saved. The export's `ExportSaves` is not used: its toasts, "Try again" and unlock are the export's.
 - Report files are removed when the next report is written and at the next start, never while a draft could still
   read one in the same run.

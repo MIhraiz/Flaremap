@@ -84,7 +84,7 @@ class ProblemReportsTest {
     /** Percent-encoding as a `mailto:` link does it, counted from the UTF-8 bytes, independently of the builder. */
     private fun encodedLength(text: String): Int = text.encodeToByteArray().sumOf { byte ->
         val char = byte.toInt().toChar()
-        if (byte >= 0 && (char.isLetterOrDigit() || char in "-_.~")) 1 else 3
+        if (byte >= 0 && (char.isLetterOrDigit() || char in "-_.")) 1 else 3
     }
 
     @Test
@@ -107,7 +107,7 @@ class ProblemReportsTest {
         val report = reports.ofLog(log, crash)
 
         val facts = "App: Flaremap 1.2.3 (build 7)\nPlatform: Windows 11 10.0\nTime: $FIXED_TIME"
-        assertEquals("Flaremap problem report\n$facts\nThe log is attached: $REPORT_FILE_NAME", report.body)
+        assertEquals("Flaremap problem report\n$facts\n$ATTACH_LINE", report.body)
         assertEquals(REPORT_FILE_NAME, report.attachment?.name)
         val text = checkNotNull(report.attachment).text
         val expectedCrash = "Time: $FIXED_TIME\nApp version: 1.2.3" +

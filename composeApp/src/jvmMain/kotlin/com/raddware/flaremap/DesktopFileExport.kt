@@ -38,16 +38,21 @@ internal class DesktopFileExport(
         }
     }
 
-    private fun askWhere(name: String): File? {
-        val title = appStrings(languages.language.value).shell.appName
-        val dialog = FileDialog(shownWindow() as Frame?, title, FileDialog.SAVE)
-        try {
-            dialog.file = name
-            dialog.isVisible = true
-            return chosenPlace(dialog.directory, dialog.file, extension = name.substringAfterLast('.'))
-        } finally {
-            dialog.dispose()
-        }
+    private fun askWhere(name: String): File? = askSavePlace(appStrings(languages.language.value).shell.appName, name)
+}
+
+/**
+ * The system's save dialog over the app's window, titled [title] and filled in with [name]; the place chosen, or `null`
+ * when it was closed. Runs on the AWT event thread, which keeps painting the window while it is open.
+ */
+internal fun askSavePlace(title: String, name: String): File? {
+    val dialog = FileDialog(shownWindow() as Frame?, title, FileDialog.SAVE)
+    try {
+        dialog.file = name
+        dialog.isVisible = true
+        return chosenPlace(dialog.directory, dialog.file, extension = name.substringAfterLast('.'))
+    } finally {
+        dialog.dispose()
     }
 }
 
