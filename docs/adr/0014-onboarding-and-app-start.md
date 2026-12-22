@@ -469,6 +469,8 @@ only illness; Back at the first step on Android uses "Press Back again to exit";
 
 ## Not decided here
 
+- The start error's causes, "Save a copy" and "Start fresh", and where the first start is read from: ADR 0015
+  (proposed, 2026-12-22). Its language and theme are System, because the stored ones cannot be read.
 - The screens and their wording (`lane/onboarding`).
 - Marking a day on or off in the check-in (owner, 2026-12-19; the `checkin` lane).
 - Whether adding a second person later walks through any of these steps.
