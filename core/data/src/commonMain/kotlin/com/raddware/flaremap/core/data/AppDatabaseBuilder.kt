@@ -1,11 +1,8 @@
 package com.raddware.flaremap.core.data
 
 import androidx.room3.RoomDatabase
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import com.raddware.flaremap.core.common.AppDirectories
+import androidx.sqlite.SQLiteDriver
 import com.raddware.flaremap.core.common.AppDispatchers
-
-private const val DATABASE_FILE = "flaremap.db"
 
 /**
  * Room's builder for [AppDatabase] at [path]. Room declares `databaseBuilder` on each platform with the same signature
@@ -13,9 +10,9 @@ private const val DATABASE_FILE = "flaremap.db"
  */
 internal expect fun appDatabaseBuilder(path: String): RoomDatabase.Builder<AppDatabase>
 
-/** The database in the app's data directory, on the bundled SQLite, with queries on the io dispatcher (DATA-01). */
-internal fun appDatabase(directories: AppDirectories, dispatchers: AppDispatchers): AppDatabase =
-    appDatabaseBuilder("${directories.data}/$DATABASE_FILE")
-        .setDriver(BundledSQLiteDriver())
+/** The database at [path], with queries on the io dispatcher. [driver] is the bundled SQLite or wraps it (DATA-01). */
+internal fun appDatabase(path: String, dispatchers: AppDispatchers, driver: SQLiteDriver): AppDatabase =
+    appDatabaseBuilder(path)
+        .setDriver(driver)
         .setQueryCoroutineContext(dispatchers.io)
         .build()

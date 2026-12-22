@@ -26,6 +26,8 @@ internal class TestFolder : AutoCloseable {
     fun write(name: String, bytes: ByteArray) =
         SystemFileSystem.sink(Path(pathOf(name))).buffered().use { it.write(bytes) }
 
+    fun delete(name: String) = SystemFileSystem.delete(Path(pathOf(name)))
+
     /** Fails when any file is still open: on Windows an open file cannot be deleted. */
     fun deleteFiles() = SystemFileSystem.list(Path(path)).forEach { SystemFileSystem.delete(it) }
 

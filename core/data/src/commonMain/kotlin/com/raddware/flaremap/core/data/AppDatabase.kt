@@ -47,6 +47,12 @@ import com.raddware.flaremap.core.data.treatments.TreatmentIllnessEntity
 import com.raddware.flaremap.core.data.treatments.TreatmentTimeEntity
 
 /**
+ * The version of [AppDatabase]. Its annotation repeats the number, because the schema check reads it there as text;
+ * `DataOpeningTest` holds the two together.
+ */
+internal const val APP_DATABASE_VERSION: Int = 1
+
+/**
  * The app's one database (ADR 0006). Until the first release the schema stays at version 1 and is edited in place,
  * with its exported JSON under `schemas` regenerated in the same commit; from the first release every change is a
  * version bump with a migration and its test (DATA-03).

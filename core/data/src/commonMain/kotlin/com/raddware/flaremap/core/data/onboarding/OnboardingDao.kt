@@ -14,9 +14,12 @@ import kotlinx.coroutines.flow.Flow
 /** What the start is worked out from, as one read returned it. */
 internal data class StoredStart(val anyone: Boolean, val marker: String?)
 
+private const val START = "SELECT EXISTS(SELECT 1 FROM person) AS anyone, " +
+    "(SELECT value FROM setting WHERE `key` = :markerKey) AS marker"
+
 /**
- * What onboarding reads and deletes. [observeStart] and [people] see hidden people too, so they stay inside this
- * package (DATA-04).
+ * What onboarding reads and deletes. [observeStart], [start] and [people] see hidden people too, so no other feature
+ * reads them (DATA-04).
  */
 @Dao
 internal interface OnboardingDao {
@@ -24,11 +27,12 @@ internal interface OnboardingDao {
      * Whether any person exists, hidden ones included, and the setting [markerKey]. One statement, so a write between
      * the two can never pair a new person with an old marker.
      */
-    @Query(
-        "SELECT EXISTS(SELECT 1 FROM person) AS anyone, " +
-            "(SELECT value FROM setting WHERE `key` = :markerKey) AS marker",
-    )
+    @Query(START)
     fun observeStart(markerKey: String): Flow<StoredStart>
+
+    /** The first value of [observeStart], for the attempt to open the data (ADR 0015). */
+    @Query(START)
+    suspend fun start(markerKey: String): StoredStart
 
     @Query("SELECT value FROM setting WHERE `key` = :key")
     suspend fun setting(key: String): String?
