@@ -1,7 +1,9 @@
 package com.raddware.flaremap.core.data.inventory
 
 import kotlinx.datetime.LocalDateTime
+import kotlinx.io.IOException
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -61,6 +63,50 @@ class ZipArchiveTest {
             assertEquals(writtenBefore, written, "limit $limit")
         }
         writeZip(entries, time, limit = 83) {}
+        assertEquals(false, fitsInZip(mapOf("a" to 10L, "b" to 10L), limit = 82))
+        assertEquals(true, fitsInZip(mapOf("a" to 10L, "b" to 10L), limit = 83))
+    }
+
+    @Test
+    fun aMeasuredEntryIsTheSameZipAsOneInMemory() {
+        val content = ByteArray(999) { (it % 251).toByte() }
+        val pieces = listOf(content.copyOf(1), content.copyOfRange(1, 700), ByteArray(0), content.copyOfRange(700, 999))
+
+        assertContentEquals(zip(ZipEntry("a") { content }), zip(ZipEntry("a", measure { pieces.forEach(it) })))
+        assertContentEquals(zip(ZipEntry("a") { ByteArray(0) }), zip(ZipEntry("a", measure { })))
+    }
+
+    @Test
+    fun aMeasuredEntryIsReadOnceBeforeTheZipAndThenHandedOnPieceByPiece() {
+        val steps = mutableListOf<String>()
+        val content = measure { piece ->
+            for (number in 1..2) {
+                steps += "read $number"
+                piece(ByteArray(5))
+            }
+        }
+        assertEquals(listOf("read 1", "read 2"), steps)
+
+        writeZip(listOf(ZipEntry("a", content)), time) { bytes -> if (bytes.size == 5) steps += "wrote" }
+
+        assertEquals(listOf("read 1", "read 2", "read 1", "wrote", "read 2", "wrote"), steps)
+    }
+
+    @Test
+    fun aMeasuredEntryThatChangedSinceIsAFailureToWrite() {
+        val before = listOf(byteArrayOf(1, 2), byteArrayOf(3))
+        val changes = mapOf(
+            "another byte" to listOf(byteArrayOf(1, 2), byteArrayOf(4)),
+            "longer" to before + byteArrayOf(5),
+            "shorter" to before.take(1),
+        )
+        for ((change, after) in changes) {
+            var now = before
+            val content = measure { now.forEach(it) }
+            now = after
+
+            assertFailsWith<IOException>(change) { writeZip(listOf(ZipEntry("a", content)), time) {} }
+        }
     }
 
     private fun zip(entry: ZipEntry): ByteArray =
