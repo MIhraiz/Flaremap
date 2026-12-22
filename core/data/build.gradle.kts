@@ -14,6 +14,8 @@ kotlin {
             api(project(":core:model"))
             implementation(project(":core:analysis"))
             implementation(libs.kotlinx.datetime)
+            // The app's own data files: copied and deleted when they cannot be opened (ADR 0015).
+            implementation(libs.kotlinx.ioCore)
         }
         commonTest.dependencies {
             implementation(project(":core:testing"))
