@@ -174,7 +174,9 @@ the two values inside a band.
 
 - Band from value: 0 is band 0; otherwise `(value + 1) / 2` in integer arithmetic.
 - Shape geometry: one 8-point rounded star family. The inner-to-outer radius ratio is 1.00 for the
-  circle, then 0.87, 0.73, 0.60 and 0.47, with corner rounding of about 13% of the outer radius.
+  circle, then 0.87, 0.73, 0.60 and 0.47, with the tips rounded by about 13% of the outer radius and the valleys between them left sharp
+  (owner, 2026-12-22; S1030). Bands 1 to 4 differ clearly; the 9-10 band is hardly spikier than 7-8, which is open
+  (`UNVERIFIED.md`, DR22).
   Build it with `RoundedPolygon.star` and animate the ratio when the band changes; with reduced
   motion, switch without animating. After rounding, scale each shape so its rounded tips reach the
   full box (owner, 2026-11-30); without that, values 7 to 10 look up to 30% smaller than 0 to 2.
@@ -182,6 +184,8 @@ the two values inside a band.
   Also 112dp as the status shape on Illness detail and 40dp in list and timeline rows (owner,
   2026-11-30; design review 04-b8, 13-b2). On the flare-mode buttons 56dp if a button still
   holds it at 200% font; otherwise 48dp (owner, 2026-11-30; design review 11-b11).
+- Built as `AppSeverityShape` in `core:designsystem` (DS4; S1028): the morph is drawn by Material's `Morph.toPath` (common
+  code, `material3` 1.12.0-alpha03) and each polygon is fitted to the box from its exact bounds by a matrix.
 - `RoundedPolygon` is in common code, but its path conversion helpers are Android-only in
   `graphics-shapes`. Check what the chosen `material3` version offers for other targets before
   writing a converter.
