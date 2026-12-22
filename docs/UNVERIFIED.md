@@ -391,9 +391,9 @@ decision.
 | Privacy's device lock read again on return (S796): `OnStartedAgain` is tested with a lifecycle moved by hand and the re-read with fakes, but no test covers the one line in `PrivacyEntry` that connects them (removing it was seen to leave every test green). Not seen: Android stopping and starting the entry when the user goes to the system's settings and back, iOS doing so on leaving and re-entering the app, and the desktop window's lifecycle (whose lock answers "not available" for now) | Owner, on a phone; the desktop-lock lane |
 | ADR 0015 (the start error), read in the sources and binaries of Room 3.0.3 and androidx.sqlite 2.7.1 and not run: the message is `Error code: N` with extended codes on; Room sets the journal mode before it reads `user_version`; a `RoomDatabase` opens again after a failed open; `close()` lets go of the files at once; Room's `.lck` file is never deleted | Plan stage SE1, the damaged-file test on the JVM |
 | ADR 0015: a read-only open of a database in WAL mode reads `user_version` without changing or checkpointing the file | Plan stage SE3, the "newer version" test |
-| ADR 0015: an Android device and iOS give the same message text as the JVM; a full disk gives result 13 at an open and not an I/O error; the cost of opening the file twice at a healthy start | A device run; iOS needs a Mac |
+| ADR 0015: an Android device and iOS give the same message text as the JVM; a full disk gives result 13 at an open and not an I/O error; the cost of the probe and the second open at a healthy start, estimated in the ADR at a few milliseconds | A device run; iOS needs a Mac |
 | ADR 0015: the Logs lane's report builder and email opening, named by role only (no commit yet), and onboarding's stage 4, read on its branch | Those lanes reaching `main` |
-| ADR 0015: a second Flaremap process on a desktop while "Start fresh" runs: Windows refuses the delete, macOS and Linux delete under it | The owner, question 3 of the ADR |
+| ADR 0015: a second Flaremap process on a desktop while "Start fresh" runs: Windows refuses the delete, macOS and Linux delete under it | Plan item U2 (S1082) |
 
 ## Needs a Mac; no planned commit proves it
 
