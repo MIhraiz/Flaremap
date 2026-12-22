@@ -3,7 +3,7 @@
 - Status: Accepted (owner, 2026-12-22). The screen, its wording and its buttons are the approved
   draft, `docs/designs/start-error-draft/` (owner, 2026-12-22; `REVIEW.md` holds every answer). This ADR decides how it
   is built. Its questions were answered on 2026-12-22 and the text follows the answers (section "Answers, 2026-12-22").
-  Nothing was built or run.
+  Stages SE1 to SE6 were built on 2026-12-22; what running them showed is in "Built: SE1 to SE6".
 - Date: 2026-12-22
 - Rules: PROC-01 to PROC-05, ARCH-01 to ARCH-03, MVI-04 to MVI-08, MVI-10 to MVI-14, DI-02, DI-03, KT-04, KT-05, KT-08,
   KMP-01, KMP-02, DATA-01, DATA-03, UI-10, UI-13, UI-16, TEST-01, TEST-02, SEC-01, SEC-02.
@@ -189,9 +189,9 @@ Options rejected:
   back into the main file, which Koin's database would otherwise do later.
 - Koin's database then opens as it does today, and finds nothing to create or migrate.
 
-None of this was run. Each is a handful of local statements on a file the system has just read, behind the logo that
-already waits for five reads; the estimate is a few milliseconds on a desktop and some tens at most on a phone. SE3
-measures it on the JVM and SE8 on the owner's phone, and the figure goes into this ADR.
+Each is a handful of local statements on a file the system has just read, behind the logo that already waits for five
+reads; the estimate was a few milliseconds on a desktop and some tens at most on a phone. SE3 measured it on the JVM
+("Built: SE1 to SE6"): 13 to 20 ms at a real start. SE8 measures it on the owner's phone.
 
 Could a healthy start open Koin's database directly, and take this path only after a failure? Looked at and rejected:
 
@@ -492,21 +492,74 @@ and the streamed ZIP entry, can start now and run side by side; the opening, the
 and the screen need onboarding's stage 4 on `main`; the report sheet needs the Logs lane. "Update the app" is a
 placeholder with its own row.
 
+## Built: SE1 to SE6, 2026-12-22
+
+Run on the JVM on Windows, on real files. Nothing calls the opening, the reset or the copy yet, and Koin's database has
+no gate: the app starts as before. SE8 puts `GatedDriver` around the driver in `DataModule.database`.
+
+**What the libraries do, now run.** Items 1 to 4, 6 and 7 hold: the number is always at the start of the message (a
+failed `open` is `Error code: 14` and nothing else), and extended codes are on (1555 was raised). After an open that
+was refused every file could be deleted at once and the same `RoomDatabase` opened a new one; after a read that failed
+the files could be deleted once the database was closed. Of item 9, Room makes the `.lck` file and leaves it.
+The coroutines library copies an exception on its way to the caller and keeps its message, so the classifier can read it.
+
+**What differs from the text above:**
+
+- **The probe can leave files.** The database and its `-wal` keep every byte, but a read-only open of a file in WAL mode
+  makes an empty `-wal` where there is none and a `-shm`, and leaves them. Both are harmless: SQLite makes them itself
+  at the next open, and the copy leaves an empty `-wal` out. So a newer file's neighbours do change (decision 9).
+- **Damage is seen where the start reads.** Pages overwritten elsewhere open as healthy data, and the screen that reads
+  them shows its own storage error (S1085). Finding them at the start would mean reading the whole file.
+- **Damage that the `-wal` covers is not seen:** SQLite takes a page from there first, so a database whose first page was
+  overwritten opened with its data, because its `-wal` held that page.
+- **A file cut to nothing is a new database** to SQLite, so it opens with nobody, and SQLite deletes a `-wal` beside it,
+  with the writes in it. Open question for the owner (S1086).
+- **Room compares a hash, not the tables:** a column added by hand passes. A changed `@Entity` changes the hash and is
+  refused, which is the case that matters.
+- **Room makes the data folder** when it is missing. Only a folder that cannot be made or used is refused.
+- **A cancelled attempt** is an `IllegalStateException` too, so the opener has a third `catch` that passes it on.
+  No test needs it: without it, the dispatcher change around the attempt still reports the cancellation.
+- **"Start fresh" does not touch the iOS temporary export folder** (decision 4). It belongs to `:composeApp`, which
+  empties it at every start and after every save; the delete flow's lane gives it a function to call.
+
+**The cost of two opens.** Time in ms from the first call to the start and four settings read, median (highest), today
+and with `open()` first. "Real start": ten new processes each, the libraries' loading included, the JVM's own not.
+"Again": twenty in one warm process.
+
+| Data left by the last run | Real start: today | with `open()` | Again: today | with `open()` |
+|---|---|---|---|---|
+| Nothing, 0.4 MB | 232 (248) | 252 (274) | 5.4 (6.5) | 7.2 (8.4) |
+| 20,000 rows, 12 MB | 235 (248) | 248 (265) | 4.9 (5.7) | 6.8 (10.9) |
+| 200,000 rows, 116 MB | 237 (243) | 250 (270) | 4.1 (5.5) | 5.9 (8.7) |
+| Nothing, the app was ended, all in a 0.4 MB `-wal` | 236 (254) | 252 (263) | 3.5 (4.0) | 7.9 (8.4) |
+| The app was ended with 12 MB in the `-wal` | 244 (259) | 297 (355) | 9.6 (10.6) | 39.5 (52.9) |
+| The app was ended with 116 MB in the `-wal` | 300 (308) | 756 (782) | 65 (76) | 514 (566) |
+
+So it adds 13 to 20 ms at a real start when the `-wal` is small, whatever the size of the data; the probe is under 1
+ms of it. That is more than the few milliseconds estimated for a desktop. With 12 MB in the `-wal` it adds 53 ms, with
+116 MB 456 ms.
+
+Not measured, only concluded: that the time beyond that is the opener's close, which writes the `-wal` back into the
+database, and that the app does not leave a `-wal` that large. SQLite's default is to write it back once it passes
+about 4 MB, so it would take one single write of that size, and none is known in the app. The fallback of decision 1,
+the probe only after a failure, would save under 1 ms of a normal start (some 60 to 70 ms with 116 MB in the `-wal`);
+most of the cost is the second open, which only a different design avoids.
+
 ## Not verified
 
-- Everything in "What the libraries do" is read from sources and binaries, not run. The first build stage runs items
-  4, 5, 7, 8 and 9.
-- That a read-only open of a database in WAL mode, with a `-wal` beside it, reads `user_version` without changing or
-  checkpointing anything, and what it does when the `-shm` is missing. A probe that fails decides nothing, so the
-  risk is a wrong label for a newer file, not a refused healthy one.
+- Of "What the libraries do": that Room sets the journal mode before it reads the version (item 5), that a closed
+  instance cannot be opened again (item 8) and item 10 were not run, nor was anything on macOS, Linux, Android or iOS.
 - How `StartupSettings` and the theme's follower are changed so that the four settings are read once after a late
   open and before the app shows (decision 1, "Who waits"). `StartupSettings` reads them once today; the change is
   designed here and not traced through `AppearanceSettings`.
 - That an Android device throws the same message text. Android's exception is the framework's class, built by the same
   JNI code; common tests do not run as Android tests.
 - That a full disk gives code 13 at an open on each platform, and not an I/O error (10), which is `NotKnown`.
-- The cost of the probe and the second open at a healthy start; estimated in decision 1, measured in SE3 and SE8.
-- That kotlinx's stack-trace recovery, if it copies the exception, keeps its message (the classifier reads it).
+- The cost of the two opens on a phone (SE8).
+- The copy after Room itself refused a file: the opener's close may write the `-wal` back and remove it first. The test
+  of the copy uses a newer file, which the probe refuses before Room.
+- That what "Start fresh" deleted is gone from the disk in the order it was deleted when the power fails: the marker and
+  the deletes are not flushed.
 - The Logs lane's interfaces, named by role only: a report builder that needs no database and takes the cause, the
   failure's type and its message; the masker with file paths as `<path>`; the email opening with "not available", which
   on the desktop saves the report as a file and then opens the email (owner, 2026-12-22).
@@ -529,7 +582,7 @@ the owner to review.
 
 ## Integrator's choices
 
-S1070 to S1084, in `docs/DECISIONS-TO-REVIEW.md`, each for the owner to review.
+S1070 to S1089, in `docs/DECISIONS-TO-REVIEW.md`, each for the owner to review.
 
 ## Consequences
 
