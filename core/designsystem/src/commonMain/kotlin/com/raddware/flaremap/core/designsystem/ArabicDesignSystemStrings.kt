@@ -67,6 +67,12 @@ internal object ArabicDesignSystemStrings : DesignSystemStrings {
 
     override fun sampleBristolType(type: Int): String = "النوع $type على مقياس بريستول"
 
+    override val sampleNone: String = "لا شيء"
+
+    override fun sampleSeverityValue(value: Int): String = "الشدة $value من 10"
+
+    override fun sampleSeverityBand(lower: Int, upper: Int): String = "الشدة من $lower إلى $upper"
+
     override val sampleNote: String = "ملاحظة"
     override val appLogo: String = "Flaremap"
 }

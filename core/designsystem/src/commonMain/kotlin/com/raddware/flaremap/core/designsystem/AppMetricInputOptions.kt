@@ -1,6 +1,9 @@
 package com.raddware.flaremap.core.designsystem
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.graphics.Color
 
 /**
  * How a metric input (yes/no chips, duration chips, Bristol input, severity input; DS4) looks and
@@ -21,3 +24,24 @@ public data class AppMetricInputOptions(
      */
     val placement: AppChipPlacement = AppChipPlacement.Sheet,
 )
+
+/**
+ * The colour of the surface a metric input sits on itself (the screen, a card or a sheet), which a severity shape's
+ * fill is judged against for its edge (`DESIGN_SYSTEM.md` section 3.4; S1031).
+ */
+@Composable
+@ReadOnlyComposable
+internal fun AppChipPlacement.metricSurface(): Color = when (this) {
+    AppChipPlacement.Screen -> AppTheme.colors.surface
+    AppChipPlacement.Card -> AppTheme.colors.surfaceContainer
+    AppChipPlacement.Sheet -> AppTheme.colors.surfaceContainerLow
+}
+
+/** The colour of the container a metric input's chips and buttons are drawn against (S1024). */
+@Composable
+@ReadOnlyComposable
+internal fun AppChipPlacement.metricContainer(): Color = when (this) {
+    AppChipPlacement.Screen -> AppTheme.colors.surfaceContainer
+    AppChipPlacement.Card -> AppTheme.colors.surface
+    AppChipPlacement.Sheet -> AppTheme.colors.surfaceContainerHigh
+}

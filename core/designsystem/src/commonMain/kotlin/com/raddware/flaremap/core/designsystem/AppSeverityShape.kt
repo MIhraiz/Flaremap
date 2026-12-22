@@ -61,7 +61,7 @@ private const val GRAPHIC_CONTRAST = 3f
 private const val CONTRAST_OFFSET = 0.05f
 
 /** Width of the edge of a shape whose fill is too close to its parent (section 3.4). */
-private val SeverityStrokeWidth = 1.5.dp
+internal val SeverityStrokeWidth = 1.5.dp
 
 /** Width of the dashed circle that stands for no value. */
 private val NoValueStrokeWidth = 2.dp
