@@ -19,6 +19,8 @@ class AboutProcessorTest {
         override val isDebug: Boolean = false
         override val appVersion: String = version
         override val platform: String = "Test"
+        override val buildNumber: String = "1"
+        override val systemVersion: String = "Test 1"
     }
 
     private fun TestScope.harness(buildInfo: BuildInfo = buildOf("1.2.3")) = StoreHarness(
@@ -58,6 +60,8 @@ class AboutProcessorTest {
             override val isDebug: Boolean = false
             override val appVersion: String get() = error("build")
             override val platform: String = "Test"
+            override val buildNumber: String = "1"
+            override val systemVersion: String = "Test 1"
         }
         val harness = harness(throwing)
         advanceUntilIdle()

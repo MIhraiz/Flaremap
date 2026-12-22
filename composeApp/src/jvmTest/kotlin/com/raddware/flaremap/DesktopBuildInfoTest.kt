@@ -30,6 +30,15 @@ class DesktopBuildInfoTest {
         assertEquals(DESKTOP_PLATFORM, DesktopBuildInfo().platform)
     }
 
+    /** A report names the system by its name and version, and the desktop has no build number (ADR 0008). */
+    @Test
+    fun itNamesTheSystemAndHasNoBuildNumber() {
+        val buildInfo = DesktopBuildInfo()
+
+        assertEquals("${System.getProperty("os.name")} ${System.getProperty("os.version")}", buildInfo.systemVersion)
+        assertEquals("", buildInfo.buildNumber)
+    }
+
     @Test
     fun withoutTheRunPropertyItIsAReleaseBuildWithNoVersion() {
         val buildInfo = DesktopBuildInfo()
