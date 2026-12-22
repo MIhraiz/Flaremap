@@ -200,7 +200,7 @@ Design follow-ups (`docs/designs/FOLLOW-UPS.md`): the Motion frame (F1), the cra
 
 `HANDOFF.md` stays as delivered. Two of its texts for What is stored were changed when the screen was built:
 
-- The desktop line "Stored only on this computer." is "Stored on this computer. It is included in your computer's
-  backup if you use one." (S958).
+- The desktop line "Stored only on this computer." is "Stored on this computer. It can be included in your
+  computer's backup if you use one." (S958; "can be" owner, 2026-12-21).
 - The note of an export that did not finish, "The export didn't finish. Nothing was changed.", is "The export didn't
   finish." (S959): on Android an older export file that was picked can be lost (S943).
