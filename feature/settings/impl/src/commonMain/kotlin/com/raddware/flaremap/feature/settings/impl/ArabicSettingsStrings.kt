@@ -123,7 +123,7 @@ private object ArabicStored : SettingsStrings.Stored {
     override val onPhoneAndItsBackups: String =
         "مخزّنة على هذا الـ${isolate("iPhone")}. تشملها نسختك الاحتياطية على ${isolate("iCloud")} أو الكمبيوتر إن كنت تستخدمها."
     override val onComputerAndItsBackups: String =
-        "مخزّنة على هذا الكمبيوتر. تشملها النسخة الاحتياطية للكمبيوتر إن كنت تستخدمها."
+        "مخزّنة على هذا الكمبيوتر. قد تشملها النسخة الاحتياطية للكمبيوتر إن كنت تستخدمها."
     override val export: String = "تصدير كل شيء"
     override val exportFormat: String =
         "التصدير ملف ${isolate("ZIP")} واحد فيه ملف ${isolate("JSON")} ومجموعة ملفات ${isolate("CSV")}."

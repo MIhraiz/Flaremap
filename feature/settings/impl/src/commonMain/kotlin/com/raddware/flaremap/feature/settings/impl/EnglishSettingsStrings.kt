@@ -117,7 +117,7 @@ private object EnglishStored : SettingsStrings.Stored {
     override val onPhoneAndItsBackups: String =
         "Stored on this iPhone. It is included in your iCloud or computer backup if you use one."
     override val onComputerAndItsBackups: String =
-        "Stored on this computer. It is included in your computer's backup if you use one."
+        "Stored on this computer. It can be included in your computer's backup if you use one."
     override val export: String = "Export everything"
     override val exportFormat: String = "The export is one ZIP file with a JSON file and a set of CSV files."
     override val exportNotAvailable: String = "Saving an export is not available on this device."
