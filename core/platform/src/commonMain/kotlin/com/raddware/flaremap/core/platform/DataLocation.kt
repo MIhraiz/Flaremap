@@ -16,6 +16,6 @@ public enum class DataPlace {
     /** On the phone, and in the backups of it that the user makes, in the cloud or on a computer. */
     PhoneAndItsBackups,
 
-    /** On the computer, and in the backups of it that the user makes (owner, 2026-12-20). */
+    /** On the computer, and possibly in the backups of it that the user makes (S958). */
     ComputerAndItsBackups,
 }
