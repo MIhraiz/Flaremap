@@ -1,6 +1,6 @@
 package com.raddware.flaremap.core.data
 
-import com.raddware.flaremap.core.common.AppDirectories
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.data.illnesses.BuiltInTemplates
 import com.raddware.flaremap.core.data.illnesses.JsonTemplateRepository
@@ -8,6 +8,8 @@ import com.raddware.flaremap.core.data.illnesses.TemplateRepository
 import com.raddware.flaremap.core.data.meals.BuiltInStarterTags
 import com.raddware.flaremap.core.data.meals.JsonStarterTagRepository
 import com.raddware.flaremap.core.data.meals.StarterTagRepository
+import com.raddware.flaremap.core.data.opening.DataFile
+import com.raddware.flaremap.core.data.opening.DataFiles
 import com.raddware.flaremap.core.data.trackers.BuiltInTrackers
 import com.raddware.flaremap.core.data.trackers.JsonTrackerDefinitionRepository
 import com.raddware.flaremap.core.data.trackers.TrackerDefinitionRepository
@@ -22,9 +24,13 @@ import org.koin.core.annotation.Single
 @Module(includes = [DataDaoModule::class, DataLogDaoModule::class])
 @ComponentScan
 public class DataModule {
+    /**
+     * It opens its file at the first read, whoever reads. When the app starts through `DataOpening` (plan, SE8) it gets
+     * a `GatedDriver` around this driver, and nothing can open the file before that has.
+     */
     @Single
-    internal fun database(directories: AppDirectories, dispatchers: AppDispatchers): AppDatabase =
-        appDatabase(directories, dispatchers)
+    internal fun database(files: DataFiles, dispatchers: AppDispatchers): AppDatabase =
+        appDatabase(files.pathOf(DataFile.Database), dispatchers, BundledSQLiteDriver())
 
     @Single
     internal fun starterTags(): StarterTagRepository = JsonStarterTagRepository(BuiltInStarterTags.JSON)
