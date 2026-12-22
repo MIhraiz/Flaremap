@@ -1,6 +1,6 @@
 # 0015: The start error: its causes, "Save a copy" and "Start fresh"
 
-- Status: Proposed (2026-12-22), for the owner to accept. The screen, its wording and its buttons are the approved
+- Status: Accepted (owner, 2026-12-22). The screen, its wording and its buttons are the approved
   draft, `docs/designs/start-error-draft/` (owner, 2026-12-22; `REVIEW.md` holds every answer). This ADR decides how it
   is built. Its questions were answered on 2026-12-22 and the text follows the answers (section "Answers, 2026-12-22").
   Nothing was built or run.
