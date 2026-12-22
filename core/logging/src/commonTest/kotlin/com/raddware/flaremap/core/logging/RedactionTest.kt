@@ -11,7 +11,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The redaction tests of ADR 0008, through the real Kermit writer, the real marker file and the issue address. Marker
+ * The redaction tests of ADR 0008, through the real Kermit writer, the real marker file and the email report. Marker
  * values are planted in exception and cause messages; the email and number markers must be absent everywhere, and the
  * masked message must be present, so an empty file cannot pass. Kermit writes on its own thread, so the tests that
  * read its file wait through the one shared, bounded helper `awaitLog` (a monotonic deadline and a sentinel line).
@@ -20,7 +20,7 @@ class RedactionTest {
     private val numbers = listOf("4417", "9931", "٧٣")
     private val emails = listOf("jane.doe@example.com", "x@mail.example.org")
 
-    /** What must be absent from the issue address, where `@` is escaped but digits and dots are not. */
+    /** What must be absent everywhere besides the whole addresses: their hosts. */
     private val encodedEmails = listOf("example.com", "mail.example.org")
 
     private val crash = IllegalStateException(
@@ -44,13 +44,20 @@ class RedactionTest {
             val log = files.awaitLog(TestEvent.Sentinel.name)
             val marker = files.read(files.crashMarker)
             val report = (store.pending() as Outcome.Success).value
-            val url = CrashIssueLink("owner/name").issueUrl(checkNotNull(report))
-            val texts = mapOf("log" to log, "crash marker" to marker, "report" to report.text(), "address" to url)
+            val email = MaskedProblemReports(TestBuildInfo, FixedClock).ofLog(log, checkNotNull(report))
+            val attachment = checkNotNull(email.attachment).text
+            val texts = mapOf(
+                "log" to log,
+                "crash marker" to marker,
+                "report" to report.text(),
+                "email" to email.body,
+                "attachment" to attachment,
+            )
 
             texts.forEach { (name, text) ->
                 (numbers + emails + encodedEmails).forEach { assertFalse(it in text, "$name contains $it:\n$text") }
             }
-            listOf(log, marker, report.text()).forEach { text ->
+            listOf(log, marker, report.text(), attachment).forEach { text ->
                 assertTrue("Jane $NUMBER $EMAIL" in text, text)
                 assertTrue("cause $NUMBER $EMAIL $NUMBER" in text, text)
                 assertTrue("(IllegalStateException.kt:345)" in text, text)

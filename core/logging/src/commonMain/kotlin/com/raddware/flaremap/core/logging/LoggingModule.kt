@@ -10,7 +10,6 @@ import org.koin.core.annotation.Single
 /**
  * The definitions of this module. `AppDirectories`, `BuildInfo` and [ThrowableFrames] are implemented in `:composeApp`,
  * which lists this module from C15; until then the graph is checked only by this module's test application.
- * [CrashIssueLink] is not a definition: its repository is not decided yet (D10).
  */
 @Module
 @ComponentScan

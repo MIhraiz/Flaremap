@@ -3,11 +3,11 @@ package com.raddware.flaremap
 import com.raddware.flaremap.core.common.AppDirectories
 import com.raddware.flaremap.core.common.BuildInfo
 import com.raddware.flaremap.core.common.Outcome
-import com.raddware.flaremap.core.logging.CrashIssueLink
 import com.raddware.flaremap.core.logging.CrashRecorder
 import com.raddware.flaremap.core.logging.CrashReport
 import com.raddware.flaremap.core.logging.CrashReports
 import com.raddware.flaremap.core.logging.LogControl
+import com.raddware.flaremap.core.logging.ProblemReports
 import kotlinx.coroutines.test.runTest
 import org.koin.core.Koin
 import java.io.File
@@ -62,10 +62,8 @@ class DesktopCrashHookTest {
         val frame = report.exceptions.first().frames.first()
         assertTrue(frame.startsWith("com.raddware.flaremap.DesktopCrashHookTest") && ".kt:" in frame, frame)
         assertMasked(report.text())
-        // The address is cut at 6000 characters inside the first exception's frames, so only its message is in it.
-        val address = CrashIssueLink("owner/name").issueUrl(report)
-        assertFalse(EMAIL in address || NUMBER in address, address)
-        assertTrue("Mail%20%3Cemail%3E%20about%20%3Cnumber%3E" in address, address)
+        val attachment = assertNotNull(koin.get<ProblemReports>().ofLog("", report).attachment).text
+        assertMasked(attachment)
     }
 
     @Test
