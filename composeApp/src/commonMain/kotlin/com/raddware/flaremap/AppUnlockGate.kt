@@ -4,6 +4,7 @@ import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
 import com.raddware.flaremap.core.platform.DeviceLock
+import com.raddware.flaremap.core.platform.LockAvailability
 import com.raddware.flaremap.core.platform.UnlockGate
 import com.raddware.flaremap.core.platform.UnlockResult
 import kotlinx.coroutines.flow.first
@@ -24,4 +25,9 @@ internal class AppUnlockGate(private val settings: SettingsStore, private val lo
             is Outcome.Failure -> null
             is Outcome.Success -> if (locked.value == APP_LOCK_ON) lock.unlock(reason) else UnlockResult.Unlocked
         }
+
+    override suspend fun askDevice(reason: String): UnlockResult = when (lock.availability()) {
+        LockAvailability.Available -> lock.unlock(reason)
+        LockAvailability.NoCredential, LockAvailability.NotAvailable -> UnlockResult.Unlocked
+    }
 }

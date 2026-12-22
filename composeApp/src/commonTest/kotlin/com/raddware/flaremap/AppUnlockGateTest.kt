@@ -55,4 +55,29 @@ class AppUnlockGateTest {
         assertEquals(null, gate.ask("Export"))
         assertEquals(emptyList(), lock.reasons)
     }
+
+    /** ADR 0015, decision 7: the setting is off and cannot be read here, and neither matters. */
+    @Test
+    fun theDeviceIsAskedWheneverItHasALockWhateverTheSettingSays() = runTest {
+        settings.put(SettingKey.LockOn, "off")
+        settings.readFailure = AppError.Storage
+
+        val shown = listOf(UnlockResult.Unlocked, UnlockResult.Cancelled)
+        for (answer in shown + UnlockResult.NoCredential + UnlockResult.NotAvailable) {
+            lock.nextUnlock = answer
+            assertEquals(answer, gate.askDevice("Copy"))
+        }
+        assertEquals(List(4) { "Copy" }, lock.reasons)
+    }
+
+    /** S1079: there is nothing to ask, and the owner's rule asks only where there is a screen lock. */
+    @Test
+    fun aDeviceWithNoLockTheAppCanUseLetsTheActionGoOnUnasked() = runTest {
+        lock.nextUnlock = UnlockResult.Cancelled
+        for (none in listOf(LockAvailability.NoCredential, LockAvailability.NotAvailable)) {
+            lock.availability = none
+            assertEquals(UnlockResult.Unlocked, gate.askDevice("Copy"), none.toString())
+        }
+        assertEquals(emptyList(), lock.reasons)
+    }
 }
