@@ -50,3 +50,21 @@ integrator's reading of an answer, below.
 ADR 0008 and the plan (the email replaces the GitHub issue; D10, Q18 and X7 close); ADR 0014 (the start error's causes
 and actions, and "stored language and theme" when the data cannot be read); `docs/DECISIONS-TO-REVIEW.md` (S1004 and
 the choices above).
+
+## Correction, 2026-12-22 (ADR 0015)
+
+The page's section 3 said the number in the error message is a primary result code, because extended codes are off.
+The library's sources say otherwise: androidx.sqlite 2.7.1 turns extended result codes on after it opens a file, on
+every platform. That sentence on the page is corrected. Nothing the owner approved changes: the classifier takes the
+number's low byte, which is the primary code, and the causes and their screens stay as drawn. The page's line that an
+I/O error "cannot be told from other I/O errors without extended codes" is left as written; the classifier still gives
+"not known" for every I/O error.
+
+## Answers after the ADR, 2026-12-22
+
+- A failed unlock is a cancel and shows nothing (S783). "Couldn't confirm it's you" shows only when the prompt cannot be
+  shown. Where the device has no lock the app can use, the copy and the delete go on unasked (S1079, S1080).
+- A delete that did not finish is finished by the app itself, at the next read or the next start. The dialog then says
+  so and its second button is "Close", not "Cancel" (S1081; words in ADR 0015, decision 4). This replaces the frame
+  "Delete failed" for that case; "Nothing was deleted" keeps "Cancel".
+- "Save a copy" stays on iOS for "no free space" (S1083).
