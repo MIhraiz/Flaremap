@@ -63,6 +63,13 @@ internal class OnboardingProcessor(
 
             is OnboardingIntent.RequiredChanged ->
                 emit(Output.Partial(OnboardingPartial.RequiredChanged(intent.metricId, intent.required)))
+
+            is OnboardingIntent.TrackerTicked ->
+                emit(Output.Partial(OnboardingPartial.TrackerTicked(intent.key, intent.ticked)))
+
+            is OnboardingIntent.DayTicked -> emit(
+                Output.Partial(OnboardingPartial.DayTicked(intent.day, intent.ticked)),
+            )
         }
     }
 
@@ -133,18 +140,17 @@ internal class OnboardingProcessor(
     }
 
     /**
-     * The marker of a move from [from]: the step after it stored, or the onboarding finished after the last. After the
-     * illnesses or the metrics step both answers are read again as stored (S927, S1014), so what "Skip" left unsaved
-     * is not shown again.
+     * The marker of a move from [from]: the step after it stored, or the onboarding finished after the last. Every
+     * answer but the name is read again as stored (S927, S1014), so the stored illnesses decide whether the metrics
+     * step follows and what "Skip" left unsaved is not shown again.
      */
-    private suspend fun reach(from: OnboardingStep, state: () -> OnboardingState): Outcome<Reached> {
-        val rereads = from == OnboardingStep.Illnesses || from == OnboardingStep.Metrics
-        return when (val read = if (rereads) steps.afterIllnesses() else Outcome.Success(null)) {
+    private suspend fun reach(from: OnboardingStep, state: () -> OnboardingState): Outcome<Reached> =
+        when (val read = steps.stored()) {
             is Outcome.Failure -> read
 
             is Outcome.Success -> {
-                val answers = read.value?.let { state().answers.copy(illnesses = it.illnesses, metrics = it.metrics) }
-                val showsMetrics = answers?.metrics?.hasAny ?: state().showsMetrics
+                val answers = read.value.copy(name = state().answers.name)
+                val showsMetrics = answers.metrics.hasAny
                 val to = OnboardingSteps.after(from, showsMetrics)
                 when (val stored = if (to == null) work.finish() else work.moveTo(to)) {
                     is Outcome.Failure -> stored
@@ -152,7 +158,6 @@ internal class OnboardingProcessor(
                 }
             }
         }
-    }
 
     /** Back on [from]: the step before is shown, then stored; Back writes nothing else (ADR 0014, decision 2). */
     private suspend fun Outputs.back(from: OnboardingStep, state: () -> OnboardingState) {

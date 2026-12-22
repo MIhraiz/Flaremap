@@ -6,6 +6,8 @@ import com.raddware.flaremap.core.data.illnesses.MetricDirection
 import com.raddware.flaremap.core.data.illnesses.MetricType
 import com.raddware.flaremap.core.data.onboarding.OnboardingStep
 import com.raddware.flaremap.core.data.people.Relation
+import com.raddware.flaremap.core.data.sleep.Weekday
+import com.raddware.flaremap.core.data.trackers.TrackerKey
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.mvi.ScreenError
@@ -35,6 +37,8 @@ class OnboardingReducerTest {
     private val otherTicked = OnboardingPartial.OtherTicked(ticked = true)
     private val otherNamed = OnboardingPartial.OtherNameChanged("Sinus pain")
     private val itchOptional = OnboardingPartial.RequiredChanged("itch", required = false)
+    private val stressOn = OnboardingPartial.TrackerTicked(TrackerKey.Stress, ticked = true)
+    private val mondayOn = OnboardingPartial.DayTicked(Weekday.Monday, ticked = true)
     private val caredFor = OnboardingPartial.RelationChosen(Relation.CaredFor)
 
     private class Row(
@@ -55,6 +59,11 @@ class OnboardingReducerTest {
 
     private fun OnboardingState.withMetrics(metrics: MetricsAnswer) = copy(answers = answers.copy(metrics = metrics))
 
+    private fun OnboardingState.withTrackers(trackers: TrackersAnswer) =
+        copy(answers = answers.copy(trackers = trackers))
+
+    private fun OnboardingState.withWorkDays(days: WorkDaysAnswer) = copy(answers = answers.copy(workDays = days))
+
     /** [state] showing the work days step, as [shownWorkDays] shows it, not busy. */
     private fun workDaysIn(state: OnboardingState) =
         state.copy(step = OnboardingStep.WorkDays, showsMetrics = true, isMoving = false)
@@ -74,6 +83,8 @@ class OnboardingReducerTest {
         Row("loading", loading, otherTicked, loading.withIllnesses(IllnessesAnswer(otherTicked = true))),
         Row("loading", loading, otherNamed, loading.withIllnesses(IllnessesAnswer(otherName = "Sinus pain"))),
         Row("loading", loading, itchOptional, loading.withMetrics(MetricsAnswer(emptyList()))),
+        Row("loading", loading, stressOn, loading.withTrackers(TrackersAnswer(ticked = setOf(TrackerKey.Stress)))),
+        Row("loading", loading, mondayOn, loading.withWorkDays(WorkDaysAnswer(chosen = setOf(Weekday.Monday)))),
         Row("content", content, OnboardingPartial.Loading, content.copy(phase = ScreenPhase.Loading)),
         Row("content", content, loaded, trackersIn(content)),
         Row("content", content, failure, content.copy(phase = ScreenPhase.Error(ScreenError.Unexpected))),
@@ -87,6 +98,8 @@ class OnboardingReducerTest {
         Row("content", content, otherTicked, content.withIllnesses(IllnessesAnswer(otherTicked = true))),
         Row("content", content, otherNamed, content.withIllnesses(IllnessesAnswer(otherName = "Sinus pain"))),
         Row("content", content, itchOptional, content.withMetrics(MetricsAnswer(emptyList()))),
+        Row("content", content, stressOn, content.withTrackers(TrackersAnswer(ticked = setOf(TrackerKey.Stress)))),
+        Row("content", content, mondayOn, content.withWorkDays(WorkDaysAnswer(chosen = setOf(Weekday.Monday)))),
         Row("moving", moving, OnboardingPartial.Loading, moving.copy(phase = ScreenPhase.Loading)),
         Row("moving", moving, loaded, trackersIn(moving)),
         Row("moving", moving, failure, moving.copy(phase = ScreenPhase.Error(ScreenError.Unexpected))),
@@ -100,6 +113,8 @@ class OnboardingReducerTest {
         Row("moving", moving, otherTicked, moving.withIllnesses(IllnessesAnswer(otherTicked = true))),
         Row("moving", moving, otherNamed, moving.withIllnesses(IllnessesAnswer(otherName = "Sinus pain"))),
         Row("moving", moving, itchOptional, moving.withMetrics(MetricsAnswer(emptyList()))),
+        Row("moving", moving, stressOn, moving.withTrackers(TrackersAnswer(ticked = setOf(TrackerKey.Stress)))),
+        Row("moving", moving, mondayOn, moving.withWorkDays(WorkDaysAnswer(chosen = setOf(Weekday.Monday)))),
         Row("leaving", leaving, OnboardingPartial.Loading, leaving.copy(phase = ScreenPhase.Loading)),
         Row("leaving", leaving, loaded, trackersIn(leaving)),
         Row("leaving", leaving, failure, leaving.copy(phase = ScreenPhase.Error(ScreenError.Unexpected))),
@@ -113,6 +128,8 @@ class OnboardingReducerTest {
         Row("leaving", leaving, otherTicked, leaving.withIllnesses(IllnessesAnswer(otherTicked = true))),
         Row("leaving", leaving, otherNamed, leaving.withIllnesses(IllnessesAnswer(otherName = "Sinus pain"))),
         Row("leaving", leaving, itchOptional, leaving.withMetrics(MetricsAnswer(emptyList()))),
+        Row("leaving", leaving, stressOn, leaving.withTrackers(TrackersAnswer(ticked = setOf(TrackerKey.Stress)))),
+        Row("leaving", leaving, mondayOn, leaving.withWorkDays(WorkDaysAnswer(chosen = setOf(Weekday.Monday)))),
         Row("failed", failed, OnboardingPartial.Loading, failed.copy(phase = ScreenPhase.Loading)),
         Row("failed", failed, loaded, trackersIn(failed)),
         Row("failed", failed, failure, failed.copy(phase = ScreenPhase.Error(ScreenError.Unexpected))),
@@ -126,11 +143,13 @@ class OnboardingReducerTest {
         Row("failed", failed, otherTicked, failed.withIllnesses(IllnessesAnswer(otherTicked = true))),
         Row("failed", failed, otherNamed, failed.withIllnesses(IllnessesAnswer(otherName = "Sinus pain"))),
         Row("failed", failed, itchOptional, failed.withMetrics(MetricsAnswer(emptyList()))),
+        Row("failed", failed, stressOn, failed.withTrackers(TrackersAnswer(ticked = setOf(TrackerKey.Stress)))),
+        Row("failed", failed, mondayOn, failed.withWorkDays(WorkDaysAnswer(chosen = setOf(Weekday.Monday)))),
     )
 
     @Test
     fun everyPartialInEveryKindOfState() {
-        assertEquals(65, table.size)
+        assertEquals(75, table.size)
         table.forEach { row ->
             val reduced = OnboardingReducer.reduce(row.state, row.partial)
             assertEquals(row.expected, reduced, "${row.partial} in ${row.name}")

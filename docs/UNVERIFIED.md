@@ -464,6 +464,9 @@ decision.
 - Scanned platform classes in the iOS source set at run time (C11 compiles a test that resolves
   `IosBuildInfo`; it cannot run here).
 - The iOS reduced-motion and debug-build signals.
+- The first day of the week on Android and iOS (onboarding, S1017): `AndroidRegionWeek` reads the default
+  locale's `Calendar` and `IosRegionWeek` `NSCalendar.currentCalendar.firstWeekday`, both numbering Sunday 1;
+  only the desktop reader runs in a test here.
 - Swipe-back driving the Navigator; right-to-left swipe-back.
 - State saving on iOS.
 - The Flaremap iOS app icon set (B02, light default): that Xcode accepts `AppIcon.appiconset`, the

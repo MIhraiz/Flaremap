@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -18,12 +19,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.raddware.flaremap.core.data.dataStrings
 import com.raddware.flaremap.core.data.illnesses.Illness
 import com.raddware.flaremap.core.data.illnesses.Metric
 import com.raddware.flaremap.core.data.illnesses.MetricDirection
 import com.raddware.flaremap.core.data.illnesses.MetricType
 import com.raddware.flaremap.core.data.onboarding.OnboardingStep
 import com.raddware.flaremap.core.data.people.Relation
+import com.raddware.flaremap.core.data.sleep.Weekday
+import com.raddware.flaremap.core.data.trackers.TrackerKey
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.model.Accent
@@ -183,6 +187,54 @@ class OnboardingScreenTest {
         onNodeWithText("Itch").performClick()
 
         assertEquals(listOf<OnboardingIntent>(OnboardingIntent.RequiredChanged("itch", false)), sent)
+    }
+
+    /** S914: a row per tracker by its name in the app's language, here Arabic; a tap sends its tick. */
+    @Test
+    fun theTrackersStepHasARowPerTracker() = runComposeUiTest {
+        val answer = TrackersAnswer(TrackerKey.entries, ticked = setOf(TrackerKey.Stress))
+        setContent {
+            Themed(AppLanguage.Arabic) {
+                OnboardingScreen(
+                    step(OnboardingStep.Trackers).copy(answers = OnboardingAnswers(trackers = answer)),
+                    sent::add,
+                )
+            }
+        }
+        val names = dataStrings(AppLanguage.Arabic).trackers
+
+        TrackerKey.entries.forEach { onNodeWithText(names.tracker(it)).assertExists() }
+        onNodeWithText(names.tracker(TrackerKey.Water)).performClick()
+        onNodeWithText(names.tracker(TrackerKey.Stress)).performClick()
+
+        assertEquals(
+            listOf<OnboardingIntent>(
+                OnboardingIntent.TrackerTicked(TrackerKey.Water, true),
+                OnboardingIntent.TrackerTicked(TrackerKey.Stress, false),
+            ),
+            sent,
+        )
+    }
+
+    /** The days in the region's order, with no "Skip" (S928). */
+    @Test
+    fun theWorkDaysStepListsTheDaysInTheRegionsOrderWithoutSkip() = runComposeUiTest {
+        val answer = WorkDaysAnswer(weekFrom(7))
+        setContent {
+            Themed {
+                OnboardingScreen(
+                    step(OnboardingStep.WorkDays).copy(answers = OnboardingAnswers(workDays = answer)),
+                    sent::add,
+                )
+            }
+        }
+
+        val tops = weekFrom(7).map { onNodeWithText(english.weekday(it)).getUnclippedBoundsInRoot().top }
+        assertEquals(tops.sorted(), tops)
+        onNodeWithText(english.skip).assertDoesNotExist()
+        onNodeWithText(english.weekday(Weekday.Monday)).performClick()
+
+        assertEquals(listOf<OnboardingIntent>(OnboardingIntent.DayTicked(Weekday.Monday, true)), sent)
     }
 
     @Test

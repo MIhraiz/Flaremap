@@ -54,11 +54,26 @@ internal object OnboardingReducer : Reducer<OnboardingState, OnboardingPartial> 
                 },
             )
         }
+
+        is OnboardingPartial.TrackerTicked -> state.withAnswers {
+            val ticked = it.trackers.ticked.toggled(partial.key, partial.ticked)
+            it.copy(trackers = it.trackers.copy(ticked = ticked))
+        }
+
+        is OnboardingPartial.DayTicked -> state.withAnswers {
+            it.copy(workDays = it.workDays.copy(chosen = it.workDays.chosen.toggled(partial.day, partial.ticked)))
+        }
     }
 }
 
 private fun OnboardingState.withName(change: (NameAnswer) -> NameAnswer): OnboardingState =
     copy(answers = answers.copy(name = change(answers.name)))
+
+/** This set with [item] in it when [isIn], without it otherwise. */
+private fun <T> Set<T>.toggled(item: T, isIn: Boolean): Set<T> = if (isIn) this + item else this - item
+
+private fun OnboardingState.withAnswers(change: (OnboardingAnswers) -> OnboardingAnswers): OnboardingState =
+    copy(answers = change(answers))
 
 private fun OnboardingState.withIllnesses(change: (IllnessesAnswer) -> IllnessesAnswer): OnboardingState =
     copy(answers = answers.copy(illnesses = change(answers.illnesses)))
