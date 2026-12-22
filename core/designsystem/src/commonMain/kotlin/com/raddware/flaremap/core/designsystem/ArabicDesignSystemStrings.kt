@@ -65,5 +65,6 @@ internal object ArabicDesignSystemStrings : DesignSystemStrings {
         other = "$count كوب",
     ).forCount(count)
 
+    override val sampleNote: String = "ملاحظة"
     override val appLogo: String = "Flaremap"
 }

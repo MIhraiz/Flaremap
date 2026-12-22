@@ -58,5 +58,6 @@ internal object EnglishDesignSystemStrings : DesignSystemStrings {
 
     override fun sampleCountValue(count: Int): String = pluralEnglish(count, one = "1 glass", other = "$count glasses")
 
+    override val sampleNote: String = "Note"
     override val appLogo: String = "Flaremap"
 }
