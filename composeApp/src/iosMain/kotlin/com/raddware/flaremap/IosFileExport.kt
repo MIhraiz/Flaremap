@@ -116,7 +116,7 @@ private class PickerAnswers(private val answer: (ExportResult) -> Unit) :
 }
 
 /** The screen on top of the app's active window, which is the one that can show another. */
-private fun topViewController(): UIViewController? {
+internal fun topViewController(): UIViewController? {
     val windows = UIApplication.sharedApplication.connectedScenes
         .filterIsInstance<UIWindowScene>()
         .flatMap { scene -> scene.windows.filterIsInstance<UIWindow>() }

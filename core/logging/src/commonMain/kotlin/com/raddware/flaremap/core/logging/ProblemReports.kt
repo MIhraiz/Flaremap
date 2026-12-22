@@ -64,7 +64,7 @@ internal class MaskedProblemReports(private val buildInfo: BuildInfo, private va
     }
 
     override fun ofLog(log: String, crash: CrashReport?): ProblemReport {
-        val body = (listOf("Flaremap problem report") + facts() + "The log is attached: $REPORT_FILE_NAME")
+        val body = (listOf("Flaremap problem report") + facts() + ATTACH_LINE)
             .joinToString("\n")
         val text = buildString {
             append("Flaremap report\n")
@@ -109,9 +109,15 @@ internal class MaskedProblemReports(private val buildInfo: BuildInfo, private va
 public const val REPORT_FILE_NAME: String = "flaremap-report.txt"
 
 /**
- * The longest subject and body together as a `mailto:` link writes them, each character other than a letter, a
- * digit, `-`, `_`, `.` and `~` written as `%XX` per UTF-8 byte, so the whole link stays under the 2,083 characters
- * Windows opens.
+ * The body's last line in Settings' report. The same on every platform, so the preview is the email: the phones attach
+ * the file, and the desktop's user attaches the file they saved (ADR 0008, amended 2026-12-22).
+ */
+internal const val ATTACH_LINE: String =
+    "The report is in the file $REPORT_FILE_NAME. If it is not attached, please attach it."
+
+/**
+ * The longest subject and body together as a `mailto:` link writes them, each character other than a letter, a digit,
+ * `-`, `_` and `.` written as `%XX` per UTF-8 byte, so the whole link stays under the 2,083 characters Windows opens.
  */
 internal const val MAX_BODY_LENGTH: Int = 1800
 
@@ -128,8 +134,11 @@ private const val LINE_BREAK_LENGTH = 3
 internal fun linkLength(text: String): Int =
     text.encodeToByteArray().sumOf { byte -> if (byte.toInt().toChar() in UNRESERVED) 1 else PERCENT_BYTE }
 
-/** The characters a link writes as they are; every other byte is `%XX`. */
-private val UNRESERVED: Set<Char> = (('a'..'z') + ('A'..'Z') + ('0'..'9') + "-_.~".toList()).toSet()
+/**
+ * The characters every `mailto:` encoder writes as they are; every other byte is counted as `%XX`, also `~` and `*`,
+ * which some encoders keep, so the count is never short.
+ */
+private val UNRESERVED: Set<Char> = (('a'..'z') + ('A'..'Z') + ('0'..'9') + "-_.".toList()).toSet()
 
 /** The longest start of this text whose [linkLength] is at most [room], never ending inside a surrogate pair. */
 private fun String.fittedTo(room: Int): String {

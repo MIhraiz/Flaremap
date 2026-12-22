@@ -12,6 +12,30 @@ private val PLATFORM_LOG = Regex(
 private val LOG_EVENT_EXPRESSION = Regex("""\bobject\s*:[^{]*\bLogEvent\b""")
 
 class PrivacyRulesTest {
+    /** ADR 0008, amended 2026-12-22: the report's provider is private and lends out its one file only. */
+    @Test
+    fun `SEC-01 the report provider is not exported and grants its report alone`() {
+        val manifest = "androidApp/src/main/AndroidManifest.xml"
+        val provider = Sources.text(manifest).split("<provider").drop(1)
+            .map { block -> block.substringBefore("</provider>") }
+            .firstOrNull { block -> "ReportProvider" in block }
+        val grants = provider?.let { block ->
+            Regex("""<grant-uri-permission\b[^>]*>""").findAll(block).map { match -> match.value }.toList()
+        }
+        val problems = if (provider == null) {
+            listOf("$manifest: no ReportProvider")
+        } else {
+            listOfNotNull(
+                "exported is not false".takeUnless { """android:exported="false"""" in provider },
+                "grantUriPermissions is not false".takeUnless { """android:grantUriPermissions="false"""" in provider },
+                "it grants more than the report".takeUnless {
+                    grants == listOf("""<grant-uri-permission android:path="/flaremap-report.txt"/>""")
+                },
+            ).map { problem -> "$manifest: ReportProvider $problem" }
+        }
+        assertNone(problems.map { "SEC-01: $it" })
+    }
+
     @Test
     fun `SEC-01 Kermit is used in the logging module only`() {
         assertNone(matches(outsideLogging(), KERMIT).map { "SEC-01: $it" })
