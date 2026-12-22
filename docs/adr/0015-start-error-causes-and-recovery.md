@@ -51,8 +51,11 @@ files; the JNI part is read from the natives inside the cached `sqlite-bundled-j
 7. After a failed open the same `RoomDatabase` opens again at the next use: nothing stays configured and no connection
    stays in the pool.
 8. `close()` is synchronous, does not wait for readers, and is final: a closed instance cannot be opened again.
-9. Room locks `<database file>.lck` while it configures the first connection and never deletes that file. With WAL it
+9. Until it is configured, Room takes a file lock on `<database file>.lck` **before it asks the driver to open**
+   (`RoomConnectionManager.openLocked`), lets it go when the attempt ends, and never deletes that file. With WAL it
    keeps up to four readers and one writer.
+10. On the desktop a native library that does not load can arrive as an `IllegalStateException` ("Cannot find a
+    suitable SQLite binary") at the first use of the driver.
 
 **What follows from that.**
 
@@ -90,39 +93,50 @@ public interface DataOpening {
 
 1. A pending reset is finished first (decision 4). If it cannot be, the answer is `Refused(NotKnown)`.
 2. **The probe.** If the database file exists, it is opened read-only through the bundled driver and `PRAGMA
-   user_version` is read, then the connection is closed. A version above the app's is `Refused(NewerVersion)` and Room
-   is not touched, so the file is not switched to WAL, migrated or created. A missing file is a first install and is
-   not probed.
+   user_version` is read, then the connection is closed. Only a version that was read and is above the app's refuses:
+   `Refused(NewerVersion)`, and Room is not touched, so the file is not switched to WAL, migrated or created. A missing
+   file is a first install and is not probed. **A probe that fails decides nothing**: its `SQLiteException` is dropped
+   and the attempt goes on to step 3, whose exception is the one that is classified. An app that was ended leaves a
+   `-wal` with no usable `-shm` at every start, and a read-only open may not manage that; healthy data must never be
+   refused by the probe. The price: such a file from a newer app would reach Room and show as "not known".
 3. **The opener's own database.** A second `AppDatabase` is built for this attempt with the plain bundled driver. One
    call forces Room's open (create, migrate, identity check) and reads the start with the same query
    `OnboardingProgress` uses. It is closed before the attempt ends, whatever happened.
 4. On success the state becomes `Opened(start)`. It never changes again.
 
-**The one place that catches.** Steps 2 and 3 run inside one `try` with two specific catches (KT-08):
+**The one place that catches.** Step 3 runs inside one `try` with two specific catches (KT-08):
 
 - `SQLiteException`: the classifier names the cause from its message (decision 2).
 - `IllegalStateException`: Room's three cases of context item 6. The cause is `NotKnown`. This catch surrounds only
-  these calls, so it cannot hide a programming error elsewhere.
+  that call, so it cannot hide a programming error elsewhere.
 
-Nothing else is caught. `CancellationException` passes. An `Error` from a missing native library is not caught and
-stays as the platforms handle it today (an Intel Mac, ADR 0006).
+Nothing else is caught. `CancellationException` passes. Before step 2 the opener uses the driver once on an in-memory
+connection, outside that `try`, so a native library that does not load (context item 10; an Intel Mac, ADR 0006) is
+never read as a storage failure with "Start fresh" beside it. It stays what it is today, the platform's own handling.
 
 **The gate.** Koin's `AppDatabase` gets a driver that wraps the bundled one: `open` passes while the state is `Opened`
 and otherwise throws through `throwSQLiteException` with a fixed message that holds no data. So:
 
-- Every existing repository turns it into `AppError.Storage` with no change, and Room's own exceptions can occur only
-  inside the opener's `try`. No reader can be ended by them.
+- Every existing repository turns it into `AppError.Storage` with no change. Room's version and identity checks can
+  run only inside the opener's `try`, because they come after the driver's `open`.
 - While the start error is shown, Koin's database has never opened the file and holds no connection. "Save a copy" and
   "Start fresh" have nothing to close, and after "Start fresh" the same Koin instance opens the new file at its first
   use (context item 7). **No database is replaced and Koin's graph is not restarted.**
 - The classifier never sees the gate's own exception: only the opener's exceptions are classified.
 
+**The gate is the second guard, not the first.** Room takes its lock file before it reaches the gate (context item 9).
+So a reader that uses Koin's database before the data is open creates and locks `.lck` for a moment, and where the lock
+cannot be taken (a data folder that cannot be written) it receives Room's `IllegalStateException`, which no repository
+catches. The first guard is therefore that nothing uses Koin's database before `Opened`.
+
 **Who waits.** The first attempt is started at the app's start on the application scope, before the settings are read.
-The readers that start with the app (`StartupSettings`, the language follower, the root's followers) wait until the
-state is no longer `NotTried`, then read as today: after `Refused` their reads fail at the gate, which counts as read
-and leaves System, as decided for an unreadable setting. A reader that is forgotten is harmless, since the gate gives
-it a failed read that it repeats after its pause, but it would show System for 5 seconds at a healthy start. A test
-finds it: the gate counts its refusals, and a healthy start of the real graph must count none.
+The readers that start with the app (`StartupSettings`, the language follower, the root's followers of the logging and
+masking settings and of the undo offers) do not read until the state is `Opened`. For the first frame, `StartupSettings`
+waits only until the state is no longer `NotTried`: after `Refused` it counts its four settings as read without reading
+them, which leaves System, as decided for an unreadable setting. The wait is one function on `DataOpening`'s state, used
+at those places; the building stage lists every reader that starts before the host. A test finds one that was
+forgotten: the gate counts every call it gets before `Opened`, and both a healthy start and a start that stays refused
+through several pauses, on the real graph, must count none.
 
 **The follower** (amends ADR 0014's stage 4). `StartFollower` stays what it is. Its loop calls `open()` instead of
 collecting `observeStart()` until a start is decided: `Refused` gives `Failed` with the cause, and the pause and "Try
@@ -177,8 +191,9 @@ driver and asserts the cause: a file of random bytes (26); a real database with 
 a database with `PRAGMA max_page_count` set low and then filled (13); a second connection holding `BEGIN EXCLUSIVE`
 (5); a path whose folder does not exist (14, no message part). One more asserts the message of a failed statement
 starts with `Error code: `. A library update that changes the text, or turns extended codes off or on, fails these
-tests. They are common tests, so they run on the JVM and on iOS; Android runs the same common code on the same bundled
-SQLite and is not run (ADR 0006), which stays unverified.
+tests. They need real files: with question 5 answered (a) they are common tests and run on the JVM and on iOS; with (b)
+the ones that write a file are JVM tests, a named exception to TEST-01. Android runs the same common code on the same
+bundled SQLite and is not run (ADR 0006), which stays unverified.
 
 Option rejected: a table of expected message strings. It would pass while the library changed under it.
 
@@ -207,8 +222,9 @@ sheet), so the screen gets a Store, as the shell has one:
 - `StartErrorStore` is a Koin single bound to its own class (DI-03), built on `Store` with a pure Reducer, a Processor
   and a declared policy. It is a single, not an entry's ViewModel, because the screen is no entry of the host. It
   lives for the process, so a rotation or a resized window keeps the ticked box and a running action.
-- State has no `phase` (as `ShellState` has none): the screen is itself the app's error state and has no loading, empty
-  or content of its own. It holds the cause, the running action (retrying, saving, deleting), the confirmation
+- **A named exception to MVI-01 and UI-06:** State has no `phase`, and the screen does not go through the shared
+  screen-state composable. The screen is itself the app's error state: it has no loading, empty or content of its own
+  (the draft's section 12), and the logo covers the wait. `ShellState` is built the same way. It holds the cause, the running action (retrying, saving, deleting), the confirmation
   dialog (ticked, its failure, whether a copy was saved), the report sheet, and one sealed `notice` for the status card
   (MVI-10): copy saved with its name, copy not written, data file not read, unlock not confirmed, update not built.
   No Effect: nothing here is safe to lose, and the screen has no toasts.
@@ -235,7 +251,8 @@ public sealed interface ResetResult {
 }
 ```
 
-**Deleted:** the database file, its `-wal`, `-shm` and `-journal` files, and Room's `.lck` file; the iOS temporary
+**Deleted:** the database file, its `-wal`, `-shm` and `-journal` files, and Room's `.lck` file (best effort: it holds
+no data, so one that stays never makes the delete unfinished); the iOS temporary
 export folder, under the export's save lock, as the delete design says; photo files once they exist. Settings go with
 the database. **Kept:** the logs and the crash record (owner, 2026-12-22), and every file the user saved or exported.
 
@@ -258,8 +275,8 @@ opener's own database, reads "nobody", and answers `Opened` with onboarding at t
 navigator there with its existing "start over", which also drops a back stack that Android restored. Koin's database
 opens the new file at its first use. No repository holds anything from the old file, because none ever read it.
 
-**Windows.** This process holds no handle on the files: Koin's database never opened them and the opener's is closed
-before the lock is released. A delete can still be refused by another program (a backup tool, a virus scanner, a second
+**Windows.** This process holds no handle on the files: Koin's database never opened them, no reader touches it before
+`Opened` (so `.lck` is not held either), and the opener's database is closed before the lock is released. A delete can still be refused by another program (a backup tool, a virus scanner, a second
 Flaremap); that is `Unfinished`. That `close()` has let go of the files when it returns is read from the source and is
 proved by the JVM test of decision 9.
 
@@ -385,16 +402,18 @@ would sit away from the first.
 ## Decision 9: tests
 
 - **The classifier:** decision 2's real exceptions.
-- **A really damaged file** (common test, real files in a temporary directory, so on the JVM): a database is created
+- **A really damaged file** (real files in a temporary directory, on the JVM; common or JVM-only as question 5 says): a database is created
   with rows through the real builder, closed, and damaged in three ways: random bytes over the whole file, pages
   overwritten in the middle, the file cut short. Each must give `Refused(Damaged)`, must leave the gate closed (a DAO
   call is `AppError.Storage`), must then let every file be deleted (on Windows this proves no handle is left), and
   after the reset the same Koin database must read "nobody". This is the proof of context items 7 and 8 and comes
   first in the build.
 - **Newer version:** a file with `user_version` above the app's gives `NewerVersion`, and the file's bytes, journal
-  mode and neighbours are unchanged afterwards.
+  mode and neighbours are unchanged afterwards. The file is left as an ended app leaves it, with a `-wal` that was not
+  checkpointed and no `-shm`, not closed cleanly; the same state with the app's own version must open.
 - **Room's `IllegalStateException`:** a file with the app's version and a changed table gives `NotKnown` and no throw.
-- **The gate:** refused until `Opened`; a healthy start of the real graph counts no refusal.
+- **The gate:** refused until `Opened`; a healthy start, and a start that stays refused through several pauses, each
+  count no call at the gate before `Opened`. A data folder that cannot be written gives `NotKnown` and no throw.
 - **The reset** (fake `DataFiles`): each delete failing in turn; the marker not writable; the marker left and
   finished by the next `open()`; `DataOpened` when the state is open; a file that is missing counts as deleted.
 - **The copy:** the ZIP of a database with a `-wal` opens with Java's readers and holds both files byte for byte; a
@@ -422,7 +441,11 @@ placeholder with its own row.
 - Everything in "What the libraries do" is read from sources and binaries, not run. The first build stage runs items
   4, 5, 7, 8 and 9.
 - That a read-only open of a database in WAL mode, with a `-wal` beside it, reads `user_version` without changing or
-  checkpointing anything.
+  checkpointing anything, and what it does when the `-shm` is missing. A probe that fails decides nothing, so the
+  risk is a wrong label for a newer file, not a refused healthy one.
+- That the theme, motion and display size are read again when the data opens after the start error without "Start
+  fresh" (a full disk freed, a program that let go). `StartupSettings` reads them once; whether the appearance
+  follower picks them up was not traced. The language follower starts again with the root.
 - That an Android device throws the same message text. Android's exception is the framework's class, built by the same
   JNI code; common tests do not run as Android tests.
 - That a full disk gives code 13 at an open on each platform, and not an I/O error (10), which is `NotKnown`.
@@ -434,6 +457,9 @@ placeholder with its own row.
 
 ## Questions for the owner
 
+0. **A correction to the approved draft, to note.** The draft's section 3 and `REVIEW.md` say the error number is a
+   primary result code because extended codes are off. The library turns them on (context item 3). The causes shown
+   do not change; the classifier takes the low byte. The draft is not edited here.
 1. **When does "Couldn't confirm it's you" show?** The draft says after a failed or refused unlock; S783 says a failed
    unlock is a cancel, which shows nothing. (a) Keep S783: the card shows only when the device has a lock and the
    prompt cannot be shown (recommended; nothing else changes). (b) Add a "failed" result to the device lock on all
