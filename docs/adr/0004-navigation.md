@@ -1426,6 +1426,56 @@ review.
 
 Each test is planted once to prove that it can fail.
 
+### Addendum, 2026-12-22: a leave under another screen, the metric editor, and typing at once
+
+From the review of the panes. The metric editor rule is the owner's (2026-12-22, S994); the rest is the integrator's
+choice, 2026-12-22, for the owner to review (S1041, S1042).
+
+- **A leave that waits.** A screen's own leave pops only its screen, and only from the top (NAV-06). Saved beside the
+  check-in pane, the illness editor found the check-in on top, so its leave closed nothing, it stayed "Saving", and
+  rule 2 then refused every navigation, also after the check-in closed. Now `closeEditor` and `closeMetric` also leave
+  when their screen is covered: the navigator keeps the route (`WaitingLeaves`), and the change that puts it on top of
+  its stack takes it off there, with the templates under it after a new illness, as its leave would have. A route in no
+  stack any more is forgotten. The check-in stays as it is. Before it asks to leave, the editor ends its own State
+  (`hasLeft` in the illness editor, `finished` in the metric editor), so it answers `Unchanged`, takes no input and
+  offers no Save while it waits, and nothing typed then can be dropped unasked. This holds for Save, Discard, a Back
+  with nothing to lose and a metric removed; a failed save stays as it was. Archive and Restore keep the editor in place,
+  so they wait for nothing (S1042). The saved stacks leave out the screens that wait to leave, and the templates going
+  with them, so after a process end a saved new illness cannot come back in its editor and be saved twice. A restore of
+  the navigator's own snapshot, as after a rotation, keeps them waiting where they are.
+- **Which editor leaves.** `closeEditor` and `closeMetric` name a route type, and the waiting leave takes the last route
+  of that type in the stack. With two live editors of one type in a stack, a save could pick the other one. The editor
+  naming its own route would close that gap, but it changes `IllnessesNavigation`; it is left to the plan.
+- **The metric editor registers** (owner, 2026-12-22: "Ask there too"). A half-filled metric is a change, also over an
+  unchanged illness, so a navigation that would drop it asks. Its draft is the answer of its `backAction`, and
+  `Unchanged` once the draft has taken its answer or it has left (S994).
+- **Typing at once.** A field's report that it holds typing reaches State two turns of the main queue after it is sent,
+  and a Back or Escape in the same event is judged after one. So each editor's ViewModel also keeps the report when the
+  screen sends it, and the draft it registers counts the typing if State or that report has it. The report only ever
+  adds to State, and State still gets it as before; the Processor and the Reducer are unchanged (MVI-05, MVI-07).
+  `StoreViewModel.dispatch` is final, so this is in each editor's ViewModel and not in `core:mvi` (S1041). It covers the
+  text fields only: a colour, a shape or a metric moved in the same event as a navigation still reaches State one turn
+  after the navigation is judged.
+- **A field that goes within its pause** (the unit field when the type has no unit) sends its text, as before, and now
+  also says that nothing is pending.
+- **Two live editors never share a route.** An editor is told apart from another, also one still leaving, by its route
+  alone (`EditorDrafts`); a route that could repeat carries a number, as `IllnessEditorRoute.opening` does (S1040). A
+  metric editor's route carries its request's key, which is new for each request.
+- **The question's layer.** Could `AppTopLayer` put the question under a sheet, since it orders the surfaces by when they
+  register and not by when their windows attach? Not on the desktop and iOS host: `Dialog` attaches its layer in
+  `remember`, while it is composed, and composes its content in an effect after that, so a sheet's `ToastSurfaceCopy`
+  registers only once its layer is attached, and the question, opened again after the registration, is attached after
+  it. On Android a dialog's window is shown in an effect and its content is composed once it is attached, which gives
+  the same order; that was read, not run. `itOpensOverTheMetricEditorsSheet` passed 40 runs in a row, so its one
+  failure was not reproduced, and nothing was changed for it.
+
+Tests added: a save, a discard and a plain Back beside the check-in pane, and the metric editor's answer there; the
+editor gone once the check-in closes and the rail free; the illness and the metric editor each with its typing in the
+draft before a turn of the queue; the pending report in every phase of both Reducers; the metric editor in the drafts
+until it is cleared, its draft in each State, and a half-filled metric asked about over an unchanged illness; Enter and
+Space on the question's first focus; the panes right to left and at Compact density at 840dp; an opening number through
+saved state, also from a route saved without one.
+
 ### Options rejected
 
 - The question asked by the editor's own screen, through a request with a number that goes to the editor and back (the
@@ -1438,13 +1488,19 @@ Each test is planted once to prove that it can fail.
 - The editor telling the navigator each time its draft changes: a second record, which can be behind it.
 - A leave that finds its editor in any stack, instead of refusing changes while it saves: two illness editors can be
   live, and `closeEditor` does not say which one it leaves.
+- For a save beside the check-in pane (2026-12-22): closing the check-in with the editor, which drops a check-in the user
+  did not ask to close; refusing Save while the editor is covered, which leaves a Save that does nothing; popping the
+  editor from under the check-in at once, which takes a screen out from under another (NAV-06).
 
 ### Not verified
 
 - The gesture itself, and the question above a sheet, on an Android device and an iPhone. The tests run on the desktop
   host.
-- The panes right to left and at Compact density at 840dp: no host test draws them; the previews show right to left but
-  were not viewed. The hinge is tested on the scene with stand-in panes only.
+- The panes right to left and at Compact density at 840dp are host tests only (2026-12-22); the previews show right to
+  left but were not viewed. The hinge is tested on the scene with stand-in panes only.
+- A colour, a shape or a metric change in the same event as a navigation: judged one turn before it reaches State
+  (S1041).
+- The order of the question and a sheet on Android, where each is a window: read in the platform's code, not run.
 - The Arabic words, by a native reader.
 
 ### Design check
