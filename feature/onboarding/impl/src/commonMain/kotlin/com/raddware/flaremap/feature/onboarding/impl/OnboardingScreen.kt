@@ -27,6 +27,7 @@ import com.raddware.flaremap.core.ui.ErrorState
 import com.raddware.flaremap.core.ui.ErrorStateAction
 import com.raddware.flaremap.core.ui.ScreenStateLayout
 import com.raddware.flaremap.core.ui.ScreenStateSlots
+import com.raddware.flaremap.core.ui.rememberInputSync
 import com.raddware.flaremap.core.ui.specificErrorSlot
 
 /**
@@ -70,6 +71,8 @@ private fun OnboardingStepFrame(state: OnboardingState, onIntent: (OnboardingInt
     val position = OnboardingSteps.position(step, state.showsMetrics)
     val hasBack = OnboardingSteps.before(step, state.showsMetrics) != null
     val back = { onIntent(OnboardingIntent.Back(step)) }
+    // "Next" waits for the typing pause, so the answer it stores is the one on screen (UI-12).
+    val sync = rememberInputSync(onSubmit = { onIntent(OnboardingIntent.Next(step)) })
     AppBackInterceptor(enabled = hasBack, onBack = back)
     AppOnboardingFrame(
         step = AppOnboardingStep(
@@ -93,11 +96,26 @@ private fun OnboardingStepFrame(state: OnboardingState, onIntent: (OnboardingInt
             if (state.isMoving) {
                 BusyPrimaryAppButton(main, Modifier.fillMaxWidth())
             } else {
-                PrimaryAppButton(main, { onIntent(OnboardingIntent.Next(step)) }, Modifier.fillMaxWidth())
+                PrimaryAppButton(
+                    text = main,
+                    onClick = sync::submit,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = sync.isSettled && state.canGoNext,
+                )
             }
         },
     ) {
         StepTitle(step)
+        when (step) {
+            OnboardingStep.Name -> NameStepContent(state.answers.name, sync, enabled = !state.isMoving, onIntent)
+
+            OnboardingStep.Illnesses,
+            OnboardingStep.Metrics,
+            OnboardingStep.Trackers,
+            OnboardingStep.WorkDays,
+            OnboardingStep.Reminder,
+            -> Unit
+        }
     }
 }
 

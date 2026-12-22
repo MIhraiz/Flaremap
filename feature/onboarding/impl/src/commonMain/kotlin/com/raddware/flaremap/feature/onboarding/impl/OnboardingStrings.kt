@@ -40,6 +40,15 @@ public interface OnboardingStrings {
     public val reminderTitle: String
     public val reminderLine: String
 
+    /** The name step's choice: "Me". */
+    public val me: String
+
+    /** The name step's choice: "Someone I care for". */
+    public val someoneICareFor: String
+
+    /** The name step's field. */
+    public val nameLabel: String
+
     /** The count beside Back: "2 of 6". */
     public fun count(step: Int, of: Int): String
 

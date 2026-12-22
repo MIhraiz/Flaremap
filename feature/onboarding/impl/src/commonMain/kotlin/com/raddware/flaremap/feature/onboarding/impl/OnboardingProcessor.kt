@@ -30,6 +30,7 @@ private typealias Outputs = FlowCollector<Output<OnboardingPartial, Nothing>>
  */
 internal class OnboardingProcessor(
     private val work: OnboardingWork,
+    private val steps: OnboardingStepWorks,
     private val navigation: OnboardingNavigation,
     private val toasts: OnboardingToasts,
 ) : Processor<OnboardingIntent, OnboardingState, OnboardingPartial, Nothing> {
@@ -39,9 +40,17 @@ internal class OnboardingProcessor(
     ): Flow<Output<OnboardingPartial, Nothing>> = flow {
         when (intent) {
             OnboardingIntent.Load, OnboardingIntent.Retry -> load()
+
             is OnboardingIntent.Next -> move(intent.from, skipping = false, state)
+
             is OnboardingIntent.Skip -> move(intent.from, skipping = true, state)
+
             is OnboardingIntent.Back -> back(intent.from, state)
+
+            is OnboardingIntent.NameChanged -> emit(Output.Partial(OnboardingPartial.NameChanged(intent.name)))
+
+            is OnboardingIntent.RelationChosen ->
+                emit(Output.Partial(OnboardingPartial.RelationChosen(intent.relation)))
         }
     }
 
@@ -56,7 +65,7 @@ internal class OnboardingProcessor(
                 Output.Partial(OnboardingPartial.MoveFailed)
             }
 
-            is OnboardingIntent.Back -> null
+            is OnboardingIntent.Back, is OnboardingIntent.NameChanged, is OnboardingIntent.RelationChosen -> null
         }
 
     /**
@@ -70,15 +79,23 @@ internal class OnboardingProcessor(
 
             is Outcome.Success -> when (val point = start.value) {
                 StartPoint.App -> OnboardingPartial.Leaving
-
-                is StartPoint.Onboarding -> when (val metrics = work.showsMetrics()) {
-                    is Outcome.Failure -> OnboardingPartial.Failed(OnboardingFailure.DidNotLoad)
-                    is Outcome.Success -> OnboardingPartial.Loaded(point.resumeAt, metrics.value)
-                }
+                is StartPoint.Onboarding -> loaded(point.resumeAt)
             }
         }
         emit(Output.Partial(partial))
         if (partial == OnboardingPartial.Leaving) navigation.finish()
+    }
+
+    /** The stored [step] with what every step has stored, or the load failure. */
+    private suspend fun loaded(step: OnboardingStep): OnboardingPartial {
+        val metrics = when (val read = work.showsMetrics()) {
+            is Outcome.Failure -> return OnboardingPartial.Failed(OnboardingFailure.DidNotLoad)
+            is Outcome.Success -> read.value
+        }
+        return when (val answers = steps.read()) {
+            is Outcome.Failure -> OnboardingPartial.Failed(OnboardingFailure.DidNotLoad)
+            is Outcome.Success -> OnboardingPartial.Loaded(step, metrics, answers.value)
+        }
     }
 
     /**
@@ -86,7 +103,8 @@ internal class OnboardingProcessor(
      * given. After the illnesses step the stored illnesses decide whether the metrics step follows (S927).
      */
     private suspend fun Outputs.move(from: OnboardingStep, skipping: Boolean, state: () -> OnboardingState) {
-        if (!isShowing(from, state())) return
+        // "Next" also needs the step's answer to be complete, as its button does (S912).
+        if (!isShowing(from, state()) || (!skipping && !state().canGoNext)) return
         emit(Output.Partial(OnboardingPartial.Moving))
         val marker: suspend () -> Outcome<Reached> = {
             val metrics = if (from == OnboardingStep.Illnesses) {
@@ -106,7 +124,7 @@ internal class OnboardingProcessor(
                 }
             }
         }
-        val step = work.of(from)
+        val step = steps.of(from)
         // A step can only end with what the marker returned, so it has moved exactly when this is a success.
         val moved = if (skipping) step.skip(marker) else step.next(state, marker)
         val to = (moved as? Outcome.Success)?.value
@@ -157,4 +175,5 @@ internal class OnboardingProcessor(
 internal fun onboardingPolicy(intent: OnboardingIntent): IntentPolicy = when (intent) {
     OnboardingIntent.Load, OnboardingIntent.Retry -> IntentPolicy.Latest(LOAD_KEY)
     is OnboardingIntent.Next, is OnboardingIntent.Skip, is OnboardingIntent.Back -> IntentPolicy.Once(STEP_KEY)
+    is OnboardingIntent.NameChanged, is OnboardingIntent.RelationChosen -> IntentPolicy.Concurrent
 }

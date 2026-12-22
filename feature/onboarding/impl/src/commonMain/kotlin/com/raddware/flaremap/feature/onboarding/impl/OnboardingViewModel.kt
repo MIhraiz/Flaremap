@@ -13,13 +13,14 @@ import org.koin.core.annotation.KoinViewModel
 @KoinViewModel
 internal class OnboardingViewModel(
     work: OnboardingWork,
+    steps: OnboardingStepWorks,
     navigation: OnboardingNavigation,
     config: StoreConfig,
     dispatchers: AppDispatchers,
     val toasts: OnboardingToasts,
 ) : StoreViewModel<OnboardingState, OnboardingIntent, OnboardingPartial, Nothing>(
     initialState = OnboardingState(),
-    logic = StoreLogic(OnboardingProcessor(work, navigation, toasts), OnboardingReducer, ::onboardingPolicy),
+    logic = StoreLogic(OnboardingProcessor(work, steps, navigation, toasts), OnboardingReducer, ::onboardingPolicy),
     config = config,
     main = dispatchers.main,
     startIntents = listOf(OnboardingIntent.Load),

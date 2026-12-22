@@ -18,6 +18,9 @@ internal object ArabicOnboardingStrings : OnboardingStrings {
     override val workDaysLine: String = "اتركها فارغة إن كانت كل الأيام إجازة."
     override val reminderTitle: String = "متى نذكّرك؟"
     override val reminderLine: String = "المساء مناسب لمعظم الناس."
+    override val me: String = "أنا"
+    override val someoneICareFor: String = "شخص أرعاه"
+    override val nameLabel: String = "الاسم"
 
     override fun count(step: Int, of: Int): String = "$step من $of"
 
