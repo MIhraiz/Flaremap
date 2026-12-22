@@ -9,6 +9,8 @@ internal fun buildInfoOf(platform: String): BuildInfo = object : BuildInfo {
     override val isDebug: Boolean = true
     override val appVersion: String = "1.0.0"
     override val platform: String = platform
+    override val buildNumber: String = "1"
+    override val systemVersion: String = "Test 1"
 }
 
 /** The settings of the window's look; the display size, unless given, is an unset one on a phone. */

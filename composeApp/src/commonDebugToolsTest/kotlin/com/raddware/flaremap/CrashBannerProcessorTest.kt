@@ -107,5 +107,7 @@ class CrashBannerProcessorTest {
         override val isDebug: Boolean = true
         override val appVersion: String = "1.0.0"
         override val platform: String = "Test"
+        override val buildNumber: String = "1"
+        override val systemVersion: String = "Test 1"
     }
 }

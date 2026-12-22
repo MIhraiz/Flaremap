@@ -26,6 +26,8 @@ internal object TestBuildInfo : BuildInfo {
     override val isDebug: Boolean = true
     override val appVersion: String = "1.2.3"
     override val platform: String = "Desktop"
+    override val buildNumber: String = "7"
+    override val systemVersion: String = "Windows 11 10.0"
 }
 
 /** The real builder, on the fixed clock, the test build and the fake frames. */
