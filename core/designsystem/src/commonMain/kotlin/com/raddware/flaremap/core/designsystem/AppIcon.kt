@@ -21,6 +21,13 @@ import flaremap.core.designsystem.generated.resources.ic_archive
 import flaremap.core.designsystem.generated.resources.ic_back
 import flaremap.core.designsystem.generated.resources.ic_body_area
 import flaremap.core.designsystem.generated.resources.ic_bristol
+import flaremap.core.designsystem.generated.resources.ic_bristol_1
+import flaremap.core.designsystem.generated.resources.ic_bristol_2
+import flaremap.core.designsystem.generated.resources.ic_bristol_3
+import flaremap.core.designsystem.generated.resources.ic_bristol_4
+import flaremap.core.designsystem.generated.resources.ic_bristol_5
+import flaremap.core.designsystem.generated.resources.ic_bristol_6
+import flaremap.core.designsystem.generated.resources.ic_bristol_7
 import flaremap.core.designsystem.generated.resources.ic_caffeine
 import flaremap.core.designsystem.generated.resources.ic_calendar
 import flaremap.core.designsystem.generated.resources.ic_camera
@@ -188,6 +195,21 @@ public object AppIcons {
     public val SleepQuality4: AppIconSource = AppIconSource(Res.drawable.ic_sleep_quality_4, mirrorsInRtl = false)
     public val SleepQuality5: AppIconSource = AppIconSource(Res.drawable.ic_sleep_quality_5, mirrorsInRtl = false)
 
+    // The seven Bristol stool types of the Bristol input (`DESIGN_SYSTEM.md` section 11).
+    public val Bristol1: AppIconSource = AppIconSource(Res.drawable.ic_bristol_1, mirrorsInRtl = false)
+    public val Bristol2: AppIconSource = AppIconSource(Res.drawable.ic_bristol_2, mirrorsInRtl = false)
+    public val Bristol3: AppIconSource = AppIconSource(Res.drawable.ic_bristol_3, mirrorsInRtl = false)
+    public val Bristol4: AppIconSource = AppIconSource(Res.drawable.ic_bristol_4, mirrorsInRtl = false)
+    public val Bristol5: AppIconSource = AppIconSource(Res.drawable.ic_bristol_5, mirrorsInRtl = false)
+    public val Bristol6: AppIconSource = AppIconSource(Res.drawable.ic_bristol_6, mirrorsInRtl = false)
+    public val Bristol7: AppIconSource = AppIconSource(Res.drawable.ic_bristol_7, mirrorsInRtl = false)
+
+    /** The glyph of Bristol type [type], from 1 to 7. */
+    public fun bristol(type: Int): AppIconSource = bristolTypes[(type - 1).coerceIn(0, bristolTypes.lastIndex)]
+
+    private val bristolTypes: List<AppIconSource> =
+        listOf(Bristol1, Bristol2, Bristol3, Bristol4, Bristol5, Bristol6, Bristol7)
+
     /** Every icon above, once, so a test can hold the set against the drawables. */
     internal val all: List<AppIconSource> = listOf(
         Back,
@@ -253,6 +275,13 @@ public object AppIcons {
         SleepQuality3,
         SleepQuality4,
         SleepQuality5,
+        Bristol1,
+        Bristol2,
+        Bristol3,
+        Bristol4,
+        Bristol5,
+        Bristol6,
+        Bristol7,
     )
 }
 

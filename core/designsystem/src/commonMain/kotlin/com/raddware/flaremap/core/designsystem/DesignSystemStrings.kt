@@ -145,6 +145,9 @@ public interface DesignSystemStrings {
     /** A sample count read aloud with its unit ("3 glasses"). */
     public fun sampleCountValue(count: Int): String
 
+    /** A sample Bristol type read aloud ("Bristol type 4"). */
+    public fun sampleBristolType(type: Int): String
+
     /** A note field's label. */
     public val sampleNote: String
 

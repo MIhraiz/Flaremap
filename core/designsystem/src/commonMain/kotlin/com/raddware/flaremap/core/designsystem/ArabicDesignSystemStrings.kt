@@ -65,6 +65,8 @@ internal object ArabicDesignSystemStrings : DesignSystemStrings {
         other = "$count كوب",
     ).forCount(count)
 
+    override fun sampleBristolType(type: Int): String = "النوع $type على مقياس بريستول"
+
     override val sampleNote: String = "ملاحظة"
     override val appLogo: String = "Flaremap"
 }
