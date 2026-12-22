@@ -145,6 +145,9 @@ public interface DesignSystemStrings {
     /** A sample count read aloud with its unit ("3 glasses"). */
     public fun sampleCountValue(count: Int): String
 
+    /** A note field's label. */
+    public val sampleNote: String
+
     /** The logo's spoken name: the app's name, in Latin script in both languages (owner, Q8). */
     public val appLogo: String
 }
