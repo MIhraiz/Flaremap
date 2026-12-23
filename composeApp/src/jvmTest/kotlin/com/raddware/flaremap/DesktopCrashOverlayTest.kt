@@ -12,7 +12,6 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
-import com.raddware.flaremap.core.navigation.Navigator
 import com.raddware.flaremap.feature.illnessdetail.api.IllnessDetailRoute
 import org.koin.core.Koin
 import kotlin.test.AfterTest
@@ -68,14 +67,14 @@ class DesktopCrashOverlayTest {
     @Test
     fun backClosesTheOpenRecordBeforeTheOpenDetail() = runComposeUiTest {
         if (!DebugTools.IS_COMPILED_IN) return@runComposeUiTest
-        val navigator = koin.get<Navigator>()
+        val navigator = koin.get<AppNavigator>()
         showApp()
         koin.get<CrashSink>().tell(IllegalStateException("sample failure"))
         val details = hasText(EnglishShellStrings.crash.details)
         waitUntil { onAllNodes(details).fetchSemanticsNodes().size == 1 }
         runOnIdle { navigator.navigate(IllnessDetailRoute(illnessId = "1")) }
         // The navigator queues its changes on the main dispatcher, which waiting for idle does not cover.
-        waitUntil { navigator.backStack.toList() == listOf(StartRoute, IllnessDetailRoute(illnessId = "1")) }
+        waitUntil { navigator.backStackFlow.value == listOf(StartRoute, IllnessDetailRoute(illnessId = "1")) }
         onNode(details).performClick()
         val record = hasText(EnglishShellStrings.crash.recordTitle)
         waitUntil { onAllNodes(record).fetchSemanticsNodes().size == 1 }
@@ -84,10 +83,10 @@ class DesktopCrashOverlayTest {
         // The banner's Store runs on the main dispatcher, which waiting for idle does not cover.
         waitUntil { onAllNodes(record).fetchSemanticsNodes().isEmpty() }
 
-        assertEquals(listOf(StartRoute, IllnessDetailRoute(illnessId = "1")), navigator.backStack)
+        assertEquals(listOf(StartRoute, IllnessDetailRoute(illnessId = "1")), navigator.backStackFlow.value)
 
         runOnIdle { back.backCompleted() }
-        waitUntil { navigator.backStack.toList() == listOf(StartRoute) }
+        waitUntil { navigator.backStackFlow.value == listOf(StartRoute) }
     }
 
     /** The root as the platform entries show it, with [back] as the window's back input. */

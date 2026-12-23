@@ -134,7 +134,12 @@ class DiscardQuestionTest {
         block()
     }
 
-    private fun goToToday() {
+    /**
+     * On the main thread, which takes the Store's intents. The test's own thread reads only
+     * [AppNavigator.backStackFlow]: the navigator changes its live list on the main thread, and a read from here could
+     * see it half changed.
+     */
+    private fun ComposeUiTest.goToToday() = runOnUiThread {
         koin.get<ShellStore>().dispatch(ShellIntent.SelectDestination(ShellDestination.Today))
     }
 
@@ -149,20 +154,20 @@ class DiscardQuestionTest {
     /** The question over [cover]: "Keep editing" leaves everything, "Discard" goes to Today. */
     private fun asksOver(width: Int, cover: NavKey) = withRoot(width, cover) {
         onNodeWithTag(COVER).assertIsDisplayed()
-        val before = navigator.backStack.toList()
+        val before = navigator.backStackFlow.value
 
         goToToday()
         untilAsked()
         onNodeWithText(strings.discardBody).assertIsDisplayed()
         onNodeWithText(strings.keepEditing).performClick()
         untilNotAsked()
-        assertEquals(before, navigator.backStack.toList())
+        assertEquals(before, navigator.backStackFlow.value)
         onNodeWithTag(COVER).assertIsDisplayed()
 
         goToToday()
         untilAsked()
         onNodeWithText(strings.discard).performClick()
-        waitUntil(timeoutMillis = WAIT) { navigator.backStack.toList() == listOf<NavKey>(TodayRoute) }
+        waitUntil(timeoutMillis = WAIT) { navigator.backStackFlow.value == listOf<NavKey>(TodayRoute) }
         untilNotAsked()
     }
 
@@ -184,20 +189,20 @@ class DiscardQuestionTest {
     /** The question, not what it covers, gets the tap: the tap outside is on both dialogs. */
     @Test
     fun itTakesTheTapOutsideAndKeepsWhatItCovers() = withRoot(MEDIUM, CheckInRoute()) {
-        val before = navigator.backStack.toList()
+        val before = navigator.backStackFlow.value
         goToToday()
         untilAsked()
 
         onNode(question).performTouchInput { click(Offset(4f, 4f)) }
 
         untilNotAsked()
-        assertEquals(before, navigator.backStack.toList())
+        assertEquals(before, navigator.backStackFlow.value)
     }
 
     /** Escape, which reaches a dialog as the window's back, means "Keep editing", for the question alone. */
     @Test
     fun itHasTheFocusAndEscapeMeansKeepEditing() = withRoot(MEDIUM, CheckInRoute()) {
-        val before = navigator.backStack.toList()
+        val before = navigator.backStackFlow.value
         goToToday()
         untilAsked()
         waitForIdle()
@@ -206,13 +211,13 @@ class DiscardQuestionTest {
         back.backCompleted()
 
         untilNotAsked()
-        assertEquals(before, navigator.backStack.toList())
+        assertEquals(before, navigator.backStackFlow.value)
     }
 
     /** Enter or Space at once, on what has the focus as it opens, never discards: its first focus is not "Discard". */
     @Test
     fun enterOrSpaceAtOnceNeverDiscards() = withRoot(MEDIUM, CheckInRoute()) {
-        val before = navigator.backStack.toList()
+        val before = navigator.backStackFlow.value
         for (key in listOf(Key.Enter, Key.Spacebar)) {
             goToToday()
             untilAsked()
@@ -221,7 +226,7 @@ class DiscardQuestionTest {
             onNode(question).performKeyInput { pressKey(key) }
             waitForIdle()
 
-            assertEquals(before, navigator.backStack.toList(), "After $key")
+            assertEquals(before, navigator.backStackFlow.value, "After $key")
             val stillAsked = onAllNodes(question).fetchSemanticsNodes().isNotEmpty()
             if (stillAsked) onNodeWithText(strings.keepEditing).performClick()
             untilNotAsked()
@@ -270,7 +275,7 @@ class DiscardQuestionTest {
 
         untilAsked()
         onNodeWithText(strings.discard).performClick()
-        waitUntil(timeoutMillis = WAIT) { navigator.backStack.toList() == listOf<NavKey>(TodayRoute) }
+        waitUntil(timeoutMillis = WAIT) { navigator.backStackFlow.value == listOf<NavKey>(TodayRoute) }
     }
 
     /** Whatever order the recreated root composes the two in, the question is the one that gets the tap. */
@@ -288,7 +293,7 @@ class DiscardQuestionTest {
                 waitForIdle()
 
                 onNodeWithText(strings.discard).performClick()
-                waitUntil(timeoutMillis = WAIT) { navigator.backStack.toList() == listOf<NavKey>(TodayRoute) }
+                waitUntil(timeoutMillis = WAIT) { navigator.backStackFlow.value == listOf<NavKey>(TodayRoute) }
             }
             stopTestApp()
             koin = startTestApp()
@@ -306,7 +311,7 @@ class DiscardQuestionTest {
         untilAsked()
 
         onNodeWithText(strings.discard).performClick()
-        waitUntil(timeoutMillis = WAIT) { navigator.backStack.toList() == listOf<NavKey>(TodayRoute) }
+        waitUntil(timeoutMillis = WAIT) { navigator.backStackFlow.value == listOf<NavKey>(TodayRoute) }
     }
 
     // The back gesture from Insights to Today (S996)
@@ -342,7 +347,7 @@ class DiscardQuestionTest {
 
             back.backCompleted()
 
-            waitUntil(timeoutMillis = WAIT) { navigator.backStack.toList() == listOf<NavKey>(TodayRoute) }
+            waitUntil(timeoutMillis = WAIT) { navigator.backStackFlow.value == listOf<NavKey>(TodayRoute) }
             onAllNodes(question).assertCountEquals(0)
         }
     }
