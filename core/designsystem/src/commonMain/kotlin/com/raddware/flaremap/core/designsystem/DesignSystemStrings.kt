@@ -187,6 +187,12 @@ public interface DesignSystemStrings {
     /** A note field's label. */
     public val sampleNote: String
 
+    /**
+     * A time on the 12 hour clock ([timeOfDay]): [hour] 1 to 12, [minute] 0 to 59, in the evening's half of the day
+     * when [isPm].
+     */
+    public fun twelveHourTime(hour: Int, minute: Int, isPm: Boolean): String
+
     /** The logo's spoken name: the app's name, in Latin script in both languages (owner, Q8). */
     public val appLogo: String
 }
