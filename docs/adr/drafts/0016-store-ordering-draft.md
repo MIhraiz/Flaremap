@@ -175,7 +175,8 @@ The answer is not "(c) only, with a rule in `docs/standards.md`". (c) stays for 
 - **A cause change.** Not covered by any Store option: it comes through `follower.state.collect`, not through a
   dispatch, so State has it only once that collector ran. If it must win in any order, the Processor has to read the
   follower's own value after the unlock, not State's copy. Whether a new cause stops an accepted delete at all is
-  already an open owner question (ADR 0015; plan, "Open for SE10 and SE11", 5). It is listed below, not decided here.
+  already an open owner question (ADR 0015; plan, "Open questions about the start error", 3 and 4). It is listed below,
+  not decided here.
 
 ## Rule texts to change on acceptance
 
