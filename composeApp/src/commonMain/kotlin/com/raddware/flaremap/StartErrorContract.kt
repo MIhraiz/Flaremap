@@ -75,8 +75,21 @@ internal sealed interface StartErrorNotice {
     data object DeleteUnfinished : StartErrorNotice
 }
 
-/** The open question "Start fresh?": whether its box is ticked, and what went wrong since it opened. */
-internal data class StartFreshQuestion(val isUnderstood: Boolean = false, val notice: StartErrorNotice? = null)
+/** What a delete that failed says, after which its button is "Try again". */
+internal val deleteFailures =
+    setOf(StartErrorNotice.NothingDeleted, StartErrorNotice.DeleteBroke, StartErrorNotice.DeleteUnfinished)
+
+/**
+ * The open question "Start fresh?": whether its box is ticked, and what went wrong since it opened.
+ *
+ * [isUnfinished] stays from a delete that did not finish until the question closes, also while it is tried again: the
+ * data is not kept from then on, so the question has other words and no "Cancel" (ADR 0015, decision 4; S1190).
+ */
+internal data class StartFreshQuestion(
+    val isUnderstood: Boolean = false,
+    val notice: StartErrorNotice? = null,
+    val isUnfinished: Boolean = notice == StartErrorNotice.DeleteUnfinished,
+)
 
 /** What the report's "Copy" says: ready, or for a moment how the copy went. */
 internal enum class ReportCopy { Ready, Copied, Failed }

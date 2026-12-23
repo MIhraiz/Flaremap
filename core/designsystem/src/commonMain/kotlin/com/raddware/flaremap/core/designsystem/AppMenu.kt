@@ -148,7 +148,7 @@ public fun AppModalMenu(
     } else {
         val spacing = AppTheme.spacing
         Column(modifier.fillMaxWidth()) {
-            ModalTitleRow(title, close.label, close.onClick, Modifier.padding(start = spacing.x4, end = spacing.x4))
+            ModalTitleRow(title, close, Modifier.padding(start = spacing.x4, end = spacing.x4))
             Column(
                 modifier = Modifier
                     .weight(1f, fill = false)

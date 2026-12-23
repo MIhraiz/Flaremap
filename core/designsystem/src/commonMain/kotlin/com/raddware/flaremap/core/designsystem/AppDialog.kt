@@ -40,10 +40,27 @@ public fun AppDialog(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    AppDialog(title, AppModalClose(closeLabel, onDismissRequest), modifier, content)
+}
+
+/**
+ * The same dialog for a caller that cannot always be left: while [close] is not enabled its button is off, and Escape,
+ * Back and a tap outside do nothing either, so the content must show why it stays.
+ */
+@Composable
+public fun AppDialog(
+    title: String,
+    close: AppModalClose,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val spacing = AppTheme.spacing
-    ModalDialogContainer(onDismissRequest = onDismissRequest, modifier = modifier.width(DialogWidth)) {
+    ModalDialogContainer(
+        onDismissRequest = { if (close.enabled) close.onClick() },
+        modifier = modifier.width(DialogWidth),
+    ) {
         Column(Modifier.padding(spacing.x4)) {
-            ModalTitleRow(title, closeLabel, onDismissRequest)
+            ModalTitleRow(title, close)
             Column(Modifier.fillMaxWidth().padding(top = spacing.x2), content = content)
         }
     }

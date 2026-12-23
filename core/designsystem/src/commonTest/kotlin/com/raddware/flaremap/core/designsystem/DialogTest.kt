@@ -17,6 +17,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.isDialog
@@ -73,6 +75,32 @@ class DialogTest {
 
         runOnIdle { back.backCompleted() }
         assertEquals(1, dismissed, "Back (Escape on desktop, through the window's back input) dismisses the dialog")
+    }
+
+    /** A dialog that cannot be left says so: Close is off, and no other way out works. */
+    @Test
+    fun withItsCloseOffNothingClosesIt() = runComposeUiTest {
+        var dismissed = 0
+        var isOn by mutableStateOf(false)
+        val back = DirectNavigationEventInput()
+        setContent {
+            val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
+            DisposableEffect(dispatcher) {
+                dispatcher?.addInput(back)
+                onDispose { dispatcher?.removeInput(back) }
+            }
+            Themed { AppDialog(TITLE, AppModalClose(CLOSE, isOn) { dismissed++ }) {} }
+        }
+
+        onNodeWithContentDescription(CLOSE).assertIsNotEnabled().performClick()
+        runOnIdle { back.backCompleted() }
+        assertEquals(0, dismissed)
+
+        isOn = true
+        waitForIdle()
+        onNodeWithContentDescription(CLOSE).assertIsEnabled()
+        runOnIdle { back.backCompleted() }
+        assertEquals(1, dismissed)
     }
 
     @Test

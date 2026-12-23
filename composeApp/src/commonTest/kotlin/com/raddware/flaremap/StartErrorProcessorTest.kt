@@ -313,7 +313,7 @@ internal class StartErrorProcessorTest : StartErrorFixture() {
         val ticked = StartFreshQuestion(isUnderstood = true)
         val rows = listOf(
             ResetResult.NothingDeleted to ticked.copy(notice = StartErrorNotice.NothingDeleted),
-            ResetResult.Unfinished to ticked.copy(notice = StartErrorNotice.DeleteUnfinished),
+            ResetResult.Unfinished to StartFreshQuestion(isUnderstood = true, StartErrorNotice.DeleteUnfinished),
             ResetResult.DataOpened to null,
             ResetResult.NotOffered to null,
         )

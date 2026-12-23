@@ -142,6 +142,9 @@ internal interface ShellStrings {
         /** In place of that suggestion once a copy was saved. */
         val copyWasSaved: String
 
+        /** The same while everything is deleted, which cannot be cancelled. */
+        val copyWasSavedBefore: String
+
         /** The box that turns the delete on. */
         val understood: String
 

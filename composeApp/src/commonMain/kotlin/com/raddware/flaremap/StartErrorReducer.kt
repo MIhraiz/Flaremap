@@ -132,7 +132,7 @@ private fun StartErrorState.working(work: StartErrorWork): StartErrorState =
 
 /** The card is in the question while that is open, because it covers the screen's own. */
 private fun StartErrorState.with(notice: StartErrorNotice): StartErrorState =
-    if (question == null) copy(notice = notice) else copy(question = question.copy(notice = notice))
+    if (question == null) copy(notice = notice) else copy(question = question.telling(notice))
 
 /** In the question a saved copy is its line "A copy was saved", not a card. */
 private fun StartErrorState.withCopy(notice: StartErrorNotice?): StartErrorState = when {
@@ -143,4 +143,11 @@ private fun StartErrorState.withCopy(notice: StartErrorNotice?): StartErrorState
 }
 
 private fun StartErrorState.deleted(notice: StartErrorNotice?): StartErrorState =
-    copy(work = null, question = if (notice == null) null else question?.copy(notice = notice))
+    copy(work = null, question = if (notice == null) null else question?.telling(notice))
+
+/** After a delete that did not finish "Nothing was deleted" would be wrong: each later failure says the same again. */
+private fun StartFreshQuestion.telling(notice: StartErrorNotice): StartFreshQuestion {
+    val isUnfinished = isUnfinished || notice == StartErrorNotice.DeleteUnfinished
+    val told = if (isUnfinished && notice in deleteFailures) StartErrorNotice.DeleteUnfinished else notice
+    return copy(notice = told, isUnfinished = isUnfinished)
+}

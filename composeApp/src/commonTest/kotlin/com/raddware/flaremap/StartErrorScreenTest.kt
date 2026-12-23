@@ -6,10 +6,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ClipboardManager
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -259,6 +262,51 @@ class StartErrorScreenTest {
         onNodeWithText(fresh.cancel).assertIsNotEnabled()
         onNodeWithText(fresh.deleting).assertIsNotEnabled()
         onAllNodes(hasText(texts.saveCopy)).onLast().assertIsNotEnabled()
+        onNodeWithContentDescription(fresh.close).assertIsNotEnabled()
+    }
+
+    /** ADR 0015, decision 4: the data is not kept any more, so trying again does not bring the question back. */
+    @Test
+    fun tryingAnUnfinishedDeleteAgainKeepsItsWords() = runComposeUiTest {
+        val unfinished = StartFreshQuestion(isUnderstood = true, notice = StartErrorNotice.DeleteUnfinished)
+        show(StartErrorState(StorageCause.Damaged, question = unfinished))
+        now(state.copy(work = StartErrorWork.Deleting, question = unfinished.copy(notice = null)))
+        onNodeWithText(retry).assertIsNotEnabled()
+        mainClock.advanceTimeBy(LoadingIndicatorDelay.inWholeMilliseconds * 2)
+
+        for (text in listOf(fresh.unfinishedTitle, fresh.unfinishedText)) onNodeWithText(text).assertExists()
+        for (text in listOf(fresh.title, fresh.text, fresh.saveCopyFirst, fresh.cancel)) {
+            onNodeWithText(text).assertDoesNotExist()
+        }
+        onAllNodes(isToggleable()).assertCountEquals(0)
+        for (label in listOf(fresh.close, fresh.deleting)) onNodeWithText(label).assertIsNotEnabled()
+        onNodeWithContentDescription(fresh.close).assertIsNotEnabled()
+
+        now(state.copy(work = null, question = unfinished.copy(notice = StartErrorNotice.UnlockNotConfirmed)))
+        for (text in listOf(texts.unlockNotConfirmed, fresh.unfinishedText)) onNodeWithText(text).assertExists()
+        for (label in listOf(fresh.close, retry)) onNodeWithText(label).assertIsEnabled()
+    }
+
+    /** A11Y-03: these words take the place of the question while the user waits, so they are spoken. */
+    @Test
+    fun thatADeleteDidNotFinishIsSpoken() = runComposeUiTest {
+        val unfinished = StartFreshQuestion(isUnderstood = true, notice = StartErrorNotice.DeleteUnfinished)
+        show(ticked.copy(work = StartErrorWork.Deleting))
+        now(main.copy(question = unfinished))
+
+        onNodeWithText(fresh.unfinishedText)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    }
+
+    /** S1191: a running delete cannot be stopped, so nothing says that it can. */
+    @Test
+    fun whileEverythingIsDeletedASavedCopyPromisesNoCancel() = runComposeUiTest {
+        show(ticked.copy(isCopySaved = true))
+        onNodeWithText(fresh.copyWasSaved).assertExists()
+        now(state.copy(work = StartErrorWork.Deleting))
+
+        onNodeWithText(fresh.copyWasSaved).assertDoesNotExist()
+        onNodeWithText(fresh.copyWasSavedBefore).assertExists()
     }
 
     /** A sheet on a phone and a dialog on a wider window hold the same email. */

@@ -320,7 +320,8 @@ them. The same rule keeps a later start from deleting data that opened after a h
 
 **A delete that did not finish** (integrator's choice on the coordinator's answer, 2026-12-22; S1081). The app finishes
 it by itself at the next read, 5 seconds later at most, or at the next start. The dialog says so and offers no
-"Cancel", because the data is not kept. This replaces the draft's wording for `Unfinished`; `NothingDeleted` keeps the
+"Cancel", because the data is not kept; it stays so while the delete is tried again, and whatever that attempt says,
+until the question closes (S1190). This replaces the draft's wording for `Unfinished`; `NothingDeleted` keeps the
 draft's "Nothing was deleted" with "Try again" and "Cancel". Draft words (UI-14; the Arabic is a draft, as the page's):
 
 | | English | Arabic |
