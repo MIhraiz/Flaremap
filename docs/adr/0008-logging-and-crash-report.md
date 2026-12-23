@@ -363,7 +363,7 @@ public interface ProblemReports {
   the caller's text, so `core:logging` does not see `core:data`'s causes. The report text is English, whatever the
   app's language, for the reader of the email.
 - The body is at most 1,800 characters as a `mailto:` link writes it (each UTF-8 byte other than a letter, a digit and
-  `- _ . ~` as `%XX`), so the whole link stays under the 2,083 characters Windows opens: the message is cut first,
+  `- _ .` as `%XX`, `~` and `*` too, which some encoders keep), so the whole link stays under the 2,083 characters Windows opens: the message is cut first,
   never inside a surrogate pair, then frames are left out from the last. The attachment has no limit: the whole log (three files, under 768 KiB) and the crash
   record.
 - **What the preview shows is what is sent.** The screen builds the report once into its state and sends that same
@@ -414,8 +414,14 @@ public interface ReportMail {
   log" removes it (`clear()`); the system may also clear that folder. It is not removed at start, because a draft left
   open in a mail app may still read it. The desktop keeps none: the file is where the user saved it.
 
-**5. Unchanged.** The crash record (one, masked, offered at the next start once the setting is known and on), the
-three logger states and the masker's email and number passes stay as above. Turning the log off keeps what is written;
+**5. The crash offer** (integrator's choices, S1060 to S1062). The record (one, masked) is offered at the next start
+once the setting is known and on, in a dialog over Today, once per run. "Dismiss" deletes it; Close keeps it for the
+next start; "View report" opens Logs and reports with its preview, through `LogsRoute(openReport = true)`, a flag and
+never the report's text. The record is deleted once a report that holds it has gone with an email: one that opened
+in a mail app (Android, desktop) or was sent or saved (iOS). A share never deletes it: Android's chooser does not say
+where the file went, and the iPhone's sheet reports Copy, Save to Files and AirDrop as done too (S1062).
+
+**6. Unchanged.** The three logger states and the masker's email and number passes stay as above. Turning the log off keeps what is written;
 "Delete log" deletes it (owner, 2026-12-13, S525).
 
 ## Options rejected

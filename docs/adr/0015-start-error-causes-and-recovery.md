@@ -638,12 +638,13 @@ would be tried twice in a row, and a file that is in use would be waited for twi
 | The undo offer | The root | `UndoOfferOnPersonSwitch.follow` |
 | The start | The root | `StartFollower`: the first start is the one read when the data opened, and `observeStart()` is followed after it |
 
-These also start before the host and read none of the app's data: the crash hook, the shell's Store, the saved back
-stack, the singles made when Koin starts (device lock, file export, haptics and masking on Android, the file export on
-iOS, which empties its temporary folder), and the desktop window's title. Every other read belongs to a screen's
-ViewModel, or to an answer the user asked for, and comes after the start is decided. **To come:** the Logs lane's offer
-over Today reads the crash record at the start. That record is a file beside the logs, not in the database, and
-`CrashReports.pending()` waits for the logging choice; whatever it reads from the database must go through `whenOpen`.
+These also start before the host and read none of the app's data: the crash hook, the shell's Store, the crash
+offer's Store (built with the Logs screen, 2026-12-23: it reads the crash record, a file beside the logs, not in the
+database, and `CrashReports.pending()` waits for the logging choice, so after a refusal it waits until the data opens;
+its dialog is drawn only over Today, never over onboarding or the start error), the saved back stack, the singles made
+when Koin starts (device lock, file export, haptics and masking on Android, the file export on iOS, which empties its
+temporary folder), and the desktop window's title. Every other read belongs to a screen's ViewModel, or to an answer
+the user asked for, and comes after the start is decided.
 
 **What differs from decision 1:**
 
