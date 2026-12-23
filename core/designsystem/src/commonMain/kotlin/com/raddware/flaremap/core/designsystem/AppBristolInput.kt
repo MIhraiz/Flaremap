@@ -72,7 +72,8 @@ public data class AppBristolTexts(val name: String, val typeLabel: (Int) -> Stri
  * choice is never colour alone, and the number is always shown, never the glyph alone (A11Y-04).
  *
  * A [type] of null is no value: no button is chosen (S49). Tapping a button reports its type through [onTypeChange],
- * chosen or not; the caller keeps it. Nothing clears a type back to none (`UNVERIFIED.md`, DR20). Screen readers read
+ * chosen or not; the caller keeps it. The input never clears; the metric header's "Clear" does (S1034). Screen
+ * readers read
  * each button as a radio button named by [AppBristolTexts.typeLabel] with its state, inside a group named
  * [AppBristolTexts.name]; the glyph is silent (A11Y-03). The rows follow the layout direction, so type 1 is at the
  * start, but a glyph never mirrors. Pressing, hovering and keyboard focus show Material's indication and the

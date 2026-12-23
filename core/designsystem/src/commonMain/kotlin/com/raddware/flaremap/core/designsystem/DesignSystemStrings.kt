@@ -157,6 +157,15 @@ public interface DesignSystemStrings {
     /** A sample severity band read aloud ("Severity 7 to 8"). */
     public fun sampleSeverityBand(lower: Int, upper: Int): String
 
+    /** The visible label of a metric header's "Clear" button. */
+    public val sampleClear: String
+
+    /** What a screen reader reads for the "Clear" button of the metric [name] ("Clear Itch"). */
+    public fun sampleClearMetric(name: String): String
+
+    /** A metric header's helper line when the value comes from the last entry. */
+    public val sampleFromLastEntry: String
+
     /** A note field's label. */
     public val sampleNote: String
 

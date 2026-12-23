@@ -41,7 +41,8 @@ public data class AppDurationTexts(val name: String, val other: String, val pres
  * A [minutes] of null is no value (S49): no chip is chosen. A value that is not one of the chips chooses "Other", which
  * is the only way the input shows it. Tapping a chip reports it through [onChoose]: a preset with its minutes, and
  * "Other" with nothing more, because the hours and minutes picker it opens is not designed yet (follow-up F7;
- * `UNVERIFIED.md`, DR21). Nothing clears a value back to none (DR20). Screen readers read each chip with its state,
+ * `UNVERIFIED.md`, DR21). The input never clears; the metric header's "Clear" does (S1034). Screen readers read each
+ * chip with its state,
  * inside a group named [AppDurationTexts.name] (A11Y-03).
  */
 @Composable

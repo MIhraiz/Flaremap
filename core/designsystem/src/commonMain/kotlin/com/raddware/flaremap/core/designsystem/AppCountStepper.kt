@@ -57,8 +57,8 @@ public data class AppCountTexts(
  * A [count] of null is no value, drawn as "-" and read as [AppCountTexts.empty]; it is not 0 (S49). Minus is
  * disabled at 0 and with no value; plus from no value gives 1 (S1021) and is disabled at
  * [AppCountOptions.maximum] (S1025). The count is whole (S49). The number is one live region, so a change is
- * announced (A11Y-03). [onCountChange] reports the new count; the caller keeps it. Nothing clears a count back to
- * none (`UNVERIFIED.md`, DR20). No haptic: the form plays it (S7).
+ * announced (A11Y-03). [onCountChange] reports the new count; the caller keeps it. The input never clears; the
+ * metric header's "Clear" does (S1034). No haptic: the form plays it (S7).
  */
 @Composable
 public fun AppCountStepper(
