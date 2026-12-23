@@ -232,6 +232,12 @@ public interface DesignSystemStrings {
     /** A sample sparkline's summary. */
     public val sampleSparklineSummary: String
 
+    /** The word beside a confidence bar ("Medium"). */
+    public fun confidenceWord(confidence: AppConfidence): String
+
+    /** A confidence bar read aloud ("Confidence medium"). */
+    public fun confidenceSpoken(confidence: AppConfidence): String
+
     /** The logo's spoken name: the app's name, in Latin script in both languages (owner, Q8). */
     public val appLogo: String
 }
