@@ -66,6 +66,13 @@ internal object EnglishDesignSystemStrings : DesignSystemStrings {
 
     override fun sampleSeverityBand(lower: Int, upper: Int): String = "Severity $lower to $upper"
 
+    override val sampleHours: String = "Hours"
+    override val sampleMinutes: String = "Minutes"
+    override val sampleHoursError: String = "Hours go from 0 to 23"
+    override val sampleMinutesError: String = "Minutes go from 0 to 59"
+    override val sampleTooShortError: String = "Enter 1 minute or more"
+    override val sampleDurationPlaceholder: String = "0"
+
     override val sampleClear: String = "Clear"
 
     override fun sampleClearMetric(name: String): String = "Clear $name"

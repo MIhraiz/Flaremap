@@ -157,6 +157,24 @@ public interface DesignSystemStrings {
     /** A sample severity band read aloud ("Severity 7 to 8"). */
     public fun sampleSeverityBand(lower: Int, upper: Int): String
 
+    /** The label of the hours field that "Other" opens under the duration chips. */
+    public val sampleHours: String
+
+    /** The label of the minutes field that "Other" opens under the duration chips. */
+    public val sampleMinutes: String
+
+    /** The error under the duration fields for hours over 23. */
+    public val sampleHoursError: String
+
+    /** The error under the duration fields for minutes over 59. */
+    public val sampleMinutesError: String
+
+    /** The error under the duration fields for a duration under one minute. */
+    public val sampleTooShortError: String
+
+    /** What the empty duration fields show in grey, "0" (the F7 frames). */
+    public val sampleDurationPlaceholder: String
+
     /** The visible label of a metric header's "Clear" button. */
     public val sampleClear: String
 
