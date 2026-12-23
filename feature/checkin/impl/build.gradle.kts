@@ -10,6 +10,8 @@ kotlin {
             implementation(project(":core:common"))
             implementation(project(":core:data"))
             implementation(project(":core:mvi"))
+            // A save that fails after the screen was left is told with a toast (MVI-11).
+            implementation(project(":core:toast"))
             implementation(project(":core:designsystem"))
             implementation(project(":core:ui"))
             implementation(libs.kotlinx.coroutinesCore)

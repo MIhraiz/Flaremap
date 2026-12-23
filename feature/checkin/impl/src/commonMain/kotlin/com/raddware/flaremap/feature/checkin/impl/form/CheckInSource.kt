@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.koin.core.annotation.Single
@@ -28,8 +27,8 @@ import kotlin.time.Clock
 
 /** Where the check-in reads and writes; every failure is an `Outcome.Failure`, never a throw. */
 internal interface CheckInSource {
-    /** The active person now, or `null` with nobody. */
-    suspend fun person(): Outcome<CheckInPerson?>
+    /** The active person now, then each change; `null` with nobody. A failure is emitted once and ends the flow. */
+    fun activePerson(): Flow<Outcome<CheckInPerson?>>
 
     /**
      * The person's active illnesses in their order, each with the metrics to fill in and its last entry, then each
@@ -38,7 +37,10 @@ internal interface CheckInSource {
      */
     fun illnesses(personId: String): Flow<Outcome<List<CheckInIllness>>>
 
-    /** Saves a new sheet of [entries] for the person, about now in the device's zone. */
+    /**
+     * Saves a new sheet of [entries] for the person, about now in the device's zone. A save that fails after its caller
+     * has left is told with a toast ([CheckInSaves]).
+     */
     suspend fun save(personId: String, entries: List<EntryDetails>): Outcome<CheckInSave>
 }
 
@@ -47,21 +49,23 @@ internal interface CheckInSource {
 internal class RepositoryCheckInSource(
     private val activePerson: ActivePerson,
     private val offered: OfferedIllnesses,
-    private val checkIns: CheckInRepository,
+    private val saves: CheckInSaves,
     private val clock: Clock,
     private val zones: TimeZoneSource,
 ) : CheckInSource {
-    override suspend fun person(): Outcome<CheckInPerson?> = when (val active = activePerson.observe().first()) {
-        is Outcome.Failure -> active
+    override fun activePerson(): Flow<Outcome<CheckInPerson?>> = activePerson.observe().map { active ->
+        when (active) {
+            is Outcome.Failure -> active
 
-        is Outcome.Success -> Outcome.Success(
-            active.value?.let { CheckInPerson(it.id, it.name, isMe = it.relation == Relation.Me) },
-        )
+            is Outcome.Success -> Outcome.Success(
+                active.value?.let { CheckInPerson(it.id, it.name, isMe = it.relation == Relation.Me) },
+            )
+        }
     }
 
     override fun illnesses(personId: String): Flow<Outcome<List<CheckInIllness>>> = offered.of(personId)
 
-    override suspend fun save(personId: String, entries: List<EntryDetails>): Outcome<CheckInSave> = checkIns.create(
+    override suspend fun save(personId: String, entries: List<EntryDetails>): Outcome<CheckInSave> = saves.create(
         personId,
         CheckInDetails(
             time = clock.now(),

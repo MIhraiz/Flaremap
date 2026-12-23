@@ -169,6 +169,56 @@ class CheckInReducerTest {
         assertEquals(shown, reduce(typed, CheckInPartial.ValueChanged("notes", ReadingValue.Text(""))))
     }
 
+    /** UI-12: a note's typing counts only from the field that is shown; "Clear" replaces that field (S1136). */
+    @Test
+    fun clearingANoteFillsItsFieldAgainAndDropsTypingFromBefore() {
+        val typed = reduce(shown, CheckInPartial.NoteChanged("notes", "dry", revision = 0))
+        assertEquals(ReadingValue.Text("dry"), typed.form.values["notes"])
+        assertEquals(0, typed.noteRevision("notes"))
+
+        val cleared = reduce(typed, CheckInPartial.ValueChanged("notes", null))
+        assertEquals(1, cleared.noteRevision("notes"))
+        assertEquals(cleared, reduce(cleared, CheckInPartial.NoteChanged("notes", "dry skin", revision = 0)))
+        val again = reduce(cleared, CheckInPartial.NoteChanged("notes", "wet", revision = 1))
+        assertEquals(ReadingValue.Text("wet"), again.form.values["notes"])
+        assertEquals(cleared, reduce(again, CheckInPartial.NoteChanged("notes", "", revision = 1)))
+    }
+
+    @Test
+    fun onlyTheNotesPutBackAreFilledAgain() {
+        val diary = CheckInMetric("diary", "Diary", MetricType.Note, unit = null)
+        val both = shown.copy(illnesses = listOf(ECZEMA, IBS.copy(metrics = listOf(diary))))
+
+        assertEquals(mapOf("notes" to 1), reduce(both, CheckInPartial.LastRepeated("eczema")).noteRevisions)
+        assertEquals(mapOf("diary" to 1), reduce(both, CheckInPartial.ValueChanged("diary", null)).noteRevisions)
+        assertEquals(emptyMap(), reduce(both, CheckInPartial.ValueChanged("itch", null)).noteRevisions)
+        val saving = both.copy(step = CheckInStep.Saving)
+        assertEquals(saving, reduce(saving, CheckInPartial.LastRepeated("eczema")))
+    }
+
+    /** A duration's fields that hold no duration keep Save off until they do, or the value is set another way. */
+    @Test
+    fun anInvalidDurationHoldsSaveUntilItIsPutRightOrReplaced() {
+        val invalid = reduce(shown, CheckInPartial.InputInvalid("itch", isInvalid = true))
+        assertEquals(shown.copy(invalidMetrics = setOf("itch")), invalid)
+        assertEquals(false, invalid.canSave)
+        assertEquals(CheckInBack.Ask, invalid.backAction(pendingInput = invalid.hasPendingInput))
+
+        val ends = listOf(
+            CheckInPartial.InputInvalid("itch", isInvalid = false),
+            CheckInPartial.ValueChanged("itch", numberValue(30)),
+            CheckInPartial.ValueChanged("itch", null),
+            CheckInPartial.LastRepeated("eczema"),
+        )
+        for (end in ends) {
+            assertEquals(emptySet(), reduce(invalid, end).invalidMetrics, "$end")
+            assertEquals(true, reduce(invalid, end).canSave, "$end")
+        }
+        assertEquals(true, reduce(invalid, CheckInPartial.IllnessToggled("ibs"), toggled("eczema")).canSave)
+    }
+
+    private fun toggled(illnessId: String) = CheckInPartial.IllnessToggled(illnessId)
+
     /** The last entry of one illness comes back whole, what it did not have included; the others stay. */
     @Test
     fun sameAsLastTimePutsOneIllnessBackAsItWas() {
@@ -259,6 +309,19 @@ class CheckInReducerTest {
             CheckInPartial.Loading,
         )
         assertEquals(CheckInState(person = SAM), failed)
+    }
+
+    /** S1134: nothing of the first person's check-in stays; one that saves or has left stays as it is. */
+    @Test
+    fun goingOverToAnotherPersonStartsAnewUnlessItSavesOrHasLeft() {
+        val mia = CheckInPerson("p2", "Mia", isMe = true)
+        for (state in noForm + shown) {
+            assertEquals(CheckInState(person = mia), reduce(state, CheckInPartial.PersonChanged(mia)), "$state")
+        }
+        for (step in listOf(CheckInStep.Saving, CheckInStep.Left)) {
+            val state = shown.copy(step = step)
+            assertEquals(state, reduce(state, CheckInPartial.PersonChanged(mia)), "$step")
+        }
     }
 
     /** MVI-02's exception: the deleted person's form goes, also while it saves; one that has left stays as it is. */

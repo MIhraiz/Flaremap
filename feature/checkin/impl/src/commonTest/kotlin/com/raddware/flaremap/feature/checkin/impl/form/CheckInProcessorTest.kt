@@ -1,6 +1,7 @@
 package com.raddware.flaremap.feature.checkin.impl.form
 
 import com.raddware.flaremap.core.common.AppError
+import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.checkin.CheckInDetails
 import com.raddware.flaremap.core.data.checkin.CheckInRepository
@@ -30,12 +31,20 @@ import com.raddware.flaremap.core.testing.FakeMetricRepository
 import com.raddware.flaremap.core.testing.FakePersonRepository
 import com.raddware.flaremap.core.testing.FakeTimeZoneSource
 import com.raddware.flaremap.core.testing.StoreHarness
+import com.raddware.flaremap.core.testing.TestAppDispatchers
 import com.raddware.flaremap.core.testing.TestClock
 import com.raddware.flaremap.feature.checkin.api.CheckInNavigation
 import com.raddware.flaremap.feature.checkin.api.CheckInRoute
 import com.raddware.flaremap.feature.checkin.impl.FakeCheckInNavigation
 import com.raddware.flaremap.feature.checkin.impl.FakeCheckInNavigation.Call
+import com.raddware.flaremap.feature.checkin.impl.RecordingToaster
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -68,11 +77,19 @@ class CheckInProcessorTest {
     private val checkIns = FakeCheckInRepository(illnesses, clock = clock, people = people)
     private val writes = HeldWrites(checkIns)
     private val offered = OfferedIllnesses(people, illnesses, metrics, checkIns)
-    private val source = RepositoryCheckInSource(active, offered, writes, clock, FakeTimeZoneSource("Asia/Amman"))
+    private val toaster = RecordingToaster()
+
+    /** The scheduler of the test that reads it. */
+    private val TestScope.source: CheckInSource
+        get() {
+            val scope = ApplicationScope(CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))) {}
+            val saves = CheckInSaves(writes, scope, TestAppDispatchers(testScheduler), toaster)
+            return RepositoryCheckInSource(active, offered, saves, clock, FakeTimeZoneSource("Asia/Amman"))
+        }
     private val navigation = FakeCheckInNavigation()
 
     private fun TestScope.open(
-        source: CheckInSource = this@CheckInProcessorTest.source,
+        source: CheckInSource = this.source,
         navigation: CheckInNavigation = this@CheckInProcessorTest.navigation,
     ): Harness = StoreHarness(
         this,
@@ -429,6 +446,71 @@ class CheckInProcessorTest {
         assertEquals(gone(sam), harness.state)
     }
 
+    /** S1134: "Add illness" adds to the active person, so a check-in with nothing to enter goes over to them. */
+    @Test
+    fun withNoIllnessItGoesOverToThePersonMadeActive() = runTest {
+        val sam = person("Sam")
+        val mia = person("Mia", Relation.Me)
+        active.select(sam.id)
+        val harness = open()
+
+        active.select(mia.id)
+        advanceUntilIdle()
+        assertEquals(CheckInState(ScreenPhase.Empty, CheckInPerson(mia.id, "Mia", isMe = true)), harness.state)
+        illness(mia, "Migraine", metric("Pain", MetricType.Scale))
+        advanceUntilIdle()
+        assertEquals(listOf("Migraine"), harness.state.selected.map { it.name })
+
+        active.select(sam.id)
+        send(harness, CheckInIntent.Save)
+        assertEquals(listOf(mia.id), checkIns.checkIns.map { it.personId }, "With an illness it stays")
+    }
+
+    /** S1134: the last illness archived beside it leaves nothing to enter either; what was entered goes with it. */
+    @Test
+    fun onceItsLastIllnessIsArchivedItGoesOverToTheActivePerson() = runTest {
+        val sam = person("Sam")
+        val mia = person("Mia")
+        val eczema = illness(sam, "Eczema", metric("Itch", MetricType.Scale))
+        illness(mia, "Migraine", metric("Pain", MetricType.Scale))
+        active.select(sam.id)
+        val harness = open()
+        send(harness, CheckInIntent.ChangeValue(id("Itch"), numberValue(5)))
+        active.select(mia.id)
+        advanceUntilIdle()
+        assertEquals("Sam", harness.state.person?.name)
+
+        illnesses.archive(eczema.id)
+        advanceUntilIdle()
+
+        assertEquals("Mia", harness.state.person?.name)
+        assertEquals(listOf("Migraine"), harness.state.selected.map { it.name })
+        assertEquals(emptyMap(), harness.values)
+    }
+
+    /** The banner of illnesses that stopped loading: "Try again" follows them again, and the form keeps its values. */
+    @Test
+    fun loadingAgainWithTheFormShownFollowsTheIllnessesAgain() = runTest {
+        val sam = person("Sam")
+        val eczema = illness(sam, "Eczema", metric("Itch", MetricType.Scale))
+        val harness = open()
+        send(harness, CheckInIntent.ChangeValue(id("Itch"), numberValue(5)))
+        metrics.failure = AppError.Storage
+        illness(sam, "IBS", metric("Stool", MetricType.Bristol))
+        advanceUntilIdle()
+        assertEquals(CheckInError.RefreshFailed, harness.state.error)
+
+        metrics.failure = null
+        send(harness, CheckInIntent.Load)
+
+        assertEquals(null, harness.state.error)
+        assertEquals(listOf("Eczema", "IBS"), harness.state.illnesses.map { it.name })
+        assertEquals(numberValue(5), harness.values[id("Itch")])
+        illnesses.archive(eczema.id)
+        advanceUntilIdle()
+        assertEquals(listOf("IBS"), harness.state.illnesses.map { it.name })
+    }
+
     /** S1123: the illnesses did not load, somebody else is active by the time of "Try again". */
     @Test
     fun tryAgainIsForThePersonItWasOpenedFor() = runTest {
@@ -538,9 +620,9 @@ private class HeldWrites(private val checkIns: CheckInRepository) : CheckInRepos
 
 /** [source], with a bug that throws when it reads the person or when it saves. */
 private class BrokenSource(private val source: CheckInSource, private val atLoad: Boolean) : CheckInSource by source {
-    override suspend fun person(): Outcome<CheckInPerson?> {
+    override fun activePerson(): Flow<Outcome<CheckInPerson?>> = flow {
         check(!atLoad) { "Broken" }
-        return source.person()
+        emitAll(source.activePerson())
     }
 
     override suspend fun save(personId: String, entries: List<EntryDetails>): Outcome<CheckInSave> = error("Broken")

@@ -11,7 +11,12 @@ import com.raddware.flaremap.feature.checkin.api.CheckInNavigation
 import com.raddware.flaremap.feature.checkin.api.CheckInRoute
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.runningReduce
+import kotlinx.coroutines.flow.transform
 
 private const val LOAD_KEY = "load"
 private const val SAVE_KEY = "save"
@@ -24,8 +29,10 @@ private typealias Emit = FlowCollector<Output<CheckInPartial, Nothing>>
 /**
  * Fills the check-in of [route], saves it and leaves through [navigation] (NAV-03, NAV-06); it never writes State
  * (MVI-07). It stays with the person it was opened for: a "Try again" and the save use that person, whoever is active
- * by then, so an entry never lands on somebody else (S1123). The save runs to the end in the repository even if the
- * screen leaves (MVI-11). The route's sheet and day are read by rows 2 and 5 of the plan; nothing opens one yet.
+ * by then, so an entry never lands on somebody else (S1123). Only while they have no illness, so with nothing to enter,
+ * it goes over to whoever becomes active, because "Add illness" adds to that person (S1134). The save runs to the end
+ * in the repository even if the screen leaves (MVI-11). The route's sheet and day are read by rows 2 and 5 of the plan;
+ * nothing opens one yet.
  */
 internal class CheckInProcessor(
     private val route: CheckInRoute,
@@ -41,7 +48,12 @@ internal class CheckInProcessor(
 
                 is CheckInIntent.ChangeValue -> emit(CheckInPartial.ValueChanged(intent.metricId, intent.value))
 
+                is CheckInIntent.ChangeNote ->
+                    emit(CheckInPartial.NoteChanged(intent.metricId, intent.text, intent.revision))
+
                 is CheckInIntent.InputPending -> emit(CheckInPartial.InputPending(intent.metricId, intent.isPending))
+
+                is CheckInIntent.InputInvalid -> emit(CheckInPartial.InputInvalid(intent.metricId, intent.isInvalid))
 
                 is CheckInIntent.RepeatLast -> emit(CheckInPartial.LastRepeated(intent.illnessId))
 
@@ -71,7 +83,9 @@ internal class CheckInProcessor(
 
             is CheckInIntent.ToggleIllness,
             is CheckInIntent.ChangeValue,
+            is CheckInIntent.ChangeNote,
             is CheckInIntent.InputPending,
+            is CheckInIntent.InputInvalid,
             is CheckInIntent.RepeatLast,
             CheckInIntent.AddIllness,
             is CheckInIntent.Back,
@@ -85,21 +99,39 @@ internal class CheckInProcessor(
 
     private suspend fun Emit.load(current: CheckInState) {
         emit(CheckInPartial.Loading)
-        val person = current.person ?: when (val active = source.person()) {
+        val person = current.person ?: when (val active = source.activePerson().first()) {
             is Outcome.Failure -> return emit(CheckInPartial.Failed(CheckInFailure.DidNotLoad))
 
             // With nobody there is no illness either, as on the Illnesses list.
             is Outcome.Success -> active.value ?: return emit(CheckInPartial.Loaded(null, emptyList()))
         }
         emit(CheckInPartial.PersonFound(person))
-        source.illnesses(person.id).collect { illnesses ->
-            emit(
-                when (illnesses) {
-                    is Outcome.Failure -> illnesses.error.toLoadFailure()
-                    is Outcome.Success -> CheckInPartial.Loaded(person, illnesses.value)
-                },
-            )
-        }
+        followOn(person)
+    }
+
+    /** Follows what the check-in offers [person], then the person it goes over to, and so on. */
+    private tailrec suspend fun Emit.followOn(person: CheckInPerson) {
+        val next = follow(person) ?: return
+        emit(CheckInPartial.PersonChanged(next))
+        followOn(next)
+    }
+
+    /**
+     * Follows what the check-in offers [person]. Returns the person to go over to: the one made active while [person],
+     * who is still there, has no illness. A deleted one is told instead (S1133).
+     */
+    private suspend fun Emit.follow(person: CheckInPerson): CheckInPerson? {
+        val next = combine(source.illnesses(person.id), source.activePerson()) { illnesses, active ->
+            Offer(illnesses, (active as? Outcome.Success)?.value)
+        }.runningReduce { old, new ->
+            new.copy(isNews = new.illnesses != old.illnesses)
+        }.transform { offer ->
+            if (offer.isNews) this@follow.emit(offer.illnesses.toPartial(person))
+            if (offer.hasNoIllness && offer.active != null && offer.active.id != person.id) emit(offer.active)
+        }.firstOrNull()
+        val left = if (next == null) null else source.illnesses(person.id).first()
+        if (left is Outcome.Failure) emit(left.toPartial(person))
+        return next.takeIf { left is Outcome.Success }
     }
 
     /** Save is disabled while there is nothing to save; this guards the write all the same. */
@@ -127,6 +159,20 @@ internal class CheckInProcessor(
         emit(CheckInPartial.Left)
         navigation.closeCheckIn(route.opening)
     }
+}
+
+/** The [illnesses] with who is [active] then; [isNews] when it is not only the active person that changed. */
+private data class Offer(
+    val illnesses: Outcome<List<CheckInIllness>>,
+    val active: CheckInPerson?,
+    val isNews: Boolean = true,
+) {
+    val hasNoIllness: Boolean get() = illnesses is Outcome.Success && illnesses.value.isEmpty()
+}
+
+private fun Outcome<List<CheckInIllness>>.toPartial(person: CheckInPerson): CheckInPartial = when (this) {
+    is Outcome.Failure -> error.toLoadFailure()
+    is Outcome.Success -> CheckInPartial.Loaded(person, value)
 }
 
 /** Every error of following the illnesses; a new error kind must be placed here (UI-16). */
@@ -158,7 +204,9 @@ internal fun checkInPolicy(intent: CheckInIntent): IntentPolicy = when (intent) 
 
     is CheckInIntent.ToggleIllness,
     is CheckInIntent.ChangeValue,
+    is CheckInIntent.ChangeNote,
     is CheckInIntent.InputPending,
+    is CheckInIntent.InputInvalid,
     is CheckInIntent.RepeatLast,
     -> IntentPolicy.Concurrent
 
