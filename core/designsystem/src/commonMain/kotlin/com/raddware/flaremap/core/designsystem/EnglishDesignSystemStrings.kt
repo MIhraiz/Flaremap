@@ -80,5 +80,8 @@ internal object EnglishDesignSystemStrings : DesignSystemStrings {
     override val sampleFromLastEntry: String = "From the last entry"
 
     override val sampleNote: String = "Note"
+
+    override fun twelveHourTime(hour: Int, minute: Int, isPm: Boolean): String =
+        "$hour:${minute.toString().padStart(2, '0')} ${if (isPm) "PM" else "AM"}"
     override val appLogo: String = "Flaremap"
 }

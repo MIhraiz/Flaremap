@@ -87,5 +87,8 @@ internal object ArabicDesignSystemStrings : DesignSystemStrings {
     override val sampleFromLastEntry: String = "من آخر إدخال"
 
     override val sampleNote: String = "ملاحظة"
+
+    override fun twelveHourTime(hour: Int, minute: Int, isPm: Boolean): String =
+        "$hour:${minute.toString().padStart(2, '0')} ${if (isPm) "م" else "ص"}"
     override val appLogo: String = "Flaremap"
 }
