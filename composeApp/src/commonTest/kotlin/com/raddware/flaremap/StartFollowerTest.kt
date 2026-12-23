@@ -287,6 +287,26 @@ class StartFollowerTest {
         assertEquals(StartState.Decided, follower.state.value)
     }
 
+    /** What the start error's busy button waits for: the attempt it asked for, the shown cause included. */
+    @Test
+    fun tryAgainNowAnswersOnceAnAttemptHasEnded() = runTest {
+        val opening = FakeDataOpening(damaged, inUse, opened)
+        val follower = follower(ScriptedProgress(MutableStateFlow(app)), opening = opening)
+        val answers = mutableListOf<Pair<DataState, StartState>>()
+        backgroundScope.launch { answers += follower.tryAgainNow() to follower.state.value }
+        runCurrent()
+        assertEquals(emptyList(), answers, "nobody follows yet")
+
+        follow(follower)
+        assertEquals(listOf<Pair<DataState, StartState>>(inUse to StartState.Failed(StorageCause.InUse)), answers)
+
+        backgroundScope.launch { answers += follower.tryAgainNow() to follower.state.value }
+        runCurrent()
+        assertEquals(opened, answers.last().first)
+        assertEquals(opened, follower.tryAgainNow(), "open data is not tried again")
+        assertEquals(2, opening.attempts)
+    }
+
     @Test
     fun aLaterFailureKeepsTheAppAndTheNextReadStillSeesThatNobodyIsLeft() = runTest {
         val progress = ScriptedProgress(flowOf(app, storage), MutableStateFlow(nobody))
