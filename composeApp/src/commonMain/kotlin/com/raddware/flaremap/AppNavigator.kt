@@ -39,10 +39,19 @@ internal val StartRoute: NavKey = TodayRoute
 internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator {
     /**
      * The next check-in's number: past every check-in that was ever in the stacks, restored ones included, so a new one
-     * is never equal to one still leaving (ADR 0004, addendum of 2026-12-23). It is saved with the stacks, which leave
-     * out a check-in that waits to leave while the host's saved state for it stays.
+     * is never equal to one still leaving, and past [restoredOpening] (ADR 0004, addendum of 2026-12-23).
      */
     private var nextCheckIn = 0
+
+    /**
+     * Past the number of every route told apart by one ([openingNumber]) that was ever in the stacks, restored ones
+     * included: what is saved with the stacks (ADR 0004, addendum of 2026-12-23).
+     */
+    private var nextOpening = 0
+
+    /** The number saved with the restored stacks, 0 without a restore: no [EditorOpenings] gives a lower one. */
+    var restoredOpening = 0
+        private set
 
     /** The kept stacks, the shown one last; changed only on the main dispatcher or by [restore], and shown at once. */
     private var stacks: BackStacks = listOf(listOf(StartRoute))
@@ -54,6 +63,7 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
             val list = value.flatten()
             nextCheckIn = list.filterIsInstance<CheckInRoute>().maxOfOrNull { it.opening + 1 }
                 ?.coerceAtLeast(nextCheckIn) ?: nextCheckIn
+            nextOpening = maxOf(nextOpening, list.maxOf { (it.openingNumber ?: -1) + 1 })
             shown.clear()
             shown.addAll(list)
             mirror.value = list
@@ -204,7 +214,7 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
     }
 
     /** The stacks without the screens that wait to leave ([WaitingLeaves.left]): after a process end they are gone. */
-    override fun snapshot(): NavigationSnapshot = NavigationSnapshot(waitingLeaves.left(stacks), nextCheckIn)
+    override fun snapshot(): NavigationSnapshot = NavigationSnapshot(waitingLeaves.left(stacks), nextOpening)
 
     /**
      * Applied at once, not queued: the root calls it on the main dispatcher before the host first reads the stack, so
@@ -218,6 +228,8 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
      */
     override fun restore(snapshot: NavigationSnapshot) {
         nextCheckIn = maxOf(nextCheckIn, snapshot.nextOpening)
+        nextOpening = maxOf(nextOpening, snapshot.nextOpening)
+        restoredOpening = maxOf(restoredOpening, snapshot.nextOpening)
         val saved = snapshot.stacks
         val shownStack = saved.last()
         val start = saved.firstOrNull { it.first() == StartRoute } ?: listOf(StartRoute)
