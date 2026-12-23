@@ -49,7 +49,7 @@ internal data class PersonEditorState(
     /** Whether a save or a delete is running. */
     val isBusy: Boolean get() = work != null
 
-    /** Whether Save and Delete can start: nothing runs and the editor has not left. */
+    /** Whether the form can change and Save and Delete can start: nothing runs and the editor has not left. */
     val isEditable: Boolean get() = !isBusy && !hasLeft
 
     /** Whether Delete is offered at all (an existing person) and allowed: never the last person (07-b9). */

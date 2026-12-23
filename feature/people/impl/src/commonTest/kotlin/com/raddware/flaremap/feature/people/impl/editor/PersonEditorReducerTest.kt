@@ -9,6 +9,7 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.core.navigation.EditorDraft
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.time.Instant
 
 /** Every partial in each phase the editor uses (MVI-06), with and without work, an error and a question. */
@@ -343,6 +344,25 @@ class PersonEditorReducerTest {
         val hiddenNow = reduce(shown, PersonEditorPartial.Loaded(stored.copy(hidden = true), peopleCount = 2))
         assertEquals(shown.copy(hidden = true), hiddenNow)
         assertEquals(shown, reduce(hiddenNow, PersonEditorPartial.Loaded(stored, peopleCount = 2)))
+    }
+
+    /** S1250: a running write was given the form, so no change to it is taken; the field's report still is. */
+    @Test
+    fun aRunningWriteTakesNoChangeToTheForm() {
+        val changes = listOf(
+            PersonEditorPartial.NameChanged("Noor"),
+            PersonEditorPartial.AccentChosen(Accent.Olive),
+            PersonEditorPartial.ShapeChosen(IdentityShape.Arch),
+            PersonEditorPartial.RelationChosen(Relation.Me),
+        )
+        for (work in PersonEditorWork.entries) {
+            val busy = shown.copy(work = work)
+            for (change in changes) {
+                assertNotEquals(shown, reduce(shown, change), "$change changes the form")
+                assertEquals(busy, reduce(busy, change), "$change while $work")
+            }
+            assertEquals(busy.copy(hasPendingInput = true), reduce(busy, PersonEditorPartial.InputPending(true)))
+        }
     }
 
     /** A write that is running takes no new question. */

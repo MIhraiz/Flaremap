@@ -10,7 +10,8 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
  * the refresh error. A failure with the form
  * shown stays in `Content` as the refresh error. The one exception (MVI-02; ADR 0010): a person found removed while
  * the form is shown replaces it with the removed error and clears the form, unless that person's own Delete is
- * running, which is about to close the editor. Once it has left, nothing changes it (S1043).
+ * running, which is about to close the editor. Changes to the form apply only while no write runs, so what is shown is
+ * what the write was given (S1250). Once it has left, nothing changes it (S1043).
  */
 internal object PersonEditorReducer : Reducer<PersonEditorState, PersonEditorPartial> {
     override fun reduce(state: PersonEditorState, partial: PersonEditorPartial): PersonEditorState =
@@ -34,15 +35,15 @@ internal object PersonEditorReducer : Reducer<PersonEditorState, PersonEditorPar
             else -> PersonEditorState(phase = ScreenPhase.Error(PersonEditorFailure.Removed), personId = state.personId)
         }
 
-        is PersonEditorPartial.NameChanged -> state.copy(form = state.form.copy(name = partial.name))
+        is PersonEditorPartial.NameChanged -> state.edited { it.copy(name = partial.name) }
 
         is PersonEditorPartial.InputPending -> state.copy(hasPendingInput = partial.isPending)
 
-        is PersonEditorPartial.AccentChosen -> state.copy(form = state.form.copy(accent = partial.accent))
+        is PersonEditorPartial.AccentChosen -> state.edited { it.copy(accent = partial.accent) }
 
-        is PersonEditorPartial.ShapeChosen -> state.copy(form = state.form.copy(shape = partial.shape))
+        is PersonEditorPartial.ShapeChosen -> state.edited { it.copy(shape = partial.shape) }
 
-        is PersonEditorPartial.RelationChosen -> state.copy(form = state.form.copy(relation = partial.relation))
+        is PersonEditorPartial.RelationChosen -> state.edited { it.copy(relation = partial.relation) }
 
         PersonEditorPartial.ErrorDismissed -> state.copy(error = null)
 
@@ -81,6 +82,10 @@ internal object PersonEditorReducer : Reducer<PersonEditorState, PersonEditorPar
         )
     }
 }
+
+/** This State with [edit] applied to its form, only while the form is editable. */
+private fun PersonEditorState.edited(edit: (PersonForm) -> PersonForm): PersonEditorState =
+    if (isEditable) copy(form = edit(form)) else this
 
 /** What the form holds for this stored person. */
 private fun Person.toForm(): PersonForm = PersonForm(name = name, accent = accent, shape = shape, relation = relation)
