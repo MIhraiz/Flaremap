@@ -68,6 +68,7 @@ class DesktopShortcutsTest {
         }
         val focus = FocusRequester()
         koin.seedPerson()
+        koin = restartTestApp()
         setContent {
             CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
                 Column(Modifier.fillMaxSize()) {
@@ -90,6 +91,7 @@ class DesktopShortcutsTest {
 
     private fun withWrappedApp(block: ComposeUiTest.() -> Unit) = runComposeUiTest {
         koin.seedPerson()
+        koin = restartTestApp()
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
         }

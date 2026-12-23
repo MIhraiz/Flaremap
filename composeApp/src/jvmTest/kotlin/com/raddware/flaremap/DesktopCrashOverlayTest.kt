@@ -67,8 +67,8 @@ class DesktopCrashOverlayTest {
     @Test
     fun backClosesTheOpenRecordBeforeTheOpenDetail() = runComposeUiTest {
         if (!DebugTools.IS_COMPILED_IN) return@runComposeUiTest
-        val navigator = koin.get<AppNavigator>()
         showApp()
+        val navigator = koin.get<AppNavigator>()
         koin.get<CrashSink>().tell(IllegalStateException("sample failure"))
         val details = hasText(EnglishShellStrings.crash.details)
         waitUntil { onAllNodes(details).fetchSemanticsNodes().size == 1 }
@@ -92,6 +92,7 @@ class DesktopCrashOverlayTest {
     /** The root as the platform entries show it, with [back] as the window's back input. */
     private suspend fun ComposeUiTest.showApp() {
         koin.seedPerson()
+        koin = restartTestApp()
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
         }

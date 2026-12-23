@@ -4,6 +4,8 @@ import com.raddware.flaremap.core.common.AppDirectories
 import com.raddware.flaremap.core.common.CommonModule
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.DataModule
+import com.raddware.flaremap.core.data.opening.DataOpening
+import com.raddware.flaremap.core.data.opening.DataState
 import com.raddware.flaremap.core.data.people.Person
 import com.raddware.flaremap.core.data.people.PersonDetails
 import com.raddware.flaremap.core.data.people.PersonRepository
@@ -27,6 +29,7 @@ import com.raddware.flaremap.feature.settings.impl.SettingsModule
 import com.raddware.flaremap.feature.sleep.impl.SleepModule
 import com.raddware.flaremap.feature.today.impl.TodayModule
 import com.raddware.flaremap.feature.treatments.impl.TreatmentsModule
+import kotlinx.coroutines.runBlocking
 import org.koin.core.Koin
 import org.koin.core.annotation.KoinApplication
 import org.koin.core.annotation.Module
@@ -93,26 +96,47 @@ internal class TestDirectoriesModule {
 internal class TestFlaremapKoinApplication
 
 /**
- * Starts the application over test directories, as a platform entry starts the real one, with the start-up read of the
- * settings; stop it with [stopTestApp].
+ * The application's graph over [directories], with nothing opened or read yet, as at the moment a platform entry has
+ * started Koin; [startFollowingSettings] is what the entry does next. Stop it with [stopTestApp].
  */
-internal fun startTestApp(): Koin {
+internal fun startTestGraph(directories: AppDirectories = TestDirectories()): Koin {
     startKoin<TestFlaremapKoinApplication>()
     val koin = KoinPlatform.getKoin()
-    startFollowingSettings(koin)
+    koin.declare(directories)
     return koin
 }
 
 /**
- * Stores a person, as onboarding does, so the app starts on Today and not in onboarding (ADR 0014); call it before the
- * root is shown.
+ * Starts the application over [directories], as a platform entry starts the real one, with the start-up read of the
+ * settings, and waits until the data is open, so a test can store what it needs; stop it with [stopTestApp].
+ */
+internal fun startTestApp(directories: AppDirectories = TestDirectories()): Koin {
+    val koin = startTestGraph(directories)
+    startFollowingSettings(koin)
+    runBlocking { assertIs<DataState.Opened>(koin.get<DataOpening>().open()) }
+    return koin
+}
+
+/**
+ * Ends the started application and starts it again over the same directories. The app starts where the data says when
+ * it opens (ADR 0015), so a test that stored a person starts the app again before it shows the root.
+ */
+internal fun restartTestApp(): Koin {
+    val directories = KoinPlatform.getKoin().get<AppDirectories>()
+    stopTestApp()
+    return startTestApp(directories)
+}
+
+/**
+ * Stores a person, as onboarding does, so the app starts on Today and not in onboarding (ADR 0014) after
+ * [restartTestApp].
  */
 internal suspend fun Koin.seedPerson(name: String = "Sam"): Person {
     val details = PersonDetails(name, Accent.Blue, IdentityShape.Square, Relation.CaredFor)
     return assertIs<Outcome.Success<Person>>(get<PersonRepository>().create(details)).value
 }
 
-/** Whether the root shows more than the logo: the settings are read and the start is known. */
+/** Whether the root shows more than the logo: the app, or the start error. */
 internal fun Koin.isAppShown(): Boolean = get<StartupSettings>().isContentComposed.value
 
 /**

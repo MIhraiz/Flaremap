@@ -500,6 +500,7 @@ class IllnessPanesTest {
 
     /** The app's root with all its entries over [stack], in a window [windowWidth] wide. */
     private fun ComposeUiTest.show(vararg stack: NavKey) {
+        koin = restartTestApp()
         navigator.restore(NavigationSnapshot(listOf(stack.toList())))
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = viewModels

@@ -4,15 +4,20 @@ import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.SettingKey
+import com.raddware.flaremap.core.data.SettingsStore
 import com.raddware.flaremap.core.data.onboarding.OnboardingProgress
 import com.raddware.flaremap.core.data.onboarding.OnboardingStep
 import com.raddware.flaremap.core.data.onboarding.StartPoint
+import com.raddware.flaremap.core.data.opening.DataOpening
+import com.raddware.flaremap.core.data.opening.DataState
+import com.raddware.flaremap.core.data.opening.StorageCause
 import com.raddware.flaremap.core.data.people.PersonDetails
 import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.logging.LogTag
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
+import com.raddware.flaremap.core.testing.FakeDataOpening
 import com.raddware.flaremap.core.testing.FakeOnboardingProgress
 import com.raddware.flaremap.core.testing.FakePersonRepository
 import com.raddware.flaremap.core.testing.FakeSettingsStore
@@ -38,7 +43,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.milliseconds
 
-/** ADR 0014, decision 4: which root the app starts on, and what it follows after that. */
+/** ADR 0014, decision 4, and ADR 0015, decision 1: which root the app starts on, and what it follows after that. */
 @OptIn(ExperimentalCoroutinesApi::class) // runCurrent, advanceTimeBy, UnconfinedTestDispatcher
 class StartFollowerTest {
     private val settings = FakeSettingsStore()
@@ -48,11 +53,15 @@ class StartFollowerTest {
     private val todayAlone = listOf(listOf(StartRoute))
 
     private val storage: Outcome<StartPoint> = Outcome.Failure(AppError.Storage)
-    private val app: Outcome<StartPoint> = Outcome.Success(StartPoint.App)
-    private val nobody: Outcome<StartPoint> =
+    private val app: Outcome.Success<StartPoint> = Outcome.Success(StartPoint.App)
+    private val nobody: Outcome.Success<StartPoint> =
         Outcome.Success(StartPoint.Onboarding(OnboardingStep.Name, nobody = true))
-    private val unfinished: Outcome<StartPoint> =
+    private val unfinished: Outcome.Success<StartPoint> =
         Outcome.Success(StartPoint.Onboarding(OnboardingStep.Trackers, nobody = false))
+
+    private val damaged = DataState.Refused(StorageCause.Damaged, detail = null)
+    private val inUse = DataState.Refused(StorageCause.InUse, detail = null)
+    private val opened = DataState.Opened(StartPoint.App)
 
     private fun TestScope.navigator(vararg stacks: List<NavKey>): AppNavigator =
         AppNavigator(TestAppDispatchers(testScheduler)).also {
@@ -60,6 +69,23 @@ class StartFollowerTest {
         }
 
     private val AppNavigator.stacks: List<List<NavKey>> get() = snapshot().stacks
+
+    /** [progress] is followed after the start, which comes from [opening]; the settings are read unless given. */
+    private fun TestScope.follower(
+        progress: OnboardingProgress,
+        navigator: AppNavigator = navigator(),
+        opening: DataOpening = FakeDataOpening(),
+        startup: StartupSettings = startup(FakeSettingsStore(), FakeDataOpening()),
+    ) = StartFollower(opening, startup, progress, navigator, logger)
+
+    private fun TestScope.startup(store: SettingsStore, opening: DataOpening): StartupSettings = StartupSettings(
+        opening,
+        LanguageSetting(store, opening, FakeDeviceLanguage("en")),
+        ThemeSetting(store, opening),
+        MotionSetting(store, opening, FakeSystemReducedMotion()),
+        DisplaySizeSetting(store, opening, buildInfoOf("Desktop")),
+        backgroundScope,
+    ).also { it.start() }
 
     private fun TestScope.follow(follower: StartFollower): Job {
         val job = backgroundScope.launch { follower.follow() }
@@ -91,7 +117,8 @@ class StartFollowerTest {
         )
         for ((start, restored, shown) in rows) {
             val navigator = navigator(*restored.toTypedArray())
-            val follower = StartFollower(ScriptedProgress(MutableStateFlow(start)), navigator, logger)
+            val opening = FakeDataOpening(DataState.Opened(start.value))
+            val follower = follower(ScriptedProgress(MutableStateFlow(start)), navigator, opening)
             follow(follower)
 
             assertEquals(shown, navigator.stacks, "$start over $restored")
@@ -104,7 +131,8 @@ class StartFollowerTest {
     fun theStartIsDecidedOnlyOnceTheNavigatorIsOnItsRoot() = runTest {
         for ((start, restored) in listOf(nobody to StartRoute, app to OnboardingRoute)) {
             val navigator = navigator(listOf(restored))
-            val follower = StartFollower(ScriptedProgress(MutableStateFlow(start)), navigator, logger)
+            val opening = FakeDataOpening(DataState.Opened(start.value))
+            val follower = follower(ScriptedProgress(MutableStateFlow(start)), navigator, opening)
             val shownWhen = mutableListOf<Pair<StartState, NavKey>>()
             val atOnce = UnconfinedTestDispatcher(testScheduler)
             backgroundScope.launch(atOnce) {
@@ -119,35 +147,103 @@ class StartFollowerTest {
         }
     }
 
+    /** The start that came with the data decides, not a later read of it, which could fail with the data open. */
     @Test
-    fun aFailedFirstReadIsTheStartErrorAndIsReadAgainAfterThePause() = runTest {
-        val progress = ScriptedProgress(flowOf(storage), flowOf(storage), MutableStateFlow(app))
-        val navigator = navigator(listOf(StartRoute, SettingsRoute))
-        val follower = StartFollower(progress, navigator, logger)
+    fun theFirstStartIsTheOneReadWhenTheDataOpened() = runTest {
+        val navigator = navigator()
+        val opening = FakeDataOpening(DataState.Opened(nobody.value))
+        val follower = follower(ScriptedProgress(flowOf(storage)), navigator, opening)
         follow(follower)
-        assertEquals(StartState.Failed, follower.state.value)
+
+        assertEquals(StartState.Decided, follower.state.value)
+        assertEquals(onboardingAlone, navigator.stacks)
+    }
+
+    /** The app's start makes the first attempt. A second one here would double the wait for a file that is in use. */
+    @Test
+    fun theFirstAttemptIsWaitedForAndNotMade() = runTest {
+        val opening = FakeDataOpening(DataState.NotTried)
+        val follower = follower(ScriptedProgress(MutableStateFlow(app)), opening = opening)
+        follow(follower)
+        advanceTimeBy(SETTING_READ_PAUSE * 3)
+        runCurrent()
+        assertEquals(StartState.Reading, follower.state.value)
+
+        opening.arrive(inUse)
+        runCurrent()
+
+        assertEquals(StartState.Failed(StorageCause.InUse), follower.state.value)
+        assertEquals(0, opening.attempts)
+    }
+
+    @Test
+    fun dataThatCannotBeOpenedIsTheStartErrorAndIsTriedAgainAfterThePause() = runTest {
+        val opening = FakeDataOpening(damaged, damaged, opened)
+        val progress = ScriptedProgress(MutableStateFlow(app))
+        val navigator = navigator(listOf(StartRoute, SettingsRoute))
+        val follower = follower(progress, navigator, opening)
+        follow(follower)
+        assertEquals(StartState.Failed(StorageCause.Damaged), follower.state.value)
         assertEquals(listOf(listOf(StartRoute, SettingsRoute)), navigator.stacks, "never taken for nobody")
 
         advanceTimeBy(SETTING_READ_PAUSE - 1.milliseconds)
         runCurrent()
-        assertEquals(1, progress.reads, "not before the pause")
+        assertEquals(0, opening.attempts, "not before the pause")
         advanceTimeBy(1.milliseconds)
         runCurrent()
-        assertEquals(2, progress.reads)
-        assertEquals(StartState.Failed, follower.state.value, "it failed again")
+        assertEquals(1, opening.attempts)
+        assertEquals(StartState.Failed(StorageCause.Damaged), follower.state.value, "it was refused again")
 
         advanceTimeBy(SETTING_READ_PAUSE)
         runCurrent()
         assertEquals(StartState.Decided, follower.state.value)
         assertEquals(listOf(listOf(StartRoute, SettingsRoute)), navigator.stacks)
-        assertEquals(listOf(UNREADABLE), logger.entries, "two failures in a row are one run")
+        assertEquals(listOf(warning(StartEvent.DataDamaged)), logger.entries, "two refusals in a row are one run")
     }
 
-    /** A store that never opens would otherwise log every pause; a read that works ends the run. */
+    @Test
+    fun theCauseShownIsTheLastOneAndEachIsLogged() = runTest {
+        val causes = StorageCause.entries.map { DataState.Refused(it, detail = null) }
+        val opening = FakeDataOpening(causes.first(), *causes.drop(1).toTypedArray())
+        val follower = follower(ScriptedProgress(MutableStateFlow(app)), opening = opening)
+        follow(follower)
+
+        for (cause in StorageCause.entries) {
+            assertEquals(StartState.Failed(cause), follower.state.value)
+            advanceTimeBy(SETTING_READ_PAUSE)
+            runCurrent()
+        }
+
+        assertEquals(StartEvent.entries.drop(1).map(::warning), logger.entries)
+    }
+
+    /** S1084: the app's first frame is in the stored settings after a late open too, so the error stays until then. */
+    @Test
+    fun afterALateOpenTheErrorStaysUntilTheSettingsAreRead() = runTest {
+        val opening = FakeDataOpening(DataState.NotTried, damaged, opened)
+        val store = KeyedSettingsStore()
+        val progress = ScriptedProgress(MutableStateFlow(app))
+        val follower = follower(progress, opening = opening, startup = startup(store, opening))
+        follow(follower)
+        assertEquals(StartState.Failed(StorageCause.Damaged), follower.state.value)
+
+        follower.tryAgain()
+        runCurrent()
+        assertEquals(opened, opening.state.value)
+        STARTUP_KEYS.forEach { key ->
+            assertEquals(StartState.Failed(StorageCause.Damaged), follower.state.value, "$key not read")
+            store.arrive(key, Outcome.Success(null))
+            runCurrent()
+        }
+
+        assertEquals(StartState.Decided, follower.state.value)
+    }
+
+    /** After the start: a store that fails would otherwise log every pause; a read that works ends the run. */
     @Test
     fun aRunOfFailedReadsIsLoggedOnceAndAgainAfterAReadWorked() = runTest {
         val progress = ScriptedProgress(flowOf(storage), flowOf(storage), flowOf(app, storage), flowOf(storage))
-        val follower = StartFollower(progress, navigator(), logger)
+        val follower = follower(progress)
         follow(follower)
         repeat(3) {
             advanceTimeBy(SETTING_READ_PAUSE)
@@ -155,35 +251,39 @@ class StartFollowerTest {
         }
 
         assertEquals(4, progress.reads, "every scripted read was made")
-        assertEquals(listOf(UNREADABLE, UNREADABLE), logger.entries)
+        assertEquals(StartState.Decided, follower.state.value)
+        assertEquals(List(2) { warning(StartEvent.StartUnreadable) }, logger.entries)
     }
 
-    /** The same for a follower that starts again with the root while the reads still fail. */
+    /** A root that starts again while the data cannot be opened shows the error it had, and tries after the pause. */
     @Test
-    fun aRestartDuringARunOfFailuresLogsNothingNew() = runTest {
-        val follower = StartFollower(ScriptedProgress(flowOf(storage)), navigator(), logger)
+    fun aRestartDuringARunOfRefusalsLogsNothingNewAndDoesNotTryAtOnce() = runTest {
+        val opening = FakeDataOpening(damaged)
+        val follower = follower(ScriptedProgress(MutableStateFlow(app)), opening = opening)
         follow(follower).cancel()
         runCurrent()
 
         follow(follower)
 
-        assertEquals(listOf(UNREADABLE), logger.entries)
+        assertEquals(StartState.Failed(StorageCause.Damaged), follower.state.value)
+        assertEquals(0, opening.attempts)
+        assertEquals(listOf(warning(StartEvent.DataDamaged)), logger.entries)
     }
 
     @Test
-    fun tryAgainReadsAtOnceAndManyTapsReadTwiceAtMost() = runTest {
-        val progress = ScriptedProgress(flowOf(storage), flowOf(storage), flowOf(storage), MutableStateFlow(app))
-        val follower = StartFollower(progress, navigator(), logger)
+    fun tryAgainTriesAtOnceAndManyTapsTryTwiceAtMost() = runTest {
+        val opening = FakeDataOpening(damaged, damaged, damaged, opened)
+        val follower = follower(ScriptedProgress(MutableStateFlow(app)), opening = opening)
         follow(follower)
 
         repeat(5) { follower.tryAgain() }
         runCurrent()
-        assertEquals(3, progress.reads, "one for the tap that ended the pause, one for all after it")
-        assertEquals(StartState.Failed, follower.state.value)
+        assertEquals(2, opening.attempts, "one for the tap that ended the pause, one for all after it")
+        assertEquals(StartState.Failed(StorageCause.Damaged), follower.state.value)
 
         follower.tryAgain()
         runCurrent()
-        assertEquals(4, progress.reads)
+        assertEquals(3, opening.attempts)
         assertEquals(StartState.Decided, follower.state.value)
     }
 
@@ -191,7 +291,7 @@ class StartFollowerTest {
     fun aLaterFailureKeepsTheAppAndTheNextReadStillSeesThatNobodyIsLeft() = runTest {
         val progress = ScriptedProgress(flowOf(app, storage), MutableStateFlow(nobody))
         val navigator = navigator(listOf(StartRoute, SettingsRoute))
-        val follower = StartFollower(progress, navigator, logger)
+        val follower = follower(progress, navigator)
         follow(follower)
         assertEquals(StartState.Decided, follower.state.value)
         assertEquals(listOf(listOf(StartRoute, SettingsRoute)), navigator.stacks)
@@ -209,7 +309,7 @@ class StartFollowerTest {
         createPerson()
         val progress = FakeOnboardingProgress(people, settings)
         val navigator = navigator()
-        follow(StartFollower(progress, navigator, logger))
+        follow(follower(progress, navigator))
         navigator.switchTo(IllnessesRoute)
         navigator.switchTo(InsightsRoute)
         navigator.navigate(SettingsRoute)
@@ -250,7 +350,7 @@ class StartFollowerTest {
             val first = if (shownBefore.first() == OnboardingRoute) unfinished else app
             val navigator = navigator(shownBefore)
             val progress = ScriptedProgress(MutableStateFlow(first), MutableStateFlow(start))
-            val follower = StartFollower(progress, navigator, logger)
+            val follower = follower(progress, navigator, FakeDataOpening(DataState.Opened(first.value)))
             follow(follower).cancel()
             runCurrent()
 
@@ -263,7 +363,7 @@ class StartFollowerTest {
     }
 }
 
-private val UNREADABLE = RecordingLogger.Entry(RecordingLogger.Level.Warn, LogTag.App, StartEvent.StartUnreadable)
+private fun warning(event: StartEvent) = RecordingLogger.Entry(RecordingLogger.Level.Warn, LogTag.App, event)
 
 /** Each [observeStart] gives the next of [collections], and the last one again after that. */
 private class ScriptedProgress(private vararg val collections: Flow<Outcome<StartPoint>>) : OnboardingProgress {

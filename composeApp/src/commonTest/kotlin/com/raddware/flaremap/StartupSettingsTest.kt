@@ -4,8 +4,12 @@ import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
+import com.raddware.flaremap.core.data.onboarding.StartPoint
+import com.raddware.flaremap.core.data.opening.DataState
+import com.raddware.flaremap.core.data.opening.StorageCause
 import com.raddware.flaremap.core.designsystem.ThemeMode
 import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.core.testing.FakeDataOpening
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
@@ -25,7 +29,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** The first frame waits for the stored language, theme, motion and display size (owner, 2026-12-12); no limit. */
-private val STARTUP_KEYS = setOf(
+internal val STARTUP_KEYS = setOf(
     SettingKey.Language,
     SettingKey.ThemeMode,
     SettingKey.MotionMode,
@@ -34,13 +38,14 @@ private val STARTUP_KEYS = setOf(
 
 class StartupSettingsTest {
     private val store = KeyedSettingsStore()
-    private val language = LanguageSetting(store, FakeDeviceLanguage("en"))
-    private val theme = ThemeSetting(store)
-    private val motion = MotionSetting(store, FakeSystemReducedMotion())
-    private val displaySize = DisplaySizeSetting(store, buildInfoOf("Desktop"))
+    private val opening = FakeDataOpening()
+    private val language = LanguageSetting(store, opening, FakeDeviceLanguage("en"))
+    private val theme = ThemeSetting(store, opening)
+    private val motion = MotionSetting(store, opening, FakeSystemReducedMotion())
+    private val displaySize = DisplaySizeSetting(store, opening, buildInfoOf("Desktop"))
 
     private fun TestScope.startup(): StartupSettings =
-        StartupSettings(language, theme, motion, displaySize, backgroundScope)
+        StartupSettings(opening, language, theme, motion, displaySize, backgroundScope)
 
     @Test
     fun itIsReadyOnlyOnceAllFourHaveBeenRead() = runTest {
@@ -82,10 +87,11 @@ class StartupSettingsTest {
         reads.keys.forEach { held ->
             val store = KeyedSettingsStore()
             val startup = StartupSettings(
-                LanguageSetting(store, FakeDeviceLanguage("en")),
-                ThemeSetting(store),
-                MotionSetting(store, FakeSystemReducedMotion()),
-                DisplaySizeSetting(store, buildInfoOf("Desktop")),
+                opening,
+                LanguageSetting(store, opening, FakeDeviceLanguage("en")),
+                ThemeSetting(store, opening),
+                MotionSetting(store, opening, FakeSystemReducedMotion()),
+                DisplaySizeSetting(store, opening, buildInfoOf("Desktop")),
                 backgroundScope,
             )
             startup.start()
@@ -97,6 +103,40 @@ class StartupSettingsTest {
             runCurrent()
             assertTrue(startup.isReady.value, "$held read")
         }
+    }
+
+    /** ADR 0015: the first attempt to open the data is made with the start, and nothing is read before it worked. */
+    @Test
+    fun nothingIsReadUntilTheDataIsOpen() = runTest {
+        val late = FakeDataOpening(DataState.NotTried, DataState.Refused(StorageCause.Damaged, detail = null))
+        val device = FakeDeviceLanguage("en")
+        val language = LanguageSetting(store, late, device)
+        val startup = StartupSettings(
+            late,
+            language,
+            ThemeSetting(store, late),
+            MotionSetting(store, late, FakeSystemReducedMotion()),
+            DisplaySizeSetting(store, late, buildInfoOf("Desktop")),
+            backgroundScope,
+        )
+        STARTUP_KEYS.forEach { store.arrive(it, Outcome.Success(null)) }
+        startup.start()
+        runCurrent()
+
+        assertEquals(1, late.attempts)
+        assertEquals(emptyList(), store.observed)
+        assertFalse(startup.isReady.value)
+        // The start error is in the device's language, also when that changes under it (S303).
+        device.current = "ar"
+        startup.onRootShown()
+        runCurrent()
+        assertEquals(AppLanguage.Arabic, language.language.value)
+
+        late.arrive(DataState.Opened(StartPoint.App))
+        runCurrent()
+
+        assertEquals(STARTUP_KEYS, store.observed.toSet())
+        assertTrue(startup.isReady.value)
     }
 
     /** As the theme reads again when composed again: a failed read is followed again once the root is shown. */
@@ -125,7 +165,7 @@ class StartupSettingsTest {
     @Test
     fun stoppingEndsTheFollowing() = runTest {
         val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
-        val startup = StartupSettings(language, theme, motion, displaySize, scope)
+        val startup = StartupSettings(opening, language, theme, motion, displaySize, scope)
         startup.start()
         store.arrive(SettingKey.Language, Outcome.Success(LANGUAGE_SYSTEM))
         runCurrent()
@@ -174,7 +214,8 @@ class StartupSettingsTest {
 
             override suspend fun put(key: SettingKey, value: String?): Outcome<Unit> = Outcome.Success(Unit)
         }
-        val startup = StartupSettings(language, ThemeSetting(broken), motion, displaySize, backgroundScope)
+        val brokenTheme = ThemeSetting(broken, opening)
+        val startup = StartupSettings(opening, language, brokenTheme, motion, displaySize, backgroundScope)
         backgroundScope.launch { language.follow() }
         store.arrive(SettingKey.Language, Outcome.Success(LANGUAGE_ARABIC))
         store.arrive(SettingKey.MotionMode, Outcome.Success(MOTION_FULL))
@@ -202,16 +243,22 @@ class StartupSettingsTest {
  * A store whose reads arrive when the test sends them, one stream per key. Each [observe] replays the key's last read
  * and ends after a failure, as the real store does.
  */
-private class KeyedSettingsStore : SettingsStore {
+internal class KeyedSettingsStore : SettingsStore {
     private val reads = SettingKey.entries.associateWith { MutableSharedFlow<Outcome<String?>>(replay = 1) }
+
+    /** Each key read, in order. */
+    val observed = mutableListOf<SettingKey>()
 
     fun arrive(key: SettingKey, read: Outcome<String?>) {
         check(reads.getValue(key).tryEmit(read))
     }
 
-    override fun observe(key: SettingKey): Flow<Outcome<String?>> = reads.getValue(key).transformWhile { read ->
-        emit(read)
-        read is Outcome.Success
+    override fun observe(key: SettingKey): Flow<Outcome<String?>> {
+        observed += key
+        return reads.getValue(key).transformWhile { read ->
+            emit(read)
+            read is Outcome.Success
+        }
     }
 
     override suspend fun put(key: SettingKey, value: String?): Outcome<Unit> = Outcome.Success(Unit)

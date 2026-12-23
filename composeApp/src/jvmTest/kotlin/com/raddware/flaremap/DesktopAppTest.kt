@@ -58,9 +58,9 @@ class DesktopAppTest {
     }
 
     private suspend fun ComposeUiTest.showApp(): Koin {
-        val koin = startTestApp()
+        startTestApp().seedPerson("Sam")
+        val koin = restartTestApp()
         assertIs<TestDirectories>(koin.get<AppDirectories>())
-        koin.seedPerson("Sam")
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
         }

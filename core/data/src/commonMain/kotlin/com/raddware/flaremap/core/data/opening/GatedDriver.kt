@@ -5,6 +5,7 @@ import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.throwSQLiteException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** SQLITE_CANTOPEN. */
@@ -14,14 +15,14 @@ private const val CANNOT_OPEN = 14
  * [driver] for the app's own database, shut until [state] is [DataState.Opened] (ADR 0015, decision 1). Until then
  * every open fails as SQLite's own failures do, so the repositories answer `AppError.Storage`, and the file is neither
  * touched nor held. It is the second guard: Room takes its lock file before it asks the driver, so no reader should use
- * the database before then, and [refusedOpens] tells a test whether one did.
+ * the database before then, and [refusedOpens] counts those that did.
  */
 internal class GatedDriver(private val driver: SQLiteDriver, private val state: StateFlow<DataState>) :
-    SQLiteDriver by driver {
+    SQLiteDriver by driver,
+    DataGate {
     private val refused = MutableStateFlow(0)
 
-    /** How many times the database was asked to open before the data was. */
-    val refusedOpens: Int get() = refused.value
+    override val refusedOpens: StateFlow<Int> = refused.asStateFlow()
 
     override fun open(fileName: String): SQLiteConnection {
         if (state.value !is DataState.Opened) {

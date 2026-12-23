@@ -13,6 +13,7 @@ import com.raddware.flaremap.core.data.SettingsStore
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.ThemeMode
 import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.core.testing.FakeDataOpening
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
@@ -25,6 +26,8 @@ import kotlin.test.assertTrue
 
 /** The stored theme setting (D6): its texts, a failed read, and the theme following it from start. */
 class ThemeSettingTest {
+    private val opening = FakeDataOpening()
+
     /** A device language the app has no text for is English (ADR 0012). */
     @Test
     fun theDeviceLanguageIsArabicOrEnglish() {
@@ -47,7 +50,7 @@ class ThemeSettingTest {
 
         cases.forEach { (text, mode) ->
             val store = ReadsSettingsStore(Outcome.Success(text))
-            assertEquals(listOf(mode), ThemeSetting(store).modes().toList(), "Stored: $text")
+            assertEquals(listOf(mode), ThemeSetting(store, opening).modes().toList(), "Stored: $text")
             assertEquals(listOf(SettingKey.ThemeMode), store.observed)
         }
     }
@@ -60,7 +63,7 @@ class ThemeSettingTest {
             Outcome.Failure(AppError.Storage),
         )
 
-        assertEquals(listOf(ThemeMode.Light, ThemeMode.Dark), ThemeSetting(store).modes().toList())
+        assertEquals(listOf(ThemeMode.Light, ThemeMode.Dark), ThemeSetting(store, opening).modes().toList())
     }
 
     @Test
@@ -69,7 +72,7 @@ class ThemeSettingTest {
         var dark = false
         setContent {
             FlaremapTheme(
-                appearanceOf(ThemeSetting(store), fullMotionSetting()),
+                appearanceOf(ThemeSetting(store, opening), fullMotionSetting()),
                 language = AppLanguage.English,
                 systemIsDark = true,
             ) {
@@ -94,7 +97,7 @@ class ThemeSettingTest {
         var dark = true
         setContent {
             FlaremapTheme(
-                appearanceOf(ThemeSetting(store), fullMotionSetting()),
+                appearanceOf(ThemeSetting(store, opening), fullMotionSetting()),
                 language = AppLanguage.English,
                 systemIsDark = false,
             ) {
@@ -115,7 +118,7 @@ class ThemeSettingTest {
         var dark = false
         setContent {
             FlaremapTheme(
-                appearanceOf(ThemeSetting(store), fullMotionSetting()),
+                appearanceOf(ThemeSetting(store, opening), fullMotionSetting()),
                 language = AppLanguage.English,
                 systemIsDark = false,
             ) {
@@ -134,7 +137,7 @@ class ThemeSettingTest {
 
     @Test
     fun aRecreatedRootStartsInTheModeAlreadyShown() = runComposeUiTest {
-        val setting = ThemeSetting(LiveSettingsStore().apply { arrive(Outcome.Success(THEME_DARK)) })
+        val setting = ThemeSetting(LiveSettingsStore().apply { arrive(Outcome.Success(THEME_DARK)) }, opening)
         var generation by mutableIntStateOf(0)
         val firstFrames = mutableMapOf<Int, Boolean>()
         var dark = false

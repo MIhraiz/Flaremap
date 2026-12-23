@@ -3,6 +3,7 @@ package com.raddware.flaremap
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
+import com.raddware.flaremap.core.testing.FakeDataOpening
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -19,7 +20,8 @@ internal class FakeSystemReducedMotion(asksForReducedMotion: Boolean = false) : 
 }
 
 /** Full motion: no stored motion setting, on a device without a preference. */
-internal fun fullMotionSetting(): MotionSetting = MotionSetting(NothingStoredSettingsStore, FakeSystemReducedMotion())
+internal fun fullMotionSetting(): MotionSetting =
+    MotionSetting(NothingStoredSettingsStore, FakeDataOpening(), FakeSystemReducedMotion())
 
 /** A store in which no setting is set. */
 private object NothingStoredSettingsStore : SettingsStore {

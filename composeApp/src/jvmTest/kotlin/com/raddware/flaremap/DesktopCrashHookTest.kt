@@ -133,7 +133,8 @@ class DesktopCrashHookTest {
     fun aRecordThatCannotBeStoredIsStillHandedOn() {
         val koin = startAppWithTheHook()
         val logs = File(koin.get<AppDirectories>().logs)
-        assertTrue(logs.parentFile.mkdirs() && logs.createNewFile(), "A file in place of the logs directory")
+        // The data is open, so the folder of both is there.
+        assertTrue(logs.parentFile.isDirectory && logs.createNewFile(), "A file in place of the logs directory")
         val crashed = personalCrash()
 
         crash(crashed)

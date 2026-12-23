@@ -9,6 +9,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import com.raddware.flaremap.core.common.AppDirectories
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
@@ -17,7 +18,6 @@ import com.raddware.flaremap.core.designsystem.LocalAppLanguage
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.feature.today.api.TodayRoute
 import org.koin.mp.KoinPlatform
-import org.koin.plugin.module.dsl.startKoin
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,13 +35,11 @@ class AppStartupTest {
     @Test
     fun theFirstScreenStartsInTheStoredLanguageAndTheme() = runComposeUiTest {
         // The choices are stored before the app starts, as on a cold start after the user chose them.
-        startKoin<TestFlaremapKoinApplication>()
-        val koin = KoinPlatform.getKoin()
-        val store = koin.get<SettingsStore>()
+        val store = startTestApp().get<SettingsStore>()
         assertEquals(Outcome.Success(Unit), store.put(SettingKey.Language, LANGUAGE_ARABIC))
         assertEquals(Outcome.Success(Unit), store.put(SettingKey.ThemeMode, THEME_DARK))
-        koin.seedPerson()
-        startFollowingSettings(koin)
+        KoinPlatform.getKoin().seedPerson()
+        restartTestApp()
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
         }
@@ -72,9 +70,10 @@ class AppStartupTest {
      */
     @Test
     fun theRootShowsTheLogoAndNoScreenUntilTheSettingsAreRead() = runComposeUiTest {
-        startKoin<TestFlaremapKoinApplication>()
-        val koin = KoinPlatform.getKoin()
-        koin.seedPerson()
+        startTestApp().seedPerson()
+        val directories = KoinPlatform.getKoin().get<AppDirectories>()
+        stopTestApp()
+        val koin = startTestGraph(directories)
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
         }

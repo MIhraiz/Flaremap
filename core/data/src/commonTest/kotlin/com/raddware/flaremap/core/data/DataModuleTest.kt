@@ -2,14 +2,20 @@ package com.raddware.flaremap.core.data
 
 import com.raddware.flaremap.core.common.AppDirectories
 import com.raddware.flaremap.core.common.AppDispatchers
+import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.common.CommonModule
+import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.inventory.DataInventory
 import com.raddware.flaremap.core.data.inventory.RoomDataInventory
 import com.raddware.flaremap.core.data.onboarding.OnboardingIllnesses
 import com.raddware.flaremap.core.data.onboarding.OnboardingProgress
 import com.raddware.flaremap.core.data.onboarding.RoomOnboardingIllnesses
 import com.raddware.flaremap.core.data.onboarding.RoomOnboardingProgress
+import com.raddware.flaremap.core.data.onboarding.StartPoint
+import com.raddware.flaremap.core.data.opening.DataGate
+import com.raddware.flaremap.core.data.opening.DataOpening
+import com.raddware.flaremap.core.data.opening.DataState
 import com.raddware.flaremap.core.data.opening.LoadedLibraries
 import com.raddware.flaremap.core.data.opening.NativeLibraryLoad
 import com.raddware.flaremap.core.data.people.ActivePerson
@@ -18,19 +24,23 @@ import com.raddware.flaremap.core.data.people.RoomActivePerson
 import com.raddware.flaremap.core.data.people.RoomPersonRepository
 import com.raddware.flaremap.core.data.reminders.EveningTimeRepository
 import com.raddware.flaremap.core.data.reminders.RoomEveningTimeRepository
+import com.raddware.flaremap.core.testing.FakeDataOpening
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import org.koin.core.annotation.KoinApplication
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
 import org.koin.plugin.module.dsl.koinApplication
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 
 /**
- * Stands in for what `:composeApp` provides (its platform classes and the application scope); the database is built
- * but never opened here.
+ * Stands in for what `:composeApp` provides (its platform classes and the application scope), and for the opening of
+ * the data, which is open from the start.
  */
 @Module
 internal class DataTestModule {
@@ -39,6 +49,9 @@ internal class DataTestModule {
         override val data: String = "build"
         override val logs: String = "build"
     }
+
+    @Single
+    fun opening(): DataOpening = FakeDataOpening()
 
     @Single
     fun libraries(): NativeLibraryLoad = LoadedLibraries
@@ -51,6 +64,18 @@ internal class DataTestModule {
 @KoinApplication(modules = [DataModule::class, CommonModule::class, DataTestModule::class])
 internal class DataTestApplication
 
+/** The data that nobody has opened yet, in place of [DataTestModule]'s. */
+@Module
+internal class NotOpenedDataModule {
+    @Single
+    fun opening(): DataOpening = FakeDataOpening(DataState.NotTried)
+}
+
+@KoinApplication(
+    modules = [DataModule::class, CommonModule::class, DataTestModule::class, NotOpenedDataModule::class],
+)
+internal class NotOpenedDataTestApplication
+
 class DataModuleTest {
     @Test
     fun theSettingsStoreIsOneRoomSettingsStore() {
@@ -62,6 +87,26 @@ class DataModuleTest {
             assertSame(store, application.koin.get<SettingsStore>())
         } finally {
             application.koin.get<AppDatabase>().close()
+            application.close()
+        }
+    }
+
+    /** ADR 0015, decision 1: the app's own database has the gate around its driver, and the opening opens it. */
+    @Test
+    fun theDatabaseIsShutUntilTheDataIsOpen() = runTest {
+        val application = koinApplication<NotOpenedDataTestApplication>()
+        val koin = application.koin
+        try {
+            val store = koin.get<SettingsStore>()
+            assertEquals(Outcome.Failure(AppError.Storage), store.observe(SettingKey.ThemeMode).first())
+            assertEquals(1, koin.get<DataGate>().refusedOpens.value)
+
+            assertIs<FakeDataOpening>(koin.get<DataOpening>()).arrive(DataState.Opened(StartPoint.App))
+
+            assertIs<Outcome.Success<String?>>(store.observe(SettingKey.ThemeMode).first())
+            assertEquals(1, koin.get<DataGate>().refusedOpens.value)
+        } finally {
+            koin.get<AppDatabase>().close()
             application.close()
         }
     }

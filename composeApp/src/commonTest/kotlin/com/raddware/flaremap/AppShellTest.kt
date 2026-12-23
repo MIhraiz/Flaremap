@@ -84,6 +84,7 @@ class AppShellTest {
         koin.get<SettingsStore>().put(SettingKey.Language, storedTextOf(language))
         // The sizes these tests expect are the Default density's, whatever the platform's Automatic gives.
         koin.get<SettingsStore>().put(SettingKey.DisplaySize, displaySize)
+        koin = restartTestApp()
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = ViewModelStore()
         }

@@ -9,6 +9,7 @@ import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.designsystem.AppDensity
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.core.testing.FakeDataOpening
 import com.raddware.flaremap.core.testing.FakeSettingsStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
@@ -20,6 +21,8 @@ private const val TIMEOUT_MILLIS = 5_000L
 
 /** The stored display size (SPEC, desktop density review b1): its texts, the platform's Automatic and the theme. */
 class DisplaySizeSettingTest {
+    private val opening = FakeDataOpening()
+
     @Test
     fun eachStoredTextIsItsMode() = runTest {
         val cases = mapOf(
@@ -33,7 +36,7 @@ class DisplaySizeSettingTest {
 
         cases.forEach { (text, mode) ->
             val store = FakeSettingsStore(listOfNotNull(text?.let { SettingKey.DisplaySize to it }).toMap())
-            val setting = DisplaySizeSetting(store, buildInfoOf("Desktop"))
+            val setting = DisplaySizeSetting(store, opening, buildInfoOf("Desktop"))
             assertEquals(mode, setting.modes().first(), "Stored: $text")
         }
     }
@@ -50,16 +53,16 @@ class DisplaySizeSettingTest {
     fun onlyTheDesktopPlatformTextIsTheDesktop() {
         val store = FakeSettingsStore()
 
-        assertEquals(AppDensity.Compact, DisplaySizeSetting(store, buildInfoOf(DESKTOP_PLATFORM)).lastDensity)
-        assertEquals(AppDensity.Default, DisplaySizeSetting(store, buildInfoOf("Android")).lastDensity)
-        assertEquals(AppDensity.Default, DisplaySizeSetting(store, buildInfoOf("iOS")).lastDensity)
+        assertEquals(AppDensity.Compact, DisplaySizeSetting(store, opening, buildInfoOf(DESKTOP_PLATFORM)).lastDensity)
+        assertEquals(AppDensity.Default, DisplaySizeSetting(store, opening, buildInfoOf("Android")).lastDensity)
+        assertEquals(AppDensity.Default, DisplaySizeSetting(store, opening, buildInfoOf("iOS")).lastDensity)
     }
 
     @Test
     fun aFailedReadGivesNoModeAndKeepsTheLastOne() = runTest {
         val store = FakeSettingsStore()
         store.readFailure = AppError.Storage
-        val setting = DisplaySizeSetting(store, buildInfoOf("Desktop"))
+        val setting = DisplaySizeSetting(store, opening, buildInfoOf("Desktop"))
 
         assertEquals(emptyList(), setting.modes().toList())
         assertEquals(DisplaySizeMode.Automatic, setting.lastMode)
@@ -72,9 +75,9 @@ class DisplaySizeSettingTest {
         setContent {
             FlaremapTheme(
                 appearanceOf(
-                    ThemeSetting(store),
+                    ThemeSetting(store, opening),
                     fullMotionSetting(),
-                    DisplaySizeSetting(store, buildInfoOf("Android")),
+                    DisplaySizeSetting(store, opening, buildInfoOf("Android")),
                 ),
                 language = AppLanguage.English,
                 systemIsDark = false,

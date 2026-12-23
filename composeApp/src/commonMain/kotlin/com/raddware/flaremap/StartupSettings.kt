@@ -1,5 +1,6 @@
 package com.raddware.flaremap
 
+import com.raddware.flaremap.core.data.opening.DataOpening
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -16,9 +17,10 @@ import kotlinx.coroutines.launch
 /**
  * The settings the first frame waits for (owner, 2026-12-12; ADR 0007): the stored language, theme, motion and display
  * size. Until each has given its first read the app shows its logo ([StartupGate]), so the first frame is in the stored
- * choices, not in System. A failed read counts as read and leaves that setting on System, so a failing store never
- * holds the logo. There is no time limit (owner, 2026-12-12: "It should wait until the load happens"): a read that
- * never answers holds the logo.
+ * choices, not in System. Before it reads any of them it opens the data ([DataOpening], ADR 0015): the first attempt of
+ * the app's start is made here, and each setting waits for the data by itself, also when only a later attempt opens it.
+ * A failed read counts as read and leaves that setting on System, so a failing store never holds the logo. There is no
+ * time limit (owner, 2026-12-12: "It should wait until the load happens"): a read that never answers holds the logo.
  *
  * It also starts following the language at application start, before any screen, so text outside composition (SPEC
  * B10's notifications) follows the stored choice (S302). The theme and the motion are only read here: the theme
@@ -28,6 +30,7 @@ import kotlinx.coroutines.launch
  * @param scope lives as long as the application, on an injected dispatcher (KT-05).
  */
 internal class StartupSettings(
+    private val opening: DataOpening,
     private val language: LanguageSetting,
     private val theme: ThemeSetting,
     private val motion: MotionSetting,
@@ -40,13 +43,16 @@ internal class StartupSettings(
     // Each time the root is shown; conflated, so a showing during a follow is kept until that follow ends.
     private val rootShowings = Channel<Unit>(Channel.CONFLATED)
 
-    /** Whether the four settings have been read; it turns true once and stays true for the process. */
+    /**
+     * Whether the four settings have been read; it turns true once and stays true for the process. While the data
+     * cannot be opened it is false: the start error does not wait for it.
+     */
     val isReady: StateFlow<Boolean> = ready.asStateFlow()
 
     /**
-     * Whether the root has composed the app's screens or the start error, not the logo, after [isReady] and the first
-     * read of the start ([StartFollower]): the frame to draw is then the app's. Android holds its launch screen until
-     * this, not until [isReady], because the root recomposes after it.
+     * Whether the root has composed the app's screens or the start error, not the logo ([StartFollower]): the frame to
+     * draw is then the app's. Android holds its launch screen until this, not until [isReady], because the root
+     * recomposes after it.
      */
     val isContentComposed: StateFlow<Boolean> = contentComposed.asStateFlow()
 
@@ -55,8 +61,9 @@ internal class StartupSettings(
         contentComposed.value = true
     }
 
-    /** Starts following the language and waits for the first reads on the application's scope; called once. */
+    /** Opens the data, and with it follows the language and waits for the first reads; called once. */
     fun start() {
+        scope.launch { opening.open() }
         scope.launch { followLanguage() }
         scope.launch { awaitFirstReads() }
     }

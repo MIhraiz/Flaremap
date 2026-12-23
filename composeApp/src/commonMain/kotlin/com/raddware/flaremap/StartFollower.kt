@@ -3,6 +3,9 @@ package com.raddware.flaremap
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.onboarding.OnboardingProgress
 import com.raddware.flaremap.core.data.onboarding.StartPoint
+import com.raddware.flaremap.core.data.opening.DataOpening
+import com.raddware.flaremap.core.data.opening.DataState
+import com.raddware.flaremap.core.data.opening.StorageCause
 import com.raddware.flaremap.core.logging.AppLogger
 import com.raddware.flaremap.core.logging.LogEvent
 import com.raddware.flaremap.core.logging.LogTag
@@ -16,44 +19,64 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.core.annotation.Single
 
 /** What the root shows for the start (ADR 0014): the logo, the start error, or the app's host. */
-internal enum class StartState {
-    /** The start has not been read, or the navigator is not on its root yet. */
-    Reading,
+internal sealed interface StartState {
+    /** No attempt to open the data has ended, or the app cannot be shown yet: see [Decided]. */
+    data object Reading : StartState
 
-    /** The start could not be read and none was decided yet (S910). */
-    Failed,
+    /** The data could not be opened, for [cause], and no start was decided yet (S910; ADR 0015). */
+    data class Failed(val cause: StorageCause) : StartState
 
-    /** The navigator is on the start's root. It stays so for the process. */
-    Decided,
+    /** The settings are read and the navigator is on the start's root. It stays so for the process. */
+    data object Decided : StartState
 }
 
 /** What [StartFollower] logs; no user data (SEC-01). */
 internal enum class StartEvent : LogEvent {
     /**
      * Whether anyone exists, and the onboarding step, could not be read; it is read again after a pause. Logged once
-     * for each run of failed reads, so a store that never opens does not fill the log.
+     * for each run of failed reads.
      */
     StartUnreadable,
+
+    /** The data could not be opened, by cause. Logged once until the cause changes, not at every attempt. */
+    DataDamaged,
+    DataNewerVersion,
+    DataNoSpace,
+    DataInUse,
+    DataLibraryNotLoaded,
+    DataNotKnown,
+}
+
+private fun eventOf(cause: StorageCause): StartEvent = when (cause) {
+    StorageCause.Damaged -> StartEvent.DataDamaged
+    StorageCause.NewerVersion -> StartEvent.DataNewerVersion
+    StorageCause.NoSpace -> StartEvent.DataNoSpace
+    StorageCause.InUse -> StartEvent.DataInUse
+    StorageCause.LibraryNotLoaded -> StartEvent.DataLibraryNotLoaded
+    StorageCause.NotKnown -> StartEvent.DataNotKnown
 }
 
 /**
  * Puts the navigator on the root the stored data asks for, onboarding or the app, and follows it (ADR 0014, decision 4
  * and the amendment of 2026-12-20). One for the process, while [follow] starts again with the root.
  *
- * Until the first start is decided it goes both ways. After that it acts on one thing only, that nobody exists: an
- * unfinished step with a person is reached only inside onboarding, and onboarding is left by its own finish, so that
- * what opens next is queued with the leave. A failed read is never taken for "nobody": before a start is decided it is
- * the start error, and later the app stays as it is.
+ * The first start comes with the open data (ADR 0015). [StartupSettings] makes the first attempt to open it; while the
+ * data cannot be opened this shows the start error and tries again. Once the start is decided it acts on one thing
+ * only, that nobody exists: an unfinished step with a person is reached only inside onboarding, and onboarding is left
+ * by its own finish, so that what opens next is queued with the leave. A failed read is never taken for "nobody": the
+ * app stays as it is.
  */
 @Single
 internal class StartFollower(
+    private val opening: DataOpening,
+    private val startup: StartupSettings,
     private val progress: OnboardingProgress,
     private val navigator: AppNavigator,
     private val logger: AppLogger,
 ) {
-    private val current = MutableStateFlow(StartState.Reading)
+    private val current = MutableStateFlow<StartState>(StartState.Reading)
 
-    // Conflated: a tap while a read runs ends the pause after it, and however many taps come, one more read waits.
+    // Conflated: a tap while an attempt runs ends the pause after it, and however many come, one more attempt waits.
     private val retries = Channel<Unit>(Channel.CONFLATED)
 
     // Whether the last read failed, so a run of failures is logged once and not every pause.
@@ -61,35 +84,60 @@ internal class StartFollower(
 
     val state: StateFlow<StartState> = current.asStateFlow()
 
-    /** Applies the start and each change, reading it again after a failed read, until the caller is cancelled. */
-    suspend fun follow(): Nothing = followSetting(
-        read = progress::observeStart,
-        pause = { withTimeoutOrNull(SETTING_READ_PAUSE) { retries.receive() } },
-    ) { outcome ->
-        when (outcome) {
-            is Outcome.Failure -> {
-                if (!isFailing) logger.warn(LogTag.App, StartEvent.StartUnreadable)
-                isFailing = true
-                if (current.value != StartState.Decided) current.value = StartState.Failed
-            }
+    /** Applies the start and each change, trying again after a failure, until the caller is cancelled. */
+    suspend fun follow(): Nothing {
+        if (current.value != StartState.Decided) decide(firstStart())
+        followSetting(read = progress::observeStart, pause = ::pause) { outcome ->
+            when (outcome) {
+                is Outcome.Failure -> {
+                    if (!isFailing) logger.warn(LogTag.App, StartEvent.StartUnreadable)
+                    isFailing = true
+                }
 
-            is Outcome.Success -> {
-                isFailing = false
-                if (current.value == StartState.Decided) keep(outcome.value) else decide(outcome.value)
+                is Outcome.Success -> {
+                    isFailing = false
+                    keep(outcome.value)
+                }
             }
         }
     }
 
-    /** "Try again" on the start error: reads the start now instead of after the pause. */
+    /** "Try again" on the start error: tries now instead of after the pause. */
     fun tryAgain() {
         retries.trySend(Unit)
     }
 
-    /** The navigator's changes are queued (NAV-04), so the start is decided only once the shown root agrees with it. */
+    private suspend fun pause() {
+        withTimeoutOrNull(SETTING_READ_PAUSE) { retries.receive() }
+    }
+
+    /** The start that was read when the data opened. The first attempt is not made here, only waited for. */
+    private suspend fun firstStart(): StartPoint {
+        var state = opening.state.first { it != DataState.NotTried }
+        while (state !is DataState.Opened) {
+            if (state is DataState.Refused) fail(state.cause)
+            pause()
+            state = opening.open()
+        }
+        return state.start
+    }
+
+    private fun fail(cause: StorageCause) {
+        val failed = StartState.Failed(cause)
+        if (current.value != failed) logger.warn(LogTag.App, eventOf(cause))
+        current.value = failed
+    }
+
+    /**
+     * The navigator's changes are queued (NAV-04), so the start is decided only once the shown root agrees with it, and
+     * once the settings are read, so the app's first frame is in them. Data that opened late has the start error shown
+     * until then (S1084).
+     */
     private suspend fun decide(start: StartPoint) {
         val isOnboarding = start is StartPoint.Onboarding
         if (isOnboarding) navigator.enterOnboarding() else navigator.leaveOnboarding()
         navigator.activeDestination.first { (it == OnboardingRoute) == isOnboarding }
+        startup.isReady.first { it }
         current.value = StartState.Decided
     }
 

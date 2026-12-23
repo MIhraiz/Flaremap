@@ -4,6 +4,7 @@ import com.raddware.flaremap.core.common.AppDispatchers
 import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.common.CommonModule
 import com.raddware.flaremap.core.data.DataModule
+import com.raddware.flaremap.core.data.opening.DataOpening
 import com.raddware.flaremap.core.logging.AppLogger
 import com.raddware.flaremap.core.logging.LogEvent
 import com.raddware.flaremap.core.logging.LogTag
@@ -50,22 +51,23 @@ internal class AppModule {
         ApplicationScope(CoroutineScope(SupervisorJob() + dispatchers.default), lostWriteReporter(logger))
 
     /**
-     * What the first frame waits for (owner, 2026-12-12), followed on its own supervised scope that lasts as long as
-     * the process, on the default dispatcher. The store turns a storage error into a failed read; any other error is a
-     * programming error and is not caught (KT-08), as when the root followed the settings.
+     * What the first frame waits for (owner, 2026-12-12), with the first attempt to open the data (ADR 0015), followed
+     * on its own supervised scope that lasts as long as the process, on the default dispatcher. The store turns a
+     * storage error into a failed read; any other error is a programming error and is not caught (KT-08), as when the
+     * root followed the settings.
      */
     @Single
     fun startupSettings(
+        opening: DataOpening,
         language: LanguageSetting,
-        theme: ThemeSetting,
-        motion: MotionSetting,
-        displaySize: DisplaySizeSetting,
+        appearance: AppearanceSettings,
         dispatchers: AppDispatchers,
     ): StartupSettings = StartupSettings(
+        opening = opening,
         language = language,
-        theme = theme,
-        motion = motion,
-        displaySize = displaySize,
+        theme = appearance.theme,
+        motion = appearance.motion,
+        displaySize = appearance.displaySize,
         scope = CoroutineScope(SupervisorJob() + dispatchers.default),
     )
 
@@ -156,8 +158,9 @@ internal fun startAppKoin(platform: KoinAppDeclaration? = null) {
 }
 
 /**
- * Starts reading the stored language, theme and motion at application start, before any window or activity, so the
- * first frame can wait for them and text outside composition follows the language (owner, 2026-12-12; S302).
+ * Opens the data and starts reading the stored language, theme and motion at application start, before any window or
+ * activity, so the first frame can wait for them and text outside composition follows the language (owner, 2026-12-12;
+ * S302).
  */
 internal fun startFollowingSettings(koin: Koin) {
     koin.get<StartupSettings>().start()

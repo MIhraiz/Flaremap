@@ -1,6 +1,7 @@
 package com.raddware.flaremap
 
 import com.raddware.flaremap.core.common.BuildInfo
+import com.raddware.flaremap.core.testing.FakeDataOpening
 import com.raddware.flaremap.core.testing.FakeSettingsStore
 
 /** A [BuildInfo] of [platform] for tests; the rest is fixed. */
@@ -14,5 +15,6 @@ internal fun buildInfoOf(platform: String): BuildInfo = object : BuildInfo {
 internal fun appearanceOf(
     theme: ThemeSetting,
     motion: MotionSetting,
-    displaySize: DisplaySizeSetting = DisplaySizeSetting(FakeSettingsStore(), buildInfoOf("Android")),
+    displaySize: DisplaySizeSetting =
+        DisplaySizeSetting(FakeSettingsStore(), FakeDataOpening(), buildInfoOf("Android")),
 ): AppearanceSettings = AppearanceSettings(theme, motion, displaySize)

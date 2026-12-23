@@ -1,0 +1,162 @@
+package com.raddware.flaremap
+
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import com.raddware.flaremap.core.common.AppDirectories
+import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.data.SettingKey
+import com.raddware.flaremap.core.data.SettingsStore
+import com.raddware.flaremap.core.data.opening.DataGate
+import com.raddware.flaremap.core.data.opening.DataOpening
+import com.raddware.flaremap.core.data.opening.DataState
+import com.raddware.flaremap.core.data.opening.StorageCause
+import com.raddware.flaremap.core.designsystem.AppTheme
+import com.raddware.flaremap.core.designsystem.LocalAppLanguage
+import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.feature.onboarding.api.OnboardingRoute
+import com.raddware.flaremap.feature.today.api.TodayRoute
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.readByteArray
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+
+/**
+ * The app starts through `DataOpening` (ADR 0015, decision 1), on the real graph and real files: nothing asks for the
+ * app's database before the data is open, whether it opens, is refused or opens late.
+ */
+@OptIn(ExperimentalTestApi::class)
+class AppDataStartTest {
+    private val directories = TestDirectories()
+
+    /** Each frame of an app's screen: its language and whether it is dark. */
+    private val frames = mutableListOf<Pair<AppLanguage, Boolean>>()
+
+    @AfterTest
+    fun stop() {
+        stopTestApp()
+    }
+
+    /** The root is shown long before the data is opened, so whoever does not wait is found, however fast the open. */
+    @Test
+    fun aHealthyStartReadsNothingBeforeTheDataIsOpen() = runComposeUiTest {
+        leaveChoicesAndAPerson(directories)
+        val koin = startTestGraph(directories)
+        show()
+        pauses()
+        onNodeWithContentDescription(EnglishAppStrings.designSystem.appLogo).assertIsDisplayed()
+        assertEquals(0, koin.get<DataGate>().refusedOpens.value)
+
+        startFollowingSettings(koin)
+        waitUntil(timeoutMillis = WAIT_MILLIS) { frames.isNotEmpty() }
+
+        assertEquals(setOf(AppLanguage.Arabic to true), frames.toSet())
+        assertEquals(0, koin.get<DataGate>().refusedOpens.value)
+    }
+
+    @Test
+    fun aRefusedStartReadsNothingHoweverLongItLasts() = runComposeUiTest {
+        damage(directories)
+        val koin = startTestGraph(directories)
+        startFollowingSettings(koin)
+        show()
+        waitUntil(timeoutMillis = WAIT_MILLIS) { koin.isAppShown() }
+
+        pauses()
+
+        onNodeWithText(EnglishShellStrings.startDidNotLoad).assertIsDisplayed()
+        assertEquals(StorageCause.Damaged, assertIs<DataState.Refused>(koin.get<DataOpening>().state.value).cause)
+        assertEquals(StartState.Failed(StorageCause.Damaged), koin.get<StartFollower>().state.value)
+        assertEquals(emptyList(), frames)
+        assertEquals(0, koin.get<DataGate>().refusedOpens.value)
+    }
+
+    /** S1084: also after a late open the app's first frame is in the stored language and theme, and none is not. */
+    @Test
+    fun dataThatOpensLateShowsTheAppInTheStoredSettingsFromItsFirstFrame() = runComposeUiTest {
+        val healthy = TestDirectories()
+        leaveChoicesAndAPerson(healthy)
+        damage(directories)
+        val koin = startTestGraph(directories)
+        startFollowingSettings(koin)
+        show()
+        waitUntil(timeoutMillis = WAIT_MILLIS) { koin.isAppShown() }
+
+        for (name in listOf(DATABASE, "$DATABASE-wal")) write(directories, name, read(healthy, name))
+        onNode(hasText(EnglishAppStrings.ui.retry) and hasClickAction()).performClick()
+        waitUntil(timeoutMillis = WAIT_MILLIS) { frames.isNotEmpty() }
+        waitForIdle()
+
+        assertEquals(setOf(AppLanguage.Arabic to true), frames.toSet())
+        assertEquals(0, koin.get<DataGate>().refusedOpens.value)
+    }
+
+    /** What an earlier run of the app left: Arabic, dark, and a person. */
+    private suspend fun leaveChoicesAndAPerson(directories: AppDirectories) {
+        val koin = startTestApp(directories)
+        val settings = koin.get<SettingsStore>()
+        assertEquals(Outcome.Success(Unit), settings.put(SettingKey.Language, LANGUAGE_ARABIC))
+        assertEquals(Outcome.Success(Unit), settings.put(SettingKey.ThemeMode, THEME_DARK))
+        koin.seedPerson()
+        stopTestApp()
+    }
+
+    /** Lets several of the pauses pass after which the app reads or tries again. */
+    private fun ComposeUiTest.pauses() = repeat(PAUSES) {
+        mainClock.advanceTimeBy(SETTING_READ_PAUSE.inWholeMilliseconds + 1)
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.show() {
+        val owner = object : ViewModelStoreOwner {
+            override val viewModelStore = ViewModelStore()
+        }
+        setContent {
+            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                AppRoot(
+                    entries = {
+                        entry<TodayRoute> {
+                            val frame = LocalAppLanguage.current to AppTheme.isDarkTheme
+                            SideEffect { frames += frame }
+                        }
+                        entry<OnboardingRoute> { BasicText("Stand-in for onboarding") }
+                    },
+                )
+            }
+        }
+    }
+
+    private fun damage(directories: AppDirectories) =
+        write(directories, DATABASE, ByteArray(NOT_A_DATABASE) { it.toByte() })
+
+    private fun write(directories: AppDirectories, name: String, bytes: ByteArray) {
+        SystemFileSystem.createDirectories(Path(directories.data))
+        SystemFileSystem.sink(Path(directories.data, name)).buffered().use { it.write(bytes) }
+    }
+
+    private fun read(directories: AppDirectories, name: String): ByteArray =
+        SystemFileSystem.source(Path(directories.data, name)).buffered().use { it.readByteArray() }
+
+    private companion object {
+        const val DATABASE = "flaremap.db"
+        const val NOT_A_DATABASE = 8_192
+        const val PAUSES = 4
+        const val WAIT_MILLIS = 5_000L
+    }
+}
