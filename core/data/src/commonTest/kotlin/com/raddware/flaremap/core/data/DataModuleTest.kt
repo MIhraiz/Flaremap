@@ -10,6 +10,8 @@ import com.raddware.flaremap.core.data.onboarding.OnboardingIllnesses
 import com.raddware.flaremap.core.data.onboarding.OnboardingProgress
 import com.raddware.flaremap.core.data.onboarding.RoomOnboardingIllnesses
 import com.raddware.flaremap.core.data.onboarding.RoomOnboardingProgress
+import com.raddware.flaremap.core.data.opening.LoadedLibraries
+import com.raddware.flaremap.core.data.opening.NativeLibraryLoad
 import com.raddware.flaremap.core.data.people.ActivePerson
 import com.raddware.flaremap.core.data.people.PersonRepository
 import com.raddware.flaremap.core.data.people.RoomActivePerson
@@ -37,6 +39,9 @@ internal class DataTestModule {
         override val data: String = "build"
         override val logs: String = "build"
     }
+
+    @Single
+    fun libraries(): NativeLibraryLoad = LoadedLibraries
 
     @Single
     fun applicationScope(dispatchers: AppDispatchers): ApplicationScope =

@@ -14,6 +14,12 @@ public enum class StorageCause {
     /** Another program holds the file. */
     InUse,
 
+    /**
+     * SQLite itself, a native library, does not load on this device. The files were not looked at: the data in them may
+     * be whole, so nothing that deletes it may be offered for this.
+     */
+    LibraryNotLoaded,
+
     /** Everything else. */
     NotKnown,
 }
@@ -31,7 +37,8 @@ private const val NOT_A_DATABASE = 26
 
 /**
  * The cause that the raw [message] of a `SQLiteException` names. The exception has nothing but this text, so
- * `StorageCauseTest` pins it to what the driver really throws. [StorageCause.NewerVersion] never comes from here.
+ * `StorageCauseTest` pins it to what the driver really throws. [StorageCause.NewerVersion] and
+ * [StorageCause.LibraryNotLoaded] never come from here.
  */
 internal fun storageCause(message: String?): StorageCause {
     val code = message?.let(RESULT_CODE::find)?.groupValues?.last()?.toIntOrNull()

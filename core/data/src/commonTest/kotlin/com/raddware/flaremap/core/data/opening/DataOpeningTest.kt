@@ -181,7 +181,25 @@ class DataOpeningTest {
         assertEquals(nobody, start.opening.open())
     }
 
-    /** A programming error, or a library that does not load: it reaches the caller, and nothing holds the files. */
+    /** The data may be whole, so this is not read as a file that cannot be opened, and the files are not touched. */
+    @Test
+    fun aLibraryThatDoesNotLoadIsRefusedAsThatBeforeTheFileIsTouched() = withStart { folder, start ->
+        leaveDataUnclosed(folder)
+        val before = folder.names
+        val said = FailureDetail("java.lang.UnsatisfiedLinkError", "no sqliteJni in java.library.path")
+        val opening = start.opening(
+            libraries = object : NativeLibraryLoad {
+                override suspend fun failureOf(use: () -> Unit): FailureDetail = said
+            },
+        )
+
+        assertEquals(DataState.Refused(StorageCause.LibraryNotLoaded, said), opening.open())
+
+        assertEquals(before, folder.names)
+        assertEquals(DataState.Opened(StartPoint.App), start.opening.open())
+    }
+
+    /** A programming error: it reaches the caller, and nothing holds the files. */
     @Test
     fun anAttemptThatThrowsLeavesNothingOpen() = withStart { folder, start ->
         leaveDataUnclosed(folder)
