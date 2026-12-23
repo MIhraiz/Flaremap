@@ -627,4 +627,24 @@ class DurationFieldsTest {
         onNodeWithTag(DURATION_MINUTES_TAG).assertDoesNotExist()
         assertEquals(Chosen(80), form.value)
     }
+
+    /**
+     * A tap on Save right after a digit, with nothing run between them (a touch takes no focus, so nothing is flushed,
+     * and a busy main thread may queue the tap first): the form already holds the digit, so 4 and 5 save 45 min, not 4.
+     */
+    @Test
+    fun aReadInTheSameMomentAsADigitSeesThatDigit() = runComposeUiTest {
+        val form = Form()
+        showInput(form)
+        onNodeWithText("Other").performClick()
+        onNodeWithTag(DURATION_MINUTES_TAG).performTextInput("4")
+        val minutes = onNodeWithTag(DURATION_MINUTES_TAG).fetchSemanticsNode()
+
+        val saved = runOnUiThread {
+            minutes.config[SemanticsActions.InsertTextAtCursor].action?.invoke(AnnotatedString("5"))
+            form.value.savedMinutes
+        }
+
+        assertEquals(45, saved)
+    }
 }

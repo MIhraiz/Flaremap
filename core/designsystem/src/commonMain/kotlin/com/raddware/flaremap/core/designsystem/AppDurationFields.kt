@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.delete
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.then
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -79,14 +80,15 @@ private class FieldSpec(val label: String, val tag: String, val text: OwnText, v
  * The hours and minutes fields "Other" opens under the duration chips (follow-up F7; S532, S1037): two outlined number
  * fields, "Hours" first, 112dp wide with 8dp between, that stack at full width at 200% text; empty, each shows
  * [AppDurationFieldTexts.placeholder] in grey under its label. Each field keeps its own text and cursor (UI-12) and
- * reports each change of its text as an event to [onEvent], for the form to apply with [after]; it takes the form's
- * text only when the form changes it to a text the field did not report (a restore or a reset), so a form that answers
- * late never moves the cursor or loses a digit. Only digits are kept, Arabic-Indic ones as 0-9, at most two. A leave
- * and Done (Enter on desktop) go to [onEvent] too, each after any text of either field not yet reported, so neither
- * overtakes the last digit typed. What is wrong ([error]) shows once under both in `error`, a polite
- * live region, and marks only the wrong field (both when the whole is under a minute). Focus starts in Hours when they
- * appear; moving between the two fields is not leaving them, and while [DurationFieldsState.pointerHeld] (a press on
- * the chips) a leave waits for its release.
+ * reports each change of its text as an event to [onEvent], for the form to apply with [after]: an edit is reported in
+ * the event that made it, so a tap on Save right after a digit, with no frame between, saves that digit. It takes the
+ * form's text only when the form changes it to a text the field did not report (a restore or a reset), so a form that
+ * answers late never moves the cursor or loses a digit. Only digits are kept, Arabic-Indic ones as 0-9, at most two. A
+ * leave and Done (Enter on desktop) go to [onEvent] too, each after any text of either field not yet reported (an undo
+ * is reported a moment later), so neither overtakes the last digit typed. What is wrong ([error]) shows once under both
+ * in `error`, a polite live region, and marks only the wrong field (both when the whole is under a minute). Focus
+ * starts in Hours when they appear; moving between the two fields is not leaving them, and while
+ * [DurationFieldsState.pointerHeld] (a press on the chips) a leave waits for its release.
  */
 @Composable
 internal fun AppDurationFields(
@@ -112,7 +114,8 @@ internal fun AppDurationFields(
     val size = if (stacked) Modifier.fillMaxWidth() else Modifier.width(FieldWidth)
     val hours = FieldSpec(texts.hours, DURATION_HOURS_TAG, hoursText, value.hoursWrong)
     val minutes = FieldSpec(texts.minutes, DURATION_MINUTES_TAG, minutesText, value.minutesWrong)
-    val own = AppOwnTextOptions(texts.placeholder, DurationDigits, leave)
+    val hoursOwn = AppOwnTextOptions(texts.placeholder, hoursText.input, leave)
+    val minutesOwn = AppOwnTextOptions(texts.placeholder, minutesText.input, leave)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x1)) {
         // One row that wraps, so the fields stay the same nodes, and keep their focus, when the text size changes.
         FlowRow(
@@ -127,8 +130,8 @@ internal fun AppDurationFields(
                 minutesFocused = it.isFocused
                 if (it.isFocused) focus.lastMinutes = true
             }
-            DurationField(hours, state.enabled, own, hoursModifier)
-            DurationField(minutes, state.enabled, own, minutesModifier)
+            DurationField(hours, state.enabled, hoursOwn, hoursModifier)
+            DurationField(minutes, state.enabled, minutesOwn, minutesModifier)
         }
         value.error?.let { error ->
             ErrorMessage(
@@ -205,7 +208,9 @@ private fun DurationField(spec: FieldSpec, enabled: Boolean, own: AppOwnTextOpti
 /**
  * A field's own text (UI-12), started from the form's [formText]. Each text the user makes is reported to [onType]
  * and waits for the form to answer with it; a form's text that answers a report, even a late or an older one, leaves
- * the field as it is, and any other change of the form's text replaces the field's, with the cursor at the end.
+ * the field as it is, and any other change of the form's text replaces the field's, with the cursor at the end. Typing
+ * is reported by the field's [OwnText.input], in the event of the edit; a change that does not pass through it (an undo
+ * or a redo) is reported once the snapshot is applied.
  */
 @Composable
 private fun rememberOwnText(formText: String, onType: (String) -> Unit): OwnText {
@@ -223,6 +228,10 @@ private class OwnText(formText: String, private val report: (String) -> Unit) {
     private var lastForm = formText
     private var shown = formText
     private val waiting = ArrayDeque<String>()
+
+    /** [DurationDigits], then the text it leaves reported at once, before the edit's event ends (UI-12). */
+    val input: InputTransformation =
+        DurationDigits.then(InputTransformation { reportIfNew(asCharSequence().toString()) })
 
     /** Reports what the field holds now if it has not been reported yet, before a leave or Done. */
     fun flush() {
