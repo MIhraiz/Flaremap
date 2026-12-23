@@ -6,8 +6,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -189,6 +191,48 @@ class AppDataStartTest {
 
         waitUntil(timeoutMillis = WAIT_MILLIS) { store.state.value.cause == null }
         assertEquals(emptyList(), frames)
+        assertEquals(0, koin.get<DataGate>().refusedOpens.value)
+    }
+
+    /**
+     * S1193, on real files: one that cannot be removed keeps the delete pending, through each attempt the app makes and
+     * after the question was closed, until it can be. By then "Save a copy" is not offered and the question has no
+     * "Cancel".
+     */
+    @Test
+    fun aDeleteThatCannotFinishIsRememberedUntilItCan() = runComposeUiTest {
+        damage(directories)
+        val koin = startTestGraph(directories)
+        koin.declare<UnlockGate>(FakeUnlockGate())
+        startFollowingSettings(koin)
+        show()
+        waitUntil(timeoutMillis = WAIT_MILLIS) { koin.isAppShown() }
+        val store = koin.get<StartErrorStore>()
+        assertEquals(StorageCause.Damaged, store.state.value.cause)
+        // A folder with something in it cannot be deleted on any platform.
+        val held = Path(directories.data, "$DATABASE-journal")
+        SystemFileSystem.createDirectories(Path(held, "in-the-way"))
+
+        press(EnglishStartError.startFreshLabel)
+        onNodeWithText(EnglishStartFresh.understood).performClick()
+        press(EnglishStartFresh.deleteEverything)
+        waitUntil(timeoutMillis = WAIT_MILLIS) { store.state.value.question?.isUnfinished == true }
+        waitUntil(timeoutMillis = WAIT_MILLIS) { store.state.value.work == null }
+        press(EnglishStartFresh.close)
+        pauses()
+
+        assertEquals(StartErrorState(StorageCause.ResetPending), store.state.value)
+        onNodeWithText(EnglishStartFresh.unfinishedTitle).assertIsDisplayed()
+        onNodeWithText(EnglishStartError.saveCopy).assertDoesNotExist()
+        press(EnglishStartError.startFreshLabel)
+        for (text in listOf(EnglishStartFresh.title, EnglishStartFresh.cancel)) {
+            onNodeWithText(text).assertDoesNotExist()
+        }
+
+        for (path in listOf(Path(held, "in-the-way"), held)) SystemFileSystem.delete(path)
+        onNode(hasText(EnglishAppStrings.ui.retry) and hasAnyAncestor(isDialog())).performClick()
+        waitUntil(timeoutMillis = WAIT_MILLIS) { onAllNodesWithText(ONBOARDING).fetchSemanticsNodes().isNotEmpty() }
+        assertFalse(SystemFileSystem.exists(Path(directories.data, "reset-pending")))
         assertEquals(0, koin.get<DataGate>().refusedOpens.value)
     }
 

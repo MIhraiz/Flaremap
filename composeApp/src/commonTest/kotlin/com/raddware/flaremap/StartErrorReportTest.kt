@@ -29,6 +29,7 @@ internal class StartErrorReportTest : StartErrorFixture() {
             StorageCause.NoSpace to "no free space",
             StorageCause.InUse to "in use by another program",
             StorageCause.LibraryNotLoaded to "SQLite did not load",
+            StorageCause.ResetPending to "a delete that did not finish",
             StorageCause.NotKnown to "not classified",
         )
         for (cause in StorageCause.entries) {

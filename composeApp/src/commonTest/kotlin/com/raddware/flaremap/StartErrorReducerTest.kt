@@ -177,6 +177,94 @@ class StartErrorReducerTest {
         }
     }
 
+    private val pending = StartErrorState(StorageCause.ResetPending)
+    private val reopened = pending.copy(question = StartFreshQuestion(isUnfinished = true))
+    private val finishing = reopened.copy(work = StartErrorWork.Deleting)
+    private val pendingColumns = listOf(pending, reopened, finishing)
+
+    /** What changes while a delete is pending: on the screen, in its question, and while it is tried again. */
+    private val pendingTable: Map<StartErrorPartial, List<StartErrorState>> = mapOf(
+        StartErrorPartial.CauseShown(StorageCause.NotKnown) to
+            listOf(shown, shown, finishing.copy(cause = StorageCause.NotKnown)),
+        StartErrorPartial.CauseShown(StorageCause.InUse) to
+            listOf(held, held, finishing.copy(cause = StorageCause.InUse)),
+        StartErrorPartial.Left to pendingColumns.map { hidden },
+        StartErrorPartial.RetryStarted to pendingColumns.map { it.copy(isRetrying = true) },
+        StartErrorPartial.SavingEnded(copySaved) to
+            listOf(pending.copy(isCopySaved = true, notice = copySaved), reopened.saved(), finishing),
+        StartErrorPartial.SavingEnded(notWritten) to
+            listOf(pending.copy(notice = notWritten), reopened.pendingTelling(notWritten), finishing),
+        StartErrorPartial.DeletingNotConfirmed to
+            listOf(pending, reopened.pendingTelling(StartErrorNotice.UnlockNotConfirmed), finishing),
+        StartErrorPartial.DeletingStarted to listOf(pending, finishing, finishing),
+        StartErrorPartial.DeletingEnded(null) to listOf(pending, reopened, pending),
+        StartErrorPartial.DeletingEnded(StartErrorNotice.NothingDeleted) to
+            listOf(pending, reopened, unfinishedAgain),
+        StartErrorPartial.DeletingEnded(StartErrorNotice.DeleteUnfinished) to
+            listOf(pending, reopened, unfinishedAgain),
+        StartErrorPartial.DeletingFailed to listOf(pending, unfinishedAgain, unfinishedAgain),
+        StartErrorPartial.Noticed(notWritten) to listOf(
+            pending.copy(notice = notWritten),
+            reopened.pendingTelling(notWritten),
+            finishing.pendingTelling(notWritten),
+        ),
+        StartErrorPartial.QuestionOpened to listOf(reopened, reopened, finishing),
+        StartErrorPartial.QuestionClosed to listOf(pending, pending, finishing),
+        StartErrorPartial.UnderstoodSet(true) to
+            listOf(pending, reopened.copy(question = StartFreshQuestion(true, isUnfinished = true)), finishing),
+        StartErrorPartial.ReportOpened(email) to
+            listOf(pending.copy(report = StartErrorReport(email)), reopened, finishing),
+    )
+
+    private val unfinishedAgain get() = reopened.pendingTelling(StartErrorNotice.DeleteUnfinished)
+
+    private fun StartErrorState.pendingTelling(notice: StartErrorNotice): StartErrorState =
+        copy(question = StartFreshQuestion(isUnderstood = false, notice = notice, isUnfinished = true))
+
+    /** S1193: the question opens unfinished, can be tried again, and nothing says that "Nothing was deleted". */
+    @Test
+    fun everyPartialWhileADeleteIsPending() {
+        assertEquals(emptySet(), pendingTable.keys - table.keys)
+        for (partial in table.keys) {
+            val expected = pendingTable[partial] ?: pendingColumns
+            pendingColumns.forEachIndexed { index, state ->
+                assertEquals(expected[index], state.after(partial), "$partial in $state")
+            }
+        }
+    }
+
+    /** S1193: closing the question does not forget that the data is not kept; only the end of the delete does. */
+    @Test
+    fun aQuestionClosedAfterAnUnfinishedDeleteOpensUnfinishedAgain() {
+        val told = StartErrorPartial.CauseShown(StorageCause.ResetPending)
+        val ended = StartErrorPartial.DeletingEnded(StartErrorNotice.DeleteUnfinished)
+        // The cause comes from the follower, before or after the end of the delete.
+        for (inOrder in listOf(arrayOf(told, ended), arrayOf(ended, told))) {
+            val after = deleting.after(*inOrder)
+            assertEquals(StartFreshQuestion(true, StartErrorNotice.DeleteUnfinished), after.question)
+
+            val again = after.after(StartErrorPartial.QuestionClosed, StartErrorPartial.QuestionOpened)
+            assertEquals(reopened, again)
+            assertTrue(again.canDelete)
+            assertFalse(again.canSaveCopy)
+        }
+        val finished = StartErrorPartial.CauseShown(StorageCause.Damaged)
+        assertEquals(
+            StartFreshQuestion(),
+            reopened.after(finished, StartErrorPartial.QuestionOpened).question,
+        )
+    }
+
+    /** What was said before the delete was known to be pending is not true any more. */
+    @Test
+    fun aPendingDeleteTakesBackThatNothingWasDeleted() {
+        val told = StartErrorPartial.CauseShown(StorageCause.ResetPending)
+
+        assertEquals(pending, shown.copy(notice = StartErrorNotice.NothingDeleted).after(told))
+        val broke = ticked.copy(question = StartFreshQuestion(true, StartErrorNotice.DeleteBroke)).after(told)
+        assertEquals(StartFreshQuestion(true, StartErrorNotice.DeleteUnfinished), broke.question)
+    }
+
     /** MVI-06: with the report open every partial does what it does without it, but for those named here. */
     @Test
     fun everyPartialWithTheReportOpen() {
@@ -207,6 +295,7 @@ class StartErrorReducerTest {
             StorageCause.NoSpace to "TryAgain Report SaveCopy",
             StorageCause.InUse to "TryAgain Report",
             StorageCause.LibraryNotLoaded to "TryAgain Report SaveCopy",
+            StorageCause.ResetPending to "TryAgain Report fresh",
         )
 
         assertEquals(expected, StorageCause.entries.associateWith { StartErrorState(cause = it).offered() })
@@ -222,6 +311,7 @@ class StartErrorReducerTest {
             StorageCause.NoSpace to "TryAgain Report",
             StorageCause.InUse to "TryAgain Report",
             StorageCause.LibraryNotLoaded to "TryAgain Report",
+            StorageCause.ResetPending to "TryAgain Report fresh",
         )
 
         val offered = StorageCause.entries.associateWith { StartErrorState(it, canSave = false).offered() }
@@ -270,8 +360,11 @@ class StartErrorReducerTest {
         for (cause in StorageCause.entries) {
             val next = StartErrorPartial.CauseShown(cause)
 
-            assertEquals(ticked.question.takeIf { cause.offersStartFresh }, ticked.after(next).question, "$cause")
-            assertEquals(deleting.copy(cause = cause), deleting.after(next), "$cause")
+            // A pending delete makes it the unfinished one, also one whose turn has not come.
+            val isPending = cause == StorageCause.ResetPending
+            val kept = StartFreshQuestion(isUnderstood = true, isUnfinished = isPending)
+            assertEquals(kept.takeIf { cause.offersStartFresh }, ticked.after(next).question, "$cause")
+            assertEquals(deleting.copy(cause = cause, question = kept), deleting.after(next), "$cause")
         }
     }
 

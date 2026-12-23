@@ -47,6 +47,7 @@ internal enum class StartEvent : LogEvent {
     DataNoSpace,
     DataInUse,
     DataLibraryNotLoaded,
+    DataResetPending,
     DataNotKnown,
 }
 
@@ -56,6 +57,7 @@ private fun eventOf(cause: StorageCause): StartEvent = when (cause) {
     StorageCause.NoSpace -> StartEvent.DataNoSpace
     StorageCause.InUse -> StartEvent.DataInUse
     StorageCause.LibraryNotLoaded -> StartEvent.DataLibraryNotLoaded
+    StorageCause.ResetPending -> StartEvent.DataResetPending
     StorageCause.NotKnown -> StartEvent.DataNotKnown
 }
 
@@ -93,11 +95,17 @@ internal class StartFollower(
     /**
      * How often the data could not be opened for another cause than before. Raised before [state] has the new cause, so
      * whoever compares two of these misses no change, not even one that was undone before the State showed it (S1189).
+     *
+     * Main thread only: a plain `var`, written where [follow] runs and read by [StartFreshConfirmation]. If [follow]
+     * ever moves off the main thread, this must become atomic.
      */
     var causeChanges: Int = 0
         private set
 
-    /** Applies the start and each change, trying again after a failure, until the caller is cancelled. */
+    /**
+     * Applies the start and each change, trying again after a failure, until the caller is cancelled. Main thread only
+     * (see [causeChanges]).
+     */
     suspend fun follow(): Nothing {
         if (current.value != StartState.Decided) decide(firstStart())
         followSetting(read = progress::observeStart, pause = ::pause) { outcome ->
@@ -150,6 +158,7 @@ internal class StartFollower(
         val failed = StartState.Failed(cause)
         if (current.value != failed) {
             logger.warn(LogTag.App, eventOf(cause))
+            // On the main thread, as [follow] is.
             causeChanges++
         }
         current.value = failed

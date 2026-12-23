@@ -95,7 +95,8 @@ public interface DataOpening {
 
 **An attempt**, under one lock (decision 6), in this order:
 
-1. A pending reset is finished first (decision 4). If it cannot be, the answer is `Refused(NotKnown)`.
+1. A pending reset is finished first (decision 4). If it cannot be, the answer is `Refused(ResetPending)`
+   (amended on 2026-12-23, S1193; it was `NotKnown`).
 2. **The probe.** If the database file exists, it is opened read-only through the bundled driver and `PRAGMA
    user_version` is read, then the connection is closed (since the amendment of 2026-12-23: after step 3). Only a
    version that was read and is above the app's refuses: `Refused(NewerVersion)`, and Room is not touched, so the file
@@ -228,7 +229,7 @@ A pure function in `core:data`: the message in, a `StorageCause` out.
 - The primary code is `N and 0xFF`, because N can be extended (context item 3).
 - The number is read from the raw message before any masking; the masker turns it into `<number>` (ADR 0008). The
   report gets the cause as its own line.
-- `NewerVersion` never comes from the classifier, only from the probe.
+- `NewerVersion` never comes from the classifier, only from the probe, and `ResetPending` only from the marker.
 
 **The fallback** is `NotKnown` for everything the table does not name: the general message, with every action the
 owner chose for it.
@@ -321,7 +322,7 @@ them. The same rule keeps a later start from deleting data that opened after a h
 **A delete that did not finish** (integrator's choice on the coordinator's answer, 2026-12-22; S1081). The app finishes
 it by itself at the next read, 5 seconds later at most, or at the next start. The dialog says so and offers no
 "Cancel", because the data is not kept; it stays so while the delete is tried again, and whatever that attempt says,
-until the question closes (S1190). This replaces the draft's wording for `Unfinished`; `NothingDeleted` keeps the
+until the question closes (S1190), and one that opens while the delete is still pending is the same (S1193). This replaces the draft's wording for `Unfinished`; `NothingDeleted` keeps the
 draft's "Nothing was deleted" with "Try again" and "Cancel". Draft words (UI-14; the Arabic is a draft, as the page's):
 
 | | English | Arabic |
@@ -738,6 +739,15 @@ is built in the direction that can be loosened later.
   the State showed it counts too. "Delete everything" pressed while the screen still shows an earlier cause confirms
   nothing. For a delete that waits for an attempt, `mayDelete` allows only the cause it was confirmed under, so also
   another cause that offers "Start fresh" stops it.
+- **A pending delete is a cause of its own, `ResetPending`** (S1193, added with the screen). It was `NotKnown`, so once
+  "Couldn't finish deleting" was closed the app forgot that the data was not kept: "Start fresh" asked its question
+  with "Cancel" again, and "Save a copy" was offered though it can only fail. Now each attempt that cannot finish the
+  delete answers `Refused(ResetPending)`, from the marker, also at a later start. The classifier never gives it.
+  After `Unfinished` the app makes that attempt at once and not up to 5 seconds later, so the cause is known when the
+  question says it. "Start fresh" is offered for it and opens as "Couldn't finish deleting", without a box, because
+  the delete was confirmed before it began; the unlock is asked. "Save a copy" is not offered. When the delete has
+  finished, that question closes. Rejected: a flag beside the cause in `Refused`, which every reader of the cause would
+  have to remember.
 - **A delete that breaks in a way nobody foresaw promises nothing.** Decision 4's "Flaremap will finish deleting by
   itself" is true only once the marker is written, and after such a failure the app does not know that. It says
   "Couldn't delete everything" and "Some of your data may still be on this device. Try again.", with "Try again" and

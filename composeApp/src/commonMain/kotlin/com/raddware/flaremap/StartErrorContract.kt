@@ -24,15 +24,18 @@ internal fun startErrorButtons(cause: StorageCause, canSave: Boolean): List<Star
     // A copy of a file that another program holds may not fit together.
     StorageCause.InUse -> listOf(StartErrorButton.TryAgain, StartErrorButton.Report)
 
+    // What is left is not the data any more and cannot be copied (S1076, S1193).
+    StorageCause.ResetPending -> listOf(StartErrorButton.TryAgain, StartErrorButton.Report)
+
     // For a library that does not load this is a proposal; what it offers is open (S1111, S1113).
     StorageCause.NoSpace, StorageCause.NotKnown, StorageCause.LibraryNotLoaded ->
         listOf(StartErrorButton.TryAgain, StartErrorButton.Report, StartErrorButton.SaveCopy)
 }.filter { canSave || it != StartErrorButton.SaveCopy }
 
-/** Only where the data is lost anyway or the app cannot tell: never where it is, or may be, whole. */
+/** Only where the data is lost anyway, its delete began or the app cannot tell: never where it is, or may be, whole. */
 internal val StorageCause.offersStartFresh: Boolean
     get() = when (this) {
-        StorageCause.Damaged, StorageCause.NotKnown -> true
+        StorageCause.Damaged, StorageCause.ResetPending, StorageCause.NotKnown -> true
         StorageCause.NewerVersion, StorageCause.NoSpace, StorageCause.InUse, StorageCause.LibraryNotLoaded -> false
     }
 
@@ -83,13 +86,17 @@ internal val deleteFailures =
  * The open question "Start fresh?": whether its box is ticked, and what went wrong since it opened.
  *
  * [isUnfinished] stays from a delete that did not finish until the question closes, also while it is tried again: the
- * data is not kept from then on, so the question has other words and no "Cancel" (ADR 0015, decision 4; S1190).
+ * data is not kept from then on, so the question has other words and no "Cancel" (ADR 0015, decision 4; S1190). While
+ * such a delete is pending the question opens like this ([StorageCause.ResetPending], S1193).
  */
 internal data class StartFreshQuestion(
     val isUnderstood: Boolean = false,
     val notice: StartErrorNotice? = null,
     val isUnfinished: Boolean = notice == StartErrorNotice.DeleteUnfinished,
-)
+) {
+    /** The unfinished one has no box: its delete was confirmed before it began, and goes on by itself. */
+    val isConfirmed: Boolean get() = isUnderstood || isUnfinished
+}
 
 /** What the report's "Copy" says: ready, or for a moment how the copy went. */
 internal enum class ReportCopy { Ready, Copied, Failed }
@@ -134,7 +141,7 @@ internal data class StartErrorState(
     /** Off while a copy is made, so the data is not deleted under it. */
     val canStartFresh: Boolean get() = offersStartFresh && work == null
 
-    val canDelete: Boolean get() = question?.isUnderstood == true && canStartFresh
+    val canDelete: Boolean get() = question?.isConfirmed == true && canStartFresh
 
     /** [StartErrorPartial.SavingStarted] was accepted and the cause still offers it: the copy may be made. */
     val isCopyBegun: Boolean get() = work == StartErrorWork.Saving && offersCopy
