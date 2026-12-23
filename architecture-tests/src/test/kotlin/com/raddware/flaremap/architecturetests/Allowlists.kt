@@ -123,6 +123,7 @@ internal val ALLOWED_PUBLIC_IN_IMPL = listOf(
     Allowed(featureMain("illnessdetail", "IllnessDetailEntries"), adr = "0004"),
     Allowed(featureMain("checkin", "CheckInModule"), adr = "0005"),
     Allowed(featureMain("checkin", "CheckInEntries"), adr = "0004"),
+    Allowed(featureMain("checkin", "CheckInStrings"), adr = "0012"),
     Allowed(featureMain("meals", "MealsModule"), adr = "0005"),
     Allowed(featureMain("meals", "MealsEntries"), adr = "0004"),
     Allowed(featureMain("sleep", "SleepModule"), adr = "0005"),
