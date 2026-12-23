@@ -75,7 +75,8 @@ files; the JNI part is read from the natives inside the cached `sqlite-bundled-j
 `core:data` gets a package `opening` with one public interface. Names are the implementer's to adjust.
 
 ```kotlin
-public enum class StorageCause { Damaged, NewerVersion, NoSpace, InUse, NotKnown }
+// LibraryNotLoaded and ResetPending were added on 2026-12-23 (S1111, S1193).
+public enum class StorageCause { Damaged, NewerVersion, NoSpace, InUse, LibraryNotLoaded, ResetPending, NotKnown }
 
 public sealed interface DataState {
     /** No attempt has ended yet. */
@@ -804,7 +805,7 @@ the owner to review.
 
 ## Integrator's choices
 
-S1070 to S1089, in `docs/DECISIONS-TO-REVIEW.md`, each for the owner to review.
+S1070 to S1089, S1110 to S1119 and S1184 to S1193, in `docs/DECISIONS-TO-REVIEW.md`, each for the owner to review.
 
 ## Consequences
 
