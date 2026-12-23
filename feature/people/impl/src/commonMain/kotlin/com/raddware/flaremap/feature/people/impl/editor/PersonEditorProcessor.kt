@@ -49,6 +49,7 @@ internal class PersonEditorProcessor(
         when (intent) {
             PersonEditorIntent.Load -> load()
             is PersonEditorIntent.NameChanged -> emit(PersonEditorPartial.NameChanged(intent.name))
+            is PersonEditorIntent.InputPending -> emit(PersonEditorPartial.InputPending(intent.isPending))
             is PersonEditorIntent.AccentChosen -> emit(PersonEditorPartial.AccentChosen(intent.accent))
             is PersonEditorIntent.ShapeChosen -> emit(PersonEditorPartial.ShapeChosen(intent.shape))
             is PersonEditorIntent.RelationChosen -> emit(PersonEditorPartial.RelationChosen(intent.relation))
@@ -76,6 +77,7 @@ internal class PersonEditorProcessor(
             )
 
             is PersonEditorIntent.NameChanged,
+            is PersonEditorIntent.InputPending,
             is PersonEditorIntent.AccentChosen,
             is PersonEditorIntent.ShapeChosen,
             is PersonEditorIntent.RelationChosen,
@@ -244,6 +246,7 @@ internal fun personEditorPolicy(intent: PersonEditorIntent): IntentPolicy = when
     PersonEditorIntent.Load -> IntentPolicy.Latest(LOAD_KEY)
 
     is PersonEditorIntent.NameChanged,
+    is PersonEditorIntent.InputPending,
     is PersonEditorIntent.AccentChosen,
     is PersonEditorIntent.ShapeChosen,
     is PersonEditorIntent.RelationChosen,

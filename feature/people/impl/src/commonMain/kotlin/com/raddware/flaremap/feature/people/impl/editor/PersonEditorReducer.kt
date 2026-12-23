@@ -36,6 +36,8 @@ internal object PersonEditorReducer : Reducer<PersonEditorState, PersonEditorPar
 
         is PersonEditorPartial.NameChanged -> state.copy(form = state.form.copy(name = partial.name))
 
+        is PersonEditorPartial.InputPending -> state.copy(hasPendingInput = partial.isPending)
+
         is PersonEditorPartial.AccentChosen -> state.copy(form = state.form.copy(accent = partial.accent))
 
         is PersonEditorPartial.ShapeChosen -> state.copy(form = state.form.copy(shape = partial.shape))

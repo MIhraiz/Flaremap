@@ -47,7 +47,7 @@ private fun PeopleListEntry() {
 private fun PersonEditorEntry(route: PersonEditorRoute) {
     val viewModel = koinViewModel<PersonEditorViewModel> { parametersOf(route) }
     val state by viewModel.state.collectAsState()
-    PersonEditorScreen(state = state, onIntent = viewModel::dispatch)
+    PersonEditorScreen(state = state, onIntent = viewModel::send)
 }
 
 /**

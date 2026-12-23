@@ -68,6 +68,9 @@ class PersonEditorScreenTest {
                             is PersonEditorIntent.RelationChosen ->
                                 PersonEditorReducer.reduce(state, PersonEditorPartial.RelationChosen(intent.relation))
 
+                            is PersonEditorIntent.InputPending ->
+                                PersonEditorReducer.reduce(state, PersonEditorPartial.InputPending(intent.isPending))
+
                             else -> state
                         }
                     },
@@ -100,7 +103,9 @@ class PersonEditorScreenTest {
 
         onNodeWithText(strings.save).assertIsEnabled()
         onNodeWithText(strings.save).performClick()
-        assertEquals(PersonEditorIntent.NameChanged("Rami"), intents.first())
+        // The field reports its typing at once, so a navigation meanwhile asks (owner, 2026-12-22, S1046).
+        assertEquals(PersonEditorIntent.InputPending(isPending = true), intents.first())
+        assertEquals(PersonEditorIntent.NameChanged("Rami"), intents.first { it is PersonEditorIntent.NameChanged })
         assertEquals(PersonEditorIntent.Save, intents.last())
     }
 

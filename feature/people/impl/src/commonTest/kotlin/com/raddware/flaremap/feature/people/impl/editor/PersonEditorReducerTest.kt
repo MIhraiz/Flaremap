@@ -6,6 +6,7 @@ import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
+import com.raddware.flaremap.core.navigation.EditorDraft
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -181,6 +182,60 @@ class PersonEditorReducerTest {
             PersonEditorPartial.AskedAgain(PersonEditorConfirm.DiscardChanges),
         )
         for (partial in later) assertEquals(left, reduce(left, partial), "$partial")
+    }
+
+    /**
+     * What a navigation by the user is told: what a back would do, with the name field's last report of typing it has
+     * not sent yet counted as a change (owner, 2026-12-22: "Yes, ask there too").
+     */
+    @Test
+    fun theDraftIsWhatABackWouldDo() {
+        val unchanged = shown.copy(form = storedForm)
+        assertEquals(EditorDraft.Unchanged, unchanged.draft)
+        assertEquals(EditorDraft.Changed, shown.draft, "typed changes")
+        val pending = reduce(unchanged, PersonEditorPartial.InputPending(isPending = true))
+        assertEquals(EditorDraft.Changed, pending.draft, "typing not sent yet")
+        assertEquals(EditorDraft.Unchanged, reduce(pending, PersonEditorPartial.InputPending(false)).draft)
+        assertEquals(EditorDraft.Saving, shown.copy(work = PersonEditorWork.Saving).draft)
+        assertEquals(EditorDraft.Saving, unchanged.copy(work = PersonEditorWork.Deleting).draft)
+        assertEquals(EditorDraft.Unchanged, shown.copy(hasLeft = true, hasPendingInput = true).draft, "it has left")
+        assertEquals(EditorDraft.Unchanged, removed.draft, "no form shown")
+    }
+
+    /**
+     * The field partials and the closed question in every phase (MVI-06): each changes only its own part, also with
+     * no form shown, and an editor that has left takes none of them (S1043).
+     */
+    @Test
+    fun theFieldPartialsAndTheClosedQuestionInEveryPhase() {
+        for (state in nothingShown + listOf(shown)) {
+            for (pending in listOf(true, false)) {
+                val before = state.copy(hasPendingInput = !pending)
+                assertEquals(
+                    before.copy(hasPendingInput = pending),
+                    reduce(before, PersonEditorPartial.InputPending(pending)),
+                )
+            }
+            assertEquals(
+                state.copy(form = state.form.copy(accent = Accent.Olive)),
+                reduce(state, PersonEditorPartial.AccentChosen(Accent.Olive)),
+            )
+            assertEquals(
+                state.copy(form = state.form.copy(shape = IdentityShape.Pill)),
+                reduce(state, PersonEditorPartial.ShapeChosen(IdentityShape.Pill)),
+            )
+            for (question in questions) {
+                assertEquals(state, reduce(state.copy(confirm = question), PersonEditorPartial.ConfirmDismissed))
+            }
+        }
+        val left = shown.copy(hasLeft = true)
+        val partials = listOf(
+            PersonEditorPartial.InputPending(true),
+            PersonEditorPartial.AccentChosen(Accent.Olive),
+            PersonEditorPartial.ShapeChosen(IdentityShape.Pill),
+            PersonEditorPartial.ConfirmDismissed,
+        )
+        for (partial in partials) assertEquals(left, reduce(left, partial), "$partial")
     }
 
     @Test

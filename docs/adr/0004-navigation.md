@@ -1456,8 +1456,12 @@ choice, 2026-12-22, for the owner to review (S1041, S1042).
   "Saving" or "Deleting" for good, as the illness editor did. Its leave now waits as the illness editor's does, and it
   ends its own State first (`hasLeft`): nothing runs, Save and Delete are off, nothing it is sent changes it, and a Back
   leaves. The same for Discard and a Close with nothing changed. A new person saved there is not in the saved stacks, so
-  it cannot be saved twice after a process end. Whether it asks before a navigation drops its unsaved changes is the
-  owner's to decide; it does not register a draft yet.
+  it cannot be saved twice after a process end.
+- **The person editor registers** (owner, 2026-12-22: "Yes, ask there too"; S1046). As the illness and metric editors
+  do, it is in `EditorDrafts` from its ViewModel's creation until it is cleared, so a navigation by the user that would
+  drop its unsaved changes, half-typed name included, asks the same "Discard changes?". Its draft is the answer of its
+  `backAction`; the name field's report of typing it has not sent is kept by the ViewModel at once (S1041). The
+  question's words ("Discard changes?", "Anything you haven't saved will be lost.") hold for a person as they are.
 - **The metric editor registers** (owner, 2026-12-22: "Ask there too"). A half-filled metric is a change, also over an
   unchanged illness, so a navigation that would drop it asks. Its draft is the answer of its `backAction`, and
   `Unchanged` once the draft has taken its answer or it has left (S994).
