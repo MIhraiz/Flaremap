@@ -25,6 +25,9 @@ import com.raddware.flaremap.feature.settings.impl.appearance.SendAppearanceNoti
 import com.raddware.flaremap.feature.settings.impl.list.SendSettingsListNotices
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListScreen
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListViewModel
+import com.raddware.flaremap.feature.settings.impl.logs.LogsScreen
+import com.raddware.flaremap.feature.settings.impl.logs.LogsViewModel
+import com.raddware.flaremap.feature.settings.impl.logs.SendLogsNotices
 import com.raddware.flaremap.feature.settings.impl.privacy.PrivacyIntent
 import com.raddware.flaremap.feature.settings.impl.privacy.PrivacyScreen
 import com.raddware.flaremap.feature.settings.impl.privacy.PrivacyViewModel
@@ -44,7 +47,7 @@ public fun EntryProviderScope<NavKey>.settingsEntries() {
     entry<TrackersRoute>(metadata = AppPaneRole.detail()) { TrackersEntry() }
     entry<PrivacyRoute>(metadata = AppPaneRole.detail()) { PrivacyEntry() }
     entry<DataRoute>(metadata = AppPaneRole.detail()) { StoredEntry() }
-    entry<LogsRoute> { SettingsPlaceholder() }
+    entry<LogsRoute>(metadata = AppPaneRole.detail()) { LogsEntry() }
     entry<AboutRoute>(metadata = AppPaneRole.detail()) { AboutEntry() }
     entry<LicencesRoute>(metadata = AppPaneRole.detail()) { LicencesEntry() }
 }
@@ -98,6 +101,15 @@ private fun StoredEntry() {
     StoredScreen(state = state, onIntent = viewModel::dispatch)
 }
 
+/** The entry wrapper of Logs and reports: the same, with its own notices. */
+@Composable
+private fun LogsEntry() {
+    val viewModel = koinViewModel<LogsViewModel>()
+    val state by viewModel.state.collectAsState()
+    SendLogsNotices(state.notices, viewModel.toasts, viewModel::dispatch)
+    LogsScreen(state = state, onIntent = viewModel::dispatch)
+}
+
 /** About's entry wrapper: the same, with no notices. */
 @Composable
 private fun AboutEntry() {
@@ -112,12 +124,6 @@ private fun LicencesEntry() {
     val viewModel = koinViewModel<AboutViewModel>()
     val state by viewModel.state.collectAsState()
     LicencesScreen(state = state, onIntent = viewModel::dispatch)
-}
-
-/** Blank until the licences screen lands; the About button opens it (owner, 2026-12-13). The other routes too. */
-@Composable
-private fun SettingsPlaceholder() {
-    AppScaffold {}
 }
 
 /** What the detail pane shows beside the list while no section is open: blank, as the other lists' placeholders. */

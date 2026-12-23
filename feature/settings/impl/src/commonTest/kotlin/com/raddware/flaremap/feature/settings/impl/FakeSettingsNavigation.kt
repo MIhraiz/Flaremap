@@ -23,6 +23,9 @@ internal class FakeSettingsNavigation : SettingsNavigation {
     /** Whether the test has What is stored open. */
     val storedOpen = MutableStateFlow(false)
 
+    /** Whether the test has Logs and reports open. */
+    val logsOpen = MutableStateFlow(false)
+
     /** How many times the open sections have been collected. */
     var subscriptions = 0
         private set
@@ -36,6 +39,8 @@ internal class FakeSettingsNavigation : SettingsNavigation {
     override val privacyIsOpen: Flow<Boolean> = privacyOpen.onStart { subscriptions++ }
 
     override val storedIsOpen: Flow<Boolean> = storedOpen.onStart { subscriptions++ }
+
+    override val logsIsOpen: Flow<Boolean> = logsOpen.onStart { subscriptions++ }
 
     sealed interface Call {
         data class Open(val section: SettingsSectionId) : Call
@@ -51,6 +56,8 @@ internal class FakeSettingsNavigation : SettingsNavigation {
         data object LeavePrivacy : Call
 
         data object LeaveStored : Call
+
+        data object LeaveLogs : Call
 
         data object LeaveAbout : Call
 
@@ -87,6 +94,10 @@ internal class FakeSettingsNavigation : SettingsNavigation {
 
     override fun leaveStored() {
         recorded += Call.LeaveStored
+    }
+
+    override fun leaveLogs() {
+        recorded += Call.LeaveLogs
     }
 
     override fun leaveAbout() {

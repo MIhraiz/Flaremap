@@ -25,6 +25,7 @@ import com.raddware.flaremap.core.testing.FakeDeviceLock
 import com.raddware.flaremap.core.testing.FakeFileExport
 import com.raddware.flaremap.core.testing.FakeHaptics
 import com.raddware.flaremap.core.testing.FakePersonRepository
+import com.raddware.flaremap.core.testing.FakeReportMail
 import com.raddware.flaremap.core.testing.FakeScreenMasking
 import com.raddware.flaremap.core.testing.FakeSettingsStore
 import com.raddware.flaremap.core.testing.FakeShowEveryone
@@ -46,6 +47,13 @@ import com.raddware.flaremap.feature.settings.impl.list.SettingsListNotice
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListToasts
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListViewModel
 import com.raddware.flaremap.feature.settings.impl.list.toast
+import com.raddware.flaremap.feature.settings.impl.logs.FakeCrashReports
+import com.raddware.flaremap.feature.settings.impl.logs.FakeLogArchive
+import com.raddware.flaremap.feature.settings.impl.logs.LogsIntent
+import com.raddware.flaremap.feature.settings.impl.logs.LogsState
+import com.raddware.flaremap.feature.settings.impl.logs.LogsToasts
+import com.raddware.flaremap.feature.settings.impl.logs.LogsViewModel
+import com.raddware.flaremap.feature.settings.impl.logs.logRecords
 import com.raddware.flaremap.feature.settings.impl.privacy.LockTimeout
 import com.raddware.flaremap.feature.settings.impl.privacy.PrivacyChange
 import com.raddware.flaremap.feature.settings.impl.privacy.PrivacyIntent
@@ -418,5 +426,65 @@ class SettingsViewModelsTest {
         store.clear()
 
         assertEquals(toaster.shown, toaster.dismissed)
+    }
+
+    private fun TestScope.logs(
+        settings: FakeSettingsStore,
+        toaster: RecordingToaster,
+        store: ViewModelStore,
+    ): LogsViewModel {
+        val factory = viewModelFactory {
+            initializer {
+                LogsViewModel(
+                    logRecords(FakeLogArchive(), FakeCrashReports(), FakeReportMail(false), RecordingToaster()),
+                    settings,
+                    FakeSettingsNavigation(),
+                    StoreConfig(failFast = true) {},
+                    TestAppDispatchers(testScheduler),
+                    LogsToasts(toaster),
+                )
+            }
+        }
+        return ViewModelProvider.create(store, factory)[LogsViewModel::class]
+    }
+
+    /** The platform is known from the first frame; the toasts and the wait for them end with the entry. */
+    @Test
+    fun logsKnowThePlatformAtOnceAndClearingDismissesTheirToasts() = runTest {
+        val settings = FakeSettingsStore()
+        val toaster = RecordingToaster()
+        val store = ViewModelStore()
+        val viewModel = logs(settings, toaster, store)
+        assertEquals(LogsState(canShare = false), viewModel.state.value)
+        advanceUntilIdle()
+        settings.writeFailure = AppError.Storage
+        viewModel.dispatch(LogsIntent.SetLogging(on = false))
+        advanceUntilIdle()
+        assertEquals(1, toaster.waiting)
+
+        store.clear()
+        advanceUntilIdle()
+
+        assertEquals(0, toaster.waiting)
+        assertEquals(toaster.shown, toaster.dismissed)
+    }
+
+    /** "Try again" on a failed save's toast reaches the ViewModel's Store. */
+    @Test
+    fun theLogsFailureToastsTryAgainSavesAgainThroughTheViewModel() = runTest {
+        val settings = FakeSettingsStore()
+        val toaster = RecordingToaster()
+        val viewModel = logs(settings, toaster, ViewModelStore())
+        advanceUntilIdle()
+        settings.writeFailure = AppError.Storage
+        viewModel.dispatch(LogsIntent.SetLogging(on = false))
+        advanceUntilIdle()
+
+        settings.writeFailure = null
+        toaster.end(ToastEnd.Acted)
+        checkNotNull(toaster.action()).onAction()
+        advanceUntilIdle()
+
+        assertEquals(false, viewModel.state.value.logOn)
     }
 }

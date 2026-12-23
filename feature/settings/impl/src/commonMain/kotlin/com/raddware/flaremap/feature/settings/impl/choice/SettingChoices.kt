@@ -58,3 +58,14 @@ internal const val HAPTICS_ON: String = "on"
 
 /** Whether the stored [text] says Haptics are on. */
 internal fun hapticsOn(text: String?): Boolean = text != HAPTICS_OFF
+
+/** The stored texts of the logging setting. */
+internal const val LOGGING_ON: String = "true"
+internal const val LOGGING_OFF: String = "false"
+
+/** Whether the log is on; not set is on. `null` for any other text: the choice cannot be read (`LoggingSwitch`). */
+internal fun loggingOn(text: String?): Boolean? = when (text) {
+    null, LOGGING_ON -> true
+    LOGGING_OFF -> false
+    else -> null
+}

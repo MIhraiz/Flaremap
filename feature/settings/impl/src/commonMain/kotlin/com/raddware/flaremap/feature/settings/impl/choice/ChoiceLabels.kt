@@ -36,4 +36,5 @@ internal fun SettingChange.didNotChangeText(strings: SettingsStrings): String = 
     is SettingChange.Motion -> strings.didNotChange(strings.motion, choice.label(strings))
     is SettingChange.Language -> strings.didNotChange(strings.language, choice.label(strings))
     is SettingChange.Haptics -> if (on) strings.hapticsDidNotTurnOn else strings.hapticsDidNotTurnOff
+    is SettingChange.Logging -> strings.logs.didNotSave
 }

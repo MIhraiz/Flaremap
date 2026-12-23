@@ -62,10 +62,11 @@ class SettingsListReducerTest {
                         theme = ThemeChoice.Dark,
                         haptics = false,
                         lockOn = true,
+                        logOn = false,
                     ),
                     SettingsListReducer.reduce(
                         state.with(notice),
-                        SettingsListPartial.Loaded(ThemeChoice.Dark, haptics = false, lockOn = true),
+                        SettingsListPartial.Loaded(ThemeChoice.Dark, haptics = false, lockOn = true, logOn = false),
                     ),
                 )
             }

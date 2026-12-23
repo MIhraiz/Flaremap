@@ -40,6 +40,12 @@ internal sealed interface SettingChange {
         override val key: SettingKey = SettingKey.Haptics
         override val storedText: String = if (on) HAPTICS_ON else HAPTICS_OFF
     }
+
+    /** "Keep a local log". The app's start reads the same texts (`LoggingSwitch`). */
+    data class Logging(val on: Boolean) : SettingChange {
+        override val key: SettingKey = SettingKey.LoggingEnabled
+        override val storedText: String = if (on) LOGGING_ON else LOGGING_OFF
+    }
 }
 
 /** Whether [other] is a change of the same setting, whatever its value. */

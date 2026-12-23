@@ -38,9 +38,9 @@ import com.raddware.flaremap.feature.settings.impl.currentSettingsStrings
  * The Settings list (SPEC; settings design and F1): the "Settings" top bar with Back, then the list's phase through
  * `ScreenStateLayout` (UI-06). Content is the rows that are built, in the design's order: Appearance with the theme as
  * its value, the Haptics switch where the device has haptics, Trackers, Privacy and lock with the lock's position,
- * What is stored, and About (owner, 2026-12-13); each later screen adds its own row. The row of the section open
- * beside the list is drawn selected, only while the list is beside a detail (ADR 0010, decision 1). Its own failure
- * is worded here (UI-16). [SettingsListState.notices] is sent as a toast by the entry, not drawn here.
+ * What is stored, Logs and reports, and About (owner, 2026-12-13); each later screen adds its own row. The row
+ * of the section open beside the list is drawn selected, only while the list is beside a detail (ADR 0010, decision 1).
+ * Its own failure is worded here (UI-16). [SettingsListState.notices] is sent as a toast by the entry, not drawn here.
  */
 @Composable
 internal fun SettingsListScreen(
@@ -126,6 +126,7 @@ private fun SettingsListContent(
                 selected = openSection == SettingsSectionId.Stored,
             )
         }
+        item(key = SettingsSectionId.Logs) { LogsRow(state.logOn, openSection, onIntent) }
         item(key = SettingsSectionId.About) {
             IconAppListRow(
                 content = AppSettingsRowContent(strings.about, AppIcons.Info),
@@ -134,6 +135,18 @@ private fun SettingsListContent(
             )
         }
     }
+}
+
+/** Logs and reports, with "On" or "Off" as its value (S526); none while the setting cannot be read. */
+@Composable
+private fun LogsRow(logOn: Boolean?, openSection: SettingsSectionId?, onIntent: (SettingsListIntent) -> Unit) {
+    val logs = currentSettingsStrings().logs
+    val value = logOn?.let { if (it) logs.rowOn else logs.rowOff }
+    IconAppListRow(
+        content = AppSettingsRowContent(logs.title, AppIcons.CrashReport, value),
+        onClick = { onIntent(SettingsListIntent.OpenLogs) },
+        selected = openSection == SettingsSectionId.Logs,
+    )
 }
 
 private const val HAPTICS_KEY = "haptics"

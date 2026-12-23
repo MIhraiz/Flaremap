@@ -6,6 +6,7 @@ import com.raddware.flaremap.feature.settings.api.AboutRoute
 import com.raddware.flaremap.feature.settings.api.AppearanceRoute
 import com.raddware.flaremap.feature.settings.api.DataRoute
 import com.raddware.flaremap.feature.settings.api.LicencesRoute
+import com.raddware.flaremap.feature.settings.api.LogsRoute
 import com.raddware.flaremap.feature.settings.api.PrivacyRoute
 import com.raddware.flaremap.feature.settings.api.SettingsRoute
 import com.raddware.flaremap.feature.settings.api.SettingsSectionId
@@ -391,5 +392,29 @@ class AppSettingsNavigationTest {
         navigation.open(SettingsSectionId.Appearance)
         testScheduler.runCurrent()
         assertEquals(false, navigation.storedIsOpen.first())
+    }
+
+    @Test
+    fun logsAndReportsOpenAboveTheListAndLeaveOnceFromTheTop() = runTest {
+        val navigator = navigator()
+        val navigation = AppSettingsNavigation(navigator)
+        assertEquals(false, navigation.logsIsOpen.first())
+        navigation.open(SettingsSectionId.Stored)
+        testScheduler.runCurrent()
+
+        navigation.leaveLogs()
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute, DataRoute), navigator.backStack)
+
+        navigation.open(SettingsSectionId.Logs)
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute, LogsRoute), navigator.backStack)
+        assertEquals(true, navigation.logsIsOpen.first())
+        assertEquals(false, navigation.storedIsOpen.first())
+
+        navigation.leaveLogs()
+        navigation.leaveLogs()
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute), navigator.backStack)
     }
 }

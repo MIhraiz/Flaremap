@@ -43,6 +43,7 @@ internal object EnglishSettingsStrings : SettingsStrings {
     override val hapticsDidNotTurnOff: String = "Haptics did not turn off"
     override val privacy: SettingsStrings.Privacy = EnglishPrivacy
     override val stored: SettingsStrings.Stored = EnglishStored
+    override val logs: SettingsStrings.Logs = EnglishLogs
     override val appName: String = "Flaremap"
     override val aboutLine: String = "Flaremap is a personal tracker. It is not medical advice and does not diagnose."
     override val licences: String = "Open-source licences"
@@ -131,4 +132,44 @@ private object EnglishStored : SettingsStrings.Stored {
         val progress = "Exporting ${groupedNumber(done)} of ${groupedNumber(total)}"
         return pluralEnglish(total, one = "$progress record", other = "$progress records")
     }
+}
+
+/** [SettingsStrings.Logs] in English. */
+private object EnglishLogs : SettingsStrings.Logs {
+    override val title: String = "Logs and reports"
+    override val rowOn: String = "On"
+    override val rowOff: String = "Off"
+    override val keepLog: String = "Keep a local log"
+    override val keepLogOn: String = "Kept on this device, with personal details removed."
+    override val keepLogOff: String = "Off: nothing is written."
+    override val didNotSave: String = "The log setting did not save"
+    override val reportProblem: String = "Report a problem"
+    override val reportProblemLine: String = "See the report before you send it."
+    override val deleteLog: String = "Delete log"
+    override val deleteLogLine: String = "Removes the log saved on this device."
+    override val deleteTitle: String = "Delete the log?"
+    override val deleteBody: String = "This can't be undone."
+    override val cancel: String = "Cancel"
+    override val logDeleted: String = "Log deleted"
+    override val logNotDeleted: String = "The log was not deleted"
+    override val footer: String = "Flaremap sends nothing by itself."
+    override val previewLine: String = "This is everything that will be shared. You send it yourself."
+    override val to: String = "To"
+    override val subject: String = "Subject"
+    override val message: String = "Message"
+    override val attachedFile: String = "Attached file"
+    override val opensMail: String = "Opens your email app with this report attached."
+    override val savesThenMail: String = "Saves the report, then opens your email app."
+    override val openEmail: String = "Open email"
+    override val empty: String = "There is no log to share yet."
+    override val unreadable: String = "The log could not be read"
+    override val reportNotSaved: String = "The report was not saved"
+    override val noMailApp: String = "No email app was found"
+    override val noMailAppPhone: String = "Copy the address, or share the report another way."
+    override val noMailAppDesktop: String = "The report is saved. Attach it to an email to the address above."
+    override val copyAddress: String = "Copy address"
+    override val shareReport: String = "Share report"
+    override val dismiss: String = "Dismiss"
+    override val addressCopied: String = "Address copied"
+    override val copyFailed: String = "Couldn't copy"
 }

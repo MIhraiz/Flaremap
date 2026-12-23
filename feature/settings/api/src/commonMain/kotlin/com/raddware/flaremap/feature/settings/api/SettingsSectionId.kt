@@ -17,6 +17,9 @@ public enum class SettingsSectionId {
     /** How much the app holds, and the export. */
     Stored,
 
+    /** The local log and the problem report. */
+    Logs,
+
     /** The version and what the app is. */
     About,
 }

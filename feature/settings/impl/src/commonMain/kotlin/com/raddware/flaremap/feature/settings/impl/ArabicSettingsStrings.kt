@@ -42,6 +42,7 @@ internal object ArabicSettingsStrings : SettingsStrings {
     override val hapticsDidNotTurnOff: String = "تعذّر إيقاف الاهتزاز"
     override val privacy: SettingsStrings.Privacy = ArabicPrivacy
     override val stored: SettingsStrings.Stored = ArabicStored
+    override val logs: SettingsStrings.Logs = ArabicLogs
     override val appName: String = isolate("Flaremap")
     override val aboutLine: String = "${isolate("Flaremap")} أداة تتبّع شخصية. ليست نصيحة طبية ولا تُشخّص الأمراض."
     override val licences: String = "تراخيص المصادر المفتوحة"
@@ -145,4 +146,44 @@ private object ArabicStored : SettingsStrings.Stored {
             other = "$progress سجل",
         ).forCount(total)
     }
+}
+
+/** [SettingsStrings.Logs] in Arabic. A banner's line is drawn left to right, so its two sit in an isolate. */
+private object ArabicLogs : SettingsStrings.Logs {
+    override val title: String = "السجلات والبلاغات"
+    override val rowOn: String = "مفعّل"
+    override val rowOff: String = "متوقف"
+    override val keepLog: String = "الاحتفاظ بسجل على الجهاز"
+    override val keepLogOn: String = "يبقى على هذا الجهاز، مع إزالة التفاصيل الشخصية."
+    override val keepLogOff: String = "متوقف: لا يُكتب شيء."
+    override val didNotSave: String = "تعذّر حفظ إعداد السجل"
+    override val reportProblem: String = "الإبلاغ عن مشكلة"
+    override val reportProblemLine: String = "اطّلع على البلاغ قبل إرساله."
+    override val deleteLog: String = "حذف السجل"
+    override val deleteLogLine: String = "يزيل السجل المحفوظ على هذا الجهاز."
+    override val deleteTitle: String = "حذف السجل؟"
+    override val deleteBody: String = "لا يمكن التراجع عن هذا."
+    override val cancel: String = "إلغاء"
+    override val logDeleted: String = "حُذف السجل"
+    override val logNotDeleted: String = "تعذّر حذف السجل"
+    override val footer: String = "لا يرسل ${isolate("Flaremap")} شيئًا من تلقاء نفسه."
+    override val previewLine: String = "هذا كل ما ستتم مشاركته. أنت من يرسله."
+    override val to: String = "إلى"
+    override val subject: String = "الموضوع"
+    override val message: String = "الرسالة"
+    override val attachedFile: String = "الملف المرفق"
+    override val opensMail: String = "يفتح تطبيق البريد مع إرفاق هذا البلاغ."
+    override val savesThenMail: String = "يحفظ البلاغ ثم يفتح تطبيق البريد."
+    override val openEmail: String = "فتح البريد"
+    override val empty: String = "لا يوجد سجل لمشاركته بعد."
+    override val unreadable: String = "تعذّرت قراءة السجل"
+    override val reportNotSaved: String = "تعذّر حفظ البلاغ"
+    override val noMailApp: String = "لم يُعثر على تطبيق بريد"
+    override val noMailAppPhone: String = isolate("انسخ العنوان، أو شارك البلاغ بطريقة أخرى.")
+    override val noMailAppDesktop: String = isolate("حُفظ البلاغ. أرفقه برسالة إلى العنوان أعلاه.")
+    override val copyAddress: String = "نسخ العنوان"
+    override val shareReport: String = "مشاركة البلاغ"
+    override val dismiss: String = "إخفاء"
+    override val addressCopied: String = "تم نسخ العنوان"
+    override val copyFailed: String = "تعذّر النسخ"
 }
