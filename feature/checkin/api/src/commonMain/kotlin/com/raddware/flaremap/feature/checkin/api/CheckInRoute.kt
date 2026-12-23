@@ -9,7 +9,8 @@ import kotlinx.serialization.modules.PolymorphicModuleBuilder
 /**
  * @param opening tells apart check-ins that are open at once with equal other fields: the navigation host keeps saved
  * state and the ViewModel by the route's value, so two equal routes in two kept stacks would share both. The quick log
- * (`:composeApp`) gives each new check-in the next number; nothing else reads it.
+ * (`:composeApp`) gives each new check-in the next number, and a check-in closes by it
+ * ([CheckInNavigation.closeCheckIn]).
  */
 @Serializable
 public data class CheckInRoute(val checkInId: String? = null, val epochDay: Long? = null, val opening: Int = 0) :
