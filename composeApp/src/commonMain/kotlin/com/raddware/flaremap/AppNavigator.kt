@@ -37,6 +37,12 @@ internal val StartRoute: NavKey = TodayRoute
  */
 @Single
 internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator {
+    /**
+     * The next check-in's number: past every check-in that was ever in the stacks, restored ones included, so a new one
+     * is never equal to one still leaving (ADR 0004, addendum of 2026-12-23).
+     */
+    private var nextCheckIn = 0
+
     /** The kept stacks, the shown one last; changed only on the main dispatcher or by [restore], and shown at once. */
     private var stacks: BackStacks = listOf(listOf(StartRoute))
         set(value) {
@@ -45,6 +51,8 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
             if (value == field) return
             field = value
             val list = value.flatten()
+            nextCheckIn = list.filterIsInstance<CheckInRoute>().maxOfOrNull { it.opening + 1 }
+                ?.coerceAtLeast(nextCheckIn) ?: nextCheckIn
             shown.clear()
             shown.addAll(list)
             mirror.value = list
@@ -119,15 +127,14 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
 
     /**
      * Opens a new check-in on the shown stack (owner, 2026-12-07: "Open a new one here", "Ignore if one is on top"):
-     * nothing happens when the top of the shown stack already is one. It is numbered past every check-in kept in any
-     * stack, so equal routes in two kept stacks never share saved state or a ViewModel. Both are decided when the
-     * change runs, after every change queued before it (NAV-04).
+     * nothing happens when the top of the shown stack already is one. It gets a number no check-in had before, so it
+     * never shares saved state, a ViewModel or a registered draft with another one, kept or still sliding out. Both are
+     * decided when the change runs, after every change queued before it (NAV-04).
      */
     fun openCheckIn() {
         change { stacks ->
-            val next = stacks.flatten().filterIsInstance<CheckInRoute>().maxOfOrNull { it.opening + 1 } ?: 0
             stacks.withShown { stack ->
-                if (stack.last() is CheckInRoute) stack else stack + CheckInRoute(opening = next)
+                if (stack.last() is CheckInRoute) stack else stack + CheckInRoute(opening = nextCheckIn)
             }
         }
     }
