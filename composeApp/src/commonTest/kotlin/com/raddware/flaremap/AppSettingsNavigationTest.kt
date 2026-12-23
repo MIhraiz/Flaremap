@@ -394,6 +394,17 @@ class AppSettingsNavigationTest {
         assertEquals(false, navigation.storedIsOpen.first())
     }
 
+    /** The crash offer's "View report" opens Settings, then Logs and reports with its preview. */
+    @Test
+    fun theCrashReportOpensThroughSettings() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+
+        navigator.openCrashReport()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(StartRoute, SettingsRoute, LogsRoute(openReport = true)), navigator.backStack)
+    }
+
     /** Opened from the crash offer, with its preview, Logs and reports is still the section open beside the list. */
     @Test
     fun logsOpenedForTheReportAreTheLogsSection() = runTest {

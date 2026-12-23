@@ -34,10 +34,12 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.common.BuildInfo
+import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.core.logging.CrashRecorder
 import com.raddware.flaremap.core.toast.Toast
 import com.raddware.flaremap.core.toast.Toaster
 import com.raddware.flaremap.feature.checkin.api.CheckInRoute
@@ -138,6 +140,17 @@ class AppShellTest {
     private fun ComposeUiTest.untilShellSees(above: ShellAbove) {
         waitUntil(timeoutMillis = WAIT_MILLIS) { koin.get<ShellStore>().state.value.above == above }
         waitForIdle()
+    }
+
+    /** The last run's crash record, with the log on, is offered over Today at the start (ADR 0008, F2). */
+    @Test
+    fun aKeptCrashRecordIsOfferedOverToday() {
+        assertEquals(Outcome.Success(Unit), koin.get<CrashRecorder>().record(IllegalStateException("last run")))
+        withApp {
+            waitUntil(timeoutMillis = WAIT_MILLIS) {
+                onAllNodes(hasText(EnglishCrashOffer.title)).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
     }
 
     /** The app starts on Today, which is a destination's root, so the pill is there without a switch (ADR 0014). */

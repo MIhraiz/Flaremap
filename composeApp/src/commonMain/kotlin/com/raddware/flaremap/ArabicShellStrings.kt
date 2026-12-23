@@ -1,6 +1,7 @@
 package com.raddware.flaremap
 
 import com.raddware.flaremap.core.localization.ArabicPlural
+import com.raddware.flaremap.core.localization.isolate
 
 /** [ShellStrings] in Arabic, with its crash part. */
 internal object ArabicShellStrings : ShellStrings, ShellStrings.Crash {
@@ -18,6 +19,8 @@ internal object ArabicShellStrings : ShellStrings, ShellStrings.Crash {
     override val closeQuestion: String = "إغلاق"
     override val startDidNotLoad: String = "تعذّر تحميل بياناتك"
     override val crash: ShellStrings.Crash = this
+    override val crashOffer: ShellStrings.CrashOffer = ArabicCrashOffer
+    override val crashRecordNotDeleted: String = "لم يُحذف سجل العطل. سيُعرض مرة أخرى عند التشغيل التالي."
     override val bannerTitle: String = "حدث عطل"
     override val details: String = "التفاصيل"
     override val dismiss: String = "إخفاء"
@@ -46,4 +49,16 @@ internal object ArabicShellStrings : ShellStrings, ShellStrings.Crash {
         many = "تكرر $count مرة",
         other = "تكرر $count مرة",
     ).forCount(count)
+}
+
+/** The crash offer in Arabic: a machine draft, reviewed by nobody (`UNVERIFIED.md`). */
+internal object ArabicCrashOffer : ShellStrings.CrashOffer {
+    override val title: String = "أُغلق ${isolate("Flaremap")} بشكل غير متوقع"
+    override val bodyPhone: String =
+        "حُفظ سجل للمشكلة على هذا الهاتف: يمكنك قراءته قبل إرسال أي شيء، و«تجاهل» يحذفه."
+    override val bodyDesktop: String =
+        "حُفظ سجل للمشكلة على هذا الجهاز: يمكنك قراءته قبل إرسال أي شيء، و«تجاهل» يحذفه."
+    override val viewReport: String = "عرض التقرير"
+    override val dismiss: String = "تجاهل"
+    override val close: String = "إغلاق"
 }

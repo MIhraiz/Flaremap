@@ -13,10 +13,14 @@ import org.koin.core.annotation.Single
 internal enum class ShellMessage : LocalizedText {
     /** "Press Back again to exit" (S15, draft wording), an Info toast (owner, 2026-12-05). */
     PressBackAgainToExit,
+
+    /** The offered crash record could not be deleted; it is offered again at the next start. An Error toast. */
+    CrashRecordNotDeleted,
     ;
 
     override fun resolve(language: AppLanguage): String = when (this) {
         PressBackAgainToExit -> appStrings(language).shell.exitHint
+        CrashRecordNotDeleted -> appStrings(language).shell.crashRecordNotDeleted
     }
 }
 
@@ -35,4 +39,5 @@ internal class ToastShellMessages(private val toaster: Toaster) : ShellMessages 
 
 private fun ShellMessage.toast(): Toast = when (this) {
     ShellMessage.PressBackAgainToExit -> Toast.Info(this)
+    ShellMessage.CrashRecordNotDeleted -> Toast.Error(this)
 }
