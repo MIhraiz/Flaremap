@@ -150,9 +150,11 @@ Every reader that starts before the host waits for `Opened` through one function
 
 - **A healthy start does not change.** The logo is held until the data is open, the four settings of `StartupSettings`
   are read and the start is decided, as today. The first frame is in the stored language and theme.
-- **After `Refused`** `StartupSettings` counts its four settings as read without reading them, so the logo is released
-  and the start error shows in the device's language and the System theme (S1072). The theme's follower around the
-  start error (`LocalAppProvider`) is one of the waiting readers, so it does not read under the error.
+- **After `Refused`** the logo is released and the start error shows in the device's language and the System theme
+  (S1072). *Replaced on 2026-12-23, see "Built: SE8", "What differs from decision 1":* `StartupSettings` was to count
+  its four settings as read without reading them, and the theme's follower (`LocalAppProvider`) was to wait around the
+  start error. As built, `isReady` stays false after `Refused`, and the start error has a root of its own
+  (`StartErrorProvider`) with no setting's follower.
 - **When the data opens later** (after "Try again", a re-read or "Start fresh"), the start error stays until the four
   settings have been read once, then the app shows. So the app's first frame is in the stored language and theme
   then too, and never changes them in view (S1084).
