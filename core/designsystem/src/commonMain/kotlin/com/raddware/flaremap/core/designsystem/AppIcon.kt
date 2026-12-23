@@ -67,6 +67,7 @@ import flaremap.core.designsystem.generated.resources.ic_person
 import flaremap.core.designsystem.generated.resources.ic_privacy
 import flaremap.core.designsystem.generated.resources.ic_reminder
 import flaremap.core.designsystem.generated.resources.ic_remove
+import flaremap.core.designsystem.generated.resources.ic_repeat
 import flaremap.core.designsystem.generated.resources.ic_restore
 import flaremap.core.designsystem.generated.resources.ic_retry
 import flaremap.core.designsystem.generated.resources.ic_scale
@@ -183,6 +184,9 @@ public object AppIcons {
     public val Bristol: AppIconSource = AppIconSource(Res.drawable.ic_bristol, mirrorsInRtl = false)
     public val BodyArea: AppIconSource = AppIconSource(Res.drawable.ic_body_area, mirrorsInRtl = false)
 
+    // Check-in (design 06): "Same as last time".
+    public val Repeat: AppIconSource = AppIconSource(Res.drawable.ic_repeat, mirrorsInRtl = false)
+
     // Filled variants, for the active navigation item only (`DESIGN_SYSTEM.md` section 8.1).
     public val TodayFilled: AppIconSource = AppIconSource(Res.drawable.ic_today_filled, mirrorsInRtl = false)
     public val IllnessesFilled: AppIconSource = AppIconSource(Res.drawable.ic_illnesses_filled, mirrorsInRtl = false)
@@ -269,6 +273,7 @@ public object AppIcons {
         Duration,
         Bristol,
         BodyArea,
+        Repeat,
         TodayFilled,
         IllnessesFilled,
         InsightsFilled,

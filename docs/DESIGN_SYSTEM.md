@@ -703,6 +703,7 @@ next design round is in `docs/designs/FOLLOW-UPS.md`.
 | `ic_crash_report` | Logs and reports row in the Settings list: a bug (follow-ups design, F2, `icons/`) | no |
 | `ic_drag_handle` | The reorder handle of a metric row in the illness editor (illness-profiles design, `icons/`) | no |
 | `ic_restore` | Restore an archived illness (illness-profiles design, `icons/`) | no |
+| `ic_repeat` | "Same as last time" in the check-in (check-in design, `icons/`) | no |
 | `ic_scale`, `ic_yes_no`, `ic_count`, `ic_duration`, `ic_bristol`, `ic_body_area` | The metric types Scale 0 to 10 (also the check-ins count of What is stored, S952), Yes or no, Count, Duration, Bristol and Body area; Photo uses `ic_camera` and Note `ic_note` (illness-profiles design, `icons/`) | no |
 | `ic_sleep_quality_1` to `ic_sleep_quality_5` | The lit part of each sleep moon, drawn over a `surface` disc in code | no |
 
