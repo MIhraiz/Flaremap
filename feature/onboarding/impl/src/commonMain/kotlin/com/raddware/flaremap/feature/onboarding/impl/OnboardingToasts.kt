@@ -44,6 +44,11 @@ internal class OnboardingToasts(private val toaster: Toaster) : AutoCloseable {
     }
 }
 
+/** The illnesses "Next" kept because records name them, by their [names] (S982, S1091). */
+internal data class IllnessesKeptMessage(val names: List<String>) : LocalizedText {
+    override fun resolve(language: AppLanguage): String = onboardingStrings(language).illnessesKept(names)
+}
+
 /** The texts of onboarding's toasts, resolved when drawn (ADR 0011 amendment, L10N-05). */
 internal enum class OnboardingMessage : LocalizedText {
     DidNotSave,

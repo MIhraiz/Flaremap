@@ -22,6 +22,8 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.core.mvi.StoreLogic
 import com.raddware.flaremap.core.testing.FakeActivePerson
 import com.raddware.flaremap.core.testing.FakeEveningTimeRepository
+import com.raddware.flaremap.core.testing.FakeFlareSettingsRepository
+import com.raddware.flaremap.core.testing.FakeIllnessRecords
 import com.raddware.flaremap.core.testing.FakeIllnessRepository
 import com.raddware.flaremap.core.testing.FakeMetricRepository
 import com.raddware.flaremap.core.testing.FakeOnboardingIllnesses
@@ -62,7 +64,11 @@ open class OnboardingStoreTest {
 
     internal val activePerson = FakeActivePerson(people)
     internal val templates = FakeTemplateRepository(offered = listOf(ECZEMA, SINUSITIS))
-    internal val removal = FakeOnboardingIllnesses(illnesses, activePerson, settings)
+
+    /** Flare settings changed for an illness are a record that names it, which keeps it (S982). */
+    internal val flareSettings = FakeFlareSettingsRepository()
+    internal val removal =
+        FakeOnboardingIllnesses(illnesses, activePerson, settings, FakeIllnessRecords(flareSettings = flareSettings))
     private val languages = object : LanguageSource {
         override val language = MutableStateFlow(AppLanguage.English)
     }
@@ -73,7 +79,7 @@ open class OnboardingStoreTest {
     internal val evening = FakeEveningTimeRepository(people)
 
     /** The steps' writes, failing alone while [FailingWrites.failure] is set. */
-    internal val writes = FailingWrites(people, illnesses, trackers, workDays, evening)
+    internal val writes = FailingWrites(people, illnesses, removal, trackers, workDays, evening)
 
     /** The region's first day as the platforms number it ([RegionWeek]): Monday unless a test sets another. */
     internal var firstDay = 2
@@ -82,7 +88,7 @@ open class OnboardingStoreTest {
         OnboardingWork(progress, logger),
         OnboardingStepWorks(
             NameStepWork(writes.people, activePerson),
-            IllnessesStepWork(writes.illnesses, removal, activePerson, templates, languages),
+            IllnessesStepWork(writes.illnesses, writes.removal, activePerson, templates, languages),
             MetricsStepWork(writes.illnesses, metrics, activePerson),
             TrackersStepWork(writes.trackers, trackerDefinitions, activePerson),
             WorkDaysStepWork(writes.workDays, activePerson) { firstDay },

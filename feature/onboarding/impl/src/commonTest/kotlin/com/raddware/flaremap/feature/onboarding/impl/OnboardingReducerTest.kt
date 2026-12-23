@@ -40,6 +40,9 @@ class OnboardingReducerTest {
     private val stressOn = OnboardingPartial.TrackerTicked(TrackerKey.Stress, ticked = true)
     private val mondayOn = OnboardingPartial.DayTicked(Weekday.Monday, ticked = true)
     private val ninePm = OnboardingPartial.ReminderTimeChanged(21 * 60)
+    private val eczemaStored =
+        Illness("e", "p", "Eczema", Accent.Olive, IdentityShape.Square, "eczema", 0, null, Instant.DISTANT_PAST)
+    private val eczemaKept = OnboardingPartial.IllnessesKept(listOf(eczemaStored))
     private val caredFor = OnboardingPartial.RelationChosen(Relation.CaredFor)
 
     private class Row(
@@ -90,6 +93,12 @@ class OnboardingReducerTest {
         Row("loading", loading, stressOn, loading.withTrackers(TrackersAnswer(ticked = setOf(TrackerKey.Stress)))),
         Row("loading", loading, mondayOn, loading.withWorkDays(WorkDaysAnswer(chosen = setOf(Weekday.Monday)))),
         Row("loading", loading, ninePm, loading.withReminder(21 * 60)),
+        Row(
+            "loading",
+            loading,
+            eczemaKept,
+            loading.copy(isMoving = false).withIllnesses(IllnessesAnswer(ticked = setOf("eczema"))),
+        ),
         Row("content", content, OnboardingPartial.Loading, content.copy(phase = ScreenPhase.Loading)),
         Row("content", content, loaded, trackersIn(content)),
         Row("content", content, failure, content.copy(phase = ScreenPhase.Error(ScreenError.Unexpected))),
@@ -106,6 +115,12 @@ class OnboardingReducerTest {
         Row("content", content, stressOn, content.withTrackers(TrackersAnswer(ticked = setOf(TrackerKey.Stress)))),
         Row("content", content, mondayOn, content.withWorkDays(WorkDaysAnswer(chosen = setOf(Weekday.Monday)))),
         Row("content", content, ninePm, content.withReminder(21 * 60)),
+        Row(
+            "content",
+            content,
+            eczemaKept,
+            content.copy(isMoving = false).withIllnesses(IllnessesAnswer(ticked = setOf("eczema"))),
+        ),
         Row("moving", moving, OnboardingPartial.Loading, moving.copy(phase = ScreenPhase.Loading)),
         Row("moving", moving, loaded, trackersIn(moving)),
         Row("moving", moving, failure, moving.copy(phase = ScreenPhase.Error(ScreenError.Unexpected))),
@@ -122,6 +137,12 @@ class OnboardingReducerTest {
         Row("moving", moving, stressOn, moving.withTrackers(TrackersAnswer(ticked = setOf(TrackerKey.Stress)))),
         Row("moving", moving, mondayOn, moving.withWorkDays(WorkDaysAnswer(chosen = setOf(Weekday.Monday)))),
         Row("moving", moving, ninePm, moving.withReminder(21 * 60)),
+        Row(
+            "moving",
+            moving,
+            eczemaKept,
+            moving.copy(isMoving = false).withIllnesses(IllnessesAnswer(ticked = setOf("eczema"))),
+        ),
         Row("leaving", leaving, OnboardingPartial.Loading, leaving.copy(phase = ScreenPhase.Loading)),
         Row("leaving", leaving, loaded, trackersIn(leaving)),
         Row("leaving", leaving, failure, leaving.copy(phase = ScreenPhase.Error(ScreenError.Unexpected))),
@@ -138,6 +159,7 @@ class OnboardingReducerTest {
         Row("leaving", leaving, stressOn, leaving.withTrackers(TrackersAnswer(ticked = setOf(TrackerKey.Stress)))),
         Row("leaving", leaving, mondayOn, leaving.withWorkDays(WorkDaysAnswer(chosen = setOf(Weekday.Monday)))),
         Row("leaving", leaving, ninePm, leaving.withReminder(21 * 60)),
+        Row("leaving", leaving, eczemaKept, leaving.withIllnesses(IllnessesAnswer(ticked = setOf("eczema")))),
         Row("failed", failed, OnboardingPartial.Loading, failed.copy(phase = ScreenPhase.Loading)),
         Row("failed", failed, loaded, trackersIn(failed)),
         Row("failed", failed, failure, failed.copy(phase = ScreenPhase.Error(ScreenError.Unexpected))),
@@ -154,11 +176,17 @@ class OnboardingReducerTest {
         Row("failed", failed, stressOn, failed.withTrackers(TrackersAnswer(ticked = setOf(TrackerKey.Stress)))),
         Row("failed", failed, mondayOn, failed.withWorkDays(WorkDaysAnswer(chosen = setOf(Weekday.Monday)))),
         Row("failed", failed, ninePm, failed.withReminder(21 * 60)),
+        Row(
+            "failed",
+            failed,
+            eczemaKept,
+            failed.copy(isMoving = false).withIllnesses(IllnessesAnswer(ticked = setOf("eczema"))),
+        ),
     )
 
     @Test
     fun everyPartialInEveryKindOfState() {
-        assertEquals(80, table.size)
+        assertEquals(85, table.size)
         table.forEach { row ->
             val reduced = OnboardingReducer.reduce(row.state, row.partial)
             assertEquals(row.expected, reduced, "${row.partial} in ${row.name}")

@@ -1,5 +1,6 @@
 package com.raddware.flaremap.feature.onboarding.impl
 
+import com.raddware.flaremap.core.data.illnesses.Illness
 import com.raddware.flaremap.core.mvi.Reducer
 import com.raddware.flaremap.core.mvi.ScreenPhase
 
@@ -24,6 +25,9 @@ internal object OnboardingReducer : Reducer<OnboardingState, OnboardingPartial> 
 
         // Once leaving, the busy button stays: nothing can move any more.
         OnboardingPartial.MoveFailed -> if (state.isLeaving) state else state.copy(isMoving = false)
+
+        is OnboardingPartial.IllnessesKept -> (if (state.isLeaving) state else state.copy(isMoving = false))
+            .withAnswers { it.copy(illnesses = it.illnesses.withKept(partial.illnesses)) }
 
         is OnboardingPartial.Shown -> state.copy(
             step = partial.step,
@@ -74,6 +78,16 @@ private fun OnboardingState.withName(change: (NameAnswer) -> NameAnswer): Onboar
 
 /** This set with [item] in it when [isIn], without it otherwise. */
 private fun <T> Set<T>.toggled(item: T, isIn: Boolean): Set<T> = if (isIn) this + item else this - item
+
+/** This answer with [kept] ticked again: a template by its key, "Other" with its stored name. */
+private fun IllnessesAnswer.withKept(kept: List<Illness>): IllnessesAnswer {
+    val other = kept.firstOrNull { it.templateKey == null }
+    return copy(
+        ticked = ticked + kept.mapNotNull { it.templateKey },
+        otherTicked = otherTicked || other != null,
+        otherName = other?.name ?: otherName,
+    )
+}
 
 private fun OnboardingState.withAnswers(change: (OnboardingAnswers) -> OnboardingAnswers): OnboardingState =
     copy(answers = change(answers))

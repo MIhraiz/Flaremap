@@ -4,6 +4,7 @@ import com.raddware.flaremap.core.data.illnesses.MetricDirection
 import com.raddware.flaremap.core.data.illnesses.MetricType
 import com.raddware.flaremap.core.data.sleep.Weekday
 import com.raddware.flaremap.core.localization.isolate
+import com.raddware.flaremap.core.localization.pluralEnglish
 
 /** Onboarding's English texts (onboarding drafts). */
 internal object EnglishOnboardingStrings : OnboardingStrings {
@@ -47,6 +48,22 @@ internal object EnglishOnboardingStrings : OnboardingStrings {
             MetricDirection.Higher -> "$kind · higher is better"
             MetricDirection.None -> kind
         }
+    }
+
+    override fun illnessesKept(names: List<String>): String {
+        val listed = joined(names.map(::isolate))
+        return pluralEnglish(
+            names.size,
+            one = "$listed already has records, so it stays.",
+            other = "$listed already have records, so they stay.",
+        )
+    }
+
+    // "A, B and C", or "These illnesses" when no name is given.
+    private fun joined(names: List<String>): String = when (names.size) {
+        0 -> "These illnesses"
+        1 -> names.single()
+        else -> "${names.dropLast(1).joinToString(", ")} and ${names.last()}"
     }
 
     override fun weekday(day: Weekday): String = when (day) {

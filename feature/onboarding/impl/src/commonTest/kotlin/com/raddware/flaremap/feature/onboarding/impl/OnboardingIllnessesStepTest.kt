@@ -1,15 +1,19 @@
 package com.raddware.flaremap.feature.onboarding.impl
 
 import com.raddware.flaremap.core.common.AppError
+import com.raddware.flaremap.core.data.flare.FlareSettings
 import com.raddware.flaremap.core.data.illnesses.IllnessDetails
 import com.raddware.flaremap.core.data.onboarding.OnboardingStep
 import com.raddware.flaremap.core.data.onboarding.StartPoint
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
+import com.raddware.flaremap.core.toast.Toast
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -192,6 +196,90 @@ class OnboardingIllnessesStepTest : OnboardingStoreTest() {
 
         assertEquals(setOf(ECZEMA.key), store.state.answers.illnesses.ticked)
         assertEquals(false, store.state.answers.illnesses.otherTicked)
+    }
+
+    /**
+     * S982, S1091: an unticked illness that a record names stays ticked, nothing else is written, the step stays, and
+     * a toast with no "Try again" names it. "Next" again, with it ticked, moves on.
+     */
+    @Test
+    fun anIllnessWithRecordsStaysTickedAndTheToastSaysWhy() = runTest {
+        val person = stoppedAt(OnboardingStep.Illnesses)
+        illness(person, withMetric = true)
+        val eczema = illnesses.illnesses.single()
+        flareSettings.set(eczema.id, FlareSettings(calmDays = 4), zoneId = "UTC")
+        val store = harness()
+        advanceUntilIdle()
+        store.dispatch(OnboardingIntent.IllnessTicked(ECZEMA.key, ticked = false))
+        store.dispatch(OnboardingIntent.IllnessTicked(SINUSITIS.key, ticked = true))
+        advanceUntilIdle()
+
+        store.dispatch(OnboardingIntent.Next(OnboardingStep.Illnesses))
+        advanceUntilIdle()
+
+        assertEquals(OnboardingStep.Illnesses, store.state.step)
+        assertFalse(store.state.isMoving)
+        assertEquals(setOf(ECZEMA.key, SINUSITIS.key), store.state.answers.illnesses.ticked)
+        assertEquals(listOf(eczema.id), illnesses.illnesses.map { it.id }, "Sinusitis waits for the next Next")
+        assertEquals(Toast.Warning(IllnessesKeptMessage(listOf("Eczema"))), toaster.shown.single())
+        assertEquals(StartPoint.Onboarding(OnboardingStep.Illnesses, nobody = false), stored())
+
+        store.dispatch(OnboardingIntent.Next(OnboardingStep.Illnesses))
+        advanceUntilIdle()
+
+        assertEquals(OnboardingStep.Metrics, store.state.step)
+        assertEquals(setOf(ECZEMA.key, SINUSITIS.key), illnesses.illnesses.mapNotNull { it.templateKey }.toSet())
+    }
+
+    /**
+     * Several kept are named together, and "Other" is ticked again with its stored name, not one typed before it was
+     * unticked; the others are removed.
+     */
+    @Test
+    fun keptIllnessesAreNamedTogetherAndOtherKeepsItsName() = runTest {
+        val person = stoppedAt(OnboardingStep.Illnesses)
+        illness(person, withMetric = true)
+        illness(person, withMetric = false)
+        illnesses.create(person.id, IllnessDetails("Sinus pain", Accent.entries.first(), IdentityShape.Square))
+        val eczema = illnesses.illnesses.single { it.templateKey == ECZEMA.key }
+        val other = illnesses.illnesses.single { it.templateKey == null }
+        listOf(eczema, other).forEach { flareSettings.set(it.id, FlareSettings(calmDays = 4), zoneId = "UTC") }
+        val store = harness()
+        advanceUntilIdle()
+        store.dispatch(OnboardingIntent.IllnessTicked(ECZEMA.key, ticked = false))
+        store.dispatch(OnboardingIntent.IllnessTicked(SINUSITIS.key, ticked = false))
+        store.dispatch(OnboardingIntent.OtherNameChanged("Sinus ache"))
+        store.dispatch(OnboardingIntent.OtherTicked(ticked = false))
+        advanceUntilIdle()
+
+        store.dispatch(OnboardingIntent.Next(OnboardingStep.Illnesses))
+        advanceUntilIdle()
+
+        val answer = store.state.answers.illnesses
+        assertEquals(setOf(ECZEMA.key), answer.ticked)
+        assertTrue(answer.otherTicked)
+        assertEquals("Sinus pain", answer.otherName)
+        assertEquals(setOf(eczema.id, other.id), illnesses.illnesses.map { it.id }.toSet())
+        assertEquals(Toast.Warning(IllnessesKeptMessage(listOf("Eczema", "Sinus pain"))), toaster.shown.single())
+    }
+
+    /** A removal that fails to write is not a refusal: the step stays with "Try again". */
+    @Test
+    fun aFailedRemovalOffersTryAgain() = runTest {
+        illness(stoppedAt(OnboardingStep.Illnesses), withMetric = false)
+        val store = harness()
+        advanceUntilIdle()
+        store.dispatch(OnboardingIntent.IllnessTicked(SINUSITIS.key, ticked = false))
+        advanceUntilIdle()
+        writes.failure = AppError.Storage
+
+        store.dispatch(OnboardingIntent.Next(OnboardingStep.Illnesses))
+        advanceUntilIdle()
+
+        assertEquals(OnboardingStep.Illnesses, store.state.step)
+        assertEquals(emptySet(), store.state.answers.illnesses.ticked)
+        assertEquals(OnboardingMessage.DidNotSave, assertIs<Toast.Error>(toaster.shown.single()).message)
+        assertEquals(1, illnesses.illnesses.size)
     }
 
     /** A failed write keeps the step and its ticks (UI-12). */

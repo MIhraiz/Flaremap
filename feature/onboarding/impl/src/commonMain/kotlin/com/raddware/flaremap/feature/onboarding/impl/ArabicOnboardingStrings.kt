@@ -3,6 +3,7 @@ package com.raddware.flaremap.feature.onboarding.impl
 import com.raddware.flaremap.core.data.illnesses.MetricDirection
 import com.raddware.flaremap.core.data.illnesses.MetricType
 import com.raddware.flaremap.core.data.sleep.Weekday
+import com.raddware.flaremap.core.localization.ArabicPlural
 import com.raddware.flaremap.core.localization.isolate
 
 /** Onboarding's Arabic texts (onboarding drafts; a machine draft for the owner to check). */
@@ -47,6 +48,25 @@ internal object ArabicOnboardingStrings : OnboardingStrings {
             MetricDirection.Higher -> "$kind · الأعلى أفضل"
             MetricDirection.None -> kind
         }
+    }
+
+    override fun illnessesKept(names: List<String>): String {
+        val listed = joined(names.map(::isolate))
+        return ArabicPlural(
+            zero = "تبقى الأمراض لأنّ لها سجلات بالفعل.",
+            one = "يبقى $listed لأنّ له سجلات بالفعل.",
+            two = "يبقى $listed لأنّ لهما سجلات بالفعل.",
+            few = "تبقى $listed لأنّ لها سجلات بالفعل.",
+            many = "تبقى $listed لأنّ لها سجلات بالفعل.",
+            other = "تبقى $listed لأنّ لها سجلات بالفعل.",
+        ).forCount(names.size)
+    }
+
+    // "A، B وC": the last name joined with "و".
+    private fun joined(names: List<String>): String = if (names.size < 2) {
+        names.joinToString("")
+    } else {
+        "${names.dropLast(1).joinToString("، ")} و${names.last()}"
     }
 
     override fun weekday(day: Weekday): String = when (day) {

@@ -1,6 +1,7 @@
 package com.raddware.flaremap.feature.onboarding.impl
 
 import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.data.illnesses.Illness
 import com.raddware.flaremap.core.data.onboarding.OnboardingStep
 import com.raddware.flaremap.core.data.onboarding.StartPoint
 import com.raddware.flaremap.core.mvi.IntentPolicy
@@ -128,10 +129,11 @@ internal class OnboardingProcessor(
         val moved = if (skipping) step.skip(marker) else step.next(state, marker)
         val to = (moved as? Outcome.Success)?.value
         when {
-            to == null -> {
-                emit(Output.Partial(OnboardingPartial.MoveFailed))
-                toasts.show(didNotSaveToast(if (skipping) OnboardingIntent.Skip(from) else OnboardingIntent.Next(from)))
-            }
+            to == null -> notMoved(
+                from,
+                skipping,
+                refused = (moved as? Outcome.Failure)?.let { step.refused(it.error, state) },
+            )
 
             // The stored "Other", read with every answer before onboarding was finished, opens in its editor (S907).
             to.step == null -> {
@@ -140,6 +142,21 @@ internal class OnboardingProcessor(
             }
 
             else -> emit(Output.Partial(OnboardingPartial.Shown(to.step, to.showsMetrics, to.answers)))
+        }
+    }
+
+    /**
+     * A move from [from] that did not store. Illnesses that "Next" was refused to remove because records name them
+     * ([refused]) are ticked again, and a toast says why, with no "Try again", which could not help (S982, S1091). Any
+     * other failure keeps the step with "Try again".
+     */
+    private suspend fun Outputs.notMoved(from: OnboardingStep, skipping: Boolean, refused: List<Illness>?) {
+        if (!skipping && !refused.isNullOrEmpty()) {
+            emit(Output.Partial(OnboardingPartial.IllnessesKept(refused)))
+            toasts.show(Toast.Warning(IllnessesKeptMessage(refused.map { it.name })))
+        } else {
+            emit(Output.Partial(OnboardingPartial.MoveFailed))
+            toasts.show(didNotSaveToast(if (skipping) OnboardingIntent.Skip(from) else OnboardingIntent.Next(from)))
         }
     }
 
