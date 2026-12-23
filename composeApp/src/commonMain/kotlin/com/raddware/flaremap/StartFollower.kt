@@ -79,6 +79,9 @@ internal class StartFollower(
     // Conflated: a tap while an attempt runs ends the pause after it, and however many come, one more attempt waits.
     private val retries = Channel<Unit>(Channel.CONFLATED)
 
+    // Counts the attempts that ended here, so one who asked for one can wait for it.
+    private val ended = MutableStateFlow(0)
+
     // Whether the last read failed, so a run of failures is logged once and not every pause.
     private var isFailing = false
 
@@ -107,6 +110,19 @@ internal class StartFollower(
         retries.trySend(Unit)
     }
 
+    /**
+     * [tryAgain], and how the data was after the next attempt that ended. That attempt may have been running already;
+     * [state] says the same by then. Data that is open is not tried again. It waits while a copy or a delete runs.
+     */
+    suspend fun tryAgainNow(): DataState {
+        if (opening.state.value !is DataState.Opened) {
+            val before = ended.value
+            tryAgain()
+            ended.first { it != before }
+        }
+        return opening.state.value
+    }
+
     private suspend fun pause() {
         withTimeoutOrNull(SETTING_READ_PAUSE) { retries.receive() }
     }
@@ -114,10 +130,12 @@ internal class StartFollower(
     /** The start that was read when the data opened. The first attempt is not made here, only waited for. */
     private suspend fun firstStart(): StartPoint {
         var state = opening.state.first { it != DataState.NotTried }
+        if (state is DataState.Refused) fail(state.cause)
         while (state !is DataState.Opened) {
-            if (state is DataState.Refused) fail(state.cause)
             pause()
             state = opening.open()
+            if (state is DataState.Refused) fail(state.cause)
+            ended.value++
         }
         return state.start
     }
