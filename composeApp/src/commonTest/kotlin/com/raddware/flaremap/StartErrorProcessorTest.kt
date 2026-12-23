@@ -306,6 +306,49 @@ internal class StartErrorProcessorTest : StartErrorFixture() {
         }
     }
 
+    /** S1193: the attempt after it says that the delete is pending, so closing the question does not forget it. */
+    @Test
+    fun anUnfinishedDeleteStaysUnfinishedWhenTheQuestionIsClosedAndOpened() = runTest {
+        val opening = FakeDataOpening(notKnown, pending, pending, nobody)
+        val harness = harness(opening)
+        reset.nextResult = ResetResult.Unfinished
+        askToDelete(harness)
+        assertEquals(1, opening.attempts, "asked at once, not after the pause")
+        val shown = StartErrorState(StorageCause.ResetPending)
+        val unfinished = StartFreshQuestion(isUnderstood = true, StartErrorNotice.DeleteUnfinished)
+        assertEquals(shown.copy(question = unfinished), harness.state)
+
+        send(harness, StartErrorIntent.CloseQuestion)
+        assertEquals(shown, harness.state)
+        send(harness, StartErrorIntent.SaveCopy)
+        assertEquals(0, copies.copies, "what is left is not the data")
+        send(harness, StartErrorIntent.OpenQuestion)
+        assertEquals(shown.copy(question = StartFreshQuestion(isUnfinished = true)), harness.state)
+
+        // No box to tick: it was confirmed before it began. The unlock is asked again.
+        reset.causeThen = StorageCause.ResetPending
+        send(harness, StartErrorIntent.DeleteEverything())
+        assertEquals(2, reset.deletes)
+        assertEquals(2, unlock.deviceReasons.size)
+        assertEquals(StartErrorNotice.DeleteUnfinished, harness.state.question?.notice)
+
+        reset.nextResult = ResetResult.Done
+        send(harness, StartErrorIntent.DeleteEverything())
+        assertEquals(StartErrorState(), harness.state)
+        assertEquals(OnboardingRoute, navigator.activeDestination.value)
+    }
+
+    /** What the reset could not delete the next attempt could, and the new data is there or says why not. */
+    @Test
+    fun anUnfinishedDeleteThatTheNextAttemptFinishesIsDone() = runTest {
+        reset.nextResult = ResetResult.Unfinished
+        for ((answer, left) in listOf(nobody to StartErrorState(), inUse to StartErrorState(StorageCause.InUse))) {
+            val harness = harness(FakeDataOpening(notKnown, answer))
+            askToDelete(harness)
+            assertEquals(left, harness.state)
+        }
+    }
+
     @Test
     fun aDeleteThatDoesNotEndWellSaysSoInTheQuestion() = runTest {
         val opening = FakeDataOpening(notKnown)
@@ -313,7 +356,6 @@ internal class StartErrorProcessorTest : StartErrorFixture() {
         val ticked = StartFreshQuestion(isUnderstood = true)
         val rows = listOf(
             ResetResult.NothingDeleted to ticked.copy(notice = StartErrorNotice.NothingDeleted),
-            ResetResult.Unfinished to StartFreshQuestion(isUnderstood = true, StartErrorNotice.DeleteUnfinished),
             ResetResult.DataOpened to null,
             ResetResult.NotOffered to null,
         )
@@ -330,11 +372,13 @@ internal class StartErrorProcessorTest : StartErrorFixture() {
     /** Owner, 2026-12-21: the unlock is asked before "Delete everything", so also when it is tried again. */
     @Test
     fun everyTryAtTheDeleteAsksForTheUnlock() = runTest {
-        val harness = harness(FakeDataOpening(notKnown))
+        val harness = harness(FakeDataOpening(notKnown, pending))
         for ((before, result) in listOf(ResetResult.NothingDeleted, ResetResult.Unfinished).withIndex()) {
             reset.nextResult = result
             send(harness, StartErrorIntent.CloseQuestion)
             askToDelete(harness)
+            // Why the data is refused by then.
+            if (result == ResetResult.Unfinished) reset.causeThen = StorageCause.ResetPending
             send(harness, StartErrorIntent.DeleteEverything())
 
             assertEquals((before + 1) * 2, reset.deletes, "$result")

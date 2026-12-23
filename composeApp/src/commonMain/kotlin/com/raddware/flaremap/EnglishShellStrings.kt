@@ -100,6 +100,11 @@ internal object EnglishStartError : ShellStrings.StartError {
             advice = "Close it, then try again.",
         )
 
+        // The words of the question after such a delete, which are true here too (S1193).
+        StorageCause.ResetPending -> with(EnglishStartFresh) {
+            StartErrorWords(title = unfinishedTitle, what = unfinishedText, advice = deleteBrokeLine)
+        }
+
         // For a library that does not load these are the nearest words of the draft, not its own (S1111, S1185).
         StorageCause.NotKnown, StorageCause.LibraryNotLoaded -> StartErrorWords(
             title = "Couldn't load your data",

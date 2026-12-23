@@ -56,6 +56,52 @@ internal class StartErrorConfirmationTest : StartErrorFixture() {
         }
     }
 
+    /** S1193: without a ticked box only a delete that is pending is confirmed, and only while it is still so. */
+    @Test
+    fun onlyAPendingDeleteNeedsNoBox() = runTest {
+        for (cause in StorageCause.entries) {
+            val harness = harness(FakeDataOpening(DataState.Refused(cause, detail = null)))
+            for (shown in listOf(harness.state, StartErrorState(StorageCause.ResetPending))) {
+                val heard = confirmation.heard(StartErrorIntent.DeleteEverything(), shown)
+
+                val isPending = cause == StorageCause.ResetPending
+                assertEquals(isPending, (heard as StartErrorIntent.DeleteEverything).confirmation != null, "$cause")
+            }
+            send(harness, StartErrorIntent.OpenQuestion, StartErrorIntent.DeleteEverything())
+        }
+        assertEquals(1, unlock.deviceReasons.size, "only for that one the unlock is asked")
+    }
+
+    /**
+     * Its question can be given up too while the unlock is asked: that attempt is then not made, also if the question
+     * is open again by then, which needs no box and so looks to the State as it did before.
+     */
+    @Test
+    fun aPendingDeleteWhoseQuestionIsClosedDuringTheUnlockIsNotTriedNow() = runTest {
+        reset.causeThen = StorageCause.ResetPending
+        val shown = StartErrorState(StorageCause.ResetPending)
+        val rows = mapOf(
+            listOf(StartErrorIntent.CloseQuestion) to shown,
+            listOf(StartErrorIntent.CloseQuestion, StartErrorIntent.OpenQuestion) to
+                shown.copy(question = StartFreshQuestion(isUnfinished = true)),
+        )
+        for ((given, left) in rows) {
+            val harness = harness(FakeDataOpening(pending))
+            val prompt = CompletableDeferred<Unit>()
+            unlock.whileAsked = { prompt.await() }
+            val before = unlock.deviceReasons.size
+            send(harness, StartErrorIntent.OpenQuestion, StartErrorIntent.DeleteEverything())
+            assertEquals(before + 1, unlock.deviceReasons.size)
+
+            given.forEach { harness.give(it) }
+            prompt.complete(Unit)
+            runCurrent()
+
+            assertEquals(0, reset.deletes, "$given")
+            assertEquals(left, harness.state, "$given")
+        }
+    }
+
     /** S1114: what the user did just before the unlock answered counts, though the State does not show it yet. */
     @Test
     fun aQuestionGivenUpButNotYetReducedWhenTheUnlockAnswersDeletesNothing() = runTest {

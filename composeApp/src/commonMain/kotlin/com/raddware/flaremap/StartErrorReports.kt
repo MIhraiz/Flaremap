@@ -54,5 +54,6 @@ private val StorageCause.inEnglish: String
         StorageCause.NoSpace -> "no free space"
         StorageCause.InUse -> "in use by another program"
         StorageCause.LibraryNotLoaded -> "SQLite did not load"
+        StorageCause.ResetPending -> "a delete that did not finish"
         StorageCause.NotKnown -> "not classified"
     }

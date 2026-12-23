@@ -33,7 +33,7 @@ internal class RoomDataOpening(
 
     private suspend fun attempt(): DataState {
         // Before anything reads the files: what a stopped delete left is not the user's data any more.
-        if (reset.isPending && !reset.finish()) return DataState.Refused(StorageCause.NotKnown, detail = null)
+        if (reset.isPending && !reset.finish()) return DataState.Refused(StorageCause.ResetPending, detail = null)
         val notLoaded = libraries.failureOf { BundledSQLiteDriver().open(":memory:").close() }
         return if (notLoaded == null) openFile() else DataState.Refused(StorageCause.LibraryNotLoaded, notLoaded)
     }

@@ -3,6 +3,7 @@ package com.raddware.flaremap
 import com.raddware.flaremap.core.data.opening.DataReset
 import com.raddware.flaremap.core.data.opening.DataState
 import com.raddware.flaremap.core.data.opening.ResetResult
+import com.raddware.flaremap.core.data.opening.StorageCause
 import com.raddware.flaremap.core.mvi.IntentPolicy
 import com.raddware.flaremap.core.mvi.Output
 import com.raddware.flaremap.core.mvi.Processor
@@ -150,14 +151,18 @@ internal class StartErrorProcessor(
     private suspend fun FlowCollector<StartErrorOutput>.delete() {
         val confirmedUnder = follower.causeNow
         when (reset.startFresh(mayDelete = { it == confirmedUnder })) {
-            // The next attempt makes the new data. Once that is open the question stays until the error is left, so
-            // the screen under it is not shown for a moment.
-            ResetResult.Done ->
-                if (follower.tryAgainNow() !is DataState.Opened) tell(StartErrorPartial.DeletingEnded(null))
+            // The next attempt makes the new data, or first tries to finish the delete and says if it is pending
+            // still. Once the data is open the question stays until the error is left, so the screen under it is not
+            // shown for a moment.
+            ResetResult.Done, ResetResult.Unfinished -> {
+                val after = follower.tryAgainNow()
+                if (after !is DataState.Opened) {
+                    val notice = StartErrorNotice.DeleteUnfinished.takeIf { after.isResetPending }
+                    tell(StartErrorPartial.DeletingEnded(notice))
+                }
+            }
 
             ResetResult.NothingDeleted -> tell(StartErrorPartial.DeletingEnded(StartErrorNotice.NothingDeleted))
-
-            ResetResult.Unfinished -> tell(StartErrorPartial.DeletingEnded(StartErrorNotice.DeleteUnfinished))
 
             ResetResult.DataOpened, ResetResult.NotOffered -> tell(StartErrorPartial.DeletingEnded(null))
         }
@@ -178,6 +183,9 @@ internal class StartErrorProcessor(
         return answer == UnlockResult.Unlocked
     }
 }
+
+private val DataState.isResetPending: Boolean
+    get() = this is DataState.Refused && cause == StorageCause.ResetPending
 
 private fun showCopied(isCopied: Boolean): Flow<StartErrorOutput> = flow {
     tell(StartErrorPartial.ReportCopyShown(if (isCopied) ReportCopy.Copied else ReportCopy.Failed))

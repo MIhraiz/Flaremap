@@ -20,6 +20,12 @@ public enum class StorageCause {
      */
     LibraryNotLoaded,
 
+    /**
+     * A delete that "Start fresh" began has not finished: a file could not be deleted. What is left is not the data any
+     * more, so it is never opened or copied, and each attempt to open first tries to finish the delete (S1193).
+     */
+    ResetPending,
+
     /** Everything else. */
     NotKnown,
 }
@@ -37,8 +43,8 @@ private const val NOT_A_DATABASE = 26
 
 /**
  * The cause that the raw [message] of a `SQLiteException` names. The exception has nothing but this text, so
- * `StorageCauseTest` pins it to what the driver really throws. [StorageCause.NewerVersion] and
- * [StorageCause.LibraryNotLoaded] never come from here.
+ * `StorageCauseTest` pins it to what the driver really throws. [StorageCause.NewerVersion],
+ * [StorageCause.LibraryNotLoaded] and [StorageCause.ResetPending] never come from here.
  */
 internal fun storageCause(message: String?): StorageCause {
     val code = message?.let(RESULT_CODE::find)?.groupValues?.last()?.toIntOrNull()

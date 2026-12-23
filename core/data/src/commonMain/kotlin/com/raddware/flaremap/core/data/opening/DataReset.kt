@@ -21,7 +21,10 @@ public sealed interface ResetResult {
     /** The delete could not begin. The data is as it was. */
     public data object NothingDeleted : ResetResult
 
-    /** Some of it could not be deleted. What is left is never opened: each [DataOpening.open] first tries to finish. */
+    /**
+     * Some of it could not be deleted. What is left is never opened: each [DataOpening.open] first tries to finish, and
+     * answers [StorageCause.ResetPending] until it has.
+     */
     public data object Unfinished : ResetResult
 
     /** The data opened before the delete began. Nothing was deleted. */

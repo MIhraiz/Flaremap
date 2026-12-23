@@ -19,8 +19,10 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -65,6 +67,7 @@ class StartErrorScreenTest {
             StorageCause.NoSpace to listOf(retry, email.title, texts.saveCopy),
             StorageCause.InUse to listOf(retry, email.title),
             StorageCause.LibraryNotLoaded to listOf(retry, email.title, texts.saveCopy),
+            StorageCause.ResetPending to listOf(retry, email.title, texts.startFreshLabel),
         )
         for (cause in StorageCause.entries) {
             now(StartErrorState(cause))
@@ -285,6 +288,33 @@ class StartErrorScreenTest {
         now(state.copy(work = null, question = unfinished.copy(notice = StartErrorNotice.UnlockNotConfirmed)))
         for (text in listOf(texts.unlockNotConfirmed, fresh.unfinishedText)) onNodeWithText(text).assertExists()
         for (label in listOf(fresh.close, retry)) onNodeWithText(label).assertIsEnabled()
+    }
+
+    /** S1193: on the screen and in the question that opens over it, nothing says that the data could be kept. */
+    @Test
+    fun whileADeleteIsPendingNothingSuggestsThatTheDataIsKept() = runComposeUiTest {
+        show(StartErrorState(StorageCause.ResetPending))
+        for (text in listOf(fresh.unfinishedTitle, fresh.unfinishedText, fresh.deleteBrokeLine)) {
+            onNodeWithText(text).assertIsDisplayed()
+        }
+        onNodeWithText(texts.saveCopy).assertDoesNotExist()
+        press(texts.startFreshLabel)
+
+        now(state.copy(question = StartFreshQuestion(isUnfinished = true)))
+        val inQuestion = hasAnyAncestor(isDialog())
+        for (text in listOf(fresh.unfinishedTitle, fresh.unfinishedText)) {
+            onNode(hasText(text) and inQuestion).assertExists()
+        }
+        for (text in listOf(fresh.title, fresh.text, fresh.saveCopyFirst, texts.saveCopy, fresh.cancel)) {
+            onNodeWithText(text).assertDoesNotExist()
+        }
+        onAllNodes(isToggleable()).assertCountEquals(0)
+        onNode(hasText(retry) and inQuestion).assertIsEnabled().performClick()
+        onNode(hasText(fresh.close) and inQuestion).performClick()
+
+        val expected =
+            listOf(StartErrorIntent.OpenQuestion, StartErrorIntent.DeleteEverything(), StartErrorIntent.CloseQuestion)
+        assertEquals<List<StartErrorIntent>>(expected, intents.toList())
     }
 
     /** A11Y-03: these words take the place of the question while the user waits, so they are spoken. */

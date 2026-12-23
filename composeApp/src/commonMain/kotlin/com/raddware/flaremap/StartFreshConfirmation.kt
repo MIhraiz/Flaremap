@@ -1,5 +1,6 @@
 package com.raddware.flaremap
 
+import com.raddware.flaremap.core.data.opening.StorageCause
 import org.koin.core.annotation.Single
 
 /**
@@ -37,7 +38,9 @@ internal class StartFreshConfirmation(private val follower: StartFollower) {
     fun heard(intent: StartErrorIntent, shown: StartErrorState): StartErrorIntent = when (intent) {
         is StartErrorIntent.DeleteEverything -> {
             val isAboutThisCause = shown.cause == follower.causeNow
-            StartErrorIntent.DeleteEverything(number.takeIf { isTicked && isAboutThisCause })
+            // A delete that is pending was confirmed before it began, and its question has no box (S1193).
+            val isConfirmed = isTicked || shown.cause == StorageCause.ResetPending
+            StartErrorIntent.DeleteEverything(number.takeIf { isConfirmed && isAboutThisCause })
         }
 
         StartErrorIntent.CloseQuestion -> intent.also { withdraw(shown) }

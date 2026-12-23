@@ -63,6 +63,7 @@ internal open class StartErrorFixture {
     protected val notKnown = DataState.Refused(StorageCause.NotKnown, detail = null)
     protected val damaged = DataState.Refused(StorageCause.Damaged, detail = null)
     protected val inUse = DataState.Refused(StorageCause.InUse, detail = null)
+    protected val pending = DataState.Refused(StorageCause.ResetPending, detail = null)
     protected val opened = DataState.Opened(StartPoint.App)
     protected val nobody = DataState.Opened(StartPoint.Onboarding(OnboardingStep.Name, nobody = true))
     protected val copySaved = StartErrorNotice.CopySaved(copies.fileName)

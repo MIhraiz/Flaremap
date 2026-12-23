@@ -342,7 +342,8 @@ public sealed interface AppError {
 `kotlin.time.Clock` is provided by the DI file (KT-05, KT-07): `Clock.System` as a `@Single` in `CommonModule`,
 added in C14 with its first user. `NotAvailable` is the common answer
 for a missing platform capability (ARCH-02). The application scope, the fix for gap 4, is
-`ApplicationScope`, added in C30 (ADR 0003).
+`ApplicationScope`, added in C30 (ADR 0003). If `StartFollower.follow()` moves to it, it must stay on the main
+thread, or `causeChanges` must become atomic (S1189).
 
 ### `core:mvi`
 

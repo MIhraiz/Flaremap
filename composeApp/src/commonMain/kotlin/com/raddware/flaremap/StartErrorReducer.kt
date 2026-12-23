@@ -83,7 +83,7 @@ internal object StartErrorReducer : Reducer<StartErrorState, StartErrorPartial> 
             state.copy(question = null)
 
         partial == StartErrorPartial.QuestionOpened && state.canStartFresh && state.isAlone ->
-            state.copy(question = StartFreshQuestion())
+            state.copy(question = StartFreshQuestion(isUnfinished = state.cause == StorageCause.ResetPending))
 
         else -> state
     }
@@ -105,14 +105,25 @@ internal object StartErrorReducer : Reducer<StartErrorState, StartErrorPartial> 
 /** Nothing is open over the screen. */
 private val StartErrorState.isAlone: Boolean get() = question == null && report == null
 
-/** What the new [cause] does not offer goes with the old one: the question, and a card that asks for its button. */
+/**
+ * What the new [cause] does not offer goes with the old one: the question, and a card that asks for its button.
+ *
+ * A delete that is pending makes the question the unfinished one, and that goes once the delete has finished.
+ */
 private fun StartErrorState.showing(cause: StorageCause): StartErrorState {
     val next = copy(cause = cause)
+    val isPending = cause == StorageCause.ResetPending
+    val hasFinished = this.cause == StorageCause.ResetPending && !isPending
+    val isKept = work == StartErrorWork.Deleting || (cause.offersStartFresh && !hasFinished)
     return next.copy(
-        notice = notice?.takeIf { it.button == null || it.button in next.buttons },
-        question = question?.takeIf { cause.offersStartFresh || work == StartErrorWork.Deleting },
+        notice = notice?.takeIf { (it.button == null || it.button in next.buttons) && next.canTell(it) },
+        question = question?.takeIf { isKept }?.let { if (isPending) it.asUnfinished() else it },
     )
 }
+
+/** While a delete is pending the screen says that it did not finish, and "Nothing was deleted" would be wrong. */
+private fun StartErrorState.canTell(notice: StartErrorNotice): Boolean =
+    cause != StorageCause.ResetPending || notice !in deleteFailures
 
 /** The button a card asks for again; `null` for one that only tells what happened. */
 private val StartErrorNotice.button: StartErrorButton?
@@ -131,8 +142,11 @@ private fun StartErrorState.working(work: StartErrorWork): StartErrorState =
     copy(work = work, notice = null, question = question?.copy(notice = null))
 
 /** The card is in the question while that is open, because it covers the screen's own. */
-private fun StartErrorState.with(notice: StartErrorNotice): StartErrorState =
-    if (question == null) copy(notice = notice) else copy(question = question.telling(notice))
+private fun StartErrorState.with(notice: StartErrorNotice): StartErrorState = when {
+    question != null -> copy(question = question.telling(notice))
+    canTell(notice) -> copy(notice = notice)
+    else -> this
+}
 
 /** In the question a saved copy is its line "A copy was saved", not a card. */
 private fun StartErrorState.withCopy(notice: StartErrorNotice?): StartErrorState = when {
@@ -145,9 +159,13 @@ private fun StartErrorState.withCopy(notice: StartErrorNotice?): StartErrorState
 private fun StartErrorState.deleted(notice: StartErrorNotice?): StartErrorState =
     copy(work = null, question = if (notice == null) null else question?.telling(notice))
 
-/** After a delete that did not finish "Nothing was deleted" would be wrong: each later failure says the same again. */
 private fun StartFreshQuestion.telling(notice: StartErrorNotice): StartFreshQuestion {
-    val isUnfinished = isUnfinished || notice == StartErrorNotice.DeleteUnfinished
-    val told = if (isUnfinished && notice in deleteFailures) StartErrorNotice.DeleteUnfinished else notice
-    return copy(notice = told, isUnfinished = isUnfinished)
+    val told = copy(notice = notice)
+    return if (isUnfinished || notice == StartErrorNotice.DeleteUnfinished) told.asUnfinished() else told
+}
+
+/** After a delete that did not finish "Nothing was deleted" would be wrong: each later failure says the same again. */
+private fun StartFreshQuestion.asUnfinished(): StartFreshQuestion {
+    val told = if (notice in deleteFailures) StartErrorNotice.DeleteUnfinished else notice
+    return copy(notice = told, isUnfinished = true)
 }

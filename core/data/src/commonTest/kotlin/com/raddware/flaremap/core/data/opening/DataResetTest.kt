@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -124,9 +125,41 @@ class DataResetTest {
                 RoomDataOpening(files, dispatchers(), DataAccess(), PendingReset(files), never, LoadedLibraries)
 
             repeat(2) {
-                assertEquals(DataState.Refused(StorageCause.NotKnown, detail = null), opening.open(), stuck.name)
+                assertEquals(DataState.Refused(StorageCause.ResetPending, detail = null), opening.open(), stuck.name)
             }
             assertEquals(setOf(stuck, DataFile.ResetPending), files.there)
+        }
+    }
+
+    /** S1193: only the marker tells, so every attempt says so while it is there, and none once the delete finished. */
+    @Test
+    fun aDeleteThatDidNotFinishIsToldUntilItHas() = runTest {
+        withFolder { folder ->
+            leaveDamaged(folder)
+            starting(folder) { start ->
+                var isHeld = true
+                val files = object : DataFiles by start.files {
+                    override fun delete(file: DataFile) {
+                        if (isHeld && file == DataFile.Database) throw IOException("held")
+                        start.files.delete(file)
+                    }
+                }
+                val database = RoomStartDatabase(files, start.dispatchers)
+                val marker = PendingReset(files)
+                val opening =
+                    RoomDataOpening(files, start.dispatchers, start.access, marker, database, LoadedLibraries)
+                assertEquals(StorageCause.Damaged, assertIs<DataState.Refused>(opening.open()).cause)
+
+                assertEquals(ResetResult.Unfinished, reset(files, start.access).startFresh(always))
+                repeat(2) {
+                    assertEquals(DataState.Refused(StorageCause.ResetPending, detail = null), opening.open())
+                }
+                assertTrue("reset-pending" in folder.names)
+
+                isHeld = false
+                assertEquals(nobody, opening.open())
+                assertTrue("reset-pending" !in folder.names)
+            }
         }
     }
 

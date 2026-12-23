@@ -28,6 +28,7 @@ internal class StartErrorPreviewProvider : ThemedPreviewParameterProvider<StartE
             ticked.copy(work = StartErrorWork.Deleting) +
             ticked.copy(work = StartErrorWork.Deleting, isCopySaved = true) +
             main.copy(work = StartErrorWork.Deleting, question = StartFreshQuestion(true, isUnfinished = true)) +
+            StartErrorState(StorageCause.ResetPending, question = StartFreshQuestion(isUnfinished = true)) +
             main.copy(report = report) +
             main.copy(report = report.copy(hasNoMailApp = true))
     }
