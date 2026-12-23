@@ -1,6 +1,7 @@
 package com.raddware.flaremap.core.designsystem
 
 import com.raddware.flaremap.core.localization.ArabicPlural
+import com.raddware.flaremap.core.localization.isolate
 
 /** [DesignSystemStrings] in Arabic. */
 internal object ArabicDesignSystemStrings : DesignSystemStrings {
@@ -125,5 +126,35 @@ internal object ArabicDesignSystemStrings : DesignSystemStrings {
     override fun confidenceSpoken(confidence: AppConfidence): String = "الثقة ${confidenceWord(confidence)}"
 
     override val sampleEvidenceSummary: String = "من 6 إلى 24 ساعة: تلاها يوم أسوأ في 9 من 12 مرة"
+
+    override val sampleEntryTime: String = "وقت الإدخال"
+
+    override val dateTime: DesignSystemStrings.DateTime = ArabicDateTime
+
     override val appLogo: String = "Flaremap"
+}
+
+/** [DesignSystemStrings.DateTime] in Arabic. */
+internal object ArabicDateTime : DesignSystemStrings.DateTime {
+    private val months = listOf(
+        "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+        "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
+    )
+    private val weekdays = listOf("الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد")
+
+    override val dateTab: String = "التاريخ"
+    override val timeTab: String = "الوقت"
+    override val now: String = "الآن"
+    override val cancel: String = "إلغاء"
+    override val apply: String = "تطبيق"
+
+    override fun monthAndYear(month: Int, year: Int): String = "${months[month - 1]} $year"
+
+    override fun wholeDay(weekday: Int, day: Int, month: Int, year: Int): String =
+        "${weekdays[weekday - 1]}، $day ${months[month - 1]} $year"
+
+    override fun dayAndTime(day: Int, month: Int, year: Int?, time: String): String {
+        val date = "$day ${months[month - 1]}"
+        return if (year == null) "$date، ${isolate(time)}" else "$date $year، ${isolate(time)}"
+    }
 }

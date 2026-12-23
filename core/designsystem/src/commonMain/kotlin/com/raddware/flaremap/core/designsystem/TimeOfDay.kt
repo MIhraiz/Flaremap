@@ -2,7 +2,7 @@ package com.raddware.flaremap.core.designsystem
 
 import com.raddware.flaremap.core.localization.AppLanguage
 
-private const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
+internal const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
 private const val HOURS_PER_HALF_DAY = 12
 private const val TWO_DIGITS = 2
 
