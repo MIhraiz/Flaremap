@@ -114,5 +114,6 @@ internal object ArabicDesignSystemStrings : DesignSystemStrings {
     override val sampleStopped: String = "متوقف"
 
     override val sampleNotLinked: String = "غير مرتبط بمرض"
+    override val sampleRingSpoken: String = "تم 3 من 4 تسجيلات"
     override val appLogo: String = "Flaremap"
 }
