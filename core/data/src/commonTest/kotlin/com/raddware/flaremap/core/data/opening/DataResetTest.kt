@@ -1,6 +1,5 @@
 package com.raddware.flaremap.core.data.opening
 
-import com.raddware.flaremap.core.common.ApplicationScope
 import com.raddware.flaremap.core.data.SettingEntity
 import com.raddware.flaremap.core.data.onboarding.OnboardingStep
 import com.raddware.flaremap.core.data.onboarding.StartPoint
@@ -28,7 +27,7 @@ class DataResetTest {
     fun theMarkerIsWrittenFirstAndRemovedLastAndTheDatabaseGoesAfterItsWal() = runTest {
         val files = FakeDataFiles(DataFile.Database, DataFile.Wal, DataFile.Lock)
 
-        assertEquals(ResetResult.Done, reset(files).startFresh())
+        assertEquals(ResetResult.Done, reset(files).startFresh(always))
 
         val expected = listOf("create ResetPending", "delete Lock", "delete Wal", "delete SharedMemory") +
             listOf("delete Journal", "delete Database", "delete ResetPending")
@@ -40,12 +39,12 @@ class DataResetTest {
     fun aMarkerThatCannotBeWrittenDeletesNothing() = runTest {
         val files = FakeDataFiles(DataFile.Database, DataFile.Wal)
         files.createFailure = {}
-        assertEquals(ResetResult.NothingDeleted, reset(files).startFresh())
+        assertEquals(ResetResult.NothingDeleted, reset(files).startFresh(always))
         assertEquals(setOf(DataFile.Database, DataFile.Wal), files.there)
 
         // It failed after the file was made: left there it would delete the data at the next start.
         files.createFailure = { files.there += it }
-        assertEquals(ResetResult.NothingDeleted, reset(files).startFresh())
+        assertEquals(ResetResult.NothingDeleted, reset(files).startFresh(always))
         assertEquals(setOf(DataFile.Database, DataFile.Wal), files.there)
     }
 
@@ -56,7 +55,7 @@ class DataResetTest {
         files.createFailure = { files.there += it }
         files.held += DataFile.ResetPending
 
-        assertEquals(ResetResult.Unfinished, reset(files).startFresh())
+        assertEquals(ResetResult.Unfinished, reset(files).startFresh(always))
         assertEquals(setOf(DataFile.ResetPending), files.there)
     }
 
@@ -66,12 +65,12 @@ class DataResetTest {
             val files = FakeDataFiles(*data.toTypedArray())
             files.held += stuck
 
-            assertEquals(ResetResult.Unfinished, reset(files).startFresh(), stuck.name)
+            assertEquals(ResetResult.Unfinished, reset(files).startFresh(always), stuck.name)
             assertEquals(setOf(stuck, DataFile.ResetPending), files.there, stuck.name)
 
             files.held.clear()
             files.createFailure = {}
-            assertEquals(ResetResult.Done, reset(files).startFresh(), stuck.name)
+            assertEquals(ResetResult.Done, reset(files).startFresh(always), stuck.name)
             assertEquals(emptySet(), files.there, stuck.name)
         }
     }
@@ -81,7 +80,7 @@ class DataResetTest {
         val files = FakeDataFiles(DataFile.Database, DataFile.Lock)
         files.held += DataFile.Lock
 
-        assertEquals(ResetResult.Done, reset(files).startFresh())
+        assertEquals(ResetResult.Done, reset(files).startFresh(always))
         assertEquals(setOf(DataFile.Lock), files.there)
     }
 
@@ -92,7 +91,7 @@ class DataResetTest {
             starting(folder) { start ->
                 assertIs<DataState.Refused>(start.opening.open())
 
-                assertEquals(ResetResult.Done, reset(start.files, start.access).startFresh())
+                assertEquals(ResetResult.Done, reset(start.files, start.access).startFresh(always))
                 assertEquals(emptyList(), folder.names)
 
                 assertEquals(nobody, start.opening.open())
@@ -138,7 +137,7 @@ class DataResetTest {
             starting(folder) { start ->
                 start.opening.open()
 
-                assertEquals(ResetResult.DataOpened, reset(start.files, start.access).startFresh())
+                assertEquals(ResetResult.DataOpened, reset(start.files, start.access).startFresh(always))
                 assertEquals(1, start.database.onboardingDao().people().size)
                 assertTrue("reset-pending" !in folder.names)
             }
@@ -153,7 +152,7 @@ class DataResetTest {
         val attempt = CompletableDeferred<DataState>()
         val opening = async { access.opening { attempt.await() } }
         runCurrent()
-        val deleting = async { reset(files, access).startFresh() }
+        val deleting = async { resetOver(files, access).startFresh(always) }
         advanceUntilIdle()
         assertEquals(emptyList(), files.changes)
 
@@ -164,15 +163,52 @@ class DataResetTest {
         assertEquals(emptyList(), files.changes)
     }
 
+    /**
+     * The cause a delete was confirmed for may be another one by the time it has its turn: the attempt it waited for
+     * decides, and data it may not be made for is left as it is, with no marker that would delete it later.
+     */
+    @Test
+    fun aDeleteLooksAtTheCauseOnceTheAttemptItWaitedForHasEnded() = runTest {
+        val mayDelete = { cause: StorageCause -> cause == StorageCause.NotKnown }
+        for (cause in StorageCause.entries) {
+            val files = FakeDataFiles(DataFile.Database, DataFile.Wal)
+            val access = DataAccess()
+            val reset = reset(files, access, StorageCause.NotKnown)
+            val attempt = CompletableDeferred<DataState>()
+            val opening = async { access.opening { attempt.await() } }
+            runCurrent()
+            val deleting = async { reset.startFresh(mayDelete) }
+            advanceUntilIdle()
+
+            attempt.complete(DataState.Refused(cause, detail = null))
+            opening.await()
+
+            val isDeleted = cause == StorageCause.NotKnown
+            assertEquals(if (isDeleted) ResetResult.Done else ResetResult.NotOffered, deleting.await(), "$cause")
+            assertEquals(if (isDeleted) emptySet() else setOf(DataFile.Database, DataFile.Wal), files.there, "$cause")
+            assertEquals(isDeleted, files.changes.isNotEmpty(), "$cause")
+        }
+    }
+
+    /** Nobody has seen why it is refused, so nobody can have confirmed a delete for it. */
+    @Test
+    fun dataThatWasNeverTriedIsNotDeleted() = runTest {
+        val files = FakeDataFiles(DataFile.Database)
+
+        assertEquals(ResetResult.NotOffered, resetOver(files, DataAccess()).startFresh(always))
+        assertEquals(emptyList(), files.changes)
+    }
+
     /** MVI-11. */
     @Test
     fun aDeleteGoesOnWhenItsCallerLeaves() = runTest {
         val files = FakeDataFiles(DataFile.Database)
         val access = DataAccess()
+        val reset = reset(files, access)
         val before = CompletableDeferred<Unit>()
         val holding = launch { access.whileClosed(Unit) { before.await() } }
         runCurrent()
-        val caller = launch { reset(files, access).startFresh() }
+        val caller = launch { reset.startFresh(always) }
         runCurrent()
 
         caller.cancel()
@@ -183,11 +219,20 @@ class DataResetTest {
         assertEquals(emptySet(), files.there)
     }
 
-    private fun TestScope.reset(
+    /** [cause] is why the data is refused: a delete needs data that was tried. Open data stays open. */
+    private suspend fun TestScope.reset(
         files: DataFiles,
         access: DataAccess = DataAccess(),
-        scope: ApplicationScope = applicationScope(),
-    ) = FileDataReset(PendingReset(files), access, dispatchers(), scope)
+        cause: StorageCause = StorageCause.Damaged,
+    ): DataReset {
+        access.opening { DataState.Refused(cause, detail = null) }
+        return resetOver(files, access)
+    }
+
+    private fun TestScope.resetOver(files: DataFiles, access: DataAccess) =
+        FileDataReset(PendingReset(files), access, dispatchers(), applicationScope())
+
+    private val always: (StorageCause) -> Boolean = { true }
 
     private suspend fun TestScope.leaveDamaged(folder: TestFolder) {
         leaveData(folder) { database ->

@@ -61,9 +61,8 @@ internal object StartErrorReducer : Reducer<StartErrorState, StartErrorPartial> 
 
             partial is StartErrorPartial.DeletingEnded && isDeleting -> state.deleted(partial.notice)
 
-            // The app may still have the delete to finish.
-            partial == StartErrorPartial.DeletingFailed && isDeleting ->
-                state.deleted(StartErrorNotice.DeleteUnfinished)
+            // It may have stopped before it touched anything or after it deleted everything.
+            partial == StartErrorPartial.DeletingFailed && isDeleting -> state.deleted(StartErrorNotice.DeleteBroke)
 
             // It had not begun, so nothing was touched. Without a question it is told on the screen.
             partial == StartErrorPartial.DeletingFailed -> state.with(StartErrorNotice.NothingDeleted)
@@ -103,7 +102,7 @@ private val StartErrorNotice.button: StartErrorButton?
         StartErrorNotice.UpdateNotBuilt -> StartErrorButton.UpdateApp
 
         is StartErrorNotice.CopySaved, StartErrorNotice.CopyNotRead, StartErrorNotice.NothingDeleted,
-        StartErrorNotice.DeleteUnfinished,
+        StartErrorNotice.DeleteBroke, StartErrorNotice.DeleteUnfinished,
         -> null
     }
 

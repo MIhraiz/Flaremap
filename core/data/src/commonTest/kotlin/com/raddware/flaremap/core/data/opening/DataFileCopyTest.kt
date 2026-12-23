@@ -144,7 +144,7 @@ class DataFileCopyTest {
         val opened = DataState.Opened(StartPoint.App)
         val opening = async { access.opening { opened } }
         val deleting = async {
-            FileDataReset(PendingReset(files), access, dispatchers(), applicationScope()).startFresh()
+            FileDataReset(PendingReset(files), access, dispatchers(), applicationScope()).startFresh { true }
         }
         advanceUntilIdle()
         assertEquals(DataState.NotTried, access.state.value)

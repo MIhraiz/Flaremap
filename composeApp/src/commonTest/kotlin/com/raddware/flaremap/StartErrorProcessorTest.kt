@@ -292,6 +292,20 @@ internal class StartErrorProcessorTest : StartErrorFixture() {
         assertEquals(StartErrorState(StorageCause.NoSpace), harness.state)
     }
 
+    /** S1184: the attempt the delete waits for ends with another cause, and that one decides. */
+    @Test
+    fun aDeleteThatWaitedForAnAttemptDeletesOnlyForACauseThatOffersIt() = runTest {
+        for (cause in StorageCause.entries) {
+            val before = reset.deletes
+            reset.causeThen = cause
+            val harness = harness(FakeDataOpening(notKnown))
+            askToDelete(harness)
+
+            assertEquals(cause.offersStartFresh, reset.deletes > before, "$cause")
+            assertEquals(StartErrorState(StorageCause.NotKnown), harness.state, "$cause: the question is done with")
+        }
+    }
+
     @Test
     fun aDeleteThatDoesNotEndWellSaysSoInTheQuestion() = runTest {
         val opening = FakeDataOpening(notKnown)
@@ -301,6 +315,7 @@ internal class StartErrorProcessorTest : StartErrorFixture() {
             ResetResult.NothingDeleted to ticked.copy(notice = StartErrorNotice.NothingDeleted),
             ResetResult.Unfinished to ticked.copy(notice = StartErrorNotice.DeleteUnfinished),
             ResetResult.DataOpened to null,
+            ResetResult.NotOffered to null,
         )
         for ((result, question) in rows) {
             reset.nextResult = result
@@ -343,7 +358,7 @@ internal class StartErrorProcessorTest : StartErrorFixture() {
 
         reset.whileDeleting = { throw IllegalStateException("the delete broke") }
         askToDelete(harness)
-        assertEquals(StartErrorNotice.DeleteUnfinished, harness.state.question?.notice)
+        assertEquals(StartErrorNotice.DeleteBroke, harness.state.question?.notice)
         assertEquals(null, harness.state.work)
     }
 

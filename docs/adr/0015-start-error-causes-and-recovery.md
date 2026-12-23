@@ -714,9 +714,25 @@ answer are in the plan, under "Start error". No screen shows it before SE10.
   it draws nothing and can only stop a delete that the Reducer accepts, which stays the second line. The number in the
   intent is no snapshot of the State (MVI-09), but says which confirmation is meant. "Save a copy" asks the follower
   for the cause of the moment too; closing the question does not withdraw a copy.
-- **A delete that was accepted while an attempt to open the data runs** waits for that attempt, and then goes ahead
-  even if the attempt ended with a cause that does not offer "Start fresh"; only data that opened stops it. Whether
-  that should stay so is a question for the owner (plan, "Open for SE10 and SE11", 5).
+- **A delete that was accepted while an attempt to open the data runs** waits for that attempt. What happens after it
+  is the amendment below.
+
+## Amendment of 2026-12-23: a delete that is not sure deletes and promises nothing
+
+An integrator's choice, not the owner's decision; for the owner to review (S1119, S1184). Two questions on the one path
+that cannot be undone are open with the owner (plan, "Open for SE10 and SE11", 4 and 5). Until he answers, each is built
+in the direction that can be loosened later.
+
+- **The delete looks at the cause once a running attempt has ended.** `DataReset.startFresh(mayDelete)` asks, under the
+  lock and before the marker is written, whether data that is refused for the cause of that moment may be deleted. If
+  not, the answer is the new `ResetResult.NotOffered`: nothing is deleted, no marker is left, the question closes and
+  the screen shows the new cause. Before, only data that opened stopped a delete that had been accepted; data that is
+  whole but in use, on a full disk or from a newer version was deleted. Data that was never tried is not deleted either.
+  The table of causes stays in the app module; the reset is only given it.
+- **A delete that breaks in a way nobody foresaw promises nothing.** Decision 4's "Flaremap will finish deleting by
+  itself" is true only once the marker is written, and after such a failure the app does not know that. It says
+  "Couldn't delete everything" and "Some of your data may still be on this device. Try again.", with "Try again" and
+  "Cancel". `Unfinished`, where the marker is known to be there, keeps decision 4's words.
 
 ## Not verified
 
