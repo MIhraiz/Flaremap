@@ -13,8 +13,14 @@ public data class MailFile(public val name: String, public val text: String)
 
 /** How opening a draft or sharing a file ended. */
 public sealed interface MailResult {
-    /** A mail app has the draft, or the share sheet opened. */
+    /** A mail app has the draft, or the share sheet opened; whether anything went on from there is not known. */
     public data object Opened : MailResult
+
+    /**
+     * The user sent or saved the draft, or chose where the shared file goes, as the platform reports it (the iPhone's
+     * composer and share sheet).
+     */
+    public data object Sent : MailResult
 
     /** Nothing on the device takes it (ARCH-02). On the desktop the file was saved first. */
     public data object NoMailApp : MailResult
@@ -22,7 +28,10 @@ public sealed interface MailResult {
     /** The attachment could not be written. */
     public data object NotSaved : MailResult
 
-    /** The user closed the save dialog, so no email opened (the desktop). */
+    /**
+     * Nothing went: the user closed the save dialog, so no email opened (the desktop), or closed the composer or the
+     * share sheet without sending (the iPhone).
+     */
     public data object Cancelled : MailResult
 }
 
