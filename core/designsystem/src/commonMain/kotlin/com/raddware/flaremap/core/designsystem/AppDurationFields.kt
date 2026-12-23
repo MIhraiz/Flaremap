@@ -81,9 +81,10 @@ private class FieldSpec(val label: String, val tag: String, val text: OwnText, v
  * fields, "Hours" first, 112dp wide with 8dp between, that stack at full width at 200% text; empty, each shows
  * [AppDurationFieldTexts.placeholder] in grey under its label. Each field keeps its own text and cursor (UI-12) and
  * reports each change of its text as an event to [onEvent], for the form to apply with [after]: an edit is reported in
- * the event that made it, so a tap on Save right after a digit, with no frame between, saves that digit. It takes the
- * form's text only when the form changes it to a text the field did not report (a restore or a reset), so a form that
- * answers late never moves the cursor or loses a digit. Only digits are kept, Arabic-Indic ones as 0-9, at most two. A
+ * the event that made it, so a digit is dispatched before a tap on Save right after it is handled; that Save stores it
+ * is the form's side, which must store from State that holds the reported text. It takes the form's text only when the
+ * form changes it to a text the field did not report (a restore or a reset), so a form that answers late never moves
+ * the cursor or loses a digit. Only digits are kept, Arabic-Indic ones as 0-9, at most two. A
  * leave and Done (Enter on desktop) go to [onEvent] too, each after any text of either field not yet reported (an undo
  * is reported a moment later), so neither overtakes the last digit typed. What is wrong ([error]) shows once under both
  * in `error`, a polite live region, and marks only the wrong field (both when the whole is under a minute). Focus
@@ -229,7 +230,11 @@ private class OwnText(formText: String, private val report: (String) -> Unit) {
     private var shown = formText
     private val waiting = ArrayDeque<String>()
 
-    /** [DurationDigits], then the text it leaves reported at once, before the edit's event ends (UI-12). */
+    /**
+     * [DurationDigits], then the text it leaves reported at once, before the edit's event ends (UI-12). Inside the
+     * transformation [state] still holds the text before the edit, so the report must not call [flush] or change the
+     * field at once.
+     */
     val input: InputTransformation =
         DurationDigits.then(InputTransformation { reportIfNew(asCharSequence().toString()) })
 
@@ -249,17 +254,15 @@ private class OwnText(formText: String, private val report: (String) -> Unit) {
     fun formSays(text: String) {
         if (text == lastForm) return
         lastForm = text
+        // The first report it answers: the same text can wait twice ("1", "", "1"), and an answer to the first leaves
+        // the others still to come.
         val answered = waiting.indexOf(text)
-        when {
-            waiting.lastOrNull() == text -> waiting.clear()
-
-            answered >= 0 -> repeat(answered + 1) { waiting.removeFirst() }
-
-            else -> {
-                waiting.clear()
-                shown = text
-                if (state.text.toString() != text) state.setTextAndPlaceCursorAtEnd(text)
-            }
+        if (answered >= 0) {
+            repeat(answered + 1) { waiting.removeFirst() }
+        } else {
+            waiting.clear()
+            shown = text
+            if (state.text.toString() != text) state.setTextAndPlaceCursorAtEnd(text)
         }
     }
 }
