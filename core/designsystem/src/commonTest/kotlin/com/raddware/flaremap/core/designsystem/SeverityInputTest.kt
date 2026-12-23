@@ -26,6 +26,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -95,6 +96,13 @@ class SeverityInputTest {
         value = 1
         waitForIdle()
         onNodeWithText(NONE).assertIsNotSelected()
+    }
+
+    @Test
+    fun theNoneChipIsOneChoiceAmongTheBandsSoItReadsAsARadioButton() = runComposeUiTest {
+        setContent { Themed { AppSeverityInput(0, {}, texts()) } }
+
+        onNode(IsRadio and hasText(NONE)).assertIsSelected()
     }
 
     @Test
