@@ -19,7 +19,8 @@ import kotlin.time.Instant
 /**
  * MVI-05 and MVI-06 for onboarding's Reducer, as one table: every Partial in every kind of State, with what it changes
  * and nothing else. A stored metrics step with nothing to confirm is shown as the trackers step (S1011); once
- * leaving, a failure leaves the busy button as it is (S1012).
+ * leaving, a failure leaves the busy button as it is (S1012). While a step moves no answer changes but the reminder's
+ * time (S1251, S1019).
  */
 class OnboardingReducerTest {
     private val sam = OnboardingAnswers(NameAnswer("Sam", Relation.CaredFor))
@@ -128,14 +129,14 @@ class OnboardingReducerTest {
         Row("moving", moving, OnboardingPartial.MoveFailed, moving.copy(isMoving = false)),
         Row("moving", moving, shownWorkDays, workDaysIn(moving)),
         Row("moving", moving, OnboardingPartial.Leaving, moving.copy(isLeaving = true)),
-        Row("moving", moving, typed, moving.withName(NameAnswer("Noor", Relation.Me))),
-        Row("moving", moving, caredFor, moving.withName(NameAnswer("", Relation.CaredFor))),
-        Row("moving", moving, eczemaTicked, moving.withIllnesses(IllnessesAnswer(ticked = setOf("eczema")))),
-        Row("moving", moving, otherTicked, moving.withIllnesses(IllnessesAnswer(otherTicked = true))),
-        Row("moving", moving, otherNamed, moving.withIllnesses(IllnessesAnswer(otherName = "Sinus pain"))),
-        Row("moving", moving, itchOptional, moving.withMetrics(MetricsAnswer(emptyList()))),
-        Row("moving", moving, stressOn, moving.withTrackers(TrackersAnswer(ticked = setOf(TrackerKey.Stress)))),
-        Row("moving", moving, mondayOn, moving.withWorkDays(WorkDaysAnswer(chosen = setOf(Weekday.Monday)))),
+        Row("moving", moving, typed, moving),
+        Row("moving", moving, caredFor, moving),
+        Row("moving", moving, eczemaTicked, moving),
+        Row("moving", moving, otherTicked, moving),
+        Row("moving", moving, otherNamed, moving),
+        Row("moving", moving, itchOptional, moving),
+        Row("moving", moving, stressOn, moving),
+        Row("moving", moving, mondayOn, moving),
         Row("moving", moving, ninePm, moving.withReminder(21 * 60)),
         Row(
             "moving",
@@ -150,14 +151,14 @@ class OnboardingReducerTest {
         Row("leaving", leaving, OnboardingPartial.MoveFailed, leaving),
         Row("leaving", leaving, shownWorkDays, workDaysIn(leaving)),
         Row("leaving", leaving, OnboardingPartial.Leaving, leaving.copy(isLeaving = true)),
-        Row("leaving", leaving, typed, leaving.withName(NameAnswer("Noor", Relation.Me))),
-        Row("leaving", leaving, caredFor, leaving.withName(NameAnswer("", Relation.CaredFor))),
-        Row("leaving", leaving, eczemaTicked, leaving.withIllnesses(IllnessesAnswer(ticked = setOf("eczema")))),
-        Row("leaving", leaving, otherTicked, leaving.withIllnesses(IllnessesAnswer(otherTicked = true))),
-        Row("leaving", leaving, otherNamed, leaving.withIllnesses(IllnessesAnswer(otherName = "Sinus pain"))),
-        Row("leaving", leaving, itchOptional, leaving.withMetrics(MetricsAnswer(emptyList()))),
-        Row("leaving", leaving, stressOn, leaving.withTrackers(TrackersAnswer(ticked = setOf(TrackerKey.Stress)))),
-        Row("leaving", leaving, mondayOn, leaving.withWorkDays(WorkDaysAnswer(chosen = setOf(Weekday.Monday)))),
+        Row("leaving", leaving, typed, leaving),
+        Row("leaving", leaving, caredFor, leaving),
+        Row("leaving", leaving, eczemaTicked, leaving),
+        Row("leaving", leaving, otherTicked, leaving),
+        Row("leaving", leaving, otherNamed, leaving),
+        Row("leaving", leaving, itchOptional, leaving),
+        Row("leaving", leaving, stressOn, leaving),
+        Row("leaving", leaving, mondayOn, leaving),
         Row("leaving", leaving, ninePm, leaving.withReminder(21 * 60)),
         Row("leaving", leaving, eczemaKept, leaving.withIllnesses(IllnessesAnswer(ticked = setOf("eczema")))),
         Row("failed", failed, OnboardingPartial.Loading, failed.copy(phase = ScreenPhase.Loading)),

@@ -6,7 +6,9 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
 
 /**
  * Onboarding's only State writer (MVI-05). Load shows the stored step, or the trackers step for a stored metrics step
- * with no metric to confirm ([OnboardingSteps.shown]). A step that did not store keeps the step and its input.
+ * with no metric to confirm ([OnboardingSteps.shown]). A step that did not store keeps the step and its input. An
+ * answer changes only while no step is moving, so none is shown that came too late to be stored (S1251); the
+ * reminder's time is the exception, because its boxes cannot be turned off and hold the time themselves (S1019).
  */
 internal object OnboardingReducer : Reducer<OnboardingState, OnboardingPartial> {
     override fun reduce(state: OnboardingState, partial: OnboardingPartial): OnboardingState = when (partial) {
@@ -59,12 +61,12 @@ internal object OnboardingReducer : Reducer<OnboardingState, OnboardingPartial> 
             )
         }
 
-        is OnboardingPartial.TrackerTicked -> state.withAnswers {
+        is OnboardingPartial.TrackerTicked -> state.answered {
             val ticked = it.trackers.ticked.toggled(partial.key, partial.ticked)
             it.copy(trackers = it.trackers.copy(ticked = ticked))
         }
 
-        is OnboardingPartial.DayTicked -> state.withAnswers {
+        is OnboardingPartial.DayTicked -> state.answered {
             it.copy(workDays = it.workDays.copy(chosen = it.workDays.chosen.toggled(partial.day, partial.ticked)))
         }
 
@@ -74,7 +76,7 @@ internal object OnboardingReducer : Reducer<OnboardingState, OnboardingPartial> 
 }
 
 private fun OnboardingState.withName(change: (NameAnswer) -> NameAnswer): OnboardingState =
-    copy(answers = answers.copy(name = change(answers.name)))
+    answered { it.copy(name = change(it.name)) }
 
 /** This set with [item] in it when [isIn], without it otherwise. */
 private fun <T> Set<T>.toggled(item: T, isIn: Boolean): Set<T> = if (isIn) this + item else this - item
@@ -92,8 +94,12 @@ private fun IllnessesAnswer.withKept(kept: List<Illness>): IllnessesAnswer {
 private fun OnboardingState.withAnswers(change: (OnboardingAnswers) -> OnboardingAnswers): OnboardingState =
     copy(answers = change(answers))
 
+/** This State with the person's [change] to an answer, only while no step is moving. */
+private fun OnboardingState.answered(change: (OnboardingAnswers) -> OnboardingAnswers): OnboardingState =
+    if (isMoving) this else withAnswers(change)
+
 private fun OnboardingState.withIllnesses(change: (IllnessesAnswer) -> IllnessesAnswer): OnboardingState =
-    copy(answers = answers.copy(illnesses = change(answers.illnesses)))
+    answered { it.copy(illnesses = change(it.illnesses)) }
 
 private fun OnboardingState.withMetrics(change: (MetricGroup) -> MetricGroup): OnboardingState =
-    copy(answers = answers.copy(metrics = MetricsAnswer(answers.metrics.groups.map(change))))
+    answered { it.copy(metrics = MetricsAnswer(it.metrics.groups.map(change))) }

@@ -1,8 +1,11 @@
 package com.raddware.flaremap.feature.onboarding.impl
 
 import com.raddware.flaremap.core.common.AppError
+import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.onboarding.OnboardingStep
 import com.raddware.flaremap.core.data.onboarding.StartPoint
+import com.raddware.flaremap.core.data.people.Relation
+import com.raddware.flaremap.core.data.sleep.Weekday
 import com.raddware.flaremap.core.logging.LogTag
 import com.raddware.flaremap.core.mvi.Output
 import com.raddware.flaremap.core.mvi.ScreenPhase
@@ -341,5 +344,62 @@ class OnboardingProcessorTest : OnboardingStoreTest() {
         assertEquals(shown(OnboardingStep.Reminder), store.state.withoutAnswers())
         assertEquals(emptyList(), navigation.finished)
         assertEquals(1, toaster.shown.size)
+    }
+
+    // An answer changed while a step stores (S1251)
+
+    @Test
+    fun theRelationChosenRightAfterNextIsRefused() = runTest {
+        stoppedAt(OnboardingStep.Name)
+        val store = harness()
+        advanceUntilIdle()
+
+        store.dispatch(OnboardingIntent.Next(OnboardingStep.Name))
+        store.dispatch(OnboardingIntent.RelationChosen(Relation.CaredFor))
+        advanceUntilIdle()
+
+        assertEquals(OnboardingStep.Illnesses, store.state.step)
+        assertEquals(Relation.Me, people.people.single().relation)
+        assertEquals(Relation.Me, store.state.answers.name.relation, "the step shows what was stored")
+    }
+
+    @Test
+    fun aDayTickedWhileItsStepStoresIsRefused() = runTest {
+        val person = stoppedAt(OnboardingStep.WorkDays)
+        val store = harness()
+        advanceUntilIdle()
+        val gate = CompletableDeferred<Unit>()
+        progress.writeGate = gate
+
+        store.dispatch(OnboardingIntent.Next(OnboardingStep.WorkDays))
+        runCurrent()
+        store.dispatch(OnboardingIntent.DayTicked(Weekday.Monday, ticked = true))
+        runCurrent()
+        assertTrue(store.state.isMoving)
+        assertEquals(emptySet(), store.state.answers.workDays.chosen)
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(OnboardingStep.Reminder, store.state.step)
+        assertEquals(Outcome.Success(emptySet()), workDays.observe(person.id).first())
+    }
+
+    @Test
+    fun aStepThatDidNotStoreTakesAnswersAgain() = runTest {
+        stoppedAt(OnboardingStep.Name)
+        val store = harness()
+        advanceUntilIdle()
+        writes.failure = AppError.Storage
+        store.dispatch(OnboardingIntent.Next(OnboardingStep.Name))
+        advanceUntilIdle()
+
+        writes.failure = null
+        store.dispatch(OnboardingIntent.RelationChosen(Relation.CaredFor))
+        advanceUntilIdle()
+        store.dispatch(OnboardingIntent.Next(OnboardingStep.Name))
+        advanceUntilIdle()
+
+        assertEquals(OnboardingStep.Illnesses, store.state.step)
+        assertEquals(Relation.CaredFor, people.people.single().relation)
     }
 }
