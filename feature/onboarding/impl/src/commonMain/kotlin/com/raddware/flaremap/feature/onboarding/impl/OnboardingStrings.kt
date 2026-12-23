@@ -70,6 +70,12 @@ public interface OnboardingStrings {
     /** A day's row on the work or school days step. */
     public fun weekday(day: Weekday): String
 
+    /**
+     * Why "Next" kept the illnesses named [names], which records name (S982, S1091): "Migraine already has records, so
+     * it stays."; several are joined with "and".
+     */
+    public fun illnessesKept(names: List<String>): String
+
     /** The count beside Back: "2 of 6". */
     public fun count(step: Int, of: Int): String
 

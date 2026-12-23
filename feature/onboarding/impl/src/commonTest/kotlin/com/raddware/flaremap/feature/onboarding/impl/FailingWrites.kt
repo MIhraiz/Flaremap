@@ -8,6 +8,7 @@ import com.raddware.flaremap.core.data.illnesses.IllnessDetails
 import com.raddware.flaremap.core.data.illnesses.IllnessRepository
 import com.raddware.flaremap.core.data.illnesses.MetricDetails
 import com.raddware.flaremap.core.data.illnesses.MetricSave
+import com.raddware.flaremap.core.data.onboarding.OnboardingIllnesses
 import com.raddware.flaremap.core.data.people.Person
 import com.raddware.flaremap.core.data.people.PersonDetails
 import com.raddware.flaremap.core.data.people.PersonRepository
@@ -24,6 +25,7 @@ import com.raddware.flaremap.core.data.trackers.TrackerRepository
 internal class FailingWrites(
     realPeople: PersonRepository,
     realIllnesses: IllnessRepository,
+    realRemoval: OnboardingIllnesses,
     realTrackers: TrackerRepository,
     realWorkDays: WorkDaysRepository,
     realEvening: EveningTimeRepository,
@@ -59,6 +61,10 @@ internal class FailingWrites(
             details: IllnessDetails,
             metrics: List<EditedMetric>,
         ): Outcome<MetricSave<Unit>> = written { realIllnesses.saveEdits(illnessId, details, metrics) }
+    }
+
+    val removal: OnboardingIllnesses = object : OnboardingIllnesses {
+        override suspend fun remove(illnessId: String): Outcome<Unit> = written { realRemoval.remove(illnessId) }
     }
 
     val trackers: TrackerRepository = object : TrackerRepository by realTrackers {

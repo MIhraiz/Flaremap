@@ -20,7 +20,8 @@ import org.koin.core.annotation.Factory
  * The illnesses step's reads and writes (ADR 0014, decision 2). "Next" makes the person's stored illnesses match the
  * ticks: a ticked template the person does not have is created with its metrics; "Other" is created with its name
  * alone, or renamed (S925); an illness no longer ticked is removed under the data layer's guard (S926). Then the
- * marker. "Skip" writes nothing.
+ * marker. An illness that a record names stays: nothing else is written, and [refused] names it (S982, S1091). "Skip"
+ * writes nothing.
  */
 @Factory
 internal class IllnessesStepWork(
@@ -55,6 +56,13 @@ internal class IllnessesStepWork(
             }
         }
 
+    /** The stored illnesses the answer no longer ticks; after a refused "Next", those a record names (S982). */
+    override suspend fun refused(error: AppError, state: () -> OnboardingState): List<Illness> {
+        if (error != AppError.Invalid) return emptyList()
+        val answer = state().answers.illnesses
+        return (stored() as? Outcome.Success)?.value.orEmpty().filter { it.isUntickedIn(answer) }
+    }
+
     /** The person being set up and their active illnesses; the name step has stored the person by now. */
     private suspend fun activeOfPerson(): Outcome<Pair<String, List<Illness>>> =
         when (val person = activePerson.observe().first()) {
@@ -80,12 +88,11 @@ internal class IllnessesStepWork(
 
     private suspend fun reconcile(personId: String, answer: IllnessesAnswer, active: List<Illness>): Outcome<Unit> {
         val other = active.firstOrNull { it.templateKey == null }
-        val gone =
-            active.filter { if (it.templateKey == null) !answer.otherTicked else it.templateKey !in answer.ticked }
+        val gone = active.filter { it.isUntickedIn(answer) }
         // The removed give their colours back to the illnesses created after them.
         val accents = Accents(taken = (active - gone.toSet()).map { it.accent })
         val writes = buildList<suspend () -> Outcome<Unit>> {
-            gone.forEach { illness -> add { removal.remove(illness.id) } }
+            add { removeUnticked(gone) }
             answer.offered.filter { it.key in answer.ticked && active.none { ill -> ill.templateKey == it.key } }
                 .forEach { template -> add { create(personId, template, accents.next()) } }
             if (answer.otherTicked) add { saveOther(personId, other, answer.otherName, accents) }
@@ -95,6 +102,22 @@ internal class IllnessesStepWork(
             if (done is Outcome.Failure) return done
         }
         return Outcome.Success(Unit)
+    }
+
+    /**
+     * Removes [gone]. One that a record names is refused and stays (`AppError.Invalid`); the others are still removed,
+     * and then the result is that refusal, so nothing else is written.
+     */
+    private suspend fun removeUnticked(gone: List<Illness>): Outcome<Unit> {
+        var refused = false
+        for (illness in gone) {
+            val removed = removal.remove(illness.id)
+            if (removed is Outcome.Failure) {
+                if (removed.error != AppError.Invalid) return removed
+                refused = true
+            }
+        }
+        return if (refused) Outcome.Failure(AppError.Invalid) else Outcome.Success(Unit)
     }
 
     /** A ticked template the person does not have, with its metrics and key. */
@@ -153,3 +176,7 @@ private class Accents(taken: List<Accent>) {
         return accent
     }
 }
+
+/** Whether [answer] no longer ticks this stored illness: "Other" by its tick, a template by its key. */
+private fun Illness.isUntickedIn(answer: IllnessesAnswer): Boolean =
+    if (templateKey == null) !answer.otherTicked else templateKey !in answer.ticked

@@ -1,6 +1,8 @@
 package com.raddware.flaremap.feature.onboarding.impl
 
+import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.data.illnesses.Illness
 import com.raddware.flaremap.core.data.onboarding.OnboardingProgress
 import com.raddware.flaremap.core.data.onboarding.OnboardingStep
 import com.raddware.flaremap.core.data.onboarding.StartPoint
@@ -23,6 +25,12 @@ internal interface OnboardingStepWork {
 
     /** "Skip": stores only the step after it, through [marker]; the reminder step also clears a stored time. */
     suspend fun <T> skip(marker: suspend () -> Outcome<T>): Outcome<T> = marker()
+
+    /**
+     * The stored illnesses that "Next" was refused to remove because a record names them, read after it failed with
+     * [error]; none for a write that failed, and for every step but the illnesses step (S982, S1091).
+     */
+    suspend fun refused(error: AppError, state: () -> OnboardingState): List<Illness> = emptyList()
 }
 
 /**

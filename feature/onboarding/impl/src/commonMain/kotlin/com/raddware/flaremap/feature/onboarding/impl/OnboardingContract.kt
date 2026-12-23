@@ -179,6 +179,9 @@ internal sealed interface OnboardingPartial {
     /** "Next" or "Skip" did not store: the step and its input stay. */
     data object MoveFailed : OnboardingPartial
 
+    /** "Next" on the illnesses step was refused: these stored [illnesses], which records name, are ticked again. */
+    data class IllnessesKept(val illnesses: List<Illness>) : OnboardingPartial
+
     /**
      * [step] is shown, with [showsMetrics]: after "Next", "Skip" or Back. [answers] replaces the answers when the
      * step that was left read them again, as the illnesses step does; `null` keeps them.
