@@ -30,6 +30,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /**
  * The application's graph in an isolated Koin application, so nothing global is started, over test directories so
@@ -110,12 +111,18 @@ class AppKoinTest {
         assertSame(config, koin.get<StoreConfig>())
     }
 
+    /**
+     * The Store follows the navigator on the real main thread, so the destination may be there already or not yet;
+     * everything else is as it started.
+     */
     @Test
     fun theShellStoreIsOneAndShowsTheShellUntilSomethingHidesIt() {
         val store = koin.get<ShellStore>()
 
         assertSame(store, koin.get<ShellStore>())
-        assertEquals(ShellState(), store.state.value)
+        val state = store.state.value
+        assertTrue(state.isShown)
+        assertEquals(ShellState(state.destination, state.above), state)
     }
 
     /** A Store is found by its own class only: the shared interface would be one erased key for every Store (DI-03). */
