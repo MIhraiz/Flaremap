@@ -66,6 +66,13 @@ internal object EnglishDesignSystemStrings : DesignSystemStrings {
 
     override fun sampleSeverityBand(lower: Int, upper: Int): String = "Severity $lower to $upper"
 
+    override val sampleLevelName: String = "Stress"
+
+    override fun sampleLevel(level: Int): String = "Stress, level $level of 5"
+
+    override val sampleLowestLevel: String = "Calm"
+    override val sampleHighestLevel: String = "Very stressed"
+
     override val sampleHours: String = "Hours"
     override val sampleMinutes: String = "Minutes"
     override val sampleHoursError: String = "Hours go from 0 to 23"

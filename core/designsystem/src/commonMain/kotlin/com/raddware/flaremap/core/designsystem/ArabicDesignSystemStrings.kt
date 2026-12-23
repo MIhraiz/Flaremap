@@ -73,6 +73,13 @@ internal object ArabicDesignSystemStrings : DesignSystemStrings {
 
     override fun sampleSeverityBand(lower: Int, upper: Int): String = "الشدة من $lower إلى $upper"
 
+    override val sampleLevelName: String = "التوتر"
+
+    override fun sampleLevel(level: Int): String = "التوتر، المستوى $level من 5"
+
+    override val sampleLowestLevel: String = "هادئ"
+    override val sampleHighestLevel: String = "متوتر جدًا"
+
     override val sampleHours: String = "ساعات"
     override val sampleMinutes: String = "دقائق"
     override val sampleHoursError: String = "الساعات من 0 إلى 23"
