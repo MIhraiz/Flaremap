@@ -7,21 +7,32 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasRequestFocusAction
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -36,6 +47,7 @@ import kotlin.test.assertTrue
 
 private const val PANE = "pane"
 private const val TEXT = "Sample text"
+private const val SECOND = "A second text"
 private val WidePane = 1000.dp
 private val NarrowPane = 300.dp
 
@@ -130,6 +142,79 @@ class CardTest {
         // The text stays its own node: in the merged tree the card holds none of it.
         onNodeWithTag(CARD_SURFACE_TAG).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Text))
         onNodeWithText(TEXT).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.TestTag))
+    }
+
+    @Test
+    fun theClickableCardIsOneButtonNamedByItsTexts() = runComposeUiTest {
+        var taps = 0
+        setContent {
+            Themed {
+                AppCard(onClick = { taps++ }, Modifier.width(NarrowPane)) {
+                    AppText(TEXT)
+                    AppText(SECOND)
+                }
+            }
+        }
+
+        val card = onNodeWithTag(CARD_SURFACE_TAG)
+        card.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).assertHasClickAction()
+        val texts = card.fetchSemanticsNode().config[SemanticsProperties.Text].map { it.text }
+        assertEquals(listOf(TEXT, SECOND), texts)
+        card.performClick()
+
+        assertEquals(1, taps)
+    }
+
+    @Test
+    fun theClickableCardIsAsWideAndAsPaddedAsTheOther() = runComposeUiTest {
+        setContent {
+            Themed { Box(Modifier.width(WidePane)) { AppCard(onClick = {}) { AppText(TEXT) } } }
+        }
+
+        val card = onNodeWithTag(CARD_SURFACE_TAG, useUnmergedTree = true).getBoundsInRoot()
+        val text = onNodeWithText(TEXT, useUnmergedTree = true).getBoundsInRoot()
+        assertEquals(720.dp, card.width)
+        assertEquals(16.dp, text.left - card.left)
+        assertEquals(16.dp, text.top - card.top)
+    }
+
+    /** `DESIGN_SYSTEM.md` section 12: 2dp `onSurface`, 2dp outside each edge, at both densities. */
+    @Test
+    fun theKeyboardPressesTheCardAndItsFocusRingIsWhole() = runComposeUiTest {
+        var density by mutableStateOf(AppDensity.Default)
+        var taps = 0
+        setContent {
+            Themed(appDensity = density) {
+                Box(Modifier.testTag(FRAME_TAG).background(AppTheme.colors.surface).padding(8.dp)) {
+                    AppCard(onClick = { taps++ }, Modifier.width(NarrowPane)) { AppText(TEXT) }
+                }
+            }
+        }
+
+        for (profile in AppDensity.entries) {
+            density = profile
+            waitForIdle()
+            onNode(hasRequestFocusAction()).requestFocus()
+            waitForIdle()
+            val pixels = onNodeWithTag(FRAME_TAG).captureToImage().toPixelMap()
+            val scale = pixels.width / onNodeWithTag(FRAME_TAG).getBoundsInRoot().width.value
+            // The ring's centre line is 3dp outside the card, which starts 8dp into the frame.
+            val near = (5 * scale).roundToInt()
+            val across = pixels.width / 2
+            val down = pixels.height / 2
+            val edges = mapOf(
+                "top" to pixels[across, near],
+                "bottom" to pixels[across, pixels.height - 1 - near],
+                "start" to pixels[near, down],
+                "end" to pixels[pixels.width - 1 - near, down],
+            )
+            val cut = edges.filterValues { !it.isNear(LightColors.onSurface, EDGE_TOLERANCE) }.keys
+            assertEquals(emptySet(), cut, "$profile: edges without the ring")
+        }
+        onNode(hasRequestFocusAction()).performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+
+        assertEquals(1, taps)
     }
 
     @Test
