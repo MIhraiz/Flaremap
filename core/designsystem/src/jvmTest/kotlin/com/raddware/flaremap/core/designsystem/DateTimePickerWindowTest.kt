@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import com.raddware.flaremap.core.localization.AppLanguage
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -191,6 +192,31 @@ class DateTimePickerWindowTest {
             assertFalse(layout.didOverflowHeight, "\"$text\" is whole in $language at $density")
             assertEquals(1, layout.lineCount, "\"$text\" stays on one line in $language at $density")
         }
+    }
+
+    /**
+     * A11Y-01, as S922's `TimeInputTest` measures it: Material draws AM and PM 52 x 38dp, one over the other, and
+     * Compose widens each touch area to 48dp high, centred on it, so the two overlap.
+     */
+    @Test
+    fun amAndPmAre38HighWithTouchAreas48High() = runDesktopComposeUiTest(1280, 800) {
+        setContent { Themed { AppDateTimePicker(VALUE, OPTIONS, events::add) } }
+        onNodeWithText("Time").performClick()
+        waitForIdle()
+
+        val touches = listOf("AM", "PM").map { label ->
+            val node = onNodeWithText(label).fetchSemanticsNode()
+            val drawn = with(density) { node.boundsInRoot.height.toDp() }
+            assertTrue(abs((drawn - 38.dp).value) < 1f, "$label is drawn $drawn high")
+            with(density) {
+                val touch = node.touchBoundsInRoot
+                assertTrue(touch.height.toDp() >= 48.dp, "$label is touched over ${touch.height.toDp()}")
+                assertTrue(touch.width.toDp() >= 48.dp, "$label's touch width is ${touch.width.toDp()}")
+                touch.top.toDp()..touch.bottom.toDp()
+            }
+        }
+        val overlap = touches.first().endInclusive - touches.last().start
+        assertTrue(abs((overlap - 6.dp).value) < 1f, "The two touch areas overlap by $overlap")
     }
 
     /** The last selectable day's Tab leaves the calendar for the buttons, so the keyboard is not caught in it. */
