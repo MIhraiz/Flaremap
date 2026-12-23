@@ -133,8 +133,12 @@ internal class StartErrorProcessor(
     /** The cause itself, which the State shows only once it is reduced; `null` once the start is decided. */
     private fun causeNow(): StorageCause? = (follower.state.value as? StartState.Failed)?.cause
 
+    /**
+     * An attempt to open the data may run now. The delete waits for it, and if it ends with another cause that does not
+     * offer "Start fresh" nothing is deleted (S1184).
+     */
     private suspend fun FlowCollector<StartErrorOutput>.delete() {
-        when (reset.startFresh()) {
+        when (reset.startFresh(mayDelete = { it.offersStartFresh })) {
             // The next attempt makes the new data. Once that is open the question stays until the error is left, so
             // the screen under it is not shown for a moment.
             ResetResult.Done ->
@@ -144,7 +148,7 @@ internal class StartErrorProcessor(
 
             ResetResult.Unfinished -> tell(StartErrorPartial.DeletingEnded(StartErrorNotice.DeleteUnfinished))
 
-            ResetResult.DataOpened -> tell(StartErrorPartial.DeletingEnded(null))
+            ResetResult.DataOpened, ResetResult.NotOffered -> tell(StartErrorPartial.DeletingEnded(null))
         }
     }
 

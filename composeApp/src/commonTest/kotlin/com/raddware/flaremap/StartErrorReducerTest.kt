@@ -26,6 +26,7 @@ class StartErrorReducerTest {
         StartErrorNotice.UnlockNotConfirmed,
         StartErrorNotice.UpdateNotBuilt,
         StartErrorNotice.NothingDeleted,
+        StartErrorNotice.DeleteBroke,
         StartErrorNotice.DeleteUnfinished,
     )
 
@@ -58,7 +59,7 @@ class StartErrorReducerTest {
             columns.take(5) + deleteEnded(StartErrorNotice.DeleteUnfinished),
         StartErrorPartial.DeletingFailed to
             columns.take(5).map { it.telling(StartErrorNotice.NothingDeleted) } +
-            deleteEnded(StartErrorNotice.DeleteUnfinished),
+            deleteEnded(StartErrorNotice.DeleteBroke),
         StartErrorPartial.Noticed(notWritten) to columns.map { it.telling(notWritten) },
         StartErrorPartial.NoticeDismissed to columns,
         StartErrorPartial.QuestionOpened to listOf(asked) + columns.drop(1),
@@ -368,7 +369,7 @@ class StartErrorReducerTest {
     /** "Nothing was deleted" is never said once the delete had begun. */
     @Test
     fun anUnforeseenFailureSaysHowFarTheDeleteHadCome() {
-        val rows = mapOf(ticked to StartErrorNotice.NothingDeleted, deleting to StartErrorNotice.DeleteUnfinished)
+        val rows = mapOf(ticked to StartErrorNotice.NothingDeleted, deleting to StartErrorNotice.DeleteBroke)
         for ((state, notice) in rows) {
             val after = state.after(StartErrorPartial.DeletingFailed)
 

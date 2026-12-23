@@ -64,6 +64,12 @@ internal sealed interface StartErrorNotice {
     /** The delete could not begin, and the data is as it was. In the question, or on the screen once that is closed. */
     data object NothingDeleted : StartErrorNotice
 
+    /**
+     * Only in the question: the delete broke in a way nobody foresaw. How far it had come is not known, so it promises
+     * nothing (S1119).
+     */
+    data object DeleteBroke : StartErrorNotice
+
     /** Only in the question, whose words and buttons it replaces: the app finishes the delete by itself (S1081). */
     data object DeleteUnfinished : StartErrorNotice
 }
@@ -160,7 +166,7 @@ internal sealed interface StartErrorPartial {
 
     /**
      * Ends a delete that was accepted. [notice] is `null` when the question is done with: everything is deleted, the
-     * data opened, or the cause stopped offering it before the delete began.
+     * data opened, or it was given up or no longer offered before it began.
      */
     data class DeletingEnded(val notice: StartErrorNotice?) : StartErrorPartial
 

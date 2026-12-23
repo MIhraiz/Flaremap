@@ -12,15 +12,19 @@ internal class FileDataReset(
     private val dispatchers: AppDispatchers,
     private val applicationScope: ApplicationScope,
 ) : DataReset {
-    override suspend fun startFresh(): ResetResult = applicationScope.finish {
+    override suspend fun startFresh(mayDelete: (StorageCause) -> Boolean): ResetResult = applicationScope.finish {
         access.whileClosed(ifOpen = ResetResult.DataOpened) {
-            withContext(dispatchers.io) {
-                when {
-                    !pending.begin() -> ResetResult.NothingDeleted
-                    pending.finish() -> ResetResult.Done
-                    else -> ResetResult.Unfinished
-                }
-            }
+            // Only an attempt writes it, and none runs while this has the lock.
+            val refused = access.state.value as? DataState.Refused
+            if (refused != null && mayDelete(refused.cause)) delete() else ResetResult.NotOffered
+        }
+    }
+
+    private suspend fun delete(): ResetResult = withContext(dispatchers.io) {
+        when {
+            !pending.begin() -> ResetResult.NothingDeleted
+            pending.finish() -> ResetResult.Done
+            else -> ResetResult.Unfinished
         }
     }
 }
