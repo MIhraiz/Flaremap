@@ -153,6 +153,25 @@ class AppShellTest {
         }
     }
 
+    /** The offer is for Today's own screen: a check-in open over Today hides it, and it is back once that closes. */
+    @Test
+    fun aKeptCrashRecordIsNotOfferedOverACheckIn() {
+        assertEquals(Outcome.Success(Unit), koin.get<CrashRecorder>().record(IllegalStateException("last run")))
+        withApp {
+            val navigator = koin.get<AppNavigator>()
+            val offer = hasText(EnglishCrashOffer.title)
+            waitUntil(timeoutMillis = WAIT_MILLIS) { onAllNodes(offer).fetchSemanticsNodes().isNotEmpty() }
+
+            navigator.openCheckIn()
+            untilShellSees(ShellAbove.Forms)
+            assertIs<CheckInRoute>(navigator.backStackFlow.value.last())
+            onAllNodes(offer).assertCountEquals(0)
+
+            navigator.goBackFrom { it is CheckInRoute }
+            waitUntil(timeoutMillis = WAIT_MILLIS) { onAllNodes(offer).fetchSemanticsNodes().isNotEmpty() }
+        }
+    }
+
     /** The app starts on Today, which is a destination's root, so the pill is there without a switch (ADR 0014). */
     @Test
     fun theStartScreenShowsThePillWithTodaySelected() = withApp {

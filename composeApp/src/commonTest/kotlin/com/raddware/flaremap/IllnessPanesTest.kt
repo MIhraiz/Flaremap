@@ -10,6 +10,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -62,6 +63,7 @@ import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.core.ui.TextInputDebounce
 import com.raddware.flaremap.feature.checkin.api.CheckInRoute
+import com.raddware.flaremap.feature.checkin.impl.checkInStrings
 import com.raddware.flaremap.feature.illnessdetail.api.IllnessDetailRoute
 import com.raddware.flaremap.feature.illnesses.api.AddIllnessRoute
 import com.raddware.flaremap.feature.illnesses.api.IllnessEditorRoute
@@ -279,7 +281,7 @@ class IllnessPanesTest {
         waitUntil(timeoutMillis = WAIT) { stack().last() is CheckInRoute }
         waitForList(shown = false)
         onNodeWithText(editor.newTitle).assertIsDisplayed()
-        onNodeWithText(editor.save).assertIsDisplayed()
+        editorsSave().assertIsDisplayed()
         navigator.goBackFrom { it is CheckInRoute }
         waitForList(shown = true)
         nameField().assertTextContains(DRAFT)
@@ -298,9 +300,9 @@ class IllnessPanesTest {
         waitUntil(timeoutMillis = WAIT) { stack().last() is CheckInRoute }
         val withCheckIn = stack()
 
-        onNodeWithText(editor.save).performClick()
+        editorsSave().performClick()
         waitUntil(timeoutMillis = WAIT) {
-            onAllNodes(hasText(editor.save) and isEnabled()).fetchSemanticsNodes().isEmpty()
+            onAllNodes(hasText(editor.save) and isEnabled() and outsideCheckIn).fetchSemanticsNodes().isEmpty()
         }
         waitForIdle()
         assertEquals(withCheckIn, stack())
@@ -462,8 +464,15 @@ class IllnessPanesTest {
         }
     }
 
-    private fun card(name: String): SemanticsMatcher =
-        hasText(name, substring = true) and hasClickAction() and !hasSetTextAction() and !hasAnyAncestor(isDialog())
+    /** Not in the check-in's pane, which its title names: it has the illnesses' names and a Save too. */
+    private val outsideCheckIn = !hasAnyAncestor(
+        SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, checkInStrings(AppLanguage.English).howAreYou),
+    )
+
+    private fun ComposeUiTest.editorsSave() = onNode(hasText(editor.save) and outsideCheckIn)
+
+    private fun card(name: String): SemanticsMatcher = hasText(name, substring = true) and hasClickAction() and
+        !hasSetTextAction() and !hasAnyAncestor(isDialog()) and outsideCheckIn
 
     /** Waits until the list's cards are [shown] or gone; its title would not do, the rail has the same label. */
     private fun ComposeUiTest.waitForList(shown: Boolean) = waitUntil(timeoutMillis = WAIT) {

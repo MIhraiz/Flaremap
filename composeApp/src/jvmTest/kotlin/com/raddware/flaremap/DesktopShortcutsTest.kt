@@ -186,13 +186,17 @@ class DesktopShortcutsTest {
         assertEquals(1, navigator.backStackFlow.value.count { it is CheckInRoute })
     }
 
+    /** The check-in's pane takes the focus as it opens, so the handler is around the app, as the window holds it. */
     @Test
-    fun theQuickLogInTwoDestinationsKeepsTwoCheckIns() = withApp {
+    fun theQuickLogInTwoDestinationsKeepsTwoCheckIns() = withWrappedApp {
         val navigator = koin.get<AppNavigator>()
+        runOnIdle { windowFocus.requestFocus() }
         press(Key.N, listOf(Key.CtrlLeft))
         waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStackFlow.value.lastOrNull() is CheckInRoute }
         press(Key.Two, listOf(Key.CtrlLeft))
         untilDestination(IllnessesRoute)
+        // The pane that had the focus has left with it, and the window holds the keys again.
+        runOnIdle { windowFocus.requestFocus() }
         press(Key.N, listOf(Key.CtrlLeft))
         waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStackFlow.value.count { it is CheckInRoute } == 2 }
 

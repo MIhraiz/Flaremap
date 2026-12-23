@@ -59,6 +59,7 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/DiscardQuestionTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/IllnessPanesTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/IllnessEditorFlowTest.kt", adr = "0005"),
+    Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/CheckInFlowTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/PersonEditorNavigationTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/PersonEditorBackTest.kt", adr = "0005"),
     Allowed("composeApp/src/commonTest/kotlin/com/raddware/flaremap/PersonSwitcherAppTest.kt", adr = "0005"),
@@ -91,6 +92,8 @@ internal val ALLOWED_KOIN_LOOKUPS = listOf(
     Allowed(featureMain("today", "TodayEntries"), adr = "0005"),
     // Onboarding's entry wrapper.
     Allowed(featureMain("onboarding", "OnboardingEntries"), adr = "0005"),
+    // The check-in's entry wrapper.
+    Allowed(featureMain("checkin", "CheckInEntries"), adr = "0005"),
 )
 
 /** KMP-02. */
