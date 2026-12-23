@@ -157,6 +157,17 @@ public interface DesignSystemStrings {
     /** A sample severity band read aloud ("Severity 7 to 8"). */
     public fun sampleSeverityBand(lower: Int, upper: Int): String
 
+    /** The name of a tracker with a sample level scale. */
+    public val sampleLevelName: String
+
+    /** A sample level read aloud with its tracker ("Stress, level 3 of 5"). */
+    public fun sampleLevel(level: Int): String
+
+    /** The words under the lowest and the highest level of a sample scale. */
+    public val sampleLowestLevel: String
+
+    public val sampleHighestLevel: String
+
     /** The label of the hours field that "Other" opens under the duration chips. */
     public val sampleHours: String
 
