@@ -539,11 +539,50 @@ So it adds 13 to 20 ms at a real start when the `-wal` is small, whatever the si
 ms of it. That is more than the few milliseconds estimated for a desktop. With 12 MB in the `-wal` it adds 53 ms, with
 116 MB 456 ms.
 
-Not measured, only concluded: that the time beyond that is the opener's close, which writes the `-wal` back into the
-database, and that the app does not leave a `-wal` that large. SQLite's default is to write it back once it passes
-about 4 MB, so it would take one single write of that size, and none is known in the app. The fallback of decision 1,
-the probe only after a failure, would save under 1 ms of a normal start (some 60 to 70 ms with 116 MB in the `-wal`);
-most of the cost is the second open, which only a different design avoids.
+The time beyond that is mostly the opener's close, which writes the `-wal` back into the database: without that, 12 MB
+cost what a small `-wal` does ("What a refusal does to the files"). Not measured, only concluded: that the app does
+not leave a `-wal` that large. SQLite's default is to write it back once it passes about 4 MB, so it would take one
+single write of that size, and none is known in the app. The fallback of decision 1, the probe only after a failure,
+would save under 1 ms of a normal start (some 60 to 70 ms with 116 MB in the `-wal`); most of the cost is the second
+open, which only a different design avoids.
+
+## What a refusal does to the files, 2026-12-23
+
+Run on the JVM on Windows, with real files as an ended app leaves them: older data in the database, the last writes only
+in the `-wal`. `RefusedFilesTest` pins the first two rows.
+
+| What was refused | The database | The `-wal` | Lost before the copy reads |
+|---|---|---|---|
+| Header or a page the start reads damaged, or other tables, with a whole `-wal` | The `-wal`'s pages are written into it | Deleted | Nothing |
+| The same, with a damaged entry in the `-wal` | The entries before the damage are written into it | Deleted | The damaged entry and every whole one after it. With a damaged `-wal` header, all of it |
+| Database cut short | Unchanged | Unchanged | Nothing |
+| A newer version, refused by the probe | Unchanged | Unchanged | Nothing |
+
+SQLite does this when the last connection to a file closes, and the opener's own database is the last one here. So after
+Room's refusal the copy holds everything SQLite can read, but not always "the data as its files are" (decision 5), and
+what only a repair tool could still get out of a damaged `-wal` is gone. It takes damage in both files, or a damaged
+`-wal` and changed tables.
+
+**A damaged `-wal` beside a healthy database is not refused at all:** the app opens without the writes after the damage
+and says nothing. That is how SQLite works, with or without this ADR.
+
+**Open: protect the `-wal` (S1110).** Nothing is built. The options:
+
+1. **The probe's connection stays open until the attempt has ended** (recommended). The opener's database is then never
+   the last one, and a read-only connection writes nothing back. Tried: in 18 combinations of the damages above both
+   files kept every byte, refused or not. It costs nothing measurable at a normal start, and less than now after an
+   ended app, in ms at a real start: 303 now and 263 with it for 12 MB in the `-wal`, 745 and 410 for 116 MB. The
+   `-wal` is then written back by Koin's database, as it is without this ADR. It changes step 2 of decision 1 ("then the
+   connection is closed") and needs one more step: Room asks for the journal mode TRUNCATE on an Android phone that
+   calls itself low on memory, and SQLite leaves WAL only for a sole connection. A database moved there from another
+   phone would answer "locked" (code 5, at once, tried on the JVM) at every start. So an attempt that ends in `InUse`
+   closes that connection and tries once more without it. A file that another program does hold then takes a second wait
+   of about 3 s before the start error.
+2. **Copy the `-wal` aside before Room opens.** Every start after an ended app reads and writes the whole `-wal` once
+   more, and there is one more file with health data to put into the ZIP and to delete with "Start fresh".
+3. **Refuse by a read-only check of our own before Room.** It would repeat Room's checks of tables and version, and
+   Room's own refusals would still do the above.
+4. **Leave it.** Then the copy lacks those writes in the cases above.
 
 ## Not verified
 
@@ -556,8 +595,8 @@ most of the cost is the second open, which only a different design avoids.
   JNI code; common tests do not run as Android tests.
 - That a full disk gives code 13 at an open on each platform, and not an I/O error (10), which is `NotKnown`.
 - The cost of the two opens on a phone (SE8).
-- The copy after Room itself refused a file: the opener's close may write the `-wal` back and remove it first. The test
-  of the copy uses a newer file, which the probe refuses before Room.
+- What a refusal does to the files on Android, iOS, macOS and Linux, and the journal mode TRUNCATE on a real Android
+  phone that is low on memory.
 - That what "Start fresh" deleted is gone from the disk in the order it was deleted when the power fails: the marker and
   the deletes are not flushed.
 - The Logs lane's interfaces, named by role only: a report builder that needs no database and takes the cause, the
