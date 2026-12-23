@@ -3,6 +3,8 @@ package com.raddware.flaremap
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
+import com.raddware.flaremap.core.data.opening.DataOpening
+import com.raddware.flaremap.core.data.opening.whenOpen
 import com.raddware.flaremap.core.platform.ScreenMasking
 import org.koin.core.annotation.Single
 
@@ -18,12 +20,17 @@ internal const val MASK_SCREENS_ON: String = "on"
  * (SPEC I1; S769), so the setting holds on every screen and not only while Privacy is open. A failed read changes
  * nothing: what was applied stays, and the setting is read again [SETTING_READ_PAUSE] later, so turning masking on
  * afterwards still masks (S795, S797). Where nothing can be masked the platform's answer is `NotAvailable`, and
- * nothing else happens (ARCH-02).
+ * nothing else happens (ARCH-02). Nothing is read, and so nothing applied, until the data is open (ADR 0015).
  */
 @Single
-internal class MaskingSwitch(private val settings: SettingsStore, private val masking: ScreenMasking) {
+internal class MaskingSwitch(
+    private val settings: SettingsStore,
+    private val opening: DataOpening,
+    private val masking: ScreenMasking,
+) {
     /** Applies the setting and each change, reading it again after a failed read, until the caller is cancelled. */
-    suspend fun follow(): Nothing = followSetting({ settings.observe(SettingKey.MaskScreens) }) { outcome ->
-        if (outcome is Outcome.Success) masking.setMasked(outcome.value == MASK_SCREENS_ON)
-    }
+    suspend fun follow(): Nothing =
+        followSetting({ opening.whenOpen { settings.observe(SettingKey.MaskScreens) } }) { outcome ->
+            if (outcome is Outcome.Success) masking.setMasked(outcome.value == MASK_SCREENS_ON)
+        }
 }

@@ -7,12 +7,16 @@ import com.raddware.flaremap.core.common.CommonModule
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
+import com.raddware.flaremap.core.data.onboarding.StartPoint
+import com.raddware.flaremap.core.data.opening.DataState
+import com.raddware.flaremap.core.data.opening.StorageCause
 import com.raddware.flaremap.core.logging.AppLogger
 import com.raddware.flaremap.core.logging.LogControl
 import com.raddware.flaremap.core.logging.LogEvent
 import com.raddware.flaremap.core.logging.LogTag
 import com.raddware.flaremap.core.logging.LoggingModule
 import com.raddware.flaremap.core.logging.ThrowableFrames
+import com.raddware.flaremap.core.testing.FakeDataOpening
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -33,6 +37,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -85,6 +90,8 @@ private class FakeSettingsStore(private val collections: List<List<Outcome<Strin
  * was written; the opted-in starts show the same check sees a written line.
  */
 class LoggingSwitchTest {
+    private val opening = FakeDataOpening()
+
     @Test
     fun anOptedOutStartWritesNothing() = runTest {
         assertFalse(startLoggingWith(Outcome.Success(LOGGING_OFF)))
@@ -111,7 +118,7 @@ class LoggingSwitchTest {
         try {
             val koin: Koin = application.koin
             val reads = FakeSettingsStore(Outcome.Success(LOGGING_ON), Outcome.Failure(AppError.Storage))
-            val following = launch { LoggingSwitch(reads, koin.get<LogControl>()).follow() }
+            val following = launch { LoggingSwitch(reads, opening, koin.get<LogControl>()).follow() }
             runCurrent()
             following.cancel()
 
@@ -132,7 +139,7 @@ class LoggingSwitchTest {
             val reads = FakeSettingsStore(
                 listOf(listOf(Outcome.Failure(AppError.Storage)), listOf(Outcome.Success(LOGGING_ON))),
             )
-            val following = launch { LoggingSwitch(reads, koin.get<LogControl>()).follow() }
+            val following = launch { LoggingSwitch(reads, opening, koin.get<LogControl>()).follow() }
             runCurrent()
             advanceTimeBy(SETTING_READ_PAUSE - 1.milliseconds)
             runCurrent()
@@ -145,6 +152,35 @@ class LoggingSwitchTest {
 
             assertEquals(2, reads.observed.size)
             assertTrue(awaitLogContains(koin.get<AppDirectories>().logs, SwitchTestEvent.AfterTheRead.name))
+        } finally {
+            application.close()
+        }
+    }
+
+    /** ADR 0015: data that cannot be opened leaves the choice unknown, so lines are dropped, until it opens. */
+    @Test
+    fun withDataThatCannotBeOpenedTheSettingIsNotReadAndLinesAreDropped() = runTest {
+        val application = koinApplication<LoggingSwitchTestApplication>()
+        try {
+            val koin: Koin = application.koin
+            val late = FakeDataOpening(DataState.NotTried)
+            val reads = FakeSettingsStore(Outcome.Success(LOGGING_ON))
+            koin.get<AppLogger>().info(LogTag.App, SwitchTestEvent.BeforeTheRead)
+            val following = launch { LoggingSwitch(reads, late, koin.get<LogControl>()).follow() }
+
+            late.arrive(DataState.Refused(StorageCause.Damaged, detail = null))
+            advanceTimeBy(SETTING_READ_PAUSE * 2)
+            runCurrent()
+            assertEquals(emptyList(), reads.observed)
+
+            late.arrive(DataState.Opened(StartPoint.App))
+            runCurrent()
+            following.cancel()
+            koin.get<AppLogger>().info(LogTag.App, SwitchTestEvent.AfterTheRead)
+
+            val logs = koin.get<AppDirectories>().logs
+            assertTrue(awaitLogContains(logs, SwitchTestEvent.AfterTheRead.name))
+            assertFalse(awaitLogContains(logs, SwitchTestEvent.BeforeTheRead.name, wait = Duration.ZERO))
         } finally {
             application.close()
         }
@@ -165,7 +201,7 @@ class LoggingSwitchTest {
         val settings = FakeSettingsStore(Outcome.Success(LOGGING_OFF))
         val application = koinApplication<LoggingSwitchTestApplication>()
         try {
-            val following = launch { LoggingSwitch(settings, application.koin.get<LogControl>()).follow() }
+            val following = launch { LoggingSwitch(settings, opening, application.koin.get<LogControl>()).follow() }
             runCurrent()
             following.cancel()
         } finally {
@@ -175,18 +211,18 @@ class LoggingSwitchTest {
         assertEquals(listOf(SettingKey.LoggingEnabled), settings.observed)
     }
 
-    /** Whether Kermit's writer thread puts [text] into the current log file within [FILE_WAIT]. */
-    private fun awaitLogContains(logs: String, text: String): Boolean {
+    /** Whether Kermit's writer thread puts [text] into the current log file within [wait]. */
+    private fun awaitLogContains(logs: String, text: String, wait: Duration = FILE_WAIT): Boolean {
         val file = Path(logs, "app.log")
         val start = TimeSource.Monotonic.markNow()
-        while (start.elapsedNow() < FILE_WAIT) {
+        do {
             val content = if (SystemFileSystem.exists(file)) {
                 SystemFileSystem.source(file).buffered().use { it.readString() }
             } else {
                 ""
             }
             if (text in content) return true
-        }
+        } while (start.elapsedNow() < wait)
         return false
     }
 
@@ -198,7 +234,8 @@ class LoggingSwitchTest {
             val logger = koin.get<AppLogger>()
             logger.info(LogTag.App, SwitchTestEvent.BeforeTheRead)
 
-            val following = launch { LoggingSwitch(FakeSettingsStore(*reads), koin.get<LogControl>()).follow() }
+            val switch = LoggingSwitch(FakeSettingsStore(*reads), opening, koin.get<LogControl>())
+            val following = launch { switch.follow() }
             runCurrent()
             following.cancel()
             logger.error(LogTag.App, SwitchTestEvent.AfterTheRead, IllegalStateException("failed"), id = 1)

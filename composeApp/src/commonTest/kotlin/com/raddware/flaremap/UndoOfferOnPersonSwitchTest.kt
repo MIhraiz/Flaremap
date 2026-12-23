@@ -2,6 +2,9 @@ package com.raddware.flaremap
 
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.data.onboarding.StartPoint
+import com.raddware.flaremap.core.data.opening.DataState
+import com.raddware.flaremap.core.data.opening.StorageCause
 import com.raddware.flaremap.core.data.people.Person
 import com.raddware.flaremap.core.data.people.PersonDetails
 import com.raddware.flaremap.core.data.people.Relation
@@ -9,6 +12,7 @@ import com.raddware.flaremap.core.logging.LogTag
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.testing.FakeActivePerson
+import com.raddware.flaremap.core.testing.FakeDataOpening
 import com.raddware.flaremap.core.testing.FakePersonRepository
 import com.raddware.flaremap.core.testing.RecordingLogger
 import com.raddware.flaremap.core.toast.Toast
@@ -33,6 +37,7 @@ internal class UndoOfferTestApplication
 /** An undo offer does not outlive the person it was made for (UI-11, ADR 0011). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class UndoOfferOnPersonSwitchTest {
+    private val opening = FakeDataOpening()
     private val people = FakePersonRepository()
     private val activePerson = FakeActivePerson(people)
     private val logger = RecordingLogger()
@@ -52,7 +57,7 @@ class UndoOfferOnPersonSwitchTest {
         val second = person("Ben")
         val offer = undoOffer()
         val plain = center.show(Toast.Info(ShellMessage.PressBackAgainToExit))
-        backgroundScope.launch { UndoOfferOnPersonSwitch(activePerson, center, logger).follow() }
+        backgroundScope.launch { UndoOfferOnPersonSwitch(activePerson, opening, center, logger).follow() }
         assertEquals(ToastStatus.Showing, offer.status, "The first person read changes nothing")
 
         activePerson.select(second.id)
@@ -66,7 +71,7 @@ class UndoOfferOnPersonSwitchTest {
         val first = person("Ana")
         activePerson.select(first.id)
         val offer = undoOffer()
-        backgroundScope.launch { UndoOfferOnPersonSwitch(activePerson, center, logger).follow() }
+        backgroundScope.launch { UndoOfferOnPersonSwitch(activePerson, opening, center, logger).follow() }
 
         activePerson.select(first.id)
 
@@ -77,7 +82,7 @@ class UndoOfferOnPersonSwitchTest {
     fun renamingTheActivePersonKeepsTheOffer() = runTest(UnconfinedTestDispatcher()) {
         val first = person("Ana")
         val offer = undoOffer()
-        backgroundScope.launch { UndoOfferOnPersonSwitch(activePerson, center, logger).follow() }
+        backgroundScope.launch { UndoOfferOnPersonSwitch(activePerson, opening, center, logger).follow() }
 
         people.update(first.id, PersonDetails("Anna", first.accent, first.shape, first.relation))
 
@@ -90,7 +95,7 @@ class UndoOfferOnPersonSwitchTest {
         val offer = undoOffer()
         activePerson.failure = AppError.Storage
 
-        backgroundScope.launch { UndoOfferOnPersonSwitch(activePerson, center, logger).follow() }
+        backgroundScope.launch { UndoOfferOnPersonSwitch(activePerson, opening, center, logger).follow() }
 
         assertEquals(ToastStatus.Showing, offer.status)
         val expected = RecordingLogger.Entry(
@@ -101,12 +106,27 @@ class UndoOfferOnPersonSwitchTest {
         assertEquals(listOf(expected), logger.entries)
     }
 
+    /** ADR 0015: the read would fail, and be logged, if it came before the data is open. */
+    @Test
+    fun thePersonIsNotReadUntilTheDataIsOpen() = runTest(UnconfinedTestDispatcher()) {
+        person("Ana")
+        activePerson.failure = AppError.Storage
+        val late = FakeDataOpening(DataState.Refused(StorageCause.Damaged, detail = null))
+        backgroundScope.launch { UndoOfferOnPersonSwitch(activePerson, late, center, logger).follow() }
+        advanceTimeBy(ActivePersonRetryDelay * 2)
+        assertEquals(emptyList(), logger.entries)
+
+        late.arrive(DataState.Opened(StartPoint.App))
+
+        assertEquals(1, logger.entries.size)
+    }
+
     @Test
     fun aSwitchAfterAFailedReadStillEndsTheOffer() = runTest(UnconfinedTestDispatcher()) {
         person("Ana")
         val second = person("Ben")
         activePerson.failure = AppError.Storage
-        backgroundScope.launch { UndoOfferOnPersonSwitch(activePerson, center, logger).follow() }
+        backgroundScope.launch { UndoOfferOnPersonSwitch(activePerson, opening, center, logger).follow() }
         activePerson.failure = null
         advanceTimeBy(ActivePersonRetryDelay + 1.milliseconds)
         val offer = undoOffer()

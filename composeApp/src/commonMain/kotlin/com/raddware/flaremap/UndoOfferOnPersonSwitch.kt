@@ -1,6 +1,8 @@
 package com.raddware.flaremap
 
 import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.data.opening.DataOpening
+import com.raddware.flaremap.core.data.opening.whenOpen
 import com.raddware.flaremap.core.data.people.ActivePerson
 import com.raddware.flaremap.core.logging.AppLogger
 import com.raddware.flaremap.core.logging.LogEvent
@@ -30,15 +32,16 @@ internal enum class UndoOfferEvent : LogEvent {
 @Single
 internal class UndoOfferOnPersonSwitch(
     private val activePerson: ActivePerson,
+    private val opening: DataOpening,
     private val toasts: ToastCenter,
     private val logger: AppLogger,
 ) {
-    /** Follows the active person until the caller is cancelled. */
+    /** Follows the active person, once the data is open, until the caller is cancelled. */
     suspend fun follow() {
         var known = false
         var current: String? = null
         while (true) {
-            activePerson.observe().collect { outcome ->
+            opening.whenOpen(activePerson::observe).collect { outcome ->
                 when (outcome) {
                     is Outcome.Failure -> logger.warn(LogTag.App, UndoOfferEvent.ActivePersonUnreadable)
 

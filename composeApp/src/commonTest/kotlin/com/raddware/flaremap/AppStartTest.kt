@@ -26,17 +26,21 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
 import com.raddware.flaremap.core.data.onboarding.OnboardingProgress
 import com.raddware.flaremap.core.data.onboarding.OnboardingStep
+import com.raddware.flaremap.core.data.onboarding.StartPoint
+import com.raddware.flaremap.core.data.opening.DataState
+import com.raddware.flaremap.core.data.opening.StorageCause
 import com.raddware.flaremap.core.data.people.PersonDetails
 import com.raddware.flaremap.core.data.people.Relation
+import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
+import com.raddware.flaremap.core.testing.FakeDataOpening
 import com.raddware.flaremap.core.testing.FakeOnboardingProgress
 import com.raddware.flaremap.core.testing.FakePersonRepository
 import com.raddware.flaremap.core.testing.FakeSettingsStore
@@ -45,6 +49,7 @@ import com.raddware.flaremap.feature.illnesses.api.IllnessesRoute
 import com.raddware.flaremap.feature.onboarding.api.OnboardingRoute
 import com.raddware.flaremap.feature.settings.api.SettingsRoute
 import com.raddware.flaremap.feature.today.api.TodayRoute
+import kotlinx.coroutines.flow.first
 import org.koin.core.Koin
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -90,6 +95,7 @@ class AppStartTest {
     fun anUnfinishedOnboardingIsShownAgainInPlaceOfTheSavedScreens() = runComposeUiTest {
         koin.seedPerson()
         assertEquals(Outcome.Success(Unit), koin.get<OnboardingProgress>().moveTo(OnboardingStep.Trackers))
+        koin = restartTestApp()
         navigator().restore(NavigationSnapshot(listOf(listOf(TodayRoute, SettingsRoute))))
         show()
 
@@ -100,6 +106,7 @@ class AppStartTest {
     @Test
     fun withAPersonTheSavedScreensComeBackAndOnboardingIsNeverShown() = runComposeUiTest {
         koin.seedPerson()
+        koin = restartTestApp()
         val stacks = listOf(listOf(TodayRoute), listOf(IllnessesRoute))
         navigator().restore(NavigationSnapshot(stacks))
         show()
@@ -109,15 +116,18 @@ class AppStartTest {
         assertTrue(OnboardingRoute !in composed)
     }
 
-    /** S910: the error, in the stored language, in place of every screen; it counts as the app's first frame. */
+    /**
+     * S910: the error in place of every screen; it counts as the app's first frame. It is in the device's language,
+     * English here, whatever is stored (S1072), and keeps it although the stored one is read meanwhile (S1084).
+     */
     @Test
-    fun aStartThatCannotBeReadIsAnErrorAndTryAgainReadsItNow() = runComposeUiTest {
+    fun dataThatCannotBeOpenedIsAnErrorAndTryAgainOpensItNow() = runComposeUiTest {
         koin.get<SettingsStore>().put(SettingKey.Language, LANGUAGE_ARABIC)
+        koin.get<LanguageSetting>().language.first { it == AppLanguage.Arabic }
         people.create(SAM)
-        progress.readFailure = AppError.Storage
-        show(fakeStart())
+        show(fakeStart(REFUSED))
 
-        val error = hasText(ArabicShellStrings.startDidNotLoad)
+        val error = hasText(EnglishShellStrings.startDidNotLoad)
         onNode(error).assertIsDisplayed()
         // S1006: no desktop shortcut acts behind it.
         waitUntil(timeoutMillis = WAIT_MILLIS) { koin.get<ShellStore>().state.value.hiddenFor.isNotEmpty() }
@@ -125,9 +135,8 @@ class AppStartTest {
         onAllNodes(isTab).assertCountEquals(0)
         assertEquals(emptyList(), composed)
 
-        progress.readFailure = null
         val before = mainClock.currentTime
-        onNode(hasText(ArabicAppStrings.ui.retry) and hasClickAction()).performClick()
+        onNode(hasText(EnglishAppStrings.ui.retry) and hasClickAction()).performClick()
         waitUntil(timeoutMillis = WAIT_MILLIS) { composed.isNotEmpty() }
 
         assertTrue(mainClock.currentTime - before < SETTING_READ_PAUSE.inWholeMilliseconds, "not after the pause")
@@ -140,8 +149,7 @@ class AppStartTest {
     /** S1005, as on Android: no second Back is asked for, because the message for it would not be seen. */
     @Test
     fun backOnTheStartErrorReachesThePlatformAtOnce() = runComposeUiTest {
-        progress.readFailure = AppError.Storage
-        show(fakeStart(), leavesAppAtRoot = true)
+        show(fakeStart(REFUSED), leavesAppAtRoot = true)
 
         runOnUiThread { input.backCompleted() }
         waitForIdle()
@@ -179,7 +187,9 @@ class AppStartTest {
 
     private fun navigator(): AppNavigator = koin.get<AppNavigator>()
 
-    private fun fakeStart() = StartFollower(progress, navigator(), koin.get())
+    /** A start over the fakes whose data is in [first]; the next attempt opens it. */
+    private fun fakeStart(first: DataState = OPENED) =
+        StartFollower(FakeDataOpening(first, OPENED), koin.get(), progress, navigator(), koin.get())
 
     private fun ComposeUiTest.show(
         start: StartFollower = koin.get<StartFollower>(),
@@ -232,6 +242,8 @@ class AppStartTest {
         const val ILLNESSES = "Stand-in for Illnesses"
         const val ONBOARDING = "Stand-in for onboarding"
         const val WAIT_MILLIS = 5_000L
+        val OPENED = DataState.Opened(StartPoint.App)
+        val REFUSED = DataState.Refused(StorageCause.Damaged, detail = null)
         val SAM = PersonDetails("Sam", Accent.Blue, IdentityShape.Square, Relation.Me)
     }
 }

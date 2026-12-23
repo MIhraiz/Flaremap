@@ -18,8 +18,8 @@ import com.raddware.flaremap.core.ui.ErrorState
 import com.raddware.flaremap.core.ui.ErrorStateAction
 
 /**
- * Shown in place of the app while the start cannot be read (ADR 0014, decision 1; S910, S1004): never onboarding, which
- * would look like lost data. It leaves by itself once a read works.
+ * Shown in place of the app while the data cannot be opened (ADR 0014, decision 1; ADR 0015; S910, S1004): never
+ * onboarding, which would look like lost data. It leaves by itself once an attempt works.
  */
 @Composable
 internal fun StartErrorScreen(onRetry: () -> Unit, modifier: Modifier = Modifier) {

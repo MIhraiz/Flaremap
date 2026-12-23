@@ -1,7 +1,11 @@
 package com.raddware.flaremap.core.data.opening
 
 import com.raddware.flaremap.core.data.onboarding.StartPoint
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 
 /**
  * The one explicit step that opens the data at the app's start (ADR 0015, decision 1). Nothing else in the app reads
@@ -17,6 +21,15 @@ public interface DataOpening {
      * nor that SQLite itself does not load here.
      */
     public suspend fun open(): DataState
+}
+
+/**
+ * What [read] gives once the data is open; until then [read] is not called and nothing is emitted. Everything that
+ * reads at the app's start, before its host is shown, reads through this.
+ */
+public fun <T> DataOpening.whenOpen(read: () -> Flow<T>): Flow<T> = flow {
+    state.first { it is DataState.Opened }
+    emitAll(read())
 }
 
 /** What is known of the data. */

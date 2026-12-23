@@ -3,6 +3,8 @@ package com.raddware.flaremap
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
+import com.raddware.flaremap.core.data.opening.DataOpening
+import com.raddware.flaremap.core.data.opening.whenOpen
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.localization.LanguageSource
 import kotlinx.coroutines.flow.Flow
@@ -62,27 +64,34 @@ internal fun appLanguageOf(tag: String): AppLanguage =
  * device read on the main thread and a stored change on another thread cannot overwrite each other.
  */
 @Single
-internal class LanguageSetting(private val settings: SettingsStore, private val device: DeviceLanguage) :
-    LanguageSource {
+internal class LanguageSetting(
+    private val settings: SettingsStore,
+    private val opening: DataOpening,
+    private val device: DeviceLanguage,
+) : LanguageSource {
     private val choice = MutableStateFlow(LanguageChoice.System)
-    private val deviceTag = MutableStateFlow(device.tag())
-    private val current = MutableStateFlow(LanguageChoice.System.resolve(deviceTag.value))
+    private val readTag = MutableStateFlow(device.tag())
+    private val current = MutableStateFlow(LanguageChoice.System.resolve(readTag.value))
     private val read = MutableStateFlow(false)
 
     override val language: StateFlow<AppLanguage> = current.asStateFlow()
+
+    /** The device's language as last read, whatever the stored choice is. */
+    val deviceTag: StateFlow<String> = readTag.asStateFlow()
 
     /** Whether the stored choice has been read once, or its read failed or ended; it never turns false again. */
     val isRead: StateFlow<Boolean> = read.asStateFlow()
 
     /**
-     * Applies the stored choice and each change of it, and each device language [readDevice] gives, reading the
-     * device's language again first. It returns after a failed read, or when the store's flow ends.
+     * Applies the stored choice, read once the data is open, and each change of it, and each device language
+     * [readDevice] gives, reading the device's language again first. It returns after a failed read, or when the
+     * store's flow ends.
      */
     suspend fun follow() {
-        deviceTag.value = device.tag()
-        var tag = deviceTag.value
+        readTag.value = device.tag()
+        var tag = readTag.value
         try {
-            merge(storedEvents(), deviceTag.map(LanguageEvent::Device))
+            merge(storedEvents(), readTag.map(LanguageEvent::Device))
                 .transformWhile { event ->
                     emit(event)
                     event is LanguageEvent.Device || (event is LanguageEvent.Stored && event.outcome is Outcome.Success)
@@ -113,10 +122,10 @@ internal class LanguageSetting(private val settings: SettingsStore, private val 
      * activity for it (S303).
      */
     fun readDevice() {
-        deviceTag.value = device.tag()
+        readTag.value = device.tag()
     }
 
-    private fun storedEvents(): Flow<LanguageEvent> = settings.observe(SettingKey.Language)
+    private fun storedEvents(): Flow<LanguageEvent> = opening.whenOpen { settings.observe(SettingKey.Language) }
         .map<Outcome<String?>, LanguageEvent>(LanguageEvent::Stored)
         .onCompletion { cause -> if (cause == null) emit(LanguageEvent.StoreEnded) }
 }

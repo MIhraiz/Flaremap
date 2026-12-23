@@ -24,11 +24,12 @@ import org.koin.mp.KoinPlatform
 /**
  * The root every platform shows, after its entry has started Koin. A composition root (DI-02). It follows the stored
  * logging setting while it is shown; until the first read, log lines wait in memory (ADR 0008). There is no
- * application scope before C30, so the root's composition runs it. Until the stored language, theme and motion are read
- * it shows the app's logo (owner, 2026-12-12), and until the start is decided too: the app, or onboarding while nobody
- * exists or it was not finished (ADR 0014). A start that cannot be read is an error with "Try again". After that
- * everything below it is in the stored theme (ADR 0007) and language (ADR 0012), and moves as the stored motion setting
- * and the device say. The back stack is saved with the root's saved state and restored into the navigator before the
+ * application scope before C30, so the root's composition runs it. It shows the app's logo until the data is open, the
+ * stored language, theme and motion are read (owner, 2026-12-12) and the start is decided: the app, or onboarding while
+ * nobody exists or it was not finished (ADR 0014). Data that cannot be opened is an error with "Try again", in the
+ * device's language and the System theme, which stays until all of that is so (ADR 0015). After that everything below
+ * it is in the stored theme (ADR 0007) and language (ADR 0012), and moves as the stored motion setting and the device
+ * say. The back stack is saved with the root's saved state and restored into the navigator before the
  * host shows it (plan, D3). The debug crash overlay is composed first, so its controls come first in the tab order, and
  * drawn above the host (ADR 0010, decision 3); without the debug tools it draws nothing. On Android, Back at the first
  * screen asks for a second Back before the app is left (owner, 2026-12-05). The shell draws the navigation pill and the
@@ -63,7 +64,6 @@ internal fun AppRoot(
     val shell = remember { KoinPlatform.getKoin().get<ShellStore>() }
     val toastCenter = remember { KoinPlatform.getKoin().get<ToastCenter>() }
     val startup = remember { KoinPlatform.getKoin().get<StartupSettings>() }
-    val areSettingsRead by startup.isReady.collectAsState()
     val startState by start.state.collectAsState()
     // Collected, so the logo's spoken name and direction follow a language read during the hold.
     val shownLanguage by languageSetting.language.collectAsState()
@@ -71,23 +71,22 @@ internal fun AppRoot(
     LaunchedEffect(maskingSwitch) { maskingSwitch.follow() }
     LaunchedEffect(undoOffers) { undoOffers.follow() }
     LaunchedEffect(start) { start.follow() }
-    val isStartErrorShown = startState == StartState.Failed
+    val isStartErrorShown = startState is StartState.Failed
     // Each composition sends it again; the Reducer keeps one reason, so a repeat changes nothing.
     SideEffect { shell.dispatch(ShellIntent.StartErrorShown(isStartErrorShown)) }
     SideEffect { startup.onRootShown() }
     SavedBackStack(navigator, logger)
     // The start error draws no toasts, so it does not ask for a second Back either (S1005).
     ExitOnSecondBack(navigator, systemBack.leavesAppAtRoot && !isStartErrorShown, shellMessages)
-    val isReady = areSettingsRead && startState != StartState.Reading
-    StartupGate(isReady, shownLanguage, startup::onContentComposed, modifier) {
-        LocalAppProvider(languageSetting, appearance) {
-            // Around both, so the start error is laid out for the window too.
-            AppWindowSizeProvider(currentAppWindowSize()) {
-                if (isStartErrorShown) {
-                    StartErrorScreen(onRetry = start::tryAgain)
-                } else {
-                    AppWindow(navigator, shell, toastCenter, entries)
-                }
+    StartupGate(startState != StartState.Reading, shownLanguage, startup::onContentComposed, modifier) {
+        if (isStartErrorShown) {
+            StartErrorProvider(languageSetting, appearance) {
+                AppWindowSizeProvider(currentAppWindowSize()) { StartErrorScreen(onRetry = start::tryAgain) }
+            }
+        } else {
+            // Composed anew after the start error too, so it begins with the settings just read.
+            LocalAppProvider(languageSetting, appearance) {
+                AppWindowSizeProvider(currentAppWindowSize()) { AppWindow(navigator, shell, toastCenter, entries) }
             }
         }
     }

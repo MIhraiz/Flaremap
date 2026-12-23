@@ -8,6 +8,8 @@ import androidx.compose.runtime.remember
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
+import com.raddware.flaremap.core.data.opening.DataOpening
+import com.raddware.flaremap.core.data.opening.whenOpen
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.ThemeMode
 import com.raddware.flaremap.core.localization.AppLanguage
@@ -31,18 +33,19 @@ internal const val THEME_DARK: String = "dark"
  * activity: [lastMode] lets a recreated root start in the mode already shown instead of flashing [ThemeMode.System].
  */
 @Single
-internal class ThemeSetting(private val settings: SettingsStore) {
+internal class ThemeSetting(private val settings: SettingsStore, private val opening: DataOpening) {
     private val last = MutableStateFlow(ThemeMode.System)
 
     /** The mode [modes] last gave in this process; [ThemeMode.System] before the first read. */
     val lastMode: ThemeMode get() = last.value
 
     /**
-     * The stored mode, then each change. Not set, or a text that is none of the three, is [ThemeMode.System], the
-     * default. A failed read gives nothing, so the theme keeps what it shows, and the store's flow then ends: changes
-     * are not followed until the setting is read again, when [modes] is collected again (the root is composed again).
+     * The stored mode once the data is open, then each change. Not set, or a text that is none of the three, is
+     * [ThemeMode.System], the default. A failed read gives nothing, so the theme keeps what it shows, and the store's
+     * flow then ends: changes are not followed until the setting is read again, when [modes] is collected again (the
+     * root is composed again).
      */
-    fun modes(): Flow<ThemeMode> = settings.observe(SettingKey.ThemeMode).mapNotNull { outcome ->
+    fun modes(): Flow<ThemeMode> = opening.whenOpen { settings.observe(SettingKey.ThemeMode) }.mapNotNull { outcome ->
         when (outcome) {
             is Outcome.Failure -> null
             is Outcome.Success -> themeModeOf(outcome.value)

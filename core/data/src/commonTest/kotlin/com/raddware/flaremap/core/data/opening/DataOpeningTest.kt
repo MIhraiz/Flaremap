@@ -15,11 +15,15 @@ import com.raddware.flaremap.core.data.onboarding.StartPoint
 import com.raddware.flaremap.core.data.onboarding.settings
 import com.raddware.flaremap.core.data.people.execute
 import com.raddware.flaremap.core.data.people.value
+import com.raddware.flaremap.core.testing.FakeDataOpening
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -41,7 +45,7 @@ class DataOpeningTest {
 
         assertEquals(nobody, start.opening.state.value)
         assertEquals(emptyList(), start.database.onboardingDao().people())
-        assertEquals(0, start.gate.refusedOpens)
+        assertEquals(0, start.gate.refusedOpens.value)
     }
 
     @Test
@@ -144,13 +148,36 @@ class DataOpeningTest {
     @Test
     fun theGateIsShutUntilTheDataIsOpenAndCountsWhoCameTooEarly() = withStart { folder, start ->
         assertFailsWith<SQLiteException> { start.database.settingDao().observe("theme_mode").first() }
-        assertEquals(1, start.gate.refusedOpens)
+        assertEquals(1, start.gate.refusedOpens.value)
         assertTrue(DATABASE !in folder.names)
 
         start.opening.open()
 
         assertEquals(null, start.database.settingDao().observe("theme_mode").first())
-        assertEquals(1, start.gate.refusedOpens)
+        assertEquals(1, start.gate.refusedOpens.value)
+    }
+
+    /** A failed attempt does not let a reader in, and one that waits comes in by itself once the data is open. */
+    @Test
+    fun whoReadsWhenOpenIsNotCalledBefore() = runTest {
+        val late = FakeDataOpening(DataState.NotTried)
+        var calls = 0
+        val read = async {
+            late.whenOpen {
+                calls++
+                flowOf("read")
+            }.toList()
+        }
+        for (state in listOf(DataState.NotTried, DataState.Refused(StorageCause.InUse, detail = null))) {
+            late.arrive(state)
+            runCurrent()
+            assertEquals(0, calls)
+        }
+
+        late.arrive(DataState.Opened(StartPoint.App))
+
+        assertEquals(listOf("read"), read.await())
+        assertEquals(1, calls)
     }
 
     @Test

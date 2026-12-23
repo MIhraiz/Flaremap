@@ -3,6 +3,8 @@ package com.raddware.flaremap
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
+import com.raddware.flaremap.core.data.opening.DataOpening
+import com.raddware.flaremap.core.data.opening.whenOpen
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.mapNotNull
@@ -50,7 +52,11 @@ internal fun motionModeOf(text: String?): MotionMode = when (text) {
  * motion already in use.
  */
 @Single
-internal class MotionSetting(private val settings: SettingsStore, private val device: SystemReducedMotion) {
+internal class MotionSetting(
+    private val settings: SettingsStore,
+    private val opening: DataOpening,
+    private val device: SystemReducedMotion,
+) {
     private val lastStored = MutableStateFlow(MotionMode.System)
     private val lastDevice = MutableStateFlow(false)
 
@@ -61,11 +67,12 @@ internal class MotionSetting(private val settings: SettingsStore, private val de
     val lastDeviceValue: Boolean get() = lastDevice.value
 
     /**
-     * The stored mode, then each change. Not set, or a text that is none of the three, is [MotionMode.System]. A failed
-     * read gives nothing, so the motion keeps its mode, and changes are not followed until [modes] is collected again,
-     * as for the theme. The device's value is followed meanwhile, because it is read apart.
+     * The stored mode once the data is open, then each change. Not set, or a text that is none of the three, is
+     * [MotionMode.System]. A failed read gives nothing, so the motion keeps its mode, and changes are not followed
+     * until [modes] is collected again, as for the theme. The device's value is followed meanwhile, because it is read
+     * apart.
      */
-    fun modes(): Flow<MotionMode> = settings.observe(SettingKey.MotionMode).mapNotNull { outcome ->
+    fun modes(): Flow<MotionMode> = opening.whenOpen { settings.observe(SettingKey.MotionMode) }.mapNotNull { outcome ->
         when (outcome) {
             is Outcome.Failure -> null
             is Outcome.Success -> motionModeOf(outcome.value)

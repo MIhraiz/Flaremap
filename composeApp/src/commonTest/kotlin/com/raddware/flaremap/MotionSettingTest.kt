@@ -12,6 +12,7 @@ import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.core.testing.FakeDataOpening
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
@@ -25,6 +26,8 @@ import kotlin.test.assertTrue
 
 /** The stored motion setting (SPEC H4): its texts, the value with the device's, and the theme following it. */
 class MotionSettingTest {
+    private val opening = FakeDataOpening()
+
     @Test
     fun eachStoredTextIsItsMode() = runTest {
         val cases = mapOf(
@@ -40,7 +43,7 @@ class MotionSettingTest {
             val store = MotionReadsStore(Outcome.Success(text))
             assertEquals(
                 listOf(mode),
-                MotionSetting(store, FakeSystemReducedMotion()).modes().toList(),
+                MotionSetting(store, opening, FakeSystemReducedMotion()).modes().toList(),
                 "Stored: $text",
             )
             assertEquals(listOf(SettingKey.MotionMode), store.observed)
@@ -57,7 +60,7 @@ class MotionSettingTest {
 
         assertEquals(
             listOf(MotionMode.Reduced, MotionMode.Full),
-            MotionSetting(store, FakeSystemReducedMotion()).modes().toList(),
+            MotionSetting(store, opening, FakeSystemReducedMotion()).modes().toList(),
         )
     }
 
@@ -78,7 +81,7 @@ class MotionSettingTest {
         var reduced = false
         setContent {
             FlaremapTheme(
-                appearanceOf(ThemeSetting(store), MotionSetting(store, device)),
+                appearanceOf(ThemeSetting(store, opening), MotionSetting(store, opening, device)),
                 language = AppLanguage.English,
                 systemIsDark = false,
             ) {
@@ -110,7 +113,7 @@ class MotionSettingTest {
         var reduced = true
         setContent {
             FlaremapTheme(
-                appearanceOf(ThemeSetting(store), MotionSetting(store, device)),
+                appearanceOf(ThemeSetting(store, opening), MotionSetting(store, opening, device)),
                 language = AppLanguage.English,
                 systemIsDark = false,
             ) {
@@ -130,8 +133,8 @@ class MotionSettingTest {
     @Test
     fun aRecreatedRootStartsWithTheMotionAlreadyInUse() = runComposeUiTest {
         val store = LiveMotionStore().apply { arrive(Outcome.Success(MOTION_REDUCED)) }
-        val setting = MotionSetting(store, FakeSystemReducedMotion())
-        val theme = ThemeSetting(store)
+        val setting = MotionSetting(store, opening, FakeSystemReducedMotion())
+        val theme = ThemeSetting(store, opening)
         var generation by mutableIntStateOf(0)
         val firstFrames = mutableMapOf<Int, Boolean>()
         var reduced = false

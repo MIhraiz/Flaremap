@@ -4,6 +4,8 @@ import com.raddware.flaremap.core.common.BuildInfo
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
+import com.raddware.flaremap.core.data.opening.DataOpening
+import com.raddware.flaremap.core.data.opening.whenOpen
 import com.raddware.flaremap.core.designsystem.AppDensity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,7 +56,11 @@ internal fun displaySizeModeOf(text: String?): DisplaySizeMode = when (text) {
  * Android activity: [lastMode] lets a recreated root start in the density already shown.
  */
 @Single
-internal class DisplaySizeSetting(private val settings: SettingsStore, buildInfo: BuildInfo) {
+internal class DisplaySizeSetting(
+    private val settings: SettingsStore,
+    private val opening: DataOpening,
+    buildInfo: BuildInfo,
+) {
     private val isDesktop = buildInfo.platform == DESKTOP_PLATFORM
     private val last = MutableStateFlow(DisplaySizeMode.Automatic)
 
@@ -68,14 +74,16 @@ internal class DisplaySizeSetting(private val settings: SettingsStore, buildInfo
     fun densityOf(mode: DisplaySizeMode): AppDensity = mode.density(isDesktop)
 
     /**
-     * The stored mode, then each change. Not set, or a text that is none of the three, is [DisplaySizeMode.Automatic].
-     * A failed read gives nothing, so the density keeps what it shows, and changes are not followed until [modes] is
-     * collected again, as for the theme.
+     * The stored mode once the data is open, then each change. Not set, or a text that is none of the three, is
+     * [DisplaySizeMode.Automatic]. A failed read gives nothing, so the density keeps what it shows, and changes are not
+     * followed until [modes] is collected again, as for the theme.
      */
-    fun modes(): Flow<DisplaySizeMode> = settings.observe(SettingKey.DisplaySize).mapNotNull { outcome ->
-        when (outcome) {
-            is Outcome.Failure -> null
-            is Outcome.Success -> displaySizeModeOf(outcome.value)
+    fun modes(): Flow<DisplaySizeMode> = opening.whenOpen { settings.observe(SettingKey.DisplaySize) }
+        .mapNotNull { outcome ->
+            when (outcome) {
+                is Outcome.Failure -> null
+                is Outcome.Success -> displaySizeModeOf(outcome.value)
+            }
         }
-    }.onEach { last.value = it }
+        .onEach { last.value = it }
 }

@@ -97,7 +97,7 @@ class DataResetTest {
 
                 assertEquals(nobody, start.opening.open())
                 assertEquals(emptyList(), start.database.onboardingDao().people())
-                assertEquals(0, start.gate.refusedOpens)
+                assertEquals(0, start.gate.refusedOpens.value)
             }
         }
     }

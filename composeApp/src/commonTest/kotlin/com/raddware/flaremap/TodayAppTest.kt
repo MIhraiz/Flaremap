@@ -227,6 +227,7 @@ class TodayAppTest {
     ) {
         // The menu and the bar are judged in English, whatever the machine's language.
         koin.get<SettingsStore>().put(SettingKey.Language, storedTextOf(AppLanguage.English))
+        koin = restartTestApp()
         val owner = object : ViewModelStoreOwner {
             override val viewModelStore = viewModels
         }

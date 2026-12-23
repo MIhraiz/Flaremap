@@ -6,6 +6,7 @@ import com.raddware.flaremap.core.data.SettingKey
 import com.raddware.flaremap.core.data.SettingsStore
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.localization.LanguageSource
+import com.raddware.flaremap.core.testing.FakeDataOpening
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,8 @@ import kotlin.test.assertTrue
 
 /** The language setting (ADR 0012, section 2): System follows the device, a choice overrides it, a change is live. */
 class LanguageSettingTest {
+    private val opening = FakeDataOpening()
+
     @Test
     fun eachStoredTextIsItsChoiceAndAnyOtherIsSystem() {
         val cases = mapOf(
@@ -69,14 +72,14 @@ class LanguageSettingTest {
     fun theFirstValueIsTheDevicesLanguageBeforeTheStoredChoiceArrives() {
         val store = MemorySettingsStore(LANGUAGE_ENGLISH)
 
-        assertEquals(AppLanguage.Arabic, LanguageSetting(store, FakeDeviceLanguage("ar-JO")).language.value)
-        assertEquals(AppLanguage.English, LanguageSetting(store, FakeDeviceLanguage("fr")).language.value)
+        assertEquals(AppLanguage.Arabic, LanguageSetting(store, opening, FakeDeviceLanguage("ar-JO")).language.value)
+        assertEquals(AppLanguage.English, LanguageSetting(store, opening, FakeDeviceLanguage("fr")).language.value)
     }
 
     @Test
     fun theStoredChoiceAndEachChangeApplyWhileFollowed() = runTest {
         val store = MemorySettingsStore(null)
-        val setting = LanguageSetting(store, FakeDeviceLanguage("en"))
+        val setting = LanguageSetting(store, opening, FakeDeviceLanguage("en"))
         followIn(setting)
 
         assertEquals(AppLanguage.English, setting.language.value)
@@ -101,7 +104,7 @@ class LanguageSettingTest {
     @Test
     fun followingAgainReadsTheDeviceAgain() = runTest {
         val device = FakeDeviceLanguage("en")
-        val setting = LanguageSetting(MemorySettingsStore(LANGUAGE_SYSTEM), device)
+        val setting = LanguageSetting(MemorySettingsStore(LANGUAGE_SYSTEM), opening, device)
         val first = backgroundScope.launch { setting.follow() }
         runCurrent()
         assertEquals(AppLanguage.English, setting.language.value)
@@ -117,7 +120,7 @@ class LanguageSettingTest {
     fun readingTheDeviceAgainChangesSystemAndKeepsAChoice() = runTest {
         val device = FakeDeviceLanguage("en")
         val store = MemorySettingsStore(LANGUAGE_SYSTEM)
-        val setting = LanguageSetting(store, device)
+        val setting = LanguageSetting(store, opening, device)
         followIn(setting)
 
         device.current = "ar"
@@ -141,7 +144,7 @@ class LanguageSettingTest {
     fun aDeviceReadAndAStoredChangeTogetherEndInTheLatestOfBoth() = runTest {
         val device = FakeDeviceLanguage("en")
         val store = MemorySettingsStore(LANGUAGE_SYSTEM)
-        val setting = LanguageSetting(store, device)
+        val setting = LanguageSetting(store, opening, device)
         followIn(setting)
 
         device.current = "ar"
@@ -168,16 +171,16 @@ class LanguageSettingTest {
 
             override suspend fun put(key: SettingKey, value: String?): Outcome<Unit> = Outcome.Success(Unit)
         }
-        val waiting = LanguageSetting(never, FakeDeviceLanguage("en"))
+        val waiting = LanguageSetting(never, opening, FakeDeviceLanguage("en"))
         followIn(waiting)
         assertFalse(waiting.isRead.value, "No answer yet")
 
-        val stored = LanguageSetting(MemorySettingsStore(LANGUAGE_ARABIC), FakeDeviceLanguage("en"))
+        val stored = LanguageSetting(MemorySettingsStore(LANGUAGE_ARABIC), opening, FakeDeviceLanguage("en"))
         assertFalse(stored.isRead.value, "Not read before following")
         followIn(stored)
         assertTrue(stored.isRead.value, "Read")
 
-        val failing = LanguageSetting(FailingSettingsStore, FakeDeviceLanguage("ar"))
+        val failing = LanguageSetting(FailingSettingsStore, opening, FakeDeviceLanguage("ar"))
         failing.follow()
         assertTrue(failing.isRead.value, "A failed read counts as read")
         assertEquals(AppLanguage.Arabic, failing.language.value, "and leaves System, the device's language")
@@ -191,7 +194,7 @@ class LanguageSettingTest {
 
             override suspend fun put(key: SettingKey, value: String?): Outcome<Unit> = Outcome.Success(Unit)
         }
-        val setting = LanguageSetting(store, FakeDeviceLanguage("en"))
+        val setting = LanguageSetting(store, opening, FakeDeviceLanguage("en"))
 
         setting.follow()
 
@@ -204,7 +207,7 @@ class LanguageSettingTest {
         try {
             val store = koin.get<SettingsStore>()
             assertEquals(Outcome.Success(Unit), store.put(SettingKey.Language, LANGUAGE_ARABIC))
-            val later = LanguageSetting(store, FakeDeviceLanguage("en"))
+            val later = LanguageSetting(store, opening, FakeDeviceLanguage("en"))
             backgroundScope.launch { later.follow() }
 
             // The real store reads on its own thread; the test waits for the stored choice, or times out.
