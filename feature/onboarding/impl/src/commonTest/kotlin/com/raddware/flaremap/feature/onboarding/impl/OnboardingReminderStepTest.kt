@@ -71,7 +71,7 @@ class OnboardingReminderStepTest : OnboardingStoreTest() {
         val store = harness()
         advanceUntilIdle()
         store.dispatch(OnboardingIntent.ReminderTimeChanged(QUARTER_PAST_NINE))
-        eveningWriteFailure = AppError.Storage
+        writes.failure = AppError.Storage
 
         store.dispatch(OnboardingIntent.Next(OnboardingStep.Reminder))
         advanceUntilIdle()

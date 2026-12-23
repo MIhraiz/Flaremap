@@ -1,6 +1,5 @@
 package com.raddware.flaremap.feature.onboarding.impl
 
-import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.illnesses.IllnessDetails
 import com.raddware.flaremap.core.data.illnesses.IllnessTemplate
@@ -12,7 +11,6 @@ import com.raddware.flaremap.core.data.onboarding.StartPoint
 import com.raddware.flaremap.core.data.people.Person
 import com.raddware.flaremap.core.data.people.PersonDetails
 import com.raddware.flaremap.core.data.people.Relation
-import com.raddware.flaremap.core.data.reminders.EveningTimeRepository
 import com.raddware.flaremap.core.data.trackers.InputStyle
 import com.raddware.flaremap.core.data.trackers.TrackerDefinition
 import com.raddware.flaremap.core.data.trackers.TrackerKey
@@ -74,12 +72,8 @@ open class OnboardingStoreTest {
     internal val workDays = FakeWorkDaysRepository(sleep, people)
     internal val evening = FakeEveningTimeRepository(people)
 
-    /** Makes only the evening time's writes fail, so the reads after them still succeed. */
-    internal var eveningWriteFailure: AppError? = null
-    private val eveningWrites = object : EveningTimeRepository by evening {
-        override suspend fun set(personId: String, minuteOfDay: Int?): Outcome<Unit> =
-            eveningWriteFailure?.let { Outcome.Failure(it) } ?: evening.set(personId, minuteOfDay)
-    }
+    /** The steps' writes, failing alone while [FailingWrites.failure] is set. */
+    internal val writes = FailingWrites(people, illnesses, trackers, workDays, evening)
 
     /** The region's first day as the platforms number it ([RegionWeek]): Monday unless a test sets another. */
     internal var firstDay = 2
@@ -87,12 +81,12 @@ open class OnboardingStoreTest {
     internal fun processor() = OnboardingProcessor(
         OnboardingWork(progress, logger),
         OnboardingStepWorks(
-            NameStepWork(people, activePerson),
-            IllnessesStepWork(illnesses, removal, activePerson, templates, languages),
-            MetricsStepWork(illnesses, metrics, activePerson),
-            TrackersStepWork(trackers, trackerDefinitions, activePerson),
-            WorkDaysStepWork(workDays, activePerson) { firstDay },
-            ReminderStepWork(eveningWrites, activePerson),
+            NameStepWork(writes.people, activePerson),
+            IllnessesStepWork(writes.illnesses, removal, activePerson, templates, languages),
+            MetricsStepWork(writes.illnesses, metrics, activePerson),
+            TrackersStepWork(writes.trackers, trackerDefinitions, activePerson),
+            WorkDaysStepWork(writes.workDays, activePerson) { firstDay },
+            ReminderStepWork(writes.evening, activePerson),
         ),
         navigation,
         toasts,

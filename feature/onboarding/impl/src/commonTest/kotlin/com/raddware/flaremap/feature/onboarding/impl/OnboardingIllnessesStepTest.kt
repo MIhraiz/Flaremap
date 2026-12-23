@@ -202,13 +202,32 @@ class OnboardingIllnessesStepTest : OnboardingStoreTest() {
         advanceUntilIdle()
         store.dispatch(OnboardingIntent.IllnessTicked(SINUSITIS.key, ticked = true))
         advanceUntilIdle()
-        illnesses.failure = AppError.Storage
+        writes.failure = AppError.Storage
 
         store.dispatch(OnboardingIntent.Next(OnboardingStep.Illnesses))
         advanceUntilIdle()
 
         assertEquals(OnboardingStep.Illnesses, store.state.step)
         assertEquals(setOf(SINUSITIS.key), store.state.answers.illnesses.ticked)
+        assertEquals(1, toaster.shown.size)
+    }
+
+    /** A failed save of the switches keeps the metrics step and the switch, with the toast (UI-12). */
+    @Test
+    fun aFailedMetricsWriteKeepsTheStep() = runTest {
+        illness(stoppedAt(OnboardingStep.Metrics), withMetric = true)
+        val store = harness()
+        advanceUntilIdle()
+        val soreness = store.state.answers.metrics.groups.single().metrics.single { it.name == SORENESS.name }
+        store.dispatch(OnboardingIntent.RequiredChanged(soreness.id, required = true))
+        advanceUntilIdle()
+        writes.failure = AppError.Storage
+
+        store.dispatch(OnboardingIntent.Next(OnboardingStep.Metrics))
+        advanceUntilIdle()
+
+        assertEquals(OnboardingStep.Metrics, store.state.step)
+        assertEquals(listOf(true, true), store.state.answers.metrics.groups.single().metrics.map { it.required })
         assertEquals(1, toaster.shown.size)
     }
 

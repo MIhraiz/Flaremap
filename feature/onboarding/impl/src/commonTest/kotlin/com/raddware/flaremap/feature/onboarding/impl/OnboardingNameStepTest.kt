@@ -18,6 +18,25 @@ import kotlin.test.assertIs
 
 /** The name step's writes (ADR 0014, decision 2; S912, S913, S918). */
 class OnboardingNameStepTest : OnboardingStoreTest() {
+    /** A failed write of a person already stored keeps the name step and the name typed, with the toast (UI-12). */
+    @Test
+    fun aFailedWriteOfAStoredPersonKeepsTheStep() = runTest {
+        stoppedAt(OnboardingStep.Name)
+        val store = harness()
+        advanceUntilIdle()
+        store.dispatch(OnboardingIntent.NameChanged("Noor"))
+        advanceUntilIdle()
+        writes.failure = AppError.Storage
+
+        store.dispatch(OnboardingIntent.Next(OnboardingStep.Name))
+        advanceUntilIdle()
+
+        assertEquals(OnboardingStep.Name, store.state.step)
+        assertEquals("Noor", store.state.answers.name.name)
+        assertEquals("Sam", people.people.single().name)
+        assertEquals(1, toaster.shown.size)
+    }
+
     @Test
     fun withNobodyTheMarkerIsStoredFirstAndAFailedPersonWriteKeepsTheStepUntilTryAgain() = runTest {
         val store = harness()
