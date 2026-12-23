@@ -20,6 +20,8 @@ class ShellStringsTest {
     fun theSelectorGivesEachLanguageItsOwnObject() {
         assertSame(EnglishShellStrings, shellStrings(AppLanguage.English))
         assertSame(ArabicShellStrings, shellStrings(AppLanguage.Arabic))
+        assertSame(EnglishShellStrings, EnglishShellStrings.startError)
+        assertSame(ArabicShellStrings, ArabicShellStrings.startError)
         assertSame(EnglishShellStrings, EnglishShellStrings.crash)
         assertSame(ArabicShellStrings, ArabicShellStrings.crash)
     }

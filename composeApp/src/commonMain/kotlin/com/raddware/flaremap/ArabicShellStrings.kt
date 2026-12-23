@@ -3,8 +3,8 @@ package com.raddware.flaremap
 import com.raddware.flaremap.core.localization.ArabicPlural
 import com.raddware.flaremap.core.localization.isolate
 
-/** [ShellStrings] in Arabic, with its crash part. */
-internal object ArabicShellStrings : ShellStrings, ShellStrings.Crash {
+/** [ShellStrings] in Arabic, with its start error and crash parts. */
+internal object ArabicShellStrings : ShellStrings, ShellStrings.StartError, ShellStrings.Crash {
     override val appName: String = "Flaremap"
     override val navToday: String = "اليوم"
     override val navIllnesses: String = "الأمراض"
@@ -18,6 +18,9 @@ internal object ArabicShellStrings : ShellStrings, ShellStrings.Crash {
     override val discard: String = "تجاهل"
     override val closeQuestion: String = "إغلاق"
     override val startDidNotLoad: String = "تعذّر تحميل بياناتك"
+    override val startError: ShellStrings.StartError = this
+    override val saveCopy: String = "حفظ نسخة"
+    override val deleteEverything: String = "احذف كل شيء"
     override val crash: ShellStrings.Crash = this
     override val crashOffer: ShellStrings.CrashOffer = ArabicCrashOffer
     override val crashRecordNotDeleted: String = "لم يُحذف سجل العطل. سيُعرض مرة أخرى عند التشغيل التالي."
