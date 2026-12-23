@@ -1,0 +1,378 @@
+package com.raddware.flaremap
+
+import com.raddware.flaremap.core.data.opening.StorageCause
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** The buttons for each cause, and every partial in each State the start error has (MVI-06; ADR 0015, decision 3). */
+class StartErrorReducerTest {
+    private val copySaved = StartErrorNotice.CopySaved("flaremap-data-2026-01-02.zip")
+    private val hidden = StartErrorState()
+    private val shown = StartErrorState(cause = StorageCause.NotKnown)
+    private val asked = shown.copy(question = StartFreshQuestion())
+    private val ticked = shown.copy(question = StartFreshQuestion(isUnderstood = true))
+    private val saving = shown.copy(work = StartErrorWork.Saving)
+    private val savingAsked = ticked.copy(work = StartErrorWork.Saving)
+    private val deleting = ticked.copy(work = StartErrorWork.Deleting)
+    private val every = listOf(shown, asked, ticked, saving, savingAsked, deleting)
+
+    private val notices = listOf(
+        copySaved,
+        StartErrorNotice.CopyNotWritten,
+        StartErrorNotice.CopyNotRead,
+        StartErrorNotice.UnlockNotConfirmed,
+        StartErrorNotice.UpdateNotBuilt,
+        StartErrorNotice.NothingDeleted,
+        StartErrorNotice.DeleteUnfinished,
+    )
+
+    /** The delete runs and the cause that came meanwhile does not offer it. */
+    private val deletingHeld = deleting.copy(cause = StorageCause.InUse)
+    private val columns = listOf(shown, asked, ticked, saving, savingAsked, deleting, deletingHeld)
+
+    /** Every partial after the first cause, with the State it gives from each of [columns], in their order. */
+    private val table: Map<StartErrorPartial, List<StartErrorState>> = mapOf(
+        StartErrorPartial.CauseShown(StorageCause.NotKnown) to columns.dropLast(1) + deleting,
+        StartErrorPartial.CauseShown(StorageCause.InUse) to
+            listOf(held, held, held, heldSaving, heldSaving, deletingHeld, deletingHeld),
+        StartErrorPartial.Left to columns.map { hidden },
+        StartErrorPartial.RetryStarted to columns.map { it.copy(isRetrying = true) },
+        StartErrorPartial.RetryEnded to columns,
+        StartErrorPartial.SavingStarted to
+            listOf(saving, asked.copy(work = StartErrorWork.Saving), savingAsked) + columns.drop(3),
+        StartErrorPartial.SavingEnded(null) to listOf(shown, asked, ticked, shown, ticked, deleting, deletingHeld),
+        StartErrorPartial.SavingEnded(copySaved) to
+            listOf(savedOnScreen, asked.saved(), ticked.saved(), savedOnScreen, ticked.saved()) + columns.drop(5),
+        StartErrorPartial.SavingEnded(notWritten) to listOf(shown, asked, ticked, shown, ticked)
+            .map { it.telling(notWritten) } + columns.drop(5),
+        StartErrorPartial.DeletingNotConfirmed to
+            listOf(shown, asked, ticked.telling(StartErrorNotice.UnlockNotConfirmed)) + columns.drop(3),
+        StartErrorPartial.DeletingStarted to listOf(shown, asked, deleting) + columns.drop(3),
+        StartErrorPartial.DeletingEnded(null) to columns.take(5) + listOf(shown, held),
+        StartErrorPartial.DeletingEnded(StartErrorNotice.NothingDeleted) to
+            columns.take(5) + deleteEnded(StartErrorNotice.NothingDeleted),
+        StartErrorPartial.DeletingEnded(StartErrorNotice.DeleteUnfinished) to
+            columns.take(5) + deleteEnded(StartErrorNotice.DeleteUnfinished),
+        StartErrorPartial.DeletingFailed to
+            columns.take(5).map { it.telling(StartErrorNotice.NothingDeleted) } +
+            deleteEnded(StartErrorNotice.DeleteUnfinished),
+        StartErrorPartial.Noticed(notWritten) to columns.map { it.telling(notWritten) },
+        StartErrorPartial.NoticeDismissed to columns,
+        StartErrorPartial.QuestionOpened to listOf(asked) + columns.drop(1),
+        StartErrorPartial.QuestionClosed to listOf(shown, shown, shown, saving, saving, deleting, deletingHeld),
+        StartErrorPartial.UnderstoodSet(true) to listOf(shown, ticked) + columns.drop(2),
+        StartErrorPartial.UnderstoodSet(false) to
+            listOf(shown, asked, asked, saving, asked.copy(work = StartErrorWork.Saving), deleting, deletingHeld),
+    )
+
+    private val held get() = StartErrorState(cause = StorageCause.InUse)
+    private val heldSaving get() = held.copy(work = StartErrorWork.Saving)
+    private val notWritten get() = StartErrorNotice.CopyNotWritten
+    private val savedOnScreen get() = shown.copy(isCopySaved = true, notice = copySaved)
+
+    private fun StartErrorState.saved() = copy(isCopySaved = true)
+
+    /** The card is in the question while that is open, and on the screen otherwise. */
+    private fun StartErrorState.telling(notice: StartErrorNotice): StartErrorState = when (val open = question) {
+        null -> copy(notice = notice)
+        else -> copy(question = open.copy(notice = notice))
+    }
+
+    private fun deleteEnded(notice: StartErrorNotice): List<StartErrorState> =
+        listOf(deleting, deletingHeld).map { it.copy(work = null).telling(notice) }
+
+    /** Which partial it is; a new one does not compile until it is counted here and has its rows in [table]. */
+    private fun kindOf(partial: StartErrorPartial): Int = when (partial) {
+        is StartErrorPartial.CauseShown -> 0
+        StartErrorPartial.Left -> 1
+        StartErrorPartial.RetryStarted -> 2
+        StartErrorPartial.RetryEnded -> 3
+        StartErrorPartial.SavingStarted -> 4
+        is StartErrorPartial.SavingEnded -> 5
+        StartErrorPartial.DeletingNotConfirmed -> 6
+        StartErrorPartial.DeletingStarted -> 7
+        is StartErrorPartial.DeletingEnded -> 8
+        StartErrorPartial.DeletingFailed -> 9
+        is StartErrorPartial.Noticed -> 10
+        StartErrorPartial.NoticeDismissed -> 11
+        StartErrorPartial.QuestionOpened -> 12
+        StartErrorPartial.QuestionClosed -> 13
+        is StartErrorPartial.UnderstoodSet -> 14
+    }
+
+    private fun StartErrorState.after(vararg partials: StartErrorPartial): StartErrorState =
+        partials.fold(this, StartErrorReducer::reduce)
+
+    /** MVI-06: every partial in every State, those that change nothing included. */
+    @Test
+    fun everyPartialInEveryState() {
+        assertEquals((0..14).toSet(), table.keys.map(::kindOf).toSet())
+        for ((partial, expected) in table) {
+            assertEquals(columns.size, expected.size, "$partial")
+            columns.forEachIndexed { index, state ->
+                assertEquals(expected[index], state.after(partial), "$partial in $state")
+            }
+        }
+    }
+
+    /** The draft's section 3, with the row for a library that does not load as proposed (S1113). */
+    @Test
+    fun eachCauseHasItsButtonsTheFilledOneFirst() {
+        val expected = mapOf(
+            StorageCause.NotKnown to "TryAgain Report SaveCopy fresh",
+            StorageCause.Damaged to "SaveCopy Report fresh",
+            StorageCause.NewerVersion to "UpdateApp SaveCopy Report",
+            StorageCause.NoSpace to "TryAgain Report SaveCopy",
+            StorageCause.InUse to "TryAgain Report",
+            StorageCause.LibraryNotLoaded to "TryAgain Report SaveCopy",
+        )
+
+        assertEquals(expected, StorageCause.entries.associateWith { StartErrorState(cause = it).offered() })
+    }
+
+    /** ARCH-02: where no file can be saved "Save a copy" is not offered, and the next button leads. */
+    @Test
+    fun withNoWayToSaveAFileThereIsNoSaveACopy() {
+        val expected = mapOf(
+            StorageCause.NotKnown to "TryAgain Report fresh",
+            StorageCause.Damaged to "Report fresh",
+            StorageCause.NewerVersion to "UpdateApp Report",
+            StorageCause.NoSpace to "TryAgain Report",
+            StorageCause.InUse to "TryAgain Report",
+            StorageCause.LibraryNotLoaded to "TryAgain Report",
+        )
+
+        val offered = StorageCause.entries.associateWith { StartErrorState(it, canSave = false).offered() }
+        assertEquals(expected, offered)
+        assertFalse(shown.copy(canSave = false).canSaveCopy)
+    }
+
+    private fun StartErrorState.offered(): String =
+        (buttons.map { it.name } + listOfNotNull("fresh".takeIf { offersStartFresh })).joinToString(" ")
+
+    /** Before the error is shown and after it is left: a result that comes late changes nothing. */
+    @Test
+    fun onlyACauseChangesAnythingWhileTheErrorIsNotShown() {
+        for (partial in table.keys.filter { it !is StartErrorPartial.CauseShown }) {
+            assertEquals(hidden, hidden.after(partial), partial.toString())
+        }
+
+        assertEquals(emptyList(), hidden.buttons)
+        assertEquals(shown, hidden.after(StartErrorPartial.CauseShown(StorageCause.NotKnown)))
+    }
+
+    /** Owner, answer 5: every dialog closes. What the platform can do stays known. */
+    @Test
+    fun leavingGivesBackTheFirstState() {
+        for (state in every) {
+            val full = state.copy(isRetrying = true, isCopySaved = true, notice = copySaved, canSave = false)
+
+            assertEquals(StartErrorState(canSave = false), full.after(StartErrorPartial.Left))
+        }
+    }
+
+    @Test
+    fun theSameCauseAgainChangesNothing() {
+        for (state in every) {
+            for (notice in notices + null) {
+                val before = state.copy(notice = notice.takeUnless { it == StartErrorNotice.UpdateNotBuilt })
+
+                assertEquals(before, before.after(StartErrorPartial.CauseShown(StorageCause.NotKnown)))
+            }
+        }
+    }
+
+    /** A cause that does not offer "Start fresh" closes its question, unless everything is being deleted right now. */
+    @Test
+    fun aNewCauseClosesAQuestionItDoesNotOffer() {
+        for (cause in StorageCause.entries) {
+            val next = StartErrorPartial.CauseShown(cause)
+
+            assertEquals(ticked.question.takeIf { cause.offersStartFresh }, ticked.after(next).question, "$cause")
+            assertEquals(deleting.copy(cause = cause), deleting.after(next), "$cause")
+        }
+    }
+
+    /** A card with "Try again" for a copy goes with the button; a copy that was saved, or could not be read, stays. */
+    @Test
+    fun aNewCauseTakesTheCardOfAButtonItDoesNotOffer() {
+        val stays = notices.filter { notice ->
+            shown.copy(notice = notice).after(StartErrorPartial.CauseShown(StorageCause.InUse)).notice == notice
+        }
+        assertEquals(notices - copyCards - StartErrorNotice.UpdateNotBuilt, stays)
+
+        val newer = StartErrorState(StorageCause.NewerVersion, notice = StartErrorNotice.UpdateNotBuilt)
+        assertNull(newer.after(StartErrorPartial.CauseShown(StorageCause.NotKnown)).notice)
+        assertEquals(newer, newer.after(StartErrorPartial.CauseShown(StorageCause.NewerVersion)))
+    }
+
+    private val copyCards = setOf(StartErrorNotice.CopyNotWritten, StartErrorNotice.UnlockNotConfirmed)
+
+    @Test
+    fun aRetryIsOnlyItsOwnBusyMark() {
+        for (state in every) {
+            val retrying = state.after(StartErrorPartial.RetryStarted)
+
+            assertEquals(state.copy(isRetrying = true), retrying)
+            assertEquals(state, retrying.after(StartErrorPartial.RetryEnded))
+        }
+    }
+
+    /** While a copy is made it cannot be made again, and nothing can be deleted under it. */
+    @Test
+    fun aCopyTakesTheEarlierCardsAwayAndTurnsTheDeleteOff() {
+        val before = ticked.copy(
+            notice = StartErrorNotice.CopyNotRead,
+            question = StartFreshQuestion(isUnderstood = true, StartErrorNotice.CopyNotWritten),
+        )
+        assertTrue(before.canSaveCopy && before.canDelete && before.canStartFresh)
+
+        val after = before.after(StartErrorPartial.SavingStarted)
+
+        assertEquals(savingAsked, after)
+        assertFalse(after.canSaveCopy || after.canDelete || after.canStartFresh)
+    }
+
+    /** The result is told where the user is: on the screen, or in the question, which covers it. */
+    @Test
+    fun theEndOfACopyIsToldWhereTheUserIs() {
+        val failed = StartErrorNotice.CopyNotWritten
+        val inQuestion = StartFreshQuestion(isUnderstood = true, notice = failed)
+        val rows = listOf(
+            Triple(saving, null, shown),
+            Triple(saving, failed, shown.copy(notice = failed)),
+            Triple(saving, copySaved, shown.copy(notice = copySaved, isCopySaved = true)),
+            Triple(savingAsked, null, ticked),
+            Triple(savingAsked, failed, ticked.copy(question = inQuestion)),
+            Triple(savingAsked, copySaved, ticked.copy(isCopySaved = true)),
+        )
+        for ((state, notice, expected) in rows) {
+            assertEquals(expected, state.after(StartErrorPartial.SavingEnded(notice)), "$notice")
+        }
+    }
+
+    /** A copy that was saved once stays the question's line, whatever a later one does. */
+    @Test
+    fun aSavedCopyIsRememberedForTheQuestion() {
+        val saved = saving.after(StartErrorPartial.SavingEnded(copySaved), StartErrorPartial.NoticeDismissed)
+        val later = saved.after(
+            StartErrorPartial.SavingStarted,
+            StartErrorPartial.SavingEnded(StartErrorNotice.CopyNotWritten),
+            StartErrorPartial.QuestionOpened,
+        )
+
+        assertTrue(later.isCopySaved)
+    }
+
+    @Test
+    fun aNoticeIsInTheQuestionWhileThatIsOpen() {
+        for (state in every) {
+            for (notice in notices) {
+                val after = state.after(StartErrorPartial.Noticed(notice))
+
+                assertEquals(notice, if (state.question == null) after.notice else after.question?.notice)
+                assertEquals(state.notice, if (state.question == null) null else after.notice)
+                assertEquals(state.question?.isUnderstood, after.question?.isUnderstood)
+            }
+        }
+    }
+
+    @Test
+    fun dismissingTakesTheScreensCardOnly() {
+        val both = shown.copy(notice = copySaved, question = StartFreshQuestion(notice = copySaved))
+
+        assertEquals(both.copy(notice = null), both.after(StartErrorPartial.NoticeDismissed))
+    }
+
+    /** The box is clear each time, so nothing an earlier look at the question left deletes anything. */
+    @Test
+    fun theQuestionOpensOnceWithAClearBoxWhereItIsOffered() {
+        assertEquals(asked, shown.after(StartErrorPartial.QuestionOpened))
+        assertEquals(asked, ticked.after(StartErrorPartial.QuestionClosed, StartErrorPartial.QuestionOpened))
+        for (state in listOf(asked, ticked, saving, savingAsked, deleting)) {
+            assertEquals(state, state.after(StartErrorPartial.QuestionOpened))
+        }
+        for (cause in StorageCause.entries.filterNot { it.offersStartFresh }) {
+            assertNull(StartErrorState(cause).after(StartErrorPartial.QuestionOpened).question, "$cause")
+        }
+    }
+
+    @Test
+    fun theBoxTurnsTheDeleteOnAndOff() {
+        assertFalse(asked.canDelete)
+        assertEquals(ticked, asked.after(StartErrorPartial.UnderstoodSet(true)))
+        assertTrue(ticked.canDelete)
+        assertEquals(asked, ticked.after(StartErrorPartial.UnderstoodSet(false)))
+        assertEquals(shown, shown.after(StartErrorPartial.UnderstoodSet(true)))
+    }
+
+    /** MVI-11: it cannot be stopped, so the question stays as it is until the delete ends. */
+    @Test
+    fun whileEverythingIsDeletedTheQuestionStaysAsItIs() {
+        val before = ticked.copy(question = StartFreshQuestion(isUnderstood = true, StartErrorNotice.NothingDeleted))
+
+        assertEquals(deleting, before.after(StartErrorPartial.DeletingStarted))
+        assertFalse(deleting.canDelete || deleting.canSaveCopy || deleting.canStartFresh)
+        assertEquals(
+            deleting,
+            deleting.after(StartErrorPartial.QuestionClosed, StartErrorPartial.UnderstoodSet(false)),
+        )
+        assertEquals(shown, ticked.after(StartErrorPartial.QuestionClosed), "it closes when nothing is deleted")
+    }
+
+    @Test
+    fun theEndOfADeleteClosesTheQuestionOrSaysInItWhatWentWrong() {
+        assertEquals(shown, deleting.after(StartErrorPartial.DeletingEnded(null)))
+        for (notice in listOf(StartErrorNotice.NothingDeleted, StartErrorNotice.DeleteUnfinished)) {
+            val after = deleting.after(StartErrorPartial.DeletingEnded(notice))
+
+            assertEquals(ticked.copy(question = StartFreshQuestion(isUnderstood = true, notice)), after)
+            assertTrue(after.canDelete, "it can be tried again")
+        }
+    }
+
+    /** S1114, S1116: only a question that is open, ticked and offered lets the delete begin. */
+    @Test
+    fun aDeleteDoesNotBeginOnceTheQuestionIsGivenUp() {
+        val givenUp = listOf(
+            StartErrorPartial.QuestionClosed,
+            StartErrorPartial.UnderstoodSet(false),
+            StartErrorPartial.Left,
+        ) + StorageCause.entries.filterNot { it.offersStartFresh }.map { StartErrorPartial.CauseShown(it) }
+        for (partial in givenUp) {
+            val before = ticked.after(partial)
+
+            assertEquals(before, before.after(StartErrorPartial.DeletingStarted), "$partial")
+            assertFalse(before.isDeleteBegun, "$partial")
+        }
+    }
+
+    /** Work that was accepted may touch the files only while the cause offers it. */
+    @Test
+    fun acceptedWorkBeginsOnlyWhileTheCauseOffersIt() {
+        for (cause in StorageCause.entries) {
+            val offersCopy = StartErrorButton.SaveCopy in startErrorButtons(cause, canSave = true)
+
+            assertEquals(cause.offersStartFresh, deleting.copy(cause = cause).isDeleteBegun, "$cause")
+            assertEquals(offersCopy, saving.copy(cause = cause).isCopyBegun, "$cause")
+        }
+        for (state in columns) {
+            assertEquals(state == deleting, state.isDeleteBegun, "$state")
+            assertEquals(state == saving || state == savingAsked, state.isCopyBegun, "$state")
+        }
+    }
+
+    /** "Nothing was deleted" is never said once the delete had begun. */
+    @Test
+    fun anUnforeseenFailureSaysHowFarTheDeleteHadCome() {
+        val rows = mapOf(ticked to StartErrorNotice.NothingDeleted, deleting to StartErrorNotice.DeleteUnfinished)
+        for ((state, notice) in rows) {
+            val after = state.after(StartErrorPartial.DeletingFailed)
+
+            assertEquals(ticked.copy(question = StartFreshQuestion(isUnderstood = true, notice)), after)
+        }
+    }
+}

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -26,6 +27,10 @@ import com.raddware.flaremap.core.data.opening.StorageCause
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.LocalAppLanguage
 import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.core.platform.FileExport
+import com.raddware.flaremap.core.platform.UnlockGate
+import com.raddware.flaremap.core.testing.FakeFileExport
+import com.raddware.flaremap.core.testing.FakeUnlockGate
 import com.raddware.flaremap.feature.onboarding.api.OnboardingRoute
 import com.raddware.flaremap.feature.today.api.TodayRoute
 import kotlinx.io.buffered
@@ -107,6 +112,39 @@ class AppDataStartTest {
         assertEquals(0, koin.get<DataGate>().refusedOpens.value)
     }
 
+    /**
+     * "Save a copy" and then "Start fresh" on the real graph and files, without the screen (ADR 0015, decisions 4 and
+     * 5): the copy is asked for, everything is deleted, and the app opens on onboarding over new data.
+     */
+    @Test
+    fun aCopyIsSavedAndStartFreshOpensOnboarding() = runComposeUiTest {
+        damage(directories)
+        val koin = startTestGraph(directories)
+        // The platform's own would open a prompt and a dialog.
+        koin.declare<UnlockGate>(FakeUnlockGate())
+        val files = FakeFileExport()
+        koin.declare<FileExport>(files)
+        startFollowingSettings(koin)
+        show()
+        waitUntil(timeoutMillis = WAIT_MILLIS) { koin.isAppShown() }
+        val store = koin.get<StartErrorStore>()
+        assertEquals(StorageCause.Damaged, store.state.value.cause)
+
+        runOnUiThread { store.dispatch(StartErrorIntent.SaveCopy) }
+        waitUntil(timeoutMillis = WAIT_MILLIS) { store.state.value.isCopySaved }
+        assertEquals(StartErrorNotice.CopySaved(files.requests.single().name), store.state.value.notice)
+
+        runOnUiThread { store.dispatch(StartErrorIntent.OpenQuestion) }
+        runOnUiThread { store.dispatch(StartErrorIntent.SetUnderstood(true)) }
+        waitUntil(timeoutMillis = WAIT_MILLIS) { store.state.value.canDelete }
+        runOnUiThread { store.dispatch(StartErrorIntent.DeleteEverything) }
+        waitUntil(timeoutMillis = WAIT_MILLIS) { onAllNodesWithText(ONBOARDING).fetchSemanticsNodes().isNotEmpty() }
+
+        waitUntil(timeoutMillis = WAIT_MILLIS) { store.state.value.cause == null }
+        assertEquals(emptyList(), frames)
+        assertEquals(0, koin.get<DataGate>().refusedOpens.value)
+    }
+
     /** What an earlier run of the app left: Arabic, dark, and a person. */
     private suspend fun leaveChoicesAndAPerson(directories: AppDirectories) {
         val koin = startTestApp(directories)
@@ -135,7 +173,7 @@ class AppDataStartTest {
                             val frame = LocalAppLanguage.current to AppTheme.isDarkTheme
                             SideEffect { frames += frame }
                         }
-                        entry<OnboardingRoute> { BasicText("Stand-in for onboarding") }
+                        entry<OnboardingRoute> { BasicText(ONBOARDING) }
                     },
                 )
             }
@@ -162,6 +200,7 @@ class AppDataStartTest {
     private companion object {
         const val DATABASE = "flaremap.db"
         const val NOT_A_DATABASE = 8_192
+        const val ONBOARDING = "Stand-in for onboarding"
         const val PAUSES = 4
         const val WAIT_MILLIS = 5_000L
     }

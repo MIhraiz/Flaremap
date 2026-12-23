@@ -47,6 +47,9 @@ internal interface ShellStrings {
     /** The start error: whether anyone exists could not be read (S1004, draft wording). */
     val startDidNotLoad: String
 
+    /** What the start error's actions are called. */
+    val startError: StartError
+
     /** The debug crash overlay's texts. */
     val crash: Crash
 
@@ -72,6 +75,15 @@ internal interface ShellStrings {
 
         /** The Close button's spoken name (S540). */
         val close: String
+    }
+
+    /** The start error's texts that its logic needs; the screen's own come with it (ADR 0015, UI-14 draft wording). */
+    interface StartError {
+        /** The button, and the reason the device's unlock shows before the copy. */
+        val saveCopy: String
+
+        /** The question's button, and the reason the device's unlock shows before the delete. */
+        val deleteEverything: String
     }
 
     /** The debug crash overlay's texts (ADR 0010). */

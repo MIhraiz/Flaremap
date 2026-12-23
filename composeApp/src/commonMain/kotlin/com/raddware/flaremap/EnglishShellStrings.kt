@@ -2,8 +2,8 @@ package com.raddware.flaremap
 
 import com.raddware.flaremap.core.localization.pluralEnglish
 
-/** [ShellStrings] in English, with its crash part. */
-internal object EnglishShellStrings : ShellStrings, ShellStrings.Crash {
+/** [ShellStrings] in English, with its start error and crash parts. */
+internal object EnglishShellStrings : ShellStrings, ShellStrings.StartError, ShellStrings.Crash {
     override val appName: String = "Flaremap"
     override val navToday: String = "Today"
     override val navIllnesses: String = "Illnesses"
@@ -17,6 +17,9 @@ internal object EnglishShellStrings : ShellStrings, ShellStrings.Crash {
     override val discard: String = "Discard"
     override val closeQuestion: String = "Close"
     override val startDidNotLoad: String = "Couldn't load your data"
+    override val startError: ShellStrings.StartError = this
+    override val saveCopy: String = "Save a copy"
+    override val deleteEverything: String = "Delete everything"
     override val crash: ShellStrings.Crash = this
     override val crashOffer: ShellStrings.CrashOffer = EnglishCrashOffer
     override val crashRecordNotDeleted: String =

@@ -125,6 +125,15 @@ class AppKoinTest {
         assertEquals(ShellState(state.destination, state.above), state)
     }
 
+    /** ADR 0015, decision 3: one for the process, so a rotation keeps the ticked box and what runs. */
+    @Test
+    fun theStartErrorsStoreIsOneAndHasNoCauseBeforeOneIsKnown() {
+        val store = koin.get<StartErrorStore>()
+
+        assertSame(store, koin.get<StartErrorStore>())
+        assertEquals(StartErrorState(canSave = koin.get<FileExport>().isAvailable), store.state.value)
+    }
+
     /** A Store is found by its own class only: the shared interface would be one erased key for every Store (DI-03). */
     @Test
     fun noStoreIsBoundToTheSharedStoreInterface() {
