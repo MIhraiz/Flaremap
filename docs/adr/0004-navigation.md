@@ -1443,9 +1443,21 @@ choice, 2026-12-22, for the owner to review (S1041, S1042).
   so they wait for nothing (S1042). The saved stacks leave out the screens that wait to leave, and the templates going
   with them, so after a process end a saved new illness cannot come back in its editor and be saved twice. A restore of
   the navigator's own snapshot, as after a rotation, keeps them waiting where they are.
-- **Which editor leaves.** `closeEditor` and `closeMetric` name a route type, and the waiting leave takes the last route
-  of that type in the stack. With two live editors of one type in a stack, a save could pick the other one. The editor
-  naming its own route would close that gap, but it changes `IllnessesNavigation`; it is left to the plan.
+- **Which editor leaves** (follow-up of 2026-12-22, S1044). Each editor names its own route when it leaves:
+  `closeEditor(opening, afterAdding)` with its route's number and `closeMetric(requestKey)` in `IllnessesNavigation`,
+  and `closeEditor(opening)` in `PeopleNavigation`, ids and small values as NAV-02 asks. Only that route leaves or
+  waits, so with two live editors of one type in a stack, such as onboarding's illness editor over Today and another,
+  the other one stays. Every editor's route is unique: an opening number for the illness and person editors, given out
+  by one `EditorOpenings` for each, and a request key for the metric editor. Two new-person routes were equal, so the
+  host would have given a new-person editor opened while a saved one waited that one's ViewModel and saved state, and
+  `HeldChange` would have asked about only one of them; the person editor's route now has its number too (integrator's
+  choice, 2026-12-23; S1045). A route saved before the number existed comes back as 0.
+- **The person editor waits too** (follow-up of 2026-12-22, S1043). Saved or deleted beside the check-in pane, it stayed
+  "Saving" or "Deleting" for good, as the illness editor did. Its leave now waits as the illness editor's does, and it
+  ends its own State first (`hasLeft`): nothing runs, Save and Delete are off, nothing it is sent changes it, and a Back
+  leaves. The same for Discard and a Close with nothing changed. A new person saved there is not in the saved stacks, so
+  it cannot be saved twice after a process end. Whether it asks before a navigation drops its unsaved changes is the
+  owner's to decide; it does not register a draft yet.
 - **The metric editor registers** (owner, 2026-12-22: "Ask there too"). A half-filled metric is a change, also over an
   unchanged illness, so a navigation that would drop it asks. Its draft is the answer of its `backAction`, and
   `Unchanged` once the draft has taken its answer or it has left (S994).

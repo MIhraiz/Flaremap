@@ -156,6 +156,33 @@ class PersonEditorReducerTest {
         assertEquals(deleting, reduce(deleting, PersonEditorPartial.Removed))
     }
 
+    /**
+     * Saved, deleted or discarded, the editor has left: the write and the question end, and nothing changes it after,
+     * not the removal its own Delete causes, not a load, a question or typing (S1043).
+     */
+    @Test
+    fun anEditorThatHasLeftChangesNoMore() {
+        val asking = shown.copy(work = PersonEditorWork.Deleting, confirm = PersonEditorConfirm.DeletePerson)
+        val left = reduce(asking, PersonEditorPartial.Left)
+        assertEquals(shown.copy(hasLeft = true), left)
+        assertEquals(false, left.isEditable)
+        assertEquals(PersonEditorBack.Leave, left.backAction(pendingInput = true))
+
+        val later = listOf(
+            PersonEditorPartial.Removed,
+            PersonEditorPartial.Loading,
+            PersonEditorPartial.Loaded(stored, 3, otherMe = "Noor"),
+            PersonEditorPartial.Failed(ScreenError.Unexpected),
+            PersonEditorPartial.NameChanged("Other"),
+            PersonEditorPartial.RelationChosen(Relation.Me),
+            PersonEditorPartial.Working(PersonEditorWork.Saving),
+            PersonEditorPartial.Rejected(PersonEditorError.SaveFailed),
+            PersonEditorPartial.Asked(PersonEditorConfirm.DiscardChanges),
+            PersonEditorPartial.AskedAgain(PersonEditorConfirm.DiscardChanges),
+        )
+        for (partial in later) assertEquals(left, reduce(left, partial), "$partial")
+    }
+
     @Test
     fun typingAndChoosingChangeOnlyTheirFieldAndKeepEverythingElse() {
         for (error in errors) {

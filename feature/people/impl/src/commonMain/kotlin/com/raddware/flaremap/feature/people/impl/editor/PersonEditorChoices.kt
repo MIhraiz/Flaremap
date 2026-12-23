@@ -91,7 +91,7 @@ internal fun DeleteAction(
         AppButton(
             text = strings.deletePerson,
             onClick = { onIntent(PersonEditorIntent.AskDelete) },
-            enabled = state.canDelete && !state.isBusy,
+            enabled = state.canDelete && state.isEditable,
             leadingIcon = AppIcons.Delete,
         )
         if (!state.canDelete) {

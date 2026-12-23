@@ -643,21 +643,25 @@ class PersonEditorProcessorTest {
         assertEquals(first.form(), repository.people.first { it.id == first.id }.form())
     }
 
+    /** An untouched new person's form closes at once; it has left then, so a second form is used for typing (S1043). */
     @Test
     fun aNewPersonWithTypedTextAsksBeforeClosing() = runTest {
-        val harness = harness(personId = null)
+        val untouched = harness(personId = null)
         advanceUntilIdle()
-        harness.dispatch(PersonEditorIntent.Back())
+        untouched.dispatch(PersonEditorIntent.Back())
         advanceUntilIdle()
         assertEquals(closed, navigation.calls, "an untouched form closes at once")
+        navigation.clear()
 
+        val harness = harness(personId = null)
+        advanceUntilIdle()
         harness.type("Rami")
         advanceUntilIdle()
         harness.dispatch(PersonEditorIntent.Back())
         advanceUntilIdle()
 
         assertEquals(PersonEditorConfirm.DiscardChanges, harness.state.confirm)
-        assertEquals(closed, navigation.calls)
+        assertEquals(emptyList(), navigation.calls)
     }
 
     /** UI-12: typing the field still holds counts as a change, so Close inside the pause asks first. */
