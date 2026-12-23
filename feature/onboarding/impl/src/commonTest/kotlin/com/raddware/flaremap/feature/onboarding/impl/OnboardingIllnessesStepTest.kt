@@ -105,6 +105,35 @@ class OnboardingIllnessesStepTest : OnboardingStoreTest() {
         assertEquals(IllnessesAnswer(offered = listOf(ECZEMA, SINUSITIS)), store.state.answers.illnesses)
     }
 
+    /** S907: "Start" on the last step leaves with the stored "Other", which opens in its editor. */
+    @Test
+    fun startOpensTheStoredOtherInItsEditor() = runTest {
+        val person = stoppedAt(OnboardingStep.Reminder)
+        illnesses.create(person.id, IllnessDetails("Sinus pain", Accent.entries.first(), IdentityShape.Square))
+        illness(person, withMetric = true)
+        val other = illnesses.illnesses.single { it.templateKey == null }
+        val store = harness()
+        advanceUntilIdle()
+
+        store.dispatch(OnboardingIntent.Next(OnboardingStep.Reminder))
+        advanceUntilIdle()
+
+        assertEquals(listOf<String?>(other.id), navigation.finished)
+    }
+
+    /** Without a stored "Other", "Skip" on the last step leaves and opens nothing. */
+    @Test
+    fun withoutOtherTheEndOpensNothing() = runTest {
+        illness(stoppedAt(OnboardingStep.Reminder), withMetric = false)
+        val store = harness()
+        advanceUntilIdle()
+
+        store.dispatch(OnboardingIntent.Skip(OnboardingStep.Reminder))
+        advanceUntilIdle()
+
+        assertEquals(listOf<String?>(null), navigation.finished)
+    }
+
     /** "Skip" on the metrics step saves no switch, and the step shows the stored ones again. */
     @Test
     fun skippingTheMetricsStepDropsItsSwitches() = runTest {
