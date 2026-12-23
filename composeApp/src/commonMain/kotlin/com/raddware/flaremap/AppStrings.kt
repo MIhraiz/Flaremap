@@ -22,6 +22,8 @@ import com.raddware.flaremap.feature.settings.impl.SettingsStrings
 import com.raddware.flaremap.feature.settings.impl.settingsStrings
 import com.raddware.flaremap.feature.today.impl.TodayStrings
 import com.raddware.flaremap.feature.today.impl.todayStrings
+import com.raddware.flaremap.feature.treatments.impl.TreatmentsStrings
+import com.raddware.flaremap.feature.treatments.impl.treatmentsStrings
 
 /**
  * Every module's texts, one property per module's strings (ADR 0012, L10N-02): the complete index, and the entry for
@@ -41,6 +43,7 @@ internal data class AppStrings(
     val shell: ShellStrings,
     val toast: ToastStrings,
     val today: TodayStrings,
+    val treatments: TreatmentsStrings,
     val ui: UiStrings,
 )
 
@@ -65,5 +68,6 @@ private fun appStringsOf(language: AppLanguage): AppStrings = AppStrings(
     shell = shellStrings(language),
     toast = toastStrings(language),
     today = todayStrings(language),
+    treatments = treatmentsStrings(language),
     ui = uiStrings(language),
 )
