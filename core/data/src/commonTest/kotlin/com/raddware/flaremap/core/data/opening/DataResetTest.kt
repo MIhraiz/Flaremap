@@ -120,9 +120,9 @@ class DataResetTest {
         for (stuck in data + DataFile.ResetPending) {
             val files = FakeDataFiles(DataFile.ResetPending, *data.toTypedArray())
             files.held += stuck
-            val opening = RoomDataOpening(files, dispatchers(), DataAccess(), PendingReset(files)) {
-                error("never opened")
-            }
+            val never = StartDatabase { error("never opened") }
+            val opening =
+                RoomDataOpening(files, dispatchers(), DataAccess(), PendingReset(files), never, LoadedLibraries)
 
             repeat(2) {
                 assertEquals(DataState.Refused(StorageCause.NotKnown, detail = null), opening.open(), stuck.name)

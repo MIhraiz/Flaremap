@@ -28,8 +28,18 @@ internal class OpeningFixture(dataPath: String, val dispatchers: AppDispatchers)
     val database = appDatabase(files.pathOf(DataFile.Database), dispatchers, gate)
 
     /** Another opening of the same files under the same lock. */
-    fun opening(startDatabase: StartDatabase = RoomStartDatabase(files, dispatchers)) =
-        RoomDataOpening(files, dispatchers, access, PendingReset(files), startDatabase)
+    fun opening(libraries: NativeLibraryLoad = LoadedLibraries, startDatabase: StartDatabase = room()) =
+        RoomDataOpening(files, dispatchers, access, PendingReset(files), startDatabase, libraries)
+
+    private fun room() = RoomStartDatabase(files, dispatchers)
+}
+
+/** The tests run where the libraries load. */
+internal object LoadedLibraries : NativeLibraryLoad {
+    override suspend fun failureOf(use: () -> Unit): FailureDetail? {
+        use()
+        return null
+    }
 }
 
 internal fun TestScope.dispatchers() = TestAppDispatchers(testScheduler)

@@ -25,6 +25,7 @@ internal class RoomDataOpening(
     private val access: DataAccess,
     private val reset: PendingReset,
     private val startDatabase: StartDatabase,
+    private val libraries: NativeLibraryLoad,
 ) : DataOpening {
     override val state: StateFlow<DataState> = access.state
 
@@ -33,9 +34,11 @@ internal class RoomDataOpening(
     private suspend fun attempt(): DataState {
         // Before anything reads the files: what a stopped delete left is not the user's data any more.
         if (reset.isPending && !reset.finish()) return DataState.Refused(StorageCause.NotKnown, detail = null)
-        // SQLite is a native library. One that does not load fails here, outside the catches below, so it never reads
-        // as a file that cannot be opened.
-        BundledSQLiteDriver().open(":memory:").close()
+        val notLoaded = libraries.failureOf { BundledSQLiteDriver().open(":memory:").close() }
+        return if (notLoaded == null) openFile() else DataState.Refused(StorageCause.LibraryNotLoaded, notLoaded)
+    }
+
+    private suspend fun openFile(): DataState {
         val connection = readOnlyConnection()
         return if (connection == null) openWithRoom() else openBeside(connection)
     }

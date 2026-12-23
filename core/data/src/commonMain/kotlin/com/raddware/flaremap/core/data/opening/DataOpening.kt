@@ -13,8 +13,8 @@ public interface DataOpening {
 
     /**
      * Tries to open the data, unless it is open already, and answers as [state] then says. One attempt runs at a time,
-     * and none runs while the data is copied or deleted: a call waits for that. No failure of the storage is thrown. A
-     * platform on which SQLite itself does not load is not one: that fails as it always did.
+     * and none runs while the data is copied or deleted: a call waits for that. No failure of the storage is thrown,
+     * nor that SQLite itself does not load here.
      */
     public suspend fun open(): DataState
 }
