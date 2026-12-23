@@ -133,9 +133,10 @@ internal class OnboardingProcessor(
                 toasts.show(didNotSaveToast(if (skipping) OnboardingIntent.Skip(from) else OnboardingIntent.Next(from)))
             }
 
+            // The stored "Other", read with every answer before onboarding was finished, opens in its editor (S907).
             to.step == null -> {
                 emit(Output.Partial(OnboardingPartial.Leaving))
-                navigation.finish()
+                navigation.finish(otherIllnessId = to.answers?.illnesses?.otherId)
             }
 
             else -> emit(Output.Partial(OnboardingPartial.Shown(to.step, to.showsMetrics, to.answers)))
