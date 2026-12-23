@@ -86,7 +86,7 @@ class IllnessEditorProcessorTest {
     /** The editor on [stored] Eczema, filled. */
     private suspend fun TestScope.editing(): Pair<Harness, Illness> {
         val illness = stored()
-        val harness = harness(IllnessEditorRoute(illnessId = illness.id))
+        val harness = harness(IllnessEditorRoute(illnessId = illness.id, opening = 3))
         advanceUntilIdle()
         return harness to illness
     }
@@ -243,7 +243,7 @@ class IllnessEditorProcessorTest {
     @Test
     fun savingATemplateCreatesItWithItsMetricsForTheActivePersonAndLandsOnTheList() = runTest {
         val personId = person()
-        val harness = harness(IllnessEditorRoute(templateKey = "eczema"))
+        val harness = harness(IllnessEditorRoute(templateKey = "eczema", opening = 7))
         advanceUntilIdle()
         harness.dispatch(IllnessEditorIntent.MoveMetric("template-1", MetricMove.Up))
         advanceUntilIdle()
@@ -255,6 +255,7 @@ class IllnessEditorProcessorTest {
         assertEquals("eczema", created.templateKey)
         assertEquals(listOf("Sleep", "Itch"), activeNames(created.id))
         assertEquals(listOf<Call>(Call.CloseEditor(afterAdding = true)), navigation.calls)
+        assertEquals(listOf(7), navigation.closedEditors, "its own number")
     }
 
     @Test
@@ -718,6 +719,7 @@ class IllnessEditorProcessorTest {
         advanceUntilIdle()
 
         assertEquals(listOf<Call>(Call.CloseEditor(afterAdding = false)), navigation.calls)
+        assertEquals(listOf(3), navigation.closedEditors, "its own number")
         // Left under another screen it waits; nothing typed meanwhile is dropped unasked, because none is taken.
         assertEquals(false, harness.state.isEditable)
         harness.dispatch(IllnessEditorIntent.NameChanged("Hives", harness.state.revision))

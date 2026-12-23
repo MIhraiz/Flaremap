@@ -40,6 +40,12 @@ internal class FakeIllnessesNavigation : IllnessesNavigation {
 
     private val recorded = mutableListOf<Call>()
 
+    /** The number of each illness editor that closed, in order: an editor names its own (NAV-06). */
+    val closedEditors = mutableListOf<Int>()
+
+    /** The request of each metric editor that closed, in order. */
+    val closedMetrics = mutableListOf<String>()
+
     val calls: List<Call> get() = recorded.toList()
 
     override fun openIllness(illnessId: String) {
@@ -70,7 +76,8 @@ internal class FakeIllnessesNavigation : IllnessesNavigation {
         recorded += Call.OpenMetric(requestKey)
     }
 
-    override fun closeMetric() {
+    override fun closeMetric(requestKey: String) {
+        closedMetrics += requestKey
         recorded += Call.CloseMetric
     }
 
@@ -78,7 +85,8 @@ internal class FakeIllnessesNavigation : IllnessesNavigation {
         recorded += Call.OpenThreshold(illnessId)
     }
 
-    override fun closeEditor(afterAdding: Boolean) {
+    override fun closeEditor(opening: Int, afterAdding: Boolean) {
+        closedEditors += opening
         recorded += Call.CloseEditor(afterAdding)
     }
 }

@@ -41,8 +41,11 @@ public interface IllnessesNavigation {
      */
     public fun openMetric(requestKey: String)
 
-    /** Leaves the metric editor for the illness editor under it; the one way out of it (NAV-06). */
-    public fun closeMetric()
+    /**
+     * Leaves the metric editor of [requestKey] for the illness editor under it; the one way out of it (NAV-06). The
+     * editor names its own request, so no other screen leaves in its place.
+     */
+    public fun closeMetric(requestKey: String)
 
     /** Opens the flare threshold of the saved illness [illnessId]; nothing happens while one is already on top. */
     public fun openThreshold(illnessId: String)
@@ -50,7 +53,8 @@ public interface IllnessesNavigation {
     /**
      * Leaves the illness editor; the one way out of it (NAV-06). With [afterAdding], once a new illness is saved, the
      * templates screen it was opened from leaves with it in the same change, so the user lands on the Illnesses list
-     * (owner, 2026-12-18, S803).
+     * (owner, 2026-12-18, S803). The editor names its own route's [opening] number, so with two editors live the other
+     * one stays.
      */
-    public fun closeEditor(afterAdding: Boolean = false)
+    public fun closeEditor(opening: Int, afterAdding: Boolean = false)
 }

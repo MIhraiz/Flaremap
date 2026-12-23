@@ -100,7 +100,7 @@ internal class MetricEditorProcessor(
      */
     private suspend fun Emit.leave() {
         emit(MetricEditorPartial.Finished)
-        navigation.closeMetric()
+        navigation.closeMetric(requestKey)
     }
 
     /** Save is disabled while there is no answer to give; this guards the hand-back all the same. */
@@ -125,7 +125,7 @@ internal class MetricEditorProcessor(
     private suspend fun Emit.answer(answer: MetricAnswer) {
         if (handBack.handBack(requestKey, answer)) {
             emit(MetricEditorPartial.Finished)
-            navigation.closeMetric()
+            navigation.closeMetric(requestKey)
         } else {
             emit(MetricEditorPartial.Asked(MetricEditorQuestion.RequestLost))
         }

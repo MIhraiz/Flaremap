@@ -22,7 +22,7 @@ import org.koin.core.annotation.Single
  */
 @Single
 internal class AppIllnessesNavigation(private val navigator: AppNavigator) : IllnessesNavigation {
-    private val openings = EditorOpenings(navigator)
+    private val openings = EditorOpenings(navigator) { (it as? IllnessEditorRoute)?.opening }
 
     /** The shown stack's top illness, as a detail or in the editor, also under the metric editor; otherwise `null`. */
     override val openIllnessId: Flow<String?> = navigator.shownStackFlow
@@ -35,7 +35,8 @@ internal class AppIllnessesNavigation(private val navigator: AppNavigator) : Ill
     }
 
     override fun openArchived(illnessId: String) {
-        openInPane(openings.next(illnessId = illnessId)) { it.shownIllnessId == illnessId }
+        val route = IllnessEditorRoute(illnessId = illnessId, opening = openings.next())
+        openInPane(route) { it.shownIllnessId == illnessId }
     }
 
     /** A second tap while the templates are on top does nothing, as "Add person" does, even queued with the first. */
@@ -45,11 +46,12 @@ internal class AppIllnessesNavigation(private val navigator: AppNavigator) : Ill
 
     /** Pushes the editor over the templates, so Back returns to them; a second tap queued with it does nothing. */
     override fun addIllnessFromTemplate(templateKey: String) {
-        navigator.navigateUnlessOnTop(openings.next(templateKey = templateKey)) { it is IllnessEditorRoute }
+        val route = IllnessEditorRoute(templateKey = templateKey, opening = openings.next())
+        navigator.navigateUnlessOnTop(route) { it is IllnessEditorRoute }
     }
 
     override fun addBlankIllness() {
-        navigator.navigateUnlessOnTop(openings.next()) { it is IllnessEditorRoute }
+        navigator.navigateUnlessOnTop(IllnessEditorRoute(opening = openings.next())) { it is IllnessEditorRoute }
     }
 
     override fun closeTemplates() {
@@ -60,9 +62,13 @@ internal class AppIllnessesNavigation(private val navigator: AppNavigator) : Ill
         navigator.navigateUnlessOnTop(MetricEditorRoute(requestKey)) { it is MetricEditorRoute }
     }
 
-    /** Covered by the check-in pane, it leaves once that closes (ADR 0004, amendment of 2026-12-20). */
-    override fun closeMetric() {
-        navigator.goBackFrom(leaving = { it is MetricEditorRoute }, alsoLeaving = { false }, waitsIfCovered = true)
+    /**
+     * Only the editor of [requestKey] leaves, not another metric editor. Covered by the check-in pane, it leaves once
+     * that closes (ADR 0004, amendment of 2026-12-20).
+     */
+    override fun closeMetric(requestKey: String) {
+        val route = MetricEditorRoute(requestKey)
+        navigator.goBackFrom(leaving = { it == route }, alsoLeaving = { false }, waitsIfCovered = true)
     }
 
     override fun openThreshold(illnessId: String) {
@@ -71,11 +77,12 @@ internal class AppIllnessesNavigation(private val navigator: AppNavigator) : Ill
 
     /**
      * After adding, the templates under the editor leave with it; a screen not opened from them stays. Covered by the
-     * check-in pane, the editor leaves once that closes (ADR 0004, amendment of 2026-12-20).
+     * check-in pane, the editor leaves once that closes (ADR 0004, amendment of 2026-12-20). Only the editor numbered
+     * [opening] leaves, so with two editors live the other one stays (S1044).
      */
-    override fun closeEditor(afterAdding: Boolean) {
+    override fun closeEditor(opening: Int, afterAdding: Boolean) {
         navigator.goBackFrom(
-            leaving = { it is IllnessEditorRoute },
+            leaving = { it is IllnessEditorRoute && it.opening == opening },
             alsoLeaving = { afterAdding && it is AddIllnessRoute },
             waitsIfCovered = true,
         )
@@ -87,28 +94,6 @@ internal class AppIllnessesNavigation(private val navigator: AppNavigator) : Ill
             it is IllnessDetailRoute || it is IllnessEditorRoute || it is AddIllnessRoute
         }
     }
-}
-
-/**
- * Numbers each new illness editor so it is never equal to one still kept or still leaving: an equal route opened while
- * the last one's exit runs would be the old entry, with its discarded text (ADR 0004, amendment of 2026-12-20).
- */
-private class EditorOpenings(private val navigator: AppNavigator) {
-    /**
-     * The number the next editor gets: past every editor opened through here, and past every editor in the stacks when
-     * this was made, which is before a restored editor's ViewModel, as the editor needs the illnesses' navigation.
-     */
-    private var next = pastKept()
-
-    /** A new editor's route, numbered past every other; called on the main thread, as the navigation's wishes are. */
-    fun next(illnessId: String? = null, templateKey: String? = null): IllnessEditorRoute {
-        val opening = maxOf(next, pastKept())
-        next = opening + 1
-        return IllnessEditorRoute(illnessId, templateKey, opening)
-    }
-
-    private fun pastKept(): Int =
-        navigator.snapshot().stacks.flatten().filterIsInstance<IllnessEditorRoute>().maxOfOrNull { it.opening + 1 } ?: 0
 }
 
 /** The saved illness this route shows, or `null` for a new one and any other route. */

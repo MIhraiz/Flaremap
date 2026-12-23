@@ -203,7 +203,7 @@ internal class IllnessEditorProcessor(
             is Outcome.Success -> when (val save = result.value) {
                 is MetricSave.Saved -> {
                     emit(IllnessEditorPartial.Left)
-                    navigation.closeEditor(afterAdding = illnessId == null)
+                    navigation.closeEditor(route.opening, afterAdding = illnessId == null)
                 }
 
                 is MetricSave.NameTaken ->
@@ -267,7 +267,7 @@ internal class IllnessEditorProcessor(
 
             IllnessEditorBack.Leave -> {
                 emit(IllnessEditorPartial.Left)
-                navigation.closeEditor()
+                navigation.closeEditor(route.opening)
             }
         }
     }
@@ -280,7 +280,7 @@ internal class IllnessEditorProcessor(
                 emit(IllnessEditorPartial.Asked(IllnessEditorConfirm.Archive(current.loaded.name)))
             } else {
                 emit(IllnessEditorPartial.Left)
-                navigation.closeEditor()
+                navigation.closeEditor(route.opening)
             }
 
             is IllnessEditorConfirm.Archive, null -> Unit

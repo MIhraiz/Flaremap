@@ -101,7 +101,7 @@ class AppIllnessesNavigationTest {
             navigation.addBlankIllness()
             testScheduler.runCurrent()
             openings += (navigator.shownStackFlow.value.last() as IllnessEditorRoute).opening
-            navigation.closeEditor(afterAdding = false)
+            navigation.closeEditor(navigator.editor().opening, afterAdding = false)
             testScheduler.runCurrent()
         }
 
@@ -243,8 +243,8 @@ class AppIllnessesNavigationTest {
         navigation.addBlankIllness()
         testScheduler.runCurrent()
 
-        navigation.closeEditor(afterAdding = true)
-        navigation.closeEditor(afterAdding = true)
+        navigation.closeEditor(navigator.editor().opening, afterAdding = true)
+        navigation.closeEditor(navigator.editor().opening, afterAdding = true)
         testScheduler.runCurrent()
 
         assertEquals(listOf<NavKey>(IllnessesRoute), navigator.shownStackFlow.value)
@@ -258,8 +258,8 @@ class AppIllnessesNavigationTest {
         navigation.addIllnessFromTemplate("eczema")
         testScheduler.runCurrent()
 
-        navigation.closeEditor()
-        navigation.closeEditor()
+        navigation.closeEditor(navigator.editor().opening)
+        navigation.closeEditor(navigator.editor().opening)
         testScheduler.runCurrent()
 
         assertEquals(listOf(IllnessesRoute, AddIllnessRoute), navigator.shownStackFlow.value)
@@ -273,7 +273,7 @@ class AppIllnessesNavigationTest {
         navigation.openArchived("i3")
         testScheduler.runCurrent()
 
-        navigation.closeEditor(afterAdding = true)
+        navigation.closeEditor(navigator.editor().opening, afterAdding = true)
         testScheduler.runCurrent()
 
         assertEquals(listOf<NavKey>(IllnessesRoute), navigator.shownStackFlow.value)
@@ -287,8 +287,8 @@ class AppIllnessesNavigationTest {
         navigation.openThreshold("i3")
         testScheduler.runCurrent()
 
-        navigation.closeEditor()
-        navigation.closeEditor(afterAdding = true)
+        navigation.closeEditor(navigator.editor().opening)
+        navigation.closeEditor(navigator.editor().opening, afterAdding = true)
         testScheduler.runCurrent()
 
         assertEquals(
@@ -316,7 +316,7 @@ class AppIllnessesNavigationTest {
         testScheduler.runCurrent()
         val covered = navigator.shownStackFlow.value
 
-        navigation.closeEditor(afterAdding = true)
+        navigation.closeEditor(navigator.editor().opening, afterAdding = true)
         testScheduler.runCurrent()
         assertEquals(covered, navigator.shownStackFlow.value)
 
@@ -334,6 +334,33 @@ class AppIllnessesNavigationTest {
     }
 
     /**
+     * Each editor names its own route when it leaves, so with two illness editors live, as onboarding's over Today and
+     * another, the one that did not ask stays; the one that asked, covered, leaves once it is on top (S1044).
+     */
+    @Test
+    fun onlyTheEditorThatAsksLeaves() = runTest {
+        val navigator = navigator()
+        val navigation = AppIllnessesNavigation(navigator)
+        val first = IllnessEditorRoute("i1", opening = 0)
+        val second = IllnessEditorRoute("i2", opening = 1)
+        val metric = MetricEditorRoute("r")
+        navigator.restore(NavigationSnapshot(listOf(listOf(IllnessesRoute, first, second, metric))))
+
+        navigation.closeMetric("other")
+        testScheduler.runCurrent()
+        assertEquals(listOf(IllnessesRoute, first, second, metric), navigator.shownStackFlow.value)
+
+        navigation.closeEditor(first.opening)
+        navigation.closeMetric(metric.requestKey)
+        testScheduler.runCurrent()
+        assertEquals(listOf(IllnessesRoute, first, second), navigator.shownStackFlow.value, "the other editor stays")
+
+        navigation.closeEditor(second.opening)
+        testScheduler.runCurrent()
+        assertEquals(listOf<NavKey>(IllnessesRoute), navigator.shownStackFlow.value, "the first leaves once on top")
+    }
+
+    /**
      * A new illness saved beside the check-in pane is not saved with the stacks, so after the process ends its editor
      * cannot come back and save it twice; a restore of the same navigator's snapshot, as after a rotation, keeps it
      * waiting under the check-in.
@@ -347,7 +374,7 @@ class AppIllnessesNavigationTest {
         navigator.openCheckIn()
         testScheduler.runCurrent()
         val covered = navigator.shownStackFlow.value
-        navigation.closeEditor(afterAdding = true)
+        navigation.closeEditor(navigator.editor().opening, afterAdding = true)
         testScheduler.runCurrent()
 
         val saved = navigator.snapshot()
@@ -372,7 +399,7 @@ class AppIllnessesNavigationTest {
         navigation.openArchived("i3")
         navigation.openMetric("r1")
         navigator.openCheckIn()
-        navigation.closeMetric()
+        navigation.closeMetric("r1")
         testScheduler.runCurrent()
 
         navigator.goBack()
@@ -390,7 +417,7 @@ class AppIllnessesNavigationTest {
         navigator.switchTo(InsightsRoute)
         testScheduler.runCurrent()
 
-        navigation.closeEditor()
+        navigation.closeEditor(navigator.editor().opening)
         testScheduler.runCurrent()
         assertEquals(listOf<NavKey>(InsightsRoute), navigator.shownStackFlow.value)
 
@@ -433,10 +460,10 @@ class AppIllnessesNavigationTest {
         navigation.openMetric("r1")
         testScheduler.runCurrent()
 
-        navigation.closeMetric()
-        navigation.closeMetric()
+        navigation.closeMetric("r1")
+        navigation.closeMetric("r1")
         testScheduler.runCurrent()
-        navigation.closeMetric()
+        navigation.closeMetric("r1")
         testScheduler.runCurrent()
 
         assertEquals(listOf(IllnessesRoute, IllnessEditorRoute(illnessId = "i3")), navigator.shownStackFlow.value)
@@ -463,8 +490,8 @@ class AppIllnessesNavigationTest {
         navigation.openMetric("r1")
         testScheduler.runCurrent()
         assertEquals("i3", seen.last(), "The metric editor is a dialog over it")
-        navigation.closeMetric()
-        navigation.closeEditor()
+        navigation.closeMetric("r1")
+        navigation.closeEditor(navigator.editor().opening)
         testScheduler.runCurrent()
 
         // `[list]`, `[list, i1]`, `[list, i2]`, `[list, add]`, `[list, editor of i3]`, `[list]`.
@@ -572,3 +599,6 @@ class AppIllnessesNavigationTest {
         assertEquals("i1", navigation.openIllnessId.first())
     }
 }
+
+/** The last illness editor in the stacks, as the editor names its own route when it leaves. */
+private fun AppNavigator.editor(): IllnessEditorRoute = backStack.filterIsInstance<IllnessEditorRoute>().last()

@@ -97,6 +97,7 @@ class MetricEditorProcessorTest {
         assertEquals(ScreenPhase.Error(MetricEditorFailure.RequestLost), harness.state.phase)
         send(harness, MetricEditorIntent.Leave)
         assertEquals(listOf<Call>(Call.CloseMetric), navigation.calls)
+        assertEquals(listOf("gone"), navigation.closedMetrics, "its own request")
     }
 
     // Saving

@@ -9,8 +9,12 @@ import kotlinx.serialization.modules.PolymorphicModuleBuilder
 @Serializable
 public data object PeopleRoute : NavKey
 
+/**
+ * The person editor for [personId], a new person when it is null. [opening] numbers each editor opened, so two never
+ * share a route, also two new persons' (S1045); a route saved before the number existed comes back as 0.
+ */
 @Serializable
-public data class PersonEditorRoute(val personId: String? = null) : NavKey
+public data class PersonEditorRoute(val personId: String? = null, val opening: Int = 0) : NavKey
 
 @Serializable
 public data object PersonSwitcherRoute : NavKey

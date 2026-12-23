@@ -12,18 +12,21 @@ import org.koin.core.annotation.Single
  */
 @Single
 internal class AppPeopleNavigation(private val navigator: AppNavigator) : PeopleNavigation {
+    private val openings = EditorOpenings(navigator) { (it as? PersonEditorRoute)?.opening }
+
     /** A second tap while an editor is already on top does nothing, as [addPerson] does (S641, extending S632). */
     override fun openPerson(personId: String) {
-        navigator.navigateUnlessOnTop(PersonEditorRoute(personId)) { it is PersonEditorRoute }
+        navigator.navigateUnlessOnTop(PersonEditorRoute(personId, openings.next())) { it is PersonEditorRoute }
     }
 
     /** A second tap while an editor is already on top does nothing, as `openCheckIn` does (owner, 2026-12-14). */
     override fun addPerson() {
-        navigator.navigateUnlessOnTop(PersonEditorRoute()) { it is PersonEditorRoute }
+        navigator.navigateUnlessOnTop(PersonEditorRoute(opening = openings.next())) { it is PersonEditorRoute }
     }
 
-    override fun closeEditor() {
-        navigator.goBackFrom { it is PersonEditorRoute }
+    /** Only the editor numbered [opening] leaves, not another person's (S1044). */
+    override fun closeEditor(opening: Int) {
+        navigator.goBackFrom { it is PersonEditorRoute && it.opening == opening }
     }
 
     override fun back() {
@@ -35,7 +38,8 @@ internal class AppPeopleNavigation(private val navigator: AppNavigator) : People
      * happens while an editor is already on top, so a second tap queued with the first opens one editor (S632, S681).
      */
     override fun addPersonFromSwitcher() {
-        navigator.navigateReplacing(PersonEditorRoute(), unlessOnTop = { it is PersonEditorRoute }) {
+        val route = PersonEditorRoute(opening = openings.next())
+        navigator.navigateReplacing(route, unlessOnTop = { it is PersonEditorRoute }) {
             it is PersonSwitcherRoute
         }
     }

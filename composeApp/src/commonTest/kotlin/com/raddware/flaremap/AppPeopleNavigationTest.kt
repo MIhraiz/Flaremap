@@ -37,6 +37,20 @@ class AppPeopleNavigationTest {
         assertEquals(listOf(StartRoute, PeopleRoute, PersonEditorRoute(personId = null)), navigator.backStack)
     }
 
+    /** The editor names its own number: another editor does not leave in its place. */
+    @Test
+    fun onlyTheEditorThatAsksLeaves() = runTest {
+        val navigator = navigator()
+        val people = AppPeopleNavigation(navigator)
+        people.openPerson("p2")
+        testScheduler.runCurrent()
+
+        people.closeEditor(opening = 7)
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(StartRoute, PeopleRoute, PersonEditorRoute("p2")), navigator.backStack)
+    }
+
     @Test
     fun backLeavesTheList() = runTest {
         val navigator = navigator()
@@ -55,7 +69,7 @@ class AppPeopleNavigationTest {
         people.openPerson("p2")
         testScheduler.runCurrent()
 
-        people.closeEditor()
+        people.closeEditor(navigator.personEditor().opening)
         testScheduler.runCurrent()
 
         assertEquals(listOf(StartRoute, PeopleRoute), navigator.backStack)
@@ -68,12 +82,16 @@ class AppPeopleNavigationTest {
 
         people.addPerson()
         testScheduler.runCurrent()
-        people.closeEditor()
+        people.closeEditor(navigator.personEditor().opening)
         testScheduler.runCurrent()
         people.addPerson()
         testScheduler.runCurrent()
 
-        assertEquals(listOf(StartRoute, PeopleRoute, PersonEditorRoute(personId = null)), navigator.backStack)
+        // A new number: another screen, with its own state, not the one that just left (S1045).
+        assertEquals(
+            listOf(StartRoute, PeopleRoute, PersonEditorRoute(personId = null, opening = 1)),
+            navigator.backStack,
+        )
     }
 
     /** Owner, 2026-12-14: a second "Add person" while an editor is on top is ignored, even queued with the first. */
@@ -140,8 +158,8 @@ class AppPeopleNavigationTest {
         people.addPerson()
         testScheduler.runCurrent()
 
-        people.closeEditor()
-        people.closeEditor()
+        people.closeEditor(navigator.personEditor().opening)
+        people.closeEditor(navigator.personEditor().opening)
         testScheduler.runCurrent()
 
         assertEquals(listOf(StartRoute, PeopleRoute), navigator.backStack)
@@ -233,7 +251,7 @@ class AppPeopleNavigationTest {
         testScheduler.runCurrent()
         assertEquals(listOf(StartRoute, PersonEditorRoute(personId = null)), navigator.backStack)
 
-        people.closeEditor()
+        people.closeEditor(navigator.personEditor().opening)
         testScheduler.runCurrent()
         assertEquals(listOf<NavKey>(StartRoute), navigator.backStack)
     }
@@ -251,3 +269,6 @@ class AppPeopleNavigationTest {
         assertEquals(listOf(StartRoute, PersonEditorRoute(personId = null)), navigator.backStack)
     }
 }
+
+/** The last person editor in the stacks, as the editor names its own route when it leaves. */
+private fun AppNavigator.personEditor(): PersonEditorRoute = backStack.filterIsInstance<PersonEditorRoute>().last()

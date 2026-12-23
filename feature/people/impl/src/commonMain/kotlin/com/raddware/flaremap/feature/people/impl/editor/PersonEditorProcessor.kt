@@ -12,6 +12,7 @@ import com.raddware.flaremap.core.mvi.Processor
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.feature.people.api.PeopleNavigation
+import com.raddware.flaremap.feature.people.api.PersonEditorRoute
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.combine
@@ -34,10 +35,13 @@ private typealias Emit = FlowCollector<Output<PersonEditorPartial, Nothing>>
  * (MVI-02, UI-12). A delete only runs after its confirmation (UI-11), and Close asks before dropping typed changes.
  */
 internal class PersonEditorProcessor(
-    private val personId: String?,
+    route: PersonEditorRoute,
     private val people: PersonRepository,
     private val navigation: PeopleNavigation,
 ) : Processor<PersonEditorIntent, PersonEditorState, PersonEditorPartial, Nothing> {
+    private val personId: String? = route.personId
+    private val opening: Int = route.opening
+
     override fun process(
         intent: PersonEditorIntent,
         state: () -> PersonEditorState,
@@ -54,7 +58,7 @@ internal class PersonEditorProcessor(
             PersonEditorIntent.AskDelete -> askDelete(state())
             PersonEditorIntent.ConfirmDelete -> delete(state())
             is PersonEditorIntent.Back -> back(intent, state())
-            PersonEditorIntent.ConfirmDiscard -> navigation.closeEditor()
+            PersonEditorIntent.ConfirmDiscard -> navigation.closeEditor(opening)
             PersonEditorIntent.DismissConfirm -> emit(PersonEditorPartial.ConfirmDismissed)
         }
     }
@@ -153,7 +157,7 @@ internal class PersonEditorProcessor(
 
     private suspend fun Emit.finishSave(result: Outcome<Unit>, form: PersonForm) {
         when (result) {
-            is Outcome.Success -> navigation.closeEditor()
+            is Outcome.Success -> navigation.closeEditor(opening)
 
             is Outcome.Failure -> {
                 val refused = result.error == AppError.Invalid
@@ -186,11 +190,11 @@ internal class PersonEditorProcessor(
     private suspend fun Emit.deleteConfirmed(id: String) {
         emit(PersonEditorPartial.Working(PersonEditorWork.Deleting))
         when (val result = people.delete(id)) {
-            is Outcome.Success -> navigation.closeEditor()
+            is Outcome.Success -> navigation.closeEditor(opening)
 
             is Outcome.Failure -> when (result.error) {
                 // Already gone: the user's wish is done, so the editor closes as after a delete (S583).
-                AppError.NotFound -> navigation.closeEditor()
+                AppError.NotFound -> navigation.closeEditor(opening)
 
                 AppError.Invalid -> emit(PersonEditorPartial.Rejected(PersonEditorError.LastPerson))
 
@@ -205,7 +209,7 @@ internal class PersonEditorProcessor(
         when (current.backAction(intent.pendingInput)) {
             PersonEditorBack.Wait -> Unit
             PersonEditorBack.Ask -> emit(PersonEditorPartial.Asked(PersonEditorConfirm.DiscardChanges))
-            PersonEditorBack.Leave -> navigation.closeEditor()
+            PersonEditorBack.Leave -> navigation.closeEditor(opening)
         }
     }
 }
