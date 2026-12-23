@@ -9,9 +9,13 @@ import kotlinx.serialization.Serializable
  * has its root, and no two stacks share a root; a decoded one that breaks any of these fails here. Each route is
  * encoded polymorphically, so a format can only encode or decode it with a serializers module in which every route is
  * registered.
+ *
+ * [nextOpening] is the number for the next route that is told apart by one, such as a check-in (ADR 0004, addendum of
+ * 2026-12-23): a screen that was still to leave is not in [stacks], but what the host saved for it is, so its number
+ * must not come back. State saved before this field existed has none, and it starts at 0.
  */
 @Serializable
-public data class NavigationSnapshot(val stacks: List<List<NavKey>>) {
+public data class NavigationSnapshot(val stacks: List<List<NavKey>>, val nextOpening: Int = 0) {
     init {
         require(stacks.isNotEmpty()) { "A saved navigation has at least one stack" }
         require(stacks.none { it.isEmpty() }) { "A saved back stack has at least its root" }

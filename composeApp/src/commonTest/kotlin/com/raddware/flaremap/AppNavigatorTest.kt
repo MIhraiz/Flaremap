@@ -142,6 +142,25 @@ class AppNavigatorTest {
         assertEquals(listOf(StartRoute, CheckInRoute(opening = 5)), navigator.backStack.toList())
     }
 
+    /** One that waited to leave is not in the saved stacks, but its saved state is still the host's. */
+    @Test
+    fun openCheckInNeverReusesTheNumberOfOneThatWasLeavingWhenTheProcessEnded() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.openCheckIn()
+        navigator.navigate(TestDetailRoute(itemId = "1"))
+        AppCheckInNavigation(navigator).closeCheckIn(opening = 0)
+        testScheduler.runCurrent()
+        val saved = navigator.snapshot()
+        assertEquals(listOf(listOf(StartRoute, TestDetailRoute(itemId = "1"))), saved.stacks)
+
+        val restored = AppNavigator(TestAppDispatchers(testScheduler))
+        restored.restore(saved)
+        restored.openCheckIn()
+        testScheduler.runCurrent()
+
+        assertEquals(CheckInRoute(opening = 1), restored.backStack.last())
+    }
+
     @Test
     fun navigateReplacingSwapsAMatchingTopRouteInOneMainBlock() = runTest {
         val dispatchers = RecordingMainDispatchers(testScheduler)
