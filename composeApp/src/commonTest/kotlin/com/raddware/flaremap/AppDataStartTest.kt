@@ -98,7 +98,7 @@ class AppDataStartTest {
         show()
         waitUntil(timeoutMillis = WAIT_MILLIS) { koin.isAppShown() }
 
-        for (name in listOf(DATABASE, "$DATABASE-wal")) write(directories, name, read(healthy, name))
+        copyData(from = healthy, to = directories)
         onNode(hasText(EnglishAppStrings.ui.retry) and hasClickAction()).performClick()
         waitUntil(timeoutMillis = WAIT_MILLIS) { frames.isNotEmpty() }
         waitForIdle()
@@ -150,8 +150,14 @@ class AppDataStartTest {
         SystemFileSystem.sink(Path(directories.data, name)).buffered().use { it.write(bytes) }
     }
 
-    private fun read(directories: AppDirectories, name: String): ByteArray =
-        SystemFileSystem.source(Path(directories.data, name)).buffered().use { it.readByteArray() }
+    /** The database and, while a connection has not written it back, the `-wal` with what is newest. */
+    private fun copyData(from: AppDirectories, to: AppDirectories) {
+        for (name in listOf(DATABASE, "$DATABASE-wal")) {
+            val file = Path(from.data, name)
+            if (!SystemFileSystem.exists(file)) continue
+            write(to, name, SystemFileSystem.source(file).buffered().use { it.readByteArray() })
+        }
+    }
 
     private companion object {
         const val DATABASE = "flaremap.db"
