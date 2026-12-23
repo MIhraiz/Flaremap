@@ -9,6 +9,8 @@ import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -52,6 +54,7 @@ public fun AppDialog(
  * `surfaceContainerLow` `Surface` with `extraLargeIncreased` corners and no shadow, at the size [modifier] gives it.
  * A tap outside and Back call [onDismissRequest]; the scrim and motion are the platform dialog's (d30). Inside an
  * [AppToastLayer] it draws the window's toasts above its scrim, where they are in the window ([ToastSurfaceCopy]).
+ * It watches the presses in it and provides them as [LocalAppPointerPresses] (S1180).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,19 +63,23 @@ internal fun ModalDialogContainer(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    BasicAlertDialog(
-        onDismissRequest = onDismissRequest,
-        modifier = modifier,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(
-            shape = AppTheme.shapes.extraLargeIncreased,
-            color = AppTheme.colors.surfaceContainerLow,
-            contentColor = AppTheme.colors.onSurface,
+    // The dialog is a window of its own, which the window's root does not see: it watches its own presses (S1180).
+    val presses = remember { AppPointerPresses() }
+    CompositionLocalProvider(LocalAppPointerPresses provides presses) {
+        BasicAlertDialog(
+            onDismissRequest = onDismissRequest,
+            modifier = modifier.appPointerPresses(presses),
+            properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
-            ToastLayerNested(content)
+            Surface(
+                shape = AppTheme.shapes.extraLargeIncreased,
+                color = AppTheme.colors.surfaceContainerLow,
+                contentColor = AppTheme.colors.onSurface,
+            ) {
+                ToastLayerNested(content)
+            }
+            ToastSurfaceCopy()
         }
-        ToastSurfaceCopy()
     }
 }
 

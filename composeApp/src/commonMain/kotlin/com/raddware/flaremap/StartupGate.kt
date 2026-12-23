@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.raddware.flaremap.core.designsystem.AppLogo
 import com.raddware.flaremap.core.designsystem.AppLogoDefaults
+import com.raddware.flaremap.core.designsystem.AppPointerPressRoot
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.localization.AppLanguage
 
@@ -27,7 +28,7 @@ internal fun StartupGate(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Box(modifier) {
+    AppPointerPressRoot(modifier) {
         if (ready) {
             content()
             SideEffect(onContentCompose)

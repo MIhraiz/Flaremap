@@ -1,5 +1,6 @@
 package com.raddware.flaremap.core.designsystem
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -112,6 +113,38 @@ private fun ComposeUiTest.showSilentForm(): List<AppDurationEvent> {
     setContent { Themed { AppDurationChips(None.after(AppDurationEvent.OtherChosen), { reported += it }, Inputs) } }
     waitForIdle()
     return reported
+}
+
+private const val BELOW = "below"
+
+/** The duration input with a clickable control right under it, which moves up when the fields close. */
+@Composable
+private fun InputAbove(form: Form, onClick: () -> Unit) {
+    Column {
+        AppDurationChips(form.value, form::on, Inputs)
+        Box(Modifier.size(48.dp).testTag(BELOW).clickable(onClick = onClick))
+    }
+}
+
+/** Opens the fields, types 1 in Hours, and clicks [BELOW] with the mouse: one click, and the fields close after it. */
+private fun ComposeUiTest.clickBelowWithHoursTyped(form: Form, clicks: () -> Int) {
+    onNodeWithText("Other").performClick()
+    onNodeWithTag(DURATION_HOURS_TAG).performTextInput("1")
+    val below = onNodeWithTag(BELOW)
+
+    below.performMouseInput {
+        moveTo(center)
+        press()
+    }
+    waitForIdle()
+    below.assertIsFocused()
+    onNodeWithTag(DURATION_HOURS_TAG).assertExists()
+    below.performMouseInput { release() }
+    waitForIdle()
+
+    assertEquals(1, runOnIdle { clicks() })
+    onNodeWithTag(DURATION_HOURS_TAG).assertDoesNotExist()
+    assertEquals(Chosen(60), form.value)
 }
 
 private fun ComposeUiTest.leaveFocus() {
@@ -694,5 +727,30 @@ class DurationFieldsTest {
         }
 
         assertEquals(45, saved)
+    }
+
+    /**
+     * With the window's presses watched at its root (S1181), a mouse press on a control below the open fields takes
+     * focus at once, but the fields wait for its release, so nothing moves under it and the first click lands.
+     */
+    @Test
+    fun aMouseClickBelowTheOpenFieldsLandsAtTheFirstClick() = runComposeUiTest {
+        val form = Form()
+        var clicks = 0
+        setContent { Themed { AppPointerPressRoot { InputAbove(form) { clicks++ } } } }
+        clickBelowWithHoursTyped(form) { clicks }
+    }
+
+    /** The same in a dialog, a window of its own that the root does not see: the dialog watches its own presses. */
+    @Test
+    fun aMouseClickBelowTheOpenFieldsInADialogLandsAtTheFirstClick() = runComposeUiTest {
+        val form = Form()
+        var clicks = 0
+        setContent {
+            Themed {
+                AppPointerPressRoot { ModalDialogContainer(onDismissRequest = {}) { InputAbove(form) { clicks++ } } }
+            }
+        }
+        clickBelowWithHoursTyped(form) { clicks }
     }
 }

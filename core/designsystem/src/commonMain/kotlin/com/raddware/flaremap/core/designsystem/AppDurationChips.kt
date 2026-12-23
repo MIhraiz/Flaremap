@@ -6,13 +6,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -84,9 +79,11 @@ public fun AppDurationChips(
  * record) wraps the input in `key(generation)`, as `DebouncedTextField` asks, so the fields start again from it.
  *
  * One chip is chosen at a time (A11Y-03): a preset when [value] is its minutes, "Other" while the fields are open or
- * for a value that is no preset, shown with the caller's [AppDurationTexts.other] (S1023). With the mouse, a press on
- * the chips takes focus at once; the fields wait for its release before they close, and a click on the open "Other"
- * chip gives focus back to the field that had it, so it changes nothing whatever the fields hold (S1037).
+ * for a value that is no preset, shown with the caller's [AppDurationTexts.other] (S1023). With the mouse, a press
+ * takes focus at once; the fields wait for its release before they close, so a click on a control below them lands at
+ * once, and a click on the open "Other" chip gives focus back to the field that had it, so it changes nothing whatever
+ * the fields hold (S1037). They see a press anywhere in their window through [LocalAppPointerPresses] (S1181); where
+ * no root provides it, only a press on the input itself.
  */
 @Composable
 public fun AppDurationChips(
@@ -102,17 +99,14 @@ public fun AppDurationChips(
         is AppDurationValue.Entering -> ChosenChip(preset = null, other = true)
     }
     val focus = remember { DurationFieldFocus() }
-    var held by remember { mutableStateOf(false) }
+    // A press on the input itself, the fallback where no root watches the window (S1181).
+    val ownPresses = remember { AppPointerPresses() }
+    val windowPresses = LocalAppPointerPresses.current
     val open = value is AppDurationValue.Entering
+    // Read only while the fields are open, so a press elsewhere recomposes no closed input.
+    val held = open && (ownPresses.held || windowPresses?.held == true)
     Column(
-        modifier = modifier.pointerInput(Unit) {
-            // Seen before the chips see it, so a press that takes focus from the fields is known before they leave.
-            awaitPointerEventScope {
-                while (true) {
-                    held = awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }
-                }
-            }
-        },
+        modifier = modifier.appPointerPresses(ownPresses),
         verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x2),
     ) {
         DurationChipRow(

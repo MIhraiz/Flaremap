@@ -18,6 +18,8 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -97,7 +99,8 @@ internal fun rememberModalSheetState(confirmValueChange: (SheetValue) -> Boolean
  * The container [AppBottomSheet] and the check-in sheet scene share: Material's `ModalBottomSheet` with the colours,
  * corners, handle, scrim, top stop and insets described on [AppBottomSheet]. The scrim, Back and dragging down hide
  * the sheet, then call [onDismissRequest]. [content] draws everything below the handle. Inside an [AppToastLayer] it
- * draws the window's toasts above its scrim, where they are in the window, even over its buttons (S657).
+ * draws the window's toasts above its scrim, where they are in the window, even over its buttons (S657). It watches
+ * the presses on the sheet, its handle and its content, and provides them as [LocalAppPointerPresses] (S1180).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,20 +112,28 @@ internal fun ModalSheetContainer(
 ) {
     val colors = AppTheme.colors
     val scrimAlpha = if (AppTheme.isDarkTheme) DARK_SCRIM_ALPHA else LIGHT_SCRIM_ALPHA
-    ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
-        modifier = Modifier.padding(top = SheetTopStop).then(modifier),
-        sheetState = sheetState,
-        shape = AppTheme.shapes.extraLargeIncreased.copy(bottomStart = ZeroCorner, bottomEnd = ZeroCorner),
-        containerColor = colors.surfaceContainerLow,
-        contentColor = colors.onSurface,
-        scrimColor = colors.scrim.copy(alpha = scrimAlpha),
-        dragHandle = { SheetHandle() },
-        // The top stop keeps the sheet clear of the top edge; the content keeps clear of the bars below and beside.
-        contentWindowInsets = { WindowInsets.safeDrawing.only(BelowAndBeside) },
-    ) {
-        ToastLayerNested { content() }
-        ToastSurfaceCopy()
+    // The sheet is a window of its own on some platforms, which the window's root does not see: it watches its own
+    // presses (S1180).
+    val presses = remember { AppPointerPresses() }
+    CompositionLocalProvider(LocalAppPointerPresses provides presses) {
+        ModalBottomSheet(
+            onDismissRequest = onDismissRequest,
+            modifier = Modifier.padding(top = SheetTopStop).then(modifier),
+            sheetState = sheetState,
+            shape = AppTheme.shapes.extraLargeIncreased.copy(bottomStart = ZeroCorner, bottomEnd = ZeroCorner),
+            containerColor = colors.surfaceContainerLow,
+            contentColor = colors.onSurface,
+            scrimColor = colors.scrim.copy(alpha = scrimAlpha),
+            // The handle is clickable outside the content: a box the size of its slot watches it too.
+            dragHandle = { Box(Modifier.appPointerPresses(presses)) { SheetHandle() } },
+            // The top stop keeps the sheet clear of the top edge; the content keeps clear of the bars below and beside.
+            contentWindowInsets = { WindowInsets.safeDrawing.only(BelowAndBeside) },
+        ) {
+            // On the content: Material moves the sheet with an offset after the modifier it is given, so a watch
+            // there is hit-tested where the sheet rests, not where it is drawn.
+            Column(Modifier.fillMaxWidth().appPointerPresses(presses)) { ToastLayerNested { content() } }
+            ToastSurfaceCopy()
+        }
     }
 }
 
