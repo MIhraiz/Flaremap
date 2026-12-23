@@ -105,19 +105,15 @@ internal class StartFollower(
         }
     }
 
-    /** "Try again" on the start error: tries now instead of after the pause. */
-    fun tryAgain() {
-        retries.trySend(Unit)
-    }
-
     /**
-     * [tryAgain], and how the data was after the next attempt that ended. That attempt may have been running already;
+     * "Try again" on the start error: tries now instead of after the pause, and answers how the data was after the next
+     * attempt that ended. That attempt may have been running already;
      * [state] says the same by then. Data that is open is not tried again. It waits while a copy or a delete runs.
      */
     suspend fun tryAgainNow(): DataState {
         if (opening.state.value !is DataState.Opened) {
             val before = ended.value
-            tryAgain()
+            retries.trySend(Unit)
             ended.first { it != before }
         }
         return opening.state.value

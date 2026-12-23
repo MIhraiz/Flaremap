@@ -1,5 +1,6 @@
 package com.raddware.flaremap
 
+import com.raddware.flaremap.core.data.opening.StorageCause
 import com.raddware.flaremap.core.designsystem.designSystemStrings
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.toast.toastStrings
@@ -20,10 +21,23 @@ class ShellStringsTest {
     fun theSelectorGivesEachLanguageItsOwnObject() {
         assertSame(EnglishShellStrings, shellStrings(AppLanguage.English))
         assertSame(ArabicShellStrings, shellStrings(AppLanguage.Arabic))
-        assertSame(EnglishShellStrings, EnglishShellStrings.startError)
-        assertSame(ArabicShellStrings, ArabicShellStrings.startError)
+        assertSame(EnglishStartError, EnglishShellStrings.startError)
+        assertSame(ArabicStartError, ArabicShellStrings.startError)
         assertSame(EnglishShellStrings, EnglishShellStrings.crash)
         assertSame(ArabicShellStrings, ArabicShellStrings.crash)
+    }
+
+    /** UI-16; a library that does not load has the general words until its own are chosen (S1185). */
+    @Test
+    fun eachCauseOfTheStartErrorHasItsOwnWords() {
+        val general = setOf(StorageCause.NotKnown, StorageCause.LibraryNotLoaded)
+        for (texts in listOf(EnglishStartError, ArabicStartError)) {
+            assertEquals(1, general.map(texts::words).toSet().size)
+            val each = (StorageCause.entries - StorageCause.LibraryNotLoaded).map(texts::words)
+            assertEquals(each.size, each.map { it.title }.toSet().size)
+            assertEquals(each.size, each.map { it.what }.toSet().size)
+            assertEquals(each.size, each.map { it.advice }.toSet().size)
+        }
     }
 
     @Test

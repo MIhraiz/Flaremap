@@ -1,6 +1,7 @@
 package com.raddware.flaremap
 
 import com.raddware.flaremap.core.data.opening.StorageCause
+import com.raddware.flaremap.core.logging.ProblemReport
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -33,6 +34,8 @@ class StartErrorReducerTest {
     /** The delete runs and the cause that came meanwhile does not offer it. */
     private val deletingHeld = deleting.copy(cause = StorageCause.InUse)
     private val columns = listOf(shown, asked, ticked, saving, savingAsked, deleting, deletingHeld)
+
+    private val email = ProblemReport("to", "subject", "body", attachment = null)
 
     /** Every partial after the first cause, with the State it gives from each of [columns], in their order. */
     private val table: Map<StartErrorPartial, List<StartErrorState>> = mapOf(
@@ -67,6 +70,11 @@ class StartErrorReducerTest {
         StartErrorPartial.UnderstoodSet(true) to listOf(shown, ticked) + columns.drop(2),
         StartErrorPartial.UnderstoodSet(false) to
             listOf(shown, asked, asked, saving, asked.copy(work = StartErrorWork.Saving), deleting, deletingHeld),
+        StartErrorPartial.ReportOpened(email) to
+            columns.map { if (it.question == null) it.copy(report = StartErrorReport(email)) else it },
+        StartErrorPartial.ReportClosed to columns,
+        StartErrorPartial.MailNotOpened to columns,
+        StartErrorPartial.ReportCopyShown(ReportCopy.Copied) to columns,
     )
 
     private val held get() = StartErrorState(cause = StorageCause.InUse)
@@ -102,6 +110,10 @@ class StartErrorReducerTest {
         StartErrorPartial.QuestionOpened -> 12
         StartErrorPartial.QuestionClosed -> 13
         is StartErrorPartial.UnderstoodSet -> 14
+        is StartErrorPartial.ReportOpened -> 15
+        StartErrorPartial.ReportClosed -> 16
+        StartErrorPartial.MailNotOpened -> 17
+        is StartErrorPartial.ReportCopyShown -> 18
     }
 
     private fun StartErrorState.after(vararg partials: StartErrorPartial): StartErrorState =
@@ -110,12 +122,32 @@ class StartErrorReducerTest {
     /** MVI-06: every partial in every State, those that change nothing included. */
     @Test
     fun everyPartialInEveryState() {
-        assertEquals((0..14).toSet(), table.keys.map(::kindOf).toSet())
+        assertEquals((0..18).toSet(), table.keys.map(::kindOf).toSet())
         for ((partial, expected) in table) {
             assertEquals(columns.size, expected.size, "$partial")
             columns.forEachIndexed { index, state ->
                 assertEquals(expected[index], state.after(partial), "$partial in $state")
             }
+        }
+    }
+
+    /** MVI-06: with the report open every partial does what it does without it, but for those named here. */
+    @Test
+    fun everyPartialWithTheReportOpen() {
+        val report = StartErrorReport(email.copy(body = "an earlier body"))
+        val reporting = shown.copy(report = report)
+        val own = mapOf(
+            StartErrorPartial.Left to hidden,
+            StartErrorPartial.QuestionOpened to reporting,
+            StartErrorPartial.ReportOpened(email) to reporting,
+            StartErrorPartial.ReportClosed to shown,
+            StartErrorPartial.MailNotOpened to shown.copy(report = report.copy(hasNoMailApp = true)),
+            StartErrorPartial.ReportCopyShown(ReportCopy.Copied) to
+                shown.copy(report = report.copy(copy = ReportCopy.Copied)),
+        )
+        for (partial in table.keys) {
+            val expected = own[partial] ?: shown.after(partial).copy(report = report)
+            assertEquals(expected, reporting.after(partial), "$partial")
         }
     }
 

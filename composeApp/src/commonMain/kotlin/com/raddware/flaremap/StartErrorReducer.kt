@@ -35,6 +35,10 @@ internal object StartErrorReducer : Reducer<StartErrorState, StartErrorPartial> 
 
         StartErrorPartial.QuestionOpened, StartErrorPartial.QuestionClosed, is StartErrorPartial.UnderstoodSet ->
             question(state, partial)
+
+        is StartErrorPartial.ReportOpened, StartErrorPartial.ReportClosed, StartErrorPartial.MailNotOpened,
+        is StartErrorPartial.ReportCopyShown,
+        -> report(state, partial)
     }
 
     /** A copy begins only where it is offered now, whatever was offered when it was asked for. */
@@ -78,12 +82,28 @@ internal object StartErrorReducer : Reducer<StartErrorState, StartErrorPartial> 
         partial == StartErrorPartial.QuestionClosed && state.work != StartErrorWork.Deleting ->
             state.copy(question = null)
 
-        partial == StartErrorPartial.QuestionOpened && state.canStartFresh && state.question == null ->
+        partial == StartErrorPartial.QuestionOpened && state.canStartFresh && state.isAlone ->
             state.copy(question = StartFreshQuestion())
 
         else -> state
     }
+
+    private fun report(state: StartErrorState, partial: StartErrorPartial): StartErrorState = when {
+        partial is StartErrorPartial.ReportOpened && state.isAlone ->
+            state.copy(report = StartErrorReport(partial.email))
+
+        partial == StartErrorPartial.ReportClosed -> state.copy(report = null)
+
+        partial == StartErrorPartial.MailNotOpened -> state.copy(report = state.report?.copy(hasNoMailApp = true))
+
+        partial is StartErrorPartial.ReportCopyShown -> state.copy(report = state.report?.copy(copy = partial.copy))
+
+        else -> state
+    }
 }
+
+/** Nothing is open over the screen. */
+private val StartErrorState.isAlone: Boolean get() = question == null && report == null
 
 /** What the new [cause] does not offer goes with the old one: the question, and a card that asks for its button. */
 private fun StartErrorState.showing(cause: StorageCause): StartErrorState {

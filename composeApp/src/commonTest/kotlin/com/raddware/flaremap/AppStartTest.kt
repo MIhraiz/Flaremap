@@ -128,7 +128,7 @@ class AppStartTest {
         people.create(SAM)
         show(fakeStart(REFUSED))
 
-        val error = hasText(EnglishShellStrings.startDidNotLoad)
+        val error = hasText(DID_NOT_LOAD)
         onNode(error).assertIsDisplayed()
         // S1006: no desktop shortcut acts behind it.
         waitUntil(timeoutMillis = WAIT_MILLIS) { koin.get<ShellStore>().state.value.hiddenFor.isNotEmpty() }
@@ -192,7 +192,7 @@ class AppStartTest {
         recordCrash()
         people.create(SAM)
         show(fakeStart(REFUSED))
-        onNode(hasText(EnglishShellStrings.startDidNotLoad)).assertIsDisplayed()
+        onNodeWithText(DID_NOT_LOAD).assertIsDisplayed()
         untilOffered()
         onAllNodes(hasText(EnglishCrashOffer.title)).assertCountEquals(0)
 
@@ -228,9 +228,10 @@ class AppStartTest {
 
     private fun navigator(): AppNavigator = koin.get<AppNavigator>()
 
-    /** A start over the fakes whose data is in [first]; the next attempt opens it. */
+    /** A start over the fakes whose data is in [first]; the next attempt opens it. The error's Store follows it too. */
     private fun fakeStart(first: DataState = OPENED) =
         StartFollower(FakeDataOpening(first, OPENED), koin.get(), progress, navigator(), koin.get())
+            .also { koin.declare(it) }
 
     private fun ComposeUiTest.show(
         start: StartFollower = koin.get<StartFollower>(),
@@ -284,7 +285,8 @@ class AppStartTest {
         const val ONBOARDING = "Stand-in for onboarding"
         const val WAIT_MILLIS = 5_000L
         val OPENED = DataState.Opened(StartPoint.App)
-        val REFUSED = DataState.Refused(StorageCause.Damaged, detail = null)
+        val REFUSED = DataState.Refused(StorageCause.NotKnown, detail = null)
+        val DID_NOT_LOAD = EnglishStartError.words(StorageCause.NotKnown).title
         val SAM = PersonDetails("Sam", Accent.Blue, IdentityShape.Square, Relation.Me)
     }
 }

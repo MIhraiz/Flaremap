@@ -698,7 +698,7 @@ answer are in the plan, under "Start error". No screen shows it before SE10.
 - **"Try again" waits for an attempt.** `StartFollower.tryAgainNow()` answers once the next attempt has ended, with the
   cause already shown, so the button is busy for as long as something is tried. After `Done` the delete uses it too.
   When the data opened, what is busy stays so until the error is left (S1084).
-- **State has no report sheet yet.** It comes with SE11, with `ProblemReports.ofFailure` and `ReportMail` (ADR 0008).
+- **State had no report sheet yet.** It came with SE11, with `ProblemReports.ofFailure` and `ReportMail` (ADR 0008).
   That report is all in the email's body, so the desktop saves no file for it.
 - **The Reducer decides whether the copy or the delete begins** (S1114, S1116). The prompt can stand beside the app,
   and what was done there may not be in the State yet when the unlock answers. So the Processor sends that the work
@@ -734,6 +734,20 @@ in the direction that can be loosened later.
   "Couldn't delete everything" and "Some of your data may still be on this device. Try again.", with "Try again" and
   "Cancel". `Unfinished`, where the marker is known to be there, keeps decision 4's words.
 
+## Built: SE10 and SE11, 2026-12-23
+
+The screen, the question "Start fresh?" and "Report a problem", drawn from the draft of 2026-12-22. Where the parts of
+the design system differ from its frames is listed in the plan (UI-13).
+
+- **The root asks Koin for `StartErrorStore` only where it shows the error,** so its first State has the cause. It is
+  one for the app: the next time the error shows it is the same Store, which began again when the data had opened.
+- **The report is built once, when the sheet opens,** from `DataOpening`'s refusal of that moment, by the masking
+  builder of ADR 0008. State has only the masked email, and that same value is shown, copied and sent. It stays as it
+  is if the cause changes while it is open (S1187), and goes when the data opens.
+- **The question and the sheet are never open together.** The Reducer opens neither over the other.
+- **The unlock's reasons moved to `StartErrorUnlock` and the email to `StartErrorReports`,** so the Processor keeps to
+  the number of parameters the project allows. No other pattern is new.
+
 ## Not verified
 
 - Of "What the libraries do": that Room sets the journal mode before it reads the version (item 5), that a closed
@@ -743,7 +757,8 @@ in the direction that can be loosened later.
 - That a confirmed copy or delete always begins. The Processor gives the Reducer one turn and then reads the State, so
   this needs the main dispatcher to run its work first in, first out (`Dispatchers.Main` on Android's Looper, on the
   iOS main queue and on Swing's event thread). Shown on the JVM's test dispatcher only. In another order nothing is
-  copied or deleted, and the user can press the button again.
+  copied or deleted. A copy is asked for again with its button; for a delete the question may have closed, so the user
+  opens it and ticks its box again.
 - That a full disk gives code 13 at an open on each platform, and not an I/O error (10), which is `NotKnown`.
 - The cost of the two opens on a phone. SE8 was measured on the JVM only.
 - What a refusal does to the files on Android, iOS, macOS and Linux, and the journal mode TRUNCATE on a real Android

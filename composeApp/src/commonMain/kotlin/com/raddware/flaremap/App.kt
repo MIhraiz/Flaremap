@@ -26,8 +26,8 @@ import org.koin.mp.KoinPlatform
  * logging setting while it is shown; until the first read, log lines wait in memory (ADR 0008). There is no
  * application scope before C30, so the root's composition runs it. It shows the app's logo until the data is open, the
  * stored language, theme and motion are read (owner, 2026-12-12) and the start is decided: the app, or onboarding while
- * nobody exists or it was not finished (ADR 0014). Data that cannot be opened is an error with "Try again", in the
- * device's language and the System theme, which stays until all of that is so (ADR 0015). After that everything below
+ * nobody exists or it was not finished (ADR 0014). Data that cannot be opened is the start error, in the device's
+ * language and the System theme, which stays until all of that is so (ADR 0015). After that everything below
  * it is in the stored theme (ADR 0007) and language (ADR 0012), and moves as the stored motion setting and the device
  * say. The back stack is saved with the root's saved state and restored into the navigator before the
  * host shows it (plan, D3). The debug crash overlay is composed first, so its controls come first in the tab order, and
@@ -83,7 +83,10 @@ internal fun AppRoot(
     StartupGate(startState != StartState.Reading, shownLanguage, startup::onContentComposed, modifier) {
         if (isStartErrorShown) {
             StartErrorProvider(languageSetting, appearance) {
-                AppWindowSizeProvider(currentAppWindowSize()) { StartErrorScreen(onRetry = start::tryAgain) }
+                // Asked for only here, so its first State has the cause.
+                val startError = remember { KoinPlatform.getKoin().get<StartErrorStore>() }
+                val state by startError.state.collectAsState()
+                AppWindowSizeProvider(currentAppWindowSize()) { StartErrorScreen(state, startError::dispatch) }
             }
         } else {
             // Composed anew after the start error too, so it begins with the settings just read.
