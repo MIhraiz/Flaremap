@@ -18,8 +18,9 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
  * touch target of the theme's minimum (A11Y-01) and keyboard focus draws the focus ring around it.
  *
  * A [value] of null is no value: neither chip is chosen, which is not "No" (S49). Tapping a chip reports its answer
- * through [onValueChange], whether or not it is chosen; the caller keeps the value. Nothing clears a value back to none
- * (`UNVERIFIED.md`, DR20). The chips wrap onto a second line when they do not fit, as at 200% text (UI-15), and follow
+ * through [onValueChange], whether or not it is chosen; the caller keeps the value. The input never clears; the metric
+ * header's "Clear" does (S1034). The chips wrap onto a second line when they do not fit, as at 200% text (UI-15), and
+ * follow
  * the layout direction, so "Yes" is at the start in both. Screen readers read each chip named by its text with its
  * state, inside a group named [AppYesNoTexts.name] (A11Y-03). The input has no haptic: the form plays it (S7).
  */

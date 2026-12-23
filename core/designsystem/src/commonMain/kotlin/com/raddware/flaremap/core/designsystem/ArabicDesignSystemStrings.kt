@@ -73,6 +73,12 @@ internal object ArabicDesignSystemStrings : DesignSystemStrings {
 
     override fun sampleSeverityBand(lower: Int, upper: Int): String = "الشدة من $lower إلى $upper"
 
+    override val sampleClear: String = "مسح"
+
+    override fun sampleClearMetric(name: String): String = "مسح $name"
+
+    override val sampleFromLastEntry: String = "من آخر إدخال"
+
     override val sampleNote: String = "ملاحظة"
     override val appLogo: String = "Flaremap"
 }

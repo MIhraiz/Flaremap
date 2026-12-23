@@ -66,6 +66,12 @@ internal object EnglishDesignSystemStrings : DesignSystemStrings {
 
     override fun sampleSeverityBand(lower: Int, upper: Int): String = "Severity $lower to $upper"
 
+    override val sampleClear: String = "Clear"
+
+    override fun sampleClearMetric(name: String): String = "Clear $name"
+
+    override val sampleFromLastEntry: String = "From the last entry"
+
     override val sampleNote: String = "Note"
     override val appLogo: String = "Flaremap"
 }
