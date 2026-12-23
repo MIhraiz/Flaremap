@@ -10,10 +10,13 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
  * the refresh error. A failure with the form
  * shown stays in `Content` as the refresh error. The one exception (MVI-02; ADR 0010): a person found removed while
  * the form is shown replaces it with the removed error and clears the form, unless that person's own Delete is
- * running, which is about to close the editor.
+ * running, which is about to close the editor. Once it has left, nothing changes it (S1043).
  */
 internal object PersonEditorReducer : Reducer<PersonEditorState, PersonEditorPartial> {
-    override fun reduce(state: PersonEditorState, partial: PersonEditorPartial): PersonEditorState = when (partial) {
+    override fun reduce(state: PersonEditorState, partial: PersonEditorPartial): PersonEditorState =
+        if (state.hasLeft) state else shown(state, partial)
+
+    private fun shown(state: PersonEditorState, partial: PersonEditorPartial): PersonEditorState = when (partial) {
         PersonEditorPartial.Loading ->
             if (state.phase is ScreenPhase.Content) state else state.copy(phase = ScreenPhase.Loading)
 
@@ -50,6 +53,8 @@ internal object PersonEditorReducer : Reducer<PersonEditorState, PersonEditorPar
         is PersonEditorPartial.AskedAgain -> state.copy(work = null, error = null, confirm = partial.confirm)
 
         PersonEditorPartial.ConfirmDismissed -> state.copy(confirm = null)
+
+        PersonEditorPartial.Left -> state.copy(hasLeft = true, work = null, confirm = null, error = null)
     }
 
     private fun loaded(state: PersonEditorState, partial: PersonEditorPartial.Loaded): PersonEditorState {

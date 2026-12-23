@@ -10,7 +10,8 @@ public interface PeopleNavigation {
 
     /**
      * Closes the person editor numbered [opening], its route's number; nothing when it already left (NAV-06). Only the
-     * editor calls it, with its own number.
+     * editor calls it, with its own number. Covered by another screen, such as the check-in pane, it leaves once it is
+     * on top.
      */
     public fun closeEditor(opening: Int)
 

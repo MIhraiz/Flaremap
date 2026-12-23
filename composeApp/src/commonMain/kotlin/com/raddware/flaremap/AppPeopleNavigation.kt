@@ -24,9 +24,16 @@ internal class AppPeopleNavigation(private val navigator: AppNavigator) : People
         navigator.navigateUnlessOnTop(PersonEditorRoute(opening = openings.next())) { it is PersonEditorRoute }
     }
 
-    /** Only the editor numbered [opening] leaves, not another person's (S1044). */
+    /**
+     * Only the editor numbered [opening] leaves. Covered by the check-in pane, as after a save beside it, it leaves
+     * once that closes, and it is not in the saved stacks meanwhile (ADR 0004, addendum of 2026-12-22; S1043).
+     */
     override fun closeEditor(opening: Int) {
-        navigator.goBackFrom { it is PersonEditorRoute && it.opening == opening }
+        navigator.goBackFrom(
+            leaving = { it is PersonEditorRoute && it.opening == opening },
+            alsoLeaving = { false },
+            waitsIfCovered = true,
+        )
     }
 
     override fun back() {

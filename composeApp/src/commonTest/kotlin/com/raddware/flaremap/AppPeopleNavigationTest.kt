@@ -2,6 +2,7 @@ package com.raddware.flaremap
 
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.testing.TestAppDispatchers
+import com.raddware.flaremap.feature.checkin.api.CheckInRoute
 import com.raddware.flaremap.feature.people.api.PeopleRoute
 import com.raddware.flaremap.feature.people.api.PersonEditorRoute
 import com.raddware.flaremap.feature.people.api.PersonSwitcherRoute
@@ -9,6 +10,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The people feature's wishes on the real navigator, with no Compose host (NAV-02, NAV-04, NAV-06). */
 class AppPeopleNavigationTest {
@@ -35,6 +37,57 @@ class AppPeopleNavigationTest {
         testScheduler.runCurrent()
 
         assertEquals(listOf(StartRoute, PeopleRoute, PersonEditorRoute(personId = null)), navigator.backStack)
+    }
+
+    /**
+     * Saved or deleted beside the check-in pane, the person editor leaves once the check-in closes instead of staying
+     * on "Saving" (S1043); a new person saved there is not in the saved stacks, so it cannot be saved twice after the
+     * process ends (ADR 0004, addendum of 2026-12-22).
+     */
+    @Test
+    fun aPersonEditorThatLeavesUnderTheCheckInLeavesOnceTheCheckInClosesAndIsNotSaved() = runTest {
+        val navigator = navigator()
+        val people = AppPeopleNavigation(navigator)
+        people.addPerson()
+        navigator.openCheckIn()
+        testScheduler.runCurrent()
+        val covered = navigator.backStack.toList()
+
+        people.closeEditor(navigator.personEditor().opening)
+        testScheduler.runCurrent()
+        assertEquals(covered, navigator.backStack)
+        assertTrue(navigator.snapshot().stacks.flatten().none { it is PersonEditorRoute })
+
+        navigator.goBackFrom { it is CheckInRoute }
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, PeopleRoute), navigator.backStack)
+    }
+
+    /**
+     * Each person editor has its own number, also two new persons': a new-person editor opened while a saved one waits
+     * under the check-in is another screen, so it stays, and the waiting one still leaves (S1045).
+     */
+    @Test
+    fun aNewPersonEditorOpenedWhileASavedOneWaitsStaysOpen() = runTest {
+        val navigator = navigator()
+        val people = AppPeopleNavigation(navigator)
+        people.addPerson()
+        navigator.openCheckIn()
+        testScheduler.runCurrent()
+        val saved = navigator.personEditor()
+        people.closeEditor(saved.opening)
+        testScheduler.runCurrent()
+
+        people.addPerson()
+        testScheduler.runCurrent()
+        val added = navigator.personEditor()
+        assertEquals(PersonEditorRoute(opening = saved.opening + 1), added)
+
+        people.closeEditor(added.opening)
+        testScheduler.runCurrent()
+        navigator.goBackFrom { it is CheckInRoute }
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, PeopleRoute), navigator.backStack)
     }
 
     /** The editor names its own number: another editor does not leave in its place. */

@@ -58,7 +58,7 @@ internal class PersonEditorProcessor(
             PersonEditorIntent.AskDelete -> askDelete(state())
             PersonEditorIntent.ConfirmDelete -> delete(state())
             is PersonEditorIntent.Back -> back(intent, state())
-            PersonEditorIntent.ConfirmDiscard -> navigation.closeEditor(opening)
+            PersonEditorIntent.ConfirmDiscard -> if (!state().hasLeft) leave(navigation, opening)
             PersonEditorIntent.DismissConfirm -> emit(PersonEditorPartial.ConfirmDismissed)
         }
     }
@@ -112,7 +112,7 @@ internal class PersonEditorProcessor(
     }
 
     private suspend fun Emit.save(current: PersonEditorState) {
-        if (current.phase !is ScreenPhase.Content || current.isBusy) return
+        if (current.phase !is ScreenPhase.Content || !current.isEditable) return
         val form = current.form
         when {
             !current.isNameValid -> emit(PersonEditorPartial.Rejected(PersonEditorError.NameMissing))
@@ -146,7 +146,7 @@ internal class PersonEditorProcessor(
      * hidden since the question was asked is refused by the repository, and [refusal] says so.
      */
     private suspend fun Emit.saveAsMe(current: PersonEditorState) {
-        val answered = current.phase is ScreenPhase.Content && !current.isBusy &&
+        val answered = current.phase is ScreenPhase.Content && current.isEditable &&
             current.confirm is PersonEditorConfirm.ReplaceMe
         if (!answered || !current.isNameValid) return
         emit(PersonEditorPartial.Working(PersonEditorWork.Saving))
@@ -157,7 +157,7 @@ internal class PersonEditorProcessor(
 
     private suspend fun Emit.finishSave(result: Outcome<Unit>, form: PersonForm) {
         when (result) {
-            is Outcome.Success -> navigation.closeEditor(opening)
+            is Outcome.Success -> leave(navigation, opening)
 
             is Outcome.Failure -> {
                 val refused = result.error == AppError.Invalid
@@ -167,7 +167,7 @@ internal class PersonEditorProcessor(
     }
 
     private suspend fun Emit.askDelete(current: PersonEditorState) {
-        if (current.phase !is ScreenPhase.Content || current.personId == null || current.isBusy) return
+        if (current.phase !is ScreenPhase.Content || current.personId == null || !current.isEditable) return
         if (current.canDelete) {
             emit(PersonEditorPartial.Asked(PersonEditorConfirm.DeletePerson))
         } else {
@@ -178,7 +178,7 @@ internal class PersonEditorProcessor(
     /** Only after its question was answered (UI-11); the last person is never deleted (07-b9). */
     private suspend fun Emit.delete(current: PersonEditorState) {
         val id = current.personId
-        val confirmed = current.phase is ScreenPhase.Content && !current.isBusy &&
+        val confirmed = current.phase is ScreenPhase.Content && current.isEditable &&
             current.confirm == PersonEditorConfirm.DeletePerson
         when {
             id == null || !confirmed -> Unit
@@ -190,11 +190,11 @@ internal class PersonEditorProcessor(
     private suspend fun Emit.deleteConfirmed(id: String) {
         emit(PersonEditorPartial.Working(PersonEditorWork.Deleting))
         when (val result = people.delete(id)) {
-            is Outcome.Success -> navigation.closeEditor(opening)
+            is Outcome.Success -> leave(navigation, opening)
 
             is Outcome.Failure -> when (result.error) {
                 // Already gone: the user's wish is done, so the editor closes as after a delete (S583).
-                AppError.NotFound -> navigation.closeEditor(opening)
+                AppError.NotFound -> leave(navigation, opening)
 
                 AppError.Invalid -> emit(PersonEditorPartial.Rejected(PersonEditorError.LastPerson))
 
@@ -209,7 +209,7 @@ internal class PersonEditorProcessor(
         when (current.backAction(intent.pendingInput)) {
             PersonEditorBack.Wait -> Unit
             PersonEditorBack.Ask -> emit(PersonEditorPartial.Asked(PersonEditorConfirm.DiscardChanges))
-            PersonEditorBack.Leave -> navigation.closeEditor(opening)
+            PersonEditorBack.Leave -> leave(navigation, opening)
         }
     }
 }
@@ -278,4 +278,13 @@ private suspend fun PersonRepository.refusal(personId: String?, form: PersonForm
         otherMe != null -> PersonEditorPartial.AskedAgain(PersonEditorConfirm.ReplaceMe(otherMe))
         else -> saveFailed
     }
+}
+
+/**
+ * The editor is done: it changes nothing from now on, then asks to leave as the editor numbered [opening], so no other
+ * editor leaves in its place; covered, it leaves once it is on top (ADR 0004, addendum of 2026-12-22; S1043).
+ */
+private suspend fun Emit.leave(navigation: PeopleNavigation, opening: Int) {
+    emit(Output.Partial(PersonEditorPartial.Left))
+    navigation.closeEditor(opening)
 }

@@ -14,11 +14,14 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
  * two confirmations. Everything the user typed stays through a failed save (MVI-02, UI-12): a failure is [error], not
  * a phase.
  *
- * [form] is what the fields hold, stored as typed (UI-12); [loaded] is what they were filled with, so [isChanged]
- * tells whether Close would drop something. [peopleCount] is how many people the user can see now, for the last
- * person's Delete. [otherMe] is the name of the other person who is "Me", if any: at most one is (S580), so saving
- * this person as "Me" asks first ([PersonEditorConfirm.ReplaceMe]). [hidden] is whether the stored person is hidden:
- * "Me" is never hidden, so such a person cannot be saved as "Me" (owner, 2026-12-14).
+ * [form] is what the fields hold, stored as typed (UI-12); [loaded] is what they were filled with, so [isChanged] tells
+ * whether Close would drop something. [peopleCount] is how many people the user can see now, for the last person's
+ * Delete. [otherMe] is the name of the other person who is "Me", if any: at most one is (S580), so saving this person
+ * as "Me" asks first ([PersonEditorConfirm.ReplaceMe]). [hidden] is whether the stored person is hidden: "Me" is never
+ * hidden, so such a person cannot be saved as "Me" (owner, 2026-12-14). [hasLeft] is set once the editor is done,
+ * saved, deleted or discarded, and asked to leave: while another screen covers it, as the check-in pane can, it waits
+ * to leave with nothing running, nothing to save again and nothing to ask, and Back leaves (ADR 0004, addendum of
+ * 2026-12-22; S1043).
  */
 internal data class PersonEditorState(
     val phase: ScreenPhase = ScreenPhase.Loading,
@@ -31,6 +34,7 @@ internal data class PersonEditorState(
     val work: PersonEditorWork? = null,
     val confirm: PersonEditorConfirm? = null,
     val error: PersonEditorError? = null,
+    val hasLeft: Boolean = false,
 ) {
     /** Whether the fields differ from what they were filled with. */
     val isChanged: Boolean get() = form != loaded
@@ -40,6 +44,9 @@ internal data class PersonEditorState(
 
     /** Whether a save or a delete is running. */
     val isBusy: Boolean get() = work != null
+
+    /** Whether Save and Delete can start: nothing runs and the editor has not left. */
+    val isEditable: Boolean get() = !isBusy && !hasLeft
 
     /** Whether Delete is offered at all (an existing person) and allowed: never the last person (07-b9). */
     val canDelete: Boolean get() = personId != null && PersonRules.canDelete(peopleCount)
@@ -58,13 +65,16 @@ internal data class PersonForm(
 
 /**
  * What a back does now, typing still in the name field ([pendingInput], UI-12) counting as a change:
- * [PersonEditorBack.Wait] while a write runs, so a write is never abandoned unseen (MVI-11); [PersonEditorBack.Ask]
- * when something typed would be lost; otherwise [PersonEditorBack.Leave]. The Processor decides by it, and the screen's
- * back interceptor is enabled by it, so the two cannot drift (ADR 0004, amendment of 2026-12-14).
+ * [PersonEditorBack.Leave] once the editor has left; [PersonEditorBack.Wait] while a write runs, so a write is never
+ * abandoned unseen (MVI-11); [PersonEditorBack.Ask] when something typed would be lost; otherwise
+ * [PersonEditorBack.Leave]. The Processor decides by it, and the screen's back interceptor is enabled by it, so the two
+ * cannot drift (ADR 0004, amendment of 2026-12-14).
  */
 internal fun PersonEditorState.backAction(pendingInput: Boolean): PersonEditorBack {
     val wouldLoseInput = phase is ScreenPhase.Content && (isChanged || pendingInput)
-    return if (isBusy) {
+    return if (hasLeft) {
+        PersonEditorBack.Leave
+    } else if (isBusy) {
         PersonEditorBack.Wait
     } else if (wouldLoseInput) {
         PersonEditorBack.Ask
@@ -219,4 +229,7 @@ internal sealed interface PersonEditorPartial {
     data class Asked(val confirm: PersonEditorConfirm) : PersonEditorPartial
 
     data object ConfirmDismissed : PersonEditorPartial
+
+    /** Saved, deleted or discarded, the editor asks to leave: from now on it changes nothing (S1043). */
+    data object Left : PersonEditorPartial
 }

@@ -82,7 +82,7 @@ private fun SaveButton(state: PersonEditorState, sync: InputSync) {
         text = currentPeopleStrings().save,
         onClick = sync::submit,
         modifier = Modifier.fillMaxWidth(),
-        enabled = sync.isSettled && state.isNameValid && !state.isBusy,
+        enabled = sync.isSettled && state.isNameValid && state.isEditable,
     )
 }
 
