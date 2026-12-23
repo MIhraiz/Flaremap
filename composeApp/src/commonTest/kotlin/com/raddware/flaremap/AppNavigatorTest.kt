@@ -118,15 +118,28 @@ class AppNavigatorTest {
         assertEquals(CheckInRoute(opening = 1), navigator.backStack.last())
     }
 
+    /** The first may still slide out, so the second is not equal to it, whose finished State it would get. */
     @Test
-    fun openCheckInOpensAnotherOnceTheFirstHasBeenClosed() = runTest {
+    fun openCheckInOpensANewOneOnceTheFirstHasBeenClosed() = runTest {
         val navigator = AppNavigator(TestAppDispatchers(testScheduler))
         navigator.openCheckIn()
         navigator.goBack()
         navigator.openCheckIn()
         testScheduler.runCurrent()
 
-        assertEquals(listOf(StartRoute, CheckInRoute(opening = 0)), navigator.backStack.toList())
+        assertEquals(listOf(StartRoute, CheckInRoute(opening = 1)), navigator.backStack.toList())
+    }
+
+    /** After a process end the numbers go on from the restored check-in, also once that one has been closed. */
+    @Test
+    fun openCheckInNeverReusesARestoredOnesNumber() = runTest {
+        val navigator = AppNavigator(TestAppDispatchers(testScheduler))
+        navigator.restore(NavigationSnapshot(listOf(listOf(StartRoute, CheckInRoute(opening = 4)))))
+        navigator.goBack()
+        navigator.openCheckIn()
+        testScheduler.runCurrent()
+
+        assertEquals(listOf(StartRoute, CheckInRoute(opening = 5)), navigator.backStack.toList())
     }
 
     @Test
