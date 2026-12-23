@@ -363,6 +363,22 @@ Design check (PROC-03):
   device's language reach `LanguageSetting.follow()` as one ordered stream, so a device read on the main thread and a
   stored change on another thread cannot overwrite each other.
 
+## Amendment, 2026-12-23: an `expect` for the calendar's locale (proposed)
+
+- Status: **Proposed, not accepted.** For the owner; the code that needs it is not merged before that.
+- Rules: KMP-02, UI-02, UI-03, UI-17. Answers part of ADR 0012's follow-up "Material pickers in the device language".
+
+Material's `DatePickerState` takes the locale that gives the calendar its weekday letters, its digits and, on Android
+and desktop, its first day of the week. The type, `CalendarLocale`, is an `expect class` with no common constructor:
+`java.util.Locale` on Android and desktop, `NSLocale` on iOS. `core:designsystem` would declare one function,
+`internal expect fun calendarLocale(languageTag: String): CalendarLocale`, with one line for each platform.
+
+- An interface implemented in `:composeApp`, KMP-02's usual way, cannot work: its method would return a Material type,
+  which no module but `core:designsystem` may see (UI-02), and the previews and tests of the design system run without
+  the app's Koin graph.
+- Keeping the device's locale leaves the gap: English weekday letters under Arabic month names, or the reverse.
+- The clock is not helped: Material's `TimePicker` takes no locale.
+
 ## Design check
 
 - Patterns: Facade (`App*` components over Material); Strategy by composition local for tokens.
