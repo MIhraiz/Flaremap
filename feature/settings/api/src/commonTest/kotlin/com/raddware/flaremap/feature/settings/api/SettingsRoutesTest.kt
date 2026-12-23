@@ -22,7 +22,8 @@ class SettingsRoutesTest {
         TrackersRoute to TrackersRoute.serializer(),
         PrivacyRoute to PrivacyRoute.serializer(),
         DataRoute to DataRoute.serializer(),
-        LogsRoute to LogsRoute.serializer(),
+        LogsRoute() to LogsRoute.serializer(),
+        LogsRoute(openReport = true) to LogsRoute.serializer(),
         AboutRoute to AboutRoute.serializer(),
         LicencesRoute to LicencesRoute.serializer(),
     )

@@ -1,8 +1,12 @@
 package com.raddware.flaremap.feature.settings.impl
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.designsystem.AppPaneRole
@@ -25,6 +29,7 @@ import com.raddware.flaremap.feature.settings.impl.appearance.SendAppearanceNoti
 import com.raddware.flaremap.feature.settings.impl.list.SendSettingsListNotices
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListScreen
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListViewModel
+import com.raddware.flaremap.feature.settings.impl.logs.LogsIntent
 import com.raddware.flaremap.feature.settings.impl.logs.LogsScreen
 import com.raddware.flaremap.feature.settings.impl.logs.LogsViewModel
 import com.raddware.flaremap.feature.settings.impl.logs.SendLogsNotices
@@ -47,7 +52,7 @@ public fun EntryProviderScope<NavKey>.settingsEntries() {
     entry<TrackersRoute>(metadata = AppPaneRole.detail()) { TrackersEntry() }
     entry<PrivacyRoute>(metadata = AppPaneRole.detail()) { PrivacyEntry() }
     entry<DataRoute>(metadata = AppPaneRole.detail()) { StoredEntry() }
-    entry<LogsRoute>(metadata = AppPaneRole.detail()) { LogsEntry() }
+    entry<LogsRoute>(metadata = AppPaneRole.detail()) { route -> LogsEntry(route.openReport) }
     entry<AboutRoute>(metadata = AppPaneRole.detail()) { AboutEntry() }
     entry<LicencesRoute>(metadata = AppPaneRole.detail()) { LicencesEntry() }
 }
@@ -103,9 +108,17 @@ private fun StoredEntry() {
 
 /** The entry wrapper of Logs and reports: the same, with its own notices. */
 @Composable
-private fun LogsEntry() {
+private fun LogsEntry(openReport: Boolean) {
     val viewModel = koinViewModel<LogsViewModel>()
     val state by viewModel.state.collectAsState()
+    // Opened from the crash offer: the preview opens once, not again when the entry comes back after the app was ended.
+    var reportOpened by rememberSaveable { mutableStateOf(false) }
+    SideEffect {
+        if (openReport && !reportOpened) {
+            reportOpened = true
+            viewModel.dispatch(LogsIntent.OpenReport)
+        }
+    }
     SendLogsNotices(state.notices, viewModel.toasts, viewModel::dispatch)
     LogsScreen(state = state, onIntent = viewModel::dispatch)
 }

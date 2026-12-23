@@ -30,7 +30,7 @@ internal class AppSettingsNavigation(private val navigator: AppNavigator) : Sett
 
     override val storedIsOpen: Flow<Boolean> = navigator.topIs { it == DataRoute }
 
-    override val logsIsOpen: Flow<Boolean> = navigator.topIs { it == LogsRoute }
+    override val logsIsOpen: Flow<Boolean> = navigator.topIs { it is LogsRoute }
 
     override val aboutIsOpen: Flow<Boolean> = navigator.topIs { it == AboutRoute || it == LicencesRoute }
 
@@ -65,7 +65,7 @@ internal class AppSettingsNavigation(private val navigator: AppNavigator) : Sett
     }
 
     override fun leaveLogs() {
-        navigator.goBackFrom { it == LogsRoute }
+        navigator.goBackFrom { it is LogsRoute }
     }
 
     override fun leaveAbout() {
@@ -87,10 +87,10 @@ private fun SettingsSectionId.route(): NavKey = when (this) {
     SettingsSectionId.Trackers -> TrackersRoute
     SettingsSectionId.Privacy -> PrivacyRoute
     SettingsSectionId.Stored -> DataRoute
-    SettingsSectionId.Logs -> LogsRoute
+    SettingsSectionId.Logs -> LogsRoute()
     SettingsSectionId.About -> AboutRoute
 }
 
 /** Whether this route is one of the sections that open beside the Settings list, or opens above one. */
 private fun NavKey.isSettingsSection(): Boolean =
-    this == LicencesRoute || SettingsSectionId.entries.any { it.route() == this }
+    this == LicencesRoute || this is LogsRoute || SettingsSectionId.entries.any { it.route() == this }

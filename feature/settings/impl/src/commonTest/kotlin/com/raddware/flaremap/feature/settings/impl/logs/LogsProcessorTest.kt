@@ -188,7 +188,7 @@ class LogsProcessorTest {
         read.complete(Unit)
         advanceUntilIdle()
 
-        assertEquals(LogPreview.Ready(reportOf(archive.log, crash)), harness.state.preview)
+        assertEquals(LogPreview.Ready(reportOf(archive.log, crash), withCrash = true), harness.state.preview)
     }
 
     /** What the preview shows is what is sent: the log is read once (ADR 0008). */
@@ -229,7 +229,7 @@ class LogsProcessorTest {
         crashes.crash = crash
         send(harness, LogsIntent.OpenReport)
 
-        assertEquals(LogPreview.Ready(reportOf("", crash)), harness.state.preview)
+        assertEquals(LogPreview.Ready(reportOf("", crash), withCrash = true), harness.state.preview)
     }
 
     @Test
@@ -289,6 +289,51 @@ class LogsProcessorTest {
 
         send(harness, LogsIntent.DismissBanner)
         assertEquals(LogPreview.Ready(report), harness.state.preview)
+    }
+
+    /**
+     * The pending crash record goes once a report that holds it reaches a mail app or a share sheet, so it is not
+     * offered again at the next start; any other answer keeps it, and its banner keeps it with the report (ADR 0008).
+     */
+    @Test
+    fun theCrashRecordGoesOnceItsReportReachesAMailApp() = runTest {
+        val crash = CrashReport(Instant.fromEpochSeconds(0), "9.9", "Test", emptyList())
+        val withCrash = reportOf(archive.log, crash)
+        for (result in listOf(MailResult.Cancelled, MailResult.NotSaved, MailResult.NoMailApp)) {
+            crashes.crash = crash
+            mail.nextAnswer = result
+            val harness = preview()
+
+            send(harness, LogsIntent.OpenEmail)
+
+            assertEquals(0, crashes.dismissals, "$result")
+            assertEquals(true, (harness.state.preview as LogPreview.Ready).withCrash, "$result")
+        }
+
+        mail.nextAnswer = MailResult.NoMailApp
+        val harness = preview()
+        send(harness, LogsIntent.OpenEmail)
+        mail.nextAnswer = MailResult.Cancelled
+        send(harness, LogsIntent.ShareReport)
+        assertEquals(0, crashes.dismissals)
+        mail.nextAnswer = MailResult.Opened
+        send(harness, LogsIntent.ShareReport)
+        assertEquals(1, crashes.dismissals)
+        assertEquals(LogPreview.Ready(withCrash, ReportBanner.NoMailApp, withCrash = true), harness.state.preview)
+
+        send(harness, LogsIntent.OpenEmail)
+        assertEquals(2, crashes.dismissals)
+        assertNull(harness.state.preview)
+    }
+
+    @Test
+    fun aReportWithoutTheCrashLeavesTheRecordAlone() = runTest {
+        val harness = preview()
+        crashes.crash = CrashReport(Instant.fromEpochSeconds(0), "9.9", "Test", emptyList())
+
+        send(harness, LogsIntent.OpenEmail)
+
+        assertEquals(0, crashes.dismissals)
     }
 
     @Test

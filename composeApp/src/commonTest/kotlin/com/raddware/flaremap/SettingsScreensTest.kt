@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -176,10 +177,28 @@ class SettingsScreensTest {
         awaitText(strings.about)
     }
 
+    /** Opened from the crash offer, the preview opens by itself, once: closed, it stays closed. */
+    @Test
+    fun logsOpenedForTheReportOpenItsPreviewOnce() = runComposeUiTest {
+        show(COMPACT_DP, SettingsRoute, LogsRoute(openReport = true))
+        awaitText(strings.logs.footer)
+        val preview = hasText(strings.logs.empty) or hasText(strings.logs.previewLine)
+        waitUntil { onAllNodes(preview).fetchSemanticsNodes().isNotEmpty() }
+
+        val close = (hasText(strings.logs.cancel) or hasText(strings.close)) and hasClickAction()
+        onAllNodes(close).onFirst().performClick()
+        waitForIdle()
+        // A round trip through the same store after the close, so a second opening would have arrived by now.
+        assertEquals(LOGGING_OFF, choose(SettingKey.LoggingEnabled, strings.logs.keepLog))
+        waitForIdle()
+
+        onAllNodes(preview).assertCountEquals(0)
+    }
+
     /** The switch writes the text the app's start reads back. */
     @Test
     fun theLogSwitchWritesTheTextTheAppReadsBack() = runComposeUiTest {
-        show(COMPACT_DP, SettingsRoute, LogsRoute)
+        show(COMPACT_DP, SettingsRoute, LogsRoute())
         awaitText(strings.logs.footer)
 
         assertEquals(LOGGING_OFF, choose(SettingKey.LoggingEnabled, strings.logs.keepLog))
