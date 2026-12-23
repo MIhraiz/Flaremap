@@ -149,7 +149,7 @@ public fun AppIdentityChip(
             leading = if (selected) {
                 checkIcon()
             } else {
-                { IdentityMark(accent.color, identity.shape) }
+                { IdentityMark(accent.color, identity.shape, Modifier.testTag(CHIP_LEADING_TAG)) }
             },
             fadesWhole = true,
         ),
@@ -245,8 +245,8 @@ private fun ChipIcon(icon: AppIconSource, tag: String) {
 }
 
 @Composable
-private fun IdentityMark(color: Color, shape: AppIdentityShape) {
-    Box(Modifier.testTag(CHIP_LEADING_TAG).size(IdentityChipMarkSize).background(color, shape.outline()))
+internal fun IdentityMark(color: Color, shape: AppIdentityShape, modifier: Modifier = Modifier) {
+    Box(modifier.size(IdentityChipMarkSize).background(color, shape.outline()))
 }
 
 @Composable

@@ -90,5 +90,17 @@ internal object ArabicDesignSystemStrings : DesignSystemStrings {
 
     override fun twelveHourTime(hour: Int, minute: Int, isPm: Boolean): String =
         "$hour:${minute.toString().padStart(2, '0')} ${if (isPm) "م" else "ص"}"
+
+    override val sampleTreatmentName: String = "كريم هيدروكورتيزون"
+
+    override val sampleTreatmentLine: String = "كريم · 8:00 ص، 8:00 م"
+
+    override val sampleAsNeededLine: String = "دواء · عند الحاجة"
+
+    override val sampleActive: String = "نشط"
+
+    override val sampleStopped: String = "متوقف"
+
+    override val sampleNotLinked: String = "غير مرتبط بمرض"
     override val appLogo: String = "Flaremap"
 }

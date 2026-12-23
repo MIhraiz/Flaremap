@@ -83,5 +83,17 @@ internal object EnglishDesignSystemStrings : DesignSystemStrings {
 
     override fun twelveHourTime(hour: Int, minute: Int, isPm: Boolean): String =
         "$hour:${minute.toString().padStart(2, '0')} ${if (isPm) "PM" else "AM"}"
+
+    override val sampleTreatmentName: String = "Hydrocortisone cream"
+
+    override val sampleTreatmentLine: String = "Cream · 8:00 AM, 8:00 PM"
+
+    override val sampleAsNeededLine: String = "Med · As needed"
+
+    override val sampleActive: String = "Active"
+
+    override val sampleStopped: String = "Stopped"
+
+    override val sampleNotLinked: String = "Not linked to an illness"
     override val appLogo: String = "Flaremap"
 }
