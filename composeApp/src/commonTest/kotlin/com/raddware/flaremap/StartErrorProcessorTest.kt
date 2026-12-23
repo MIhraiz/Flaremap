@@ -1,125 +1,28 @@
 package com.raddware.flaremap
 
-import com.raddware.flaremap.core.data.onboarding.OnboardingStep
-import com.raddware.flaremap.core.data.onboarding.StartPoint
 import com.raddware.flaremap.core.data.opening.CopyResult
 import com.raddware.flaremap.core.data.opening.DataOpening
 import com.raddware.flaremap.core.data.opening.DataState
 import com.raddware.flaremap.core.data.opening.ResetResult
 import com.raddware.flaremap.core.data.opening.StorageCause
 import com.raddware.flaremap.core.localization.AppLanguage
-import com.raddware.flaremap.core.localization.LanguageSource
-import com.raddware.flaremap.core.mvi.Reducer
-import com.raddware.flaremap.core.mvi.StoreLogic
 import com.raddware.flaremap.core.platform.ExportResult
 import com.raddware.flaremap.core.platform.UnlockResult
-import com.raddware.flaremap.core.testing.FakeDataFileCopy
 import com.raddware.flaremap.core.testing.FakeDataOpening
-import com.raddware.flaremap.core.testing.FakeDataReset
-import com.raddware.flaremap.core.testing.FakeFileExport
-import com.raddware.flaremap.core.testing.FakeOnboardingProgress
-import com.raddware.flaremap.core.testing.FakePersonRepository
-import com.raddware.flaremap.core.testing.FakeSettingsStore
-import com.raddware.flaremap.core.testing.FakeUnlockGate
-import com.raddware.flaremap.core.testing.RecordingLogger
-import com.raddware.flaremap.core.testing.StoreHarness
-import com.raddware.flaremap.core.testing.TestAppDispatchers
 import com.raddware.flaremap.feature.onboarding.api.OnboardingRoute
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-private typealias StartErrorHarness =
-    StoreHarness<StartErrorState, StartErrorIntent, StartErrorPartial, Nothing>
-
 /** The start error's Processor, Reducer and policy on a real Store, over a real [StartFollower] (ADR 0015). */
-@OptIn(ExperimentalCoroutinesApi::class) // runCurrent, advanceTimeBy, UnconfinedTestDispatcher
-class StartErrorProcessorTest {
-    private val copies = FakeDataFileCopy()
-    private val reset = FakeDataReset()
-    private val files = FakeFileExport()
-    private val unlock = FakeUnlockGate()
-    private val shownLanguage = MutableStateFlow(AppLanguage.English)
-    private val languages = object : LanguageSource {
-        override val language = shownLanguage
-    }
-
-    private val notKnown = DataState.Refused(StorageCause.NotKnown, detail = null)
-    private val inUse = DataState.Refused(StorageCause.InUse, detail = null)
-    private val opened = DataState.Opened(StartPoint.App)
-    private val nobody = DataState.Opened(StartPoint.Onboarding(OnboardingStep.Name, nobody = true))
-    private val copySaved = StartErrorNotice.CopySaved(copies.fileName)
-
-    private lateinit var navigator: AppNavigator
-    private lateinit var start: StartFollower
-
-    /** Every State the Store had after its first one, oldest first. */
-    private val states = mutableListOf<StartErrorState>()
-
-    private val recordingReducer = Reducer<StartErrorState, StartErrorPartial> { state, partial ->
-        StartErrorReducer.reduce(state, partial).also { if (it != state) states += it }
-    }
-
-    /** The settings are read at once, from data of their own, so only the follower makes attempts on [opening]. */
-    private fun TestScope.follower(opening: DataOpening): StartFollower {
-        val settings = FakeSettingsStore()
-        val open = FakeDataOpening()
-        val startup = StartupSettings(
-            open,
-            LanguageSetting(settings, open, FakeDeviceLanguage("en")),
-            ThemeSetting(settings, open),
-            MotionSetting(settings, open, FakeSystemReducedMotion()),
-            DisplaySizeSetting(settings, open, buildInfoOf("Desktop")),
-            backgroundScope,
-        ).also { it.start() }
-        navigator = AppNavigator(TestAppDispatchers(testScheduler))
-        val progress = FakeOnboardingProgress(FakePersonRepository(), settings)
-        return StartFollower(opening, startup, progress, navigator, RecordingLogger())
-    }
-
-    /** The error is shown for [opening]'s first state, and follows it. */
-    private fun TestScope.harness(opening: DataOpening, failFast: Boolean = true): StartErrorHarness {
-        val follower = follower(opening)
-        start = follower
-        backgroundScope.launch { follower.follow() }
-        val harness = StartErrorHarness(
-            this,
-            startErrorState(follower.state.value, canSave = true),
-            StoreLogic(
-                StartErrorProcessor(follower, copies, reset, files, unlock, languages),
-                recordingReducer,
-                ::startErrorPolicy,
-            ),
-            failFast,
-            startIntents = listOf(StartErrorIntent.ObserveStart),
-        )
-        runCurrent()
-        return harness
-    }
-
-    private fun TestScope.send(harness: StartErrorHarness, vararg intents: StartErrorIntent) = intents.forEach {
-        harness.dispatch(it)
-        runCurrent()
-    }
-
-    private fun TestScope.askToDelete(harness: StartErrorHarness) = send(
-        harness,
-        StartErrorIntent.OpenQuestion,
-        StartErrorIntent.SetUnderstood(true),
-        StartErrorIntent.DeleteEverything,
-    )
-
+@OptIn(ExperimentalCoroutinesApi::class) // runCurrent, advanceTimeBy
+internal class StartErrorProcessorTest : StartErrorFixture() {
     @Test
     fun theFirstStateIsTheOneToShow() {
         assertEquals(StorageCause.InUse, startErrorState(StartState.Failed(StorageCause.InUse), canSave = true).cause)
@@ -248,7 +151,7 @@ class StartErrorProcessorTest {
         send(harness, StartErrorIntent.OpenQuestion, StartErrorIntent.SetUnderstood(true), StartErrorIntent.SaveCopy)
         assertEquals(StartErrorWork.Saving, harness.state.work)
 
-        send(harness, StartErrorIntent.SaveCopy, StartErrorIntent.DeleteEverything)
+        send(harness, StartErrorIntent.SaveCopy, StartErrorIntent.DeleteEverything())
         chosen.complete(Unit)
         runCurrent()
 
@@ -307,90 +210,18 @@ class StartErrorProcessorTest {
         assertEquals(List(3) { listOf("حفظ نسخة", "احذف كل شيء") }.flatten(), unlock.deviceReasons)
     }
 
-    /** On a desktop the prompt does not cover the app: "Cancel" there wins over an unlock that comes after it. */
+    /** MVI-12: a card and its Dismiss in one turn apply in their order. */
     @Test
-    fun aQuestionClosedOrClearedDuringTheUnlockDeletesNothing() = runTest {
-        val harness = harness(FakeDataOpening(notKnown))
-        for (answer in listOf(UnlockResult.Unlocked, UnlockResult.NotAvailable)) {
-            for (given in listOf(StartErrorIntent.CloseQuestion, StartErrorIntent.SetUnderstood(false))) {
-                val prompt = CompletableDeferred<Unit>()
-                unlock.nextDeviceAnswer = answer
-                unlock.whileAsked = { prompt.await() }
-                askToDelete(harness)
-                assertEquals(null, harness.state.work, "nothing is deleted yet, so it does not say so")
+    fun aCardAndItsDismissApplyInTheirOrder() = runTest {
+        val harness = harness(FakeDataOpening(DataState.Refused(StorageCause.NewerVersion, detail = null)))
+        states.clear()
+        val taps =
+            listOf(StartErrorIntent.UpdateApp, StartErrorIntent.DismissNotice, StartErrorIntent.UpdateApp)
+        taps.forEach { harness.give(it) }
+        runCurrent()
 
-                send(harness, given)
-                prompt.complete(Unit)
-                runCurrent()
-
-                assertEquals(0, reset.deletes)
-                assertEquals(null, harness.state.notice)
-                send(harness, StartErrorIntent.CloseQuestion)
-                assertEquals(StartErrorState(StorageCause.NotKnown), harness.state)
-            }
-        }
-    }
-
-    /** S1114: what the user did just before the unlock answered counts, though the State does not show it yet. */
-    @Test
-    fun aQuestionGivenUpButNotYetReducedWhenTheUnlockAnswersDeletesNothing() = runTest {
-        val harness = harness(FakeDataOpening(notKnown))
-        val shown = StartErrorState(StorageCause.NotKnown)
-        val rows = listOf(
-            StartErrorIntent.CloseQuestion to shown,
-            StartErrorIntent.SetUnderstood(false) to shown.copy(question = StartFreshQuestion()),
-        )
-        for (answer in listOf(UnlockResult.Unlocked, UnlockResult.NotAvailable)) {
-            for ((given, left) in rows) {
-                val prompt = CompletableDeferred<Unit>()
-                unlock.nextDeviceAnswer = answer
-                unlock.whileAsked = { prompt.await() }
-                askToDelete(harness)
-
-                harness.dispatch(given)
-                prompt.complete(Unit)
-                runCurrent()
-
-                assertEquals(0, reset.deletes, "$given, $answer")
-                assertEquals(left, harness.state, "$given, $answer")
-                send(harness, StartErrorIntent.CloseQuestion)
-            }
-        }
-    }
-
-    /**
-     * S1116: the cause changes to one that offers neither a copy nor "Start fresh" at the moment the unlock answers,
-     * just before it and just after it. The State does not show it yet in either case.
-     */
-    @Test
-    fun aCauseThatChangedButIsNotYetReducedWhenTheUnlockAnswersStopsTheWork() = runTest {
-        for (isCopy in listOf(true, false)) {
-            for (isCauseFirst in listOf(true, false)) {
-                val prompt = CompletableDeferred<Unit>()
-                unlock.whileAsked = { prompt.await() }
-                val fake = FakeDataOpening(notKnown, inUse)
-                val opening = object : DataOpening by fake {
-                    override suspend fun open(): DataState {
-                        if (!isCauseFirst) prompt.complete(Unit)
-                        return fake.open()
-                    }
-                }
-                val harness = harness(opening)
-                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                    start.state.first { it == StartState.Failed(StorageCause.InUse) }
-                    prompt.complete(Unit)
-                }
-                if (isCopy) send(harness, StartErrorIntent.SaveCopy) else askToDelete(harness)
-
-                advanceTimeBy(SETTING_READ_PAUSE)
-                runCurrent()
-
-                val case = "copy $isCopy, the cause first $isCauseFirst"
-                assertEquals(true, prompt.isCompleted, case)
-                assertEquals(0, copies.copies + reset.deletes, case)
-                assertEquals(StartErrorState(StorageCause.InUse), harness.state, case)
-            }
-        }
+        val built = StartErrorNotice.UpdateNotBuilt
+        assertEquals(listOf(built, null, built), states.map { it.notice })
     }
 
     /** MVI-12: several taps in one turn of the main thread apply in the order they came. */
@@ -406,7 +237,7 @@ class StartErrorProcessorTest {
             StartErrorIntent.SetUnderstood(false),
         )
         states.clear()
-        taps.forEach(harness::dispatch)
+        taps.forEach { harness.give(it) }
         runCurrent()
 
         val expected = listOf(false, true, null, false, true, false)
@@ -489,7 +320,7 @@ class StartErrorProcessorTest {
             reset.nextResult = result
             send(harness, StartErrorIntent.CloseQuestion)
             askToDelete(harness)
-            send(harness, StartErrorIntent.DeleteEverything)
+            send(harness, StartErrorIntent.DeleteEverything())
 
             assertEquals((before + 1) * 2, reset.deletes, "$result")
             assertEquals((before + 1) * 2, unlock.deviceReasons.size, "$result")
@@ -526,7 +357,7 @@ class StartErrorProcessorTest {
             error("the prompt broke")
         }
         askToDelete(harness)
-        harness.dispatch(StartErrorIntent.CloseQuestion)
+        harness.give(StartErrorIntent.CloseQuestion)
         prompt.complete(Unit)
         runCurrent()
         val nothing = StartErrorNotice.NothingDeleted

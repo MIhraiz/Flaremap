@@ -137,7 +137,7 @@ class AppDataStartTest {
         runOnUiThread { store.dispatch(StartErrorIntent.OpenQuestion) }
         runOnUiThread { store.dispatch(StartErrorIntent.SetUnderstood(true)) }
         waitUntil(timeoutMillis = WAIT_MILLIS) { store.state.value.canDelete }
-        runOnUiThread { store.dispatch(StartErrorIntent.DeleteEverything) }
+        runOnUiThread { store.dispatch(StartErrorIntent.DeleteEverything()) }
         waitUntil(timeoutMillis = WAIT_MILLIS) { onAllNodesWithText(ONBOARDING).fetchSemanticsNodes().isNotEmpty() }
 
         waitUntil(timeoutMillis = WAIT_MILLIS) { store.state.value.cause == null }
