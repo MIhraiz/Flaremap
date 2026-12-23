@@ -193,6 +193,19 @@ public interface DesignSystemStrings {
      */
     public fun twelveHourTime(hour: Int, minute: Int, isPm: Boolean): String
 
+    /** A sample treatment's name, schedule line, two statuses and the line for no linked illness. */
+    public val sampleTreatmentName: String
+
+    public val sampleTreatmentLine: String
+
+    public val sampleAsNeededLine: String
+
+    public val sampleActive: String
+
+    public val sampleStopped: String
+
+    public val sampleNotLinked: String
+
     /** The logo's spoken name: the app's name, in Latin script in both languages (owner, Q8). */
     public val appLogo: String
 }
