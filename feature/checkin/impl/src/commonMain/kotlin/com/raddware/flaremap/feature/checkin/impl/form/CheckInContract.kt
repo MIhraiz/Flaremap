@@ -9,6 +9,7 @@ import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
+import com.raddware.flaremap.core.navigation.EditorDraft
 
 /**
  * The check-in (SPEC B1; check-in design 06, `checkin-content`, `-several`, `-first`, `-saving`, `-failed`, `-empty`,
@@ -158,6 +159,17 @@ internal fun CheckInState.backAction(pendingInput: Boolean): CheckInBack = when 
 
 /** The three answers of [backAction]. */
 internal enum class CheckInBack { Leave, Ask, Wait }
+
+/**
+ * What the app is told before the user's navigation takes the check-in away (ADR 0004, addendum of 2026-12-23): the
+ * same decision as a back's, from State alone, because the screen may not be shown then.
+ */
+internal val CheckInState.draft: EditorDraft
+    get() = when (backAction(hasPendingInput)) {
+        CheckInBack.Leave -> EditorDraft.Unchanged
+        CheckInBack.Ask -> EditorDraft.Changed
+        CheckInBack.Wait -> EditorDraft.Saving
+    }
 
 internal sealed interface CheckInIntent {
     /** The start intent, and "Try again": reads the person's illnesses and follows them. */
