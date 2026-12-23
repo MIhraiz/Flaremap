@@ -1,6 +1,8 @@
 package com.raddware.flaremap.core.designsystem
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -32,6 +34,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -39,6 +44,9 @@ import kotlin.test.assertTrue
 private const val ROW = "row"
 private const val LESS = "One less Caffeine"
 private const val MORE = "One more Caffeine"
+
+/** The ring is 2dp wide and curved, so a sampled pixel may be mixed with what is beside it. */
+private const val RING_TOLERANCE = 0.3f
 
 private fun content(count: Int) = AppCounterContent(AppIcons.Caffeine, "Caffeine", LESS, MORE, "Caffeine, $count")
 
@@ -178,6 +186,57 @@ class CounterRowTest {
         }
     }
 
+    /** `DESIGN_SYSTEM.md` section 12: the row's edge and its widest number leave the ring around each step whole. */
+    @Test
+    fun theFocusRingOfEachStepIsNotCut() = runComposeUiTest {
+        var density by mutableStateOf(AppDensity.Default)
+        setContent {
+            Themed(appDensity = density) {
+                Box(Modifier.testTag(FRAME_TAG).background(AppTheme.colors.surface).padding(16.dp)) {
+                    AppCounterRow(500, {}, content(500), Modifier.width(300.dp))
+                }
+            }
+        }
+
+        for (profile in AppDensity.entries) {
+            density = profile
+            waitForIdle()
+            for (name in listOf(LESS, MORE)) {
+                onNodeWithContentDescription(name).requestFocus()
+                waitForIdle()
+                assertEquals(emptyList(), cutRing(name), "$profile, $name: degrees where the ring is cut")
+            }
+            val ring = FocusRingOffset + FocusRingWidth
+            val number = onNodeWithText("500", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            assertTrue(number.left >= step(LESS).right + ring, "$profile: the number is clear of minus's ring")
+            assertTrue(number.right <= step(MORE).left - ring, "$profile: the number is clear of plus's ring")
+        }
+    }
+
+    /** A11Y-06: from 99 to 100 the number is wider, so minus moves; with reduced motion it is there at once. */
+    @Test
+    fun aWiderNumberMovesMinusByTheMotionSetting() = runComposeUiTest {
+        var reduced by mutableStateOf(false)
+        var count by mutableIntStateOf(99)
+        setContent { Themed(reducedMotion = reduced) { AppCounterRow(count, {}, content(count)) } }
+
+        for (less in listOf(false, true)) {
+            reduced = less
+            count = 99
+            waitForIdle()
+            val before = step(LESS).left
+            mainClock.autoAdvance = false
+            count = 100
+            repeat(3) { mainClock.advanceTimeByFrame() }
+            val between = step(LESS).left
+            mainClock.autoAdvance = true
+            waitForIdle()
+            val after = step(LESS).left
+            assertTrue(after < before - 2.dp, "The number is wider: $before, $after")
+            assertEquals(less, between == after, "Reduced motion $less: $before, $between, $after")
+        }
+    }
+
     /** `HANDOFF.md` section 5 and A11Y-06: caught between two counts, each number is off its place or in it. */
     @Test
     fun theNumberTicksUpAndOnlyCrossFadesWithReducedMotion() = runComposeUiTest {
@@ -243,6 +302,21 @@ class CounterRowTest {
         onNodeWithTag(COUNTER_NUMBER_TAG).getUnclippedBoundsInRoot(),
         step(MORE),
     )
+
+    /** The degrees, of every 15 around the step, at which the middle of its focus ring is not painted. */
+    private fun ComposeUiTest.cutRing(name: String): List<Int> {
+        val frame = onNodeWithTag(FRAME_TAG).getUnclippedBoundsInRoot()
+        val step = step(name)
+        val pixels = onNodeWithTag(FRAME_TAG).captureToImage().toPixelMap()
+        val scale = pixels.width / frame.width.value
+        val radius = (step.width / 2 + FocusRingOffset + FocusRingWidth / 2).value
+        return (0 until 360 step 15).filterNot { degrees ->
+            val angle = degrees * PI / 180
+            val x = (step.left - frame.left + step.width / 2).value + radius * cos(angle)
+            val y = (step.top - frame.top + step.height / 2).value + radius * sin(angle)
+            pixels[(x * scale).toInt(), (y * scale).toInt()].isNear(LightColors.onSurface, RING_TOLERANCE)
+        }
+    }
 
     private fun ComposeUiTest.container(): Color =
         onNodeWithTag(ROW).captureToImage().toPixelMap().let { it[it.width / 2, 2] }
