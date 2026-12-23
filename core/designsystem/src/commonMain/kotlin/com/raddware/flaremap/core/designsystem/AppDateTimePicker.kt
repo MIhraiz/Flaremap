@@ -75,8 +75,9 @@ private const val DATE_TAB = 0
  *
  * Material limits its months by whole years, so a month button is disabled only at the first January and the last
  * December of [AppDateTimePickerOptions.selectableDays]: a month in those years with no selectable day can be
- * reached, with every day disabled (`docs/UNVERIFIED.md`). Its weekday letters, digits and own spoken words are in
- * the device's language (ADR 0012). It rings today by the system's clock and time zone, apart from the caller's range.
+ * reached, with every day disabled (`docs/UNVERIFIED.md`). The calendar's weekday letters are in the app's language
+ * and its digits Western; the clock's digits, AM and PM and Material's own spoken words are in the device's language
+ * (ADR 0012). Material rings today by the system's clock and time zone, apart from the caller's range.
  */
 @Composable
 public fun AppDateTimePicker(

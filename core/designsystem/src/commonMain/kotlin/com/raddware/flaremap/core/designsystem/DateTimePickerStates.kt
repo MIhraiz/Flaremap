@@ -6,8 +6,8 @@ import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.TimePickerState
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -17,13 +17,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.intl.Locale
 
 private const val MILLIS_PER_DAY = 86_400_000L
 
 /**
  * Material's calendar state with the caller's [epochDay] as its chosen day: a day tapped goes to [onChoose] and shows
  * once the caller answers with it. The months are those of the years of [days] and of the chosen day; the state keeps
- * only the month shown, which moves to a day the caller sets.
+ * only the month shown, which moves to a day the caller sets. Its locale is [calendarLanguageTag]'s, so the weekday
+ * letters are the app's; Material's own `rememberDatePickerState` always takes the device's.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,26 +34,47 @@ internal fun rememberCalendarState(epochDay: Long, days: LongRange, onChoose: (L
     val choose by rememberUpdatedState(onChoose)
     val year = civilDate(epochDay).year
     val years = minOf(civilDate(days.first).year, year)..maxOf(civilDate(days.last).year, year)
+    val languageTag = calendarLanguageTag(LocalAppLanguage.current, Locale.current)
     return key(years) {
-        val month = rememberDatePickerState(
-            initialSelectedDateMillis = epochDay * MILLIS_PER_DAY,
-            yearRange = years,
-            selectableDates = remember(days) { SelectableDays(days) },
-        )
+        val shownMonth = rememberSaveable { mutableLongStateOf(epochDay * MILLIS_PER_DAY) }
+        val calendar = remember(languageTag, days) {
+            val month = DatePickerState(
+                locale = calendarLocale(languageTag),
+                initialSelectedDateMillis = epochDay * MILLIS_PER_DAY,
+                initialDisplayedMonthMillis = shownMonth.longValue,
+                yearRange = years,
+                selectableDates = SelectableDays(days),
+            )
+            ChosenDay(month, shownMonth, { day }, { choose(it) })
+        }
         var followed by rememberSaveable { mutableLongStateOf(epochDay) }
         SideEffect(epochDay) {
             // Not after a recreation, which restores the month the user had moved to.
-            if (followed != epochDay) month.displayedMonthMillis = epochDay * MILLIS_PER_DAY
+            if (followed != epochDay) calendar.displayedMonthMillis = epochDay * MILLIS_PER_DAY
             followed = epochDay
         }
-        remember(month) { ChosenDay(month, { day }, { choose(it) }) }
+        calendar
     }
 }
 
-/** Material's state for everything but the chosen day, which is the caller's. */
+/**
+ * Material's state for everything but the chosen day, which is the caller's. Each month shown is written to
+ * [shownMonth], which outlives this state: a new language makes another, and a recreated screen restores it.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
-private class ChosenDay(month: DatePickerState, private val day: () -> Long, private val onChoose: (Long) -> Unit) :
-    DatePickerState by month {
+private class ChosenDay(
+    private val month: DatePickerState,
+    private val shownMonth: MutableLongState,
+    private val day: () -> Long,
+    private val onChoose: (Long) -> Unit,
+) : DatePickerState by month {
+    override var displayedMonthMillis: Long
+        get() = month.displayedMonthMillis
+        set(value) {
+            month.displayedMonthMillis = value
+            shownMonth.longValue = month.displayedMonthMillis
+        }
+
     override var selectedDateMillis: Long?
         get() = day() * MILLIS_PER_DAY
         set(value) {

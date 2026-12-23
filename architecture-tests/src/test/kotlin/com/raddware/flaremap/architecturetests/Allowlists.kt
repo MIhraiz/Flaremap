@@ -112,6 +112,11 @@ internal val ALLOWED_EXPECTS = listOf(
         "core/data/src/commonTest/kotlin/com/raddware/flaremap/core/data/MigrationTestHelper.kt",
         adr = "0006",
     ),
+    // The locale of Material's calendar, whose type is each platform's own (ADR 0007, proposed amendment).
+    Allowed(
+        "core/designsystem/src/commonMain/kotlin/com/raddware/flaremap/core/designsystem/CalendarLanguage.kt",
+        adr = "0007",
+    ),
 )
 
 /** MOD-03: files of an `impl` module with public declarations. Entry functions are listed under ADR 0004. */
