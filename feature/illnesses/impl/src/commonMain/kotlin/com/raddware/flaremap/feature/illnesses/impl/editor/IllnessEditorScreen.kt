@@ -32,9 +32,11 @@ import com.raddware.flaremap.core.designsystem.PrimaryAppButton
 import com.raddware.flaremap.core.designsystem.ThemedPreviewParameter
 import com.raddware.flaremap.core.designsystem.appReadableWidth
 import com.raddware.flaremap.core.ui.DebouncedTextField
+import com.raddware.flaremap.core.ui.FormFocus
 import com.raddware.flaremap.core.ui.InputSync
 import com.raddware.flaremap.core.ui.ScreenStateLayout
 import com.raddware.flaremap.core.ui.ScreenStateSlots
+import com.raddware.flaremap.core.ui.rememberFormFocus
 import com.raddware.flaremap.core.ui.rememberInputSync
 import com.raddware.flaremap.core.ui.specificErrorSlot
 import com.raddware.flaremap.feature.illnesses.impl.IllnessesStrings
@@ -49,10 +51,11 @@ import com.raddware.flaremap.feature.illnesses.impl.currentIllnessesStrings
  * Save, which stays at the bottom, above the keyboard. A failed write is a banner at the top (`DESIGN_SYSTEM.md`
  * section 11). An archived illness is read-only (04-b4, S812): the archived line and "Restore" first, then the form
  * disabled, its metrics without actions, and no Save; while Save runs, the form is disabled and Save is the busy
- * button. Save and the name's keyboard action go through the [InputSync] (UI-12), and a back while the field holds
- * typing counts it as a change; State is told of that typing too, for a navigation that takes the editor away (S999).
- * While a back would not simply leave ([backAction]), every back, the host's included,
- * reaches the Back intent through [AppBackInterceptor] (MVI-11). Archiving and discarding each ask first (UI-11).
+ * button, and the form keeps the keyboard focus it had (S1252). Save and the name's keyboard action go through the
+ * [InputSync] (UI-12), and a back while the field holds typing counts it as a change; State is told of that typing too,
+ * for a navigation that takes the editor away (S999). While a back would not simply leave ([backAction]), every back,
+ * the host's included, reaches the Back intent through [AppBackInterceptor] (MVI-11). Archiving and discarding each ask
+ * first (UI-11).
  */
 @Composable
 internal fun IllnessEditorScreen(
@@ -65,12 +68,13 @@ internal fun IllnessEditorScreen(
         onSubmit = { onIntent(IllnessEditorIntent.Save) },
         onEdit = { isPending -> onIntent(IllnessEditorIntent.InputPending(isPending)) },
     )
+    val focus = rememberFormFocus(state.isBusy)
     val hasStalePending = state.hasPendingInput && sync.isSettled
     SideEffect { if (hasStalePending) onIntent(IllnessEditorIntent.InputPending(isPending = false)) }
     val back = { onIntent(IllnessEditorIntent.Back(pendingInput = !sync.isSettled)) }
     val intercepts = state.backAction(pendingInput = !sync.isSettled) != IllnessEditorBack.Leave
     AppBackInterceptor(enabled = intercepts, onBack = back)
-    Column(modifier = modifier.fillMaxSize().padding(start = AppTheme.shellStartInset)) {
+    Column(modifier = modifier.then(focus.form).fillMaxSize().padding(start = AppTheme.shellStartInset)) {
         AppTopBar(
             title = state.title(strings.editor),
             actions = { AppIconButton(AppIcons.Close, contentDescription = strings.close, onClick = back) },
@@ -85,7 +89,7 @@ internal fun IllnessEditorScreen(
                 },
             ),
         ) {
-            IllnessEditorContent(state, sync, onIntent)
+            IllnessEditorContent(state, sync, focus, onIntent)
         }
     }
     IllnessEditorDialogs(state, onIntent)
@@ -119,7 +123,12 @@ private fun SaveButton(state: IllnessEditorState, sync: InputSync) {
  * clear of the bottom one and of the keyboard.
  */
 @Composable
-private fun IllnessEditorContent(state: IllnessEditorState, sync: InputSync, onIntent: (IllnessEditorIntent) -> Unit) {
+private fun IllnessEditorContent(
+    state: IllnessEditorState,
+    sync: InputSync,
+    focus: FormFocus,
+    onIntent: (IllnessEditorIntent) -> Unit,
+) {
     val margin = AppTheme.screenMargin
     val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
     Column(Modifier.fillMaxSize().windowInsetsPadding(insets)) {
@@ -130,7 +139,7 @@ private fun IllnessEditorContent(state: IllnessEditorState, sync: InputSync, onI
                 .verticalScroll(rememberScrollState())
                 .padding(start = margin, end = margin, bottom = margin),
         ) {
-            IllnessEditorFields(state, sync, onIntent)
+            IllnessEditorFields(state, sync, focus, onIntent)
         }
         if (!state.archived) {
             Box(Modifier.padding(horizontal = margin, vertical = AppTheme.spacing.x4).appReadableWidth()) {
@@ -141,7 +150,12 @@ private fun IllnessEditorContent(state: IllnessEditorState, sync: InputSync, onI
 }
 
 @Composable
-private fun IllnessEditorFields(state: IllnessEditorState, sync: InputSync, onIntent: (IllnessEditorIntent) -> Unit) {
+private fun IllnessEditorFields(
+    state: IllnessEditorState,
+    sync: InputSync,
+    focus: FormFocus,
+    onIntent: (IllnessEditorIntent) -> Unit,
+) {
     val editor = currentIllnessesStrings().editor
     Column(Modifier.appReadableWidth()) {
         state.error?.let { error ->
@@ -165,7 +179,7 @@ private fun IllnessEditorFields(state: IllnessEditorState, sync: InputSync, onIn
                 },
                 sync = sync,
                 label = editor.nameLabel,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(focus.field),
             )
         }
         ColourChoice(state.form, state.isEditable, onIntent)

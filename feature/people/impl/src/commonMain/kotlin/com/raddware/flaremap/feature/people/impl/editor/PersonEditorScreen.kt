@@ -29,9 +29,11 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.core.ui.DebouncedTextField
 import com.raddware.flaremap.core.ui.ErrorState
 import com.raddware.flaremap.core.ui.ErrorStateAction
+import com.raddware.flaremap.core.ui.FormFocus
 import com.raddware.flaremap.core.ui.InputSync
 import com.raddware.flaremap.core.ui.ScreenStateLayout
 import com.raddware.flaremap.core.ui.ScreenStateSlots
+import com.raddware.flaremap.core.ui.rememberFormFocus
 import com.raddware.flaremap.core.ui.rememberInputSync
 import com.raddware.flaremap.core.ui.specificErrorSlot
 import com.raddware.flaremap.feature.people.impl.PeopleStrings
@@ -44,10 +46,10 @@ import com.raddware.flaremap.feature.people.impl.currentPeopleStrings
  * (owner, 2026-12-13), "Delete person" when there is a person to delete, and Save at the bottom. A failed write is the
  * failed-save banner at the top of the form (`DESIGN_SYSTEM.md` section 11). Save and the name's keyboard action go
  * through the [InputSync], so neither runs on text State does not hold yet (UI-12), and a back while the field still
- * holds typing counts it as a change. While a write runs the form is disabled (S1250). While a back would not simply
- * leave ([backAction]), every back, the host's included (the system's, Escape, the scrim, a sheet drag), reaches the
- * Back intent through [AppBackInterceptor] (MVI-11); otherwise the host closes the editor itself. Deleting and
- * discarding each ask first (UI-11).
+ * holds typing counts it as a change. While a write runs the form is disabled (S1250) and keeps the keyboard focus it
+ * had (S1252). While a back would not simply leave ([backAction]), every back, the host's included (the system's,
+ * Escape, the scrim, a sheet drag), reaches the Back intent through [AppBackInterceptor] (MVI-11); otherwise the host
+ * closes the editor itself. Deleting and discarding each ask first (UI-11).
  */
 @Composable
 internal fun PersonEditorScreen(
@@ -60,6 +62,7 @@ internal fun PersonEditorScreen(
         onSubmit = { onIntent(PersonEditorIntent.Save) },
         onEdit = { isPending -> onIntent(PersonEditorIntent.InputPending(isPending)) },
     )
+    val focus = rememberFormFocus(state.isBusy)
     val hasStalePending = state.hasPendingInput && sync.isSettled
     SideEffect { if (hasStalePending) onIntent(PersonEditorIntent.InputPending(isPending = false)) }
     val back = { onIntent(PersonEditorIntent.Back(pendingInput = !sync.isSettled)) }
@@ -69,9 +72,9 @@ internal fun PersonEditorScreen(
         title = state.title(strings),
         close = AppModalClose(strings.close, back),
         footer = { if (state.phase is ScreenPhase.Content) SaveButton(state, sync) },
-        modifier = modifier,
+        modifier = modifier.then(focus.form),
     ) {
-        PersonEditorBody(state, sync, onIntent)
+        PersonEditorBody(state, sync, focus, onIntent)
     }
     PersonEditorDialogs(state, onIntent)
 }
@@ -97,6 +100,7 @@ private fun SaveButton(state: PersonEditorState, sync: InputSync) {
 private fun ColumnScope.PersonEditorBody(
     state: PersonEditorState,
     sync: InputSync,
+    focus: FormFocus,
     onIntent: (PersonEditorIntent) -> Unit,
 ) {
     val strings = currentPeopleStrings()
@@ -120,12 +124,17 @@ private fun ColumnScope.PersonEditorBody(
             },
         ),
     ) {
-        PersonEditorFields(state, sync, onIntent)
+        PersonEditorFields(state, sync, focus, onIntent)
     }
 }
 
 @Composable
-private fun PersonEditorFields(state: PersonEditorState, sync: InputSync, onIntent: (PersonEditorIntent) -> Unit) {
+private fun PersonEditorFields(
+    state: PersonEditorState,
+    sync: InputSync,
+    focus: FormFocus,
+    onIntent: (PersonEditorIntent) -> Unit,
+) {
     val strings = currentPeopleStrings()
     Column {
         state.error?.takeIf { it.isBanner }?.let { error ->
@@ -140,7 +149,7 @@ private fun PersonEditorFields(state: PersonEditorState, sync: InputSync, onInte
             onValueChange = if (state.isEditable) { name -> onIntent(PersonEditorIntent.NameChanged(name)) } else null,
             sync = sync,
             label = strings.nameLabel,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().then(focus.field),
         )
         ColourChoice(state.form, state.isEditable, onIntent)
         ShapeChoice(state.form, state.isEditable, onIntent)

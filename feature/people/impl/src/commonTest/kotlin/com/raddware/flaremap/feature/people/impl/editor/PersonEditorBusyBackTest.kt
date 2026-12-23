@@ -4,7 +4,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
@@ -14,8 +17,10 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
@@ -40,11 +45,13 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.feature.people.impl.EnglishPeopleStrings
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 private const val LIST = "list"
 private const val EDITOR = "editor"
 private const val COMPACT_DP = 400
+private const val EXPANDED_DP = 1000
 private const val HEIGHT_DP = 800
 
 /**
@@ -63,6 +70,7 @@ class PersonEditorBusyBackTest {
         peopleCount = 2,
         work = PersonEditorWork.Saving,
     )
+    private var state by mutableStateOf(saving)
     private val stack = mutableStateListOf(LIST, EDITOR)
     private val intents = mutableListOf<PersonEditorIntent>()
     private val back = DirectNavigationEventInput()
@@ -92,8 +100,25 @@ class PersonEditorBusyBackTest {
         onNode(hasText(EnglishPeopleStrings.save)).assertExists()
     }
 
-    private fun ComposeUiTest.show() {
-        val window = CompactWindow(density.density)
+    /** S1252: the name had the focus and is off now, and Escape still reaches the pane's back. */
+    @Test
+    fun escapeAfterEnterInTheNameIsTheEditorsInThePane() = runComposeUiTest {
+        state = saving.copy(work = null)
+        show(EXPANDED_DP)
+        onNode(hasSetTextAction()).requestFocus().performKeyInput { pressKey(Key.Enter) }
+        assertEquals(PersonEditorIntent.Save, intents.last())
+        state = saving
+        waitForIdle()
+
+        onRoot().performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+
+        assertIs<PersonEditorIntent.Back>(intents.last())
+        assertEquals(0, popped)
+    }
+
+    private fun ComposeUiTest.show(width: Int = COMPACT_DP) {
+        val window = TestWindow(width, density.density)
         setContent {
             val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
             DisposableEffect(dispatcher) {
@@ -118,7 +143,7 @@ class PersonEditorBusyBackTest {
                                 entryProvider = { key ->
                                     if (key == EDITOR) {
                                         NavEntry(key, contentKey = key, metadata = AppModalRole.form()) {
-                                            PersonEditorScreen(saving, onIntent = { intent -> intents += intent })
+                                            PersonEditorScreen(state, onIntent = { intent -> intents += intent })
                                         }
                                     } else {
                                         NavEntry(key, contentKey = key) { Box(Modifier.fillMaxSize()) }
@@ -134,8 +159,8 @@ class PersonEditorBusyBackTest {
     }
 }
 
-/** A compact window, in pixels at the test's density, so the editor is in the sheet. */
-private class CompactWindow(density: Float) : WindowInfo {
+/** A window [width] dp wide, in the test's pixels: compact has the editor in the sheet, expanded in the pane. */
+private class TestWindow(width: Int, density: Float) : WindowInfo {
     override val isWindowFocused: Boolean = true
-    override val containerSize: IntSize = IntSize((COMPACT_DP * density).toInt(), (HEIGHT_DP * density).toInt())
+    override val containerSize: IntSize = IntSize((width * density).toInt(), (HEIGHT_DP * density).toInt())
 }
