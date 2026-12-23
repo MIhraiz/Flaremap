@@ -9,27 +9,41 @@ import org.koin.core.annotation.Single
  * cleared box counts from the moment it was given, in whatever order the main thread then runs its work. It is no
  * second State: it draws nothing, and it can only stop a delete that the Reducer would accept. Used on the main thread
  * only, as `dispatch` is.
+ *
+ * A change of the cause counts as giving the question up (S1189): what was confirmed was about the cause shown then.
+ * [follower] counts the changes where it makes them, so this depends on no order either.
  */
 @Single
-internal class StartFreshConfirmation {
+internal class StartFreshConfirmation(private val follower: StartFollower) {
     private var isTicked = false
 
-    /** Goes up each time the question is given up, so a confirmation from before it is told from one after it. */
     private var withdrawals = 0
 
     /**
-     * [intent] as the Processor gets it: "Delete everything" with the confirmation it was given under. While the State
-     * says that everything [isDeleting], the Reducer keeps the question open with its box ticked. Giving it up then
-     * still stops a delete that the Processor has not handed to `startFresh()`, and nothing after that: a delete that
-     * was accepted cannot be stopped (ADR 0015). The box stays ticked here too, so that trying again works.
+     * Goes up each time the question is given up or the cause changes, so a confirmation from before that is told from
+     * one after it. Both parts only go up, so their sum is never the same again.
      */
-    fun heard(intent: StartErrorIntent, isDeleting: Boolean): StartErrorIntent = when (intent) {
-        is StartErrorIntent.DeleteEverything -> StartErrorIntent.DeleteEverything(withdrawals.takeIf { isTicked })
+    private val number: Int get() = withdrawals + follower.causeChanges
 
-        StartErrorIntent.CloseQuestion -> intent.also { withdraw(isDeleting) }
+    /**
+     * [intent] as the Processor gets it, given while [shown] was on the screen: "Delete everything" with the
+     * confirmation it was given under, or with none while the screen still shows another cause than the present one.
+     *
+     * While the State says that everything is being deleted, the Reducer keeps the question open with its box ticked.
+     * Giving it up then still stops a delete that the Processor has not handed to `startFresh()`, and nothing after
+     * that: a delete that was accepted cannot be stopped (ADR 0015). The box stays ticked here too, so that trying
+     * again works.
+     */
+    fun heard(intent: StartErrorIntent, shown: StartErrorState): StartErrorIntent = when (intent) {
+        is StartErrorIntent.DeleteEverything -> {
+            val isAboutThisCause = shown.cause == follower.causeNow
+            StartErrorIntent.DeleteEverything(number.takeIf { isTicked && isAboutThisCause })
+        }
+
+        StartErrorIntent.CloseQuestion -> intent.also { withdraw(shown) }
 
         is StartErrorIntent.SetUnderstood -> intent.also {
-            if (it.isUnderstood) isTicked = true else withdraw(isDeleting)
+            if (it.isUnderstood) isTicked = true else withdraw(shown)
         }
 
         StartErrorIntent.ObserveStart, StartErrorIntent.TryAgain, StartErrorIntent.SaveCopy,
@@ -39,11 +53,11 @@ internal class StartFreshConfirmation {
         -> intent
     }
 
-    /** Whether nothing was given up since [confirmation]. `null` was never confirmed. */
-    fun stands(confirmation: Int?): Boolean = confirmation == withdrawals
+    /** Whether nothing was given up and the cause is the same since [confirmation]. `null` was never confirmed. */
+    fun stands(confirmation: Int?): Boolean = confirmation == number
 
-    private fun withdraw(isDeleting: Boolean) {
-        isTicked = isTicked && isDeleting
+    private fun withdraw(shown: StartErrorState) {
+        isTicked = isTicked && shown.work == StartErrorWork.Deleting
         withdrawals++
     }
 }

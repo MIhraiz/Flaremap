@@ -30,6 +30,9 @@ internal sealed interface StartState {
     data object Decided : StartState
 }
 
+/** The cause itself, which a State shows only once it is reduced; `null` while there is none and once decided. */
+internal val StartFollower.causeNow: StorageCause? get() = (state.value as? StartState.Failed)?.cause
+
 /** What [StartFollower] logs; no user data (SEC-01). */
 internal enum class StartEvent : LogEvent {
     /**
@@ -87,6 +90,13 @@ internal class StartFollower(
 
     val state: StateFlow<StartState> = current.asStateFlow()
 
+    /**
+     * How often the data could not be opened for another cause than before. Raised before [state] has the new cause, so
+     * whoever compares two of these misses no change, not even one that was undone before the State showed it (S1189).
+     */
+    var causeChanges: Int = 0
+        private set
+
     /** Applies the start and each change, trying again after a failure, until the caller is cancelled. */
     suspend fun follow(): Nothing {
         if (current.value != StartState.Decided) decide(firstStart())
@@ -138,7 +148,10 @@ internal class StartFollower(
 
     private fun fail(cause: StorageCause) {
         val failed = StartState.Failed(cause)
-        if (current.value != failed) logger.warn(LogTag.App, eventOf(cause))
+        if (current.value != failed) {
+            logger.warn(LogTag.App, eventOf(cause))
+            causeChanges++
+        }
         current.value = failed
     }
 

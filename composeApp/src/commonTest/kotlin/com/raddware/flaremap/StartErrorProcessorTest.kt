@@ -292,16 +292,16 @@ internal class StartErrorProcessorTest : StartErrorFixture() {
         assertEquals(StartErrorState(StorageCause.NoSpace), harness.state)
     }
 
-    /** S1184: the attempt the delete waits for ends with another cause, and that one decides. */
+    /** S1184, S1189: the attempt the delete waits for can end with another cause, also one that offers it. */
     @Test
-    fun aDeleteThatWaitedForAnAttemptDeletesOnlyForACauseThatOffersIt() = runTest {
+    fun aDeleteThatWaitedForAnAttemptDeletesOnlyForTheCauseItWasConfirmedUnder() = runTest {
         for (cause in StorageCause.entries) {
             val before = reset.deletes
             reset.causeThen = cause
             val harness = harness(FakeDataOpening(notKnown))
             askToDelete(harness)
 
-            assertEquals(cause.offersStartFresh, reset.deletes > before, "$cause")
+            assertEquals(cause == StorageCause.NotKnown, reset.deletes > before, "$cause")
             assertEquals(StartErrorState(StorageCause.NotKnown), harness.state, "$cause: the question is done with")
         }
     }

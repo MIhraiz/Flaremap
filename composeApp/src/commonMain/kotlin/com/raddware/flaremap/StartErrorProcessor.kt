@@ -3,7 +3,6 @@ package com.raddware.flaremap
 import com.raddware.flaremap.core.data.opening.DataReset
 import com.raddware.flaremap.core.data.opening.DataState
 import com.raddware.flaremap.core.data.opening.ResetResult
-import com.raddware.flaremap.core.data.opening.StorageCause
 import com.raddware.flaremap.core.mvi.IntentPolicy
 import com.raddware.flaremap.core.mvi.Output
 import com.raddware.flaremap.core.mvi.Processor
@@ -35,10 +34,10 @@ private typealias StartErrorOutput = Output<StartErrorPartial, Nothing>
  * The copy and the delete ask for the device's own unlock first: on a desktop the prompt is a window beside the app's,
  * so the question can be closed while it is open, and then nothing is deleted (S1114). What was done meanwhile may not
  * be in the State yet when the unlock answers. So two things that are true at once are asked first, whatever order the
- * main thread runs its work in: that the confirmation still stands ([StartFreshConfirmation]), and that the cause the
- * follower has now offers the work. Then the Reducer decides whether it begins, and the files are touched only once
- * the State says so ([reduced]). That neither runs on data that opened meanwhile is the copy's and the reset's own
- * rule.
+ * main thread runs its work in: that the confirmation still stands ([StartFreshConfirmation]), which a new cause ends
+ * too (S1189), and that the cause the follower has now offers the work. Then the Reducer decides whether it begins, and
+ * the files are touched only once the State says so ([reduced]). That neither runs on data that opened meanwhile is the
+ * copy's and the reset's own rule.
  */
 // The written `binds = []` must stay: without it Koin also binds the shared Processor (DI-03).
 @Single(binds = [])
@@ -137,22 +136,20 @@ internal class StartErrorProcessor(
         }
     }
 
-    /** Whether the question was not given up since it was [confirmed], and the cause of this moment offers it. */
+    /** Whether nothing took back what was [confirmed], and the cause of this moment offers it. */
     private fun isWanted(confirmed: Int?): Boolean =
-        confirmation.stands(confirmed) && causeNow()?.offersStartFresh == true
+        confirmation.stands(confirmed) && follower.causeNow?.offersStartFresh == true
 
     private fun offersCopyNow(): Boolean =
-        causeNow()?.let { StartErrorButton.SaveCopy in startErrorButtons(it, canSave = true) } == true
-
-    /** The cause itself, which the State shows only once it is reduced; `null` once the start is decided. */
-    private fun causeNow(): StorageCause? = (follower.state.value as? StartState.Failed)?.cause
+        follower.causeNow?.let { StartErrorButton.SaveCopy in startErrorButtons(it, canSave = true) } == true
 
     /**
-     * An attempt to open the data may run now. The delete waits for it, and if it ends with another cause that does not
-     * offer "Start fresh" nothing is deleted (S1184).
+     * An attempt to open the data may run now. The delete waits for it, and if it ends with another cause than the one
+     * it was confirmed under, which offers it ([isWanted]), nothing is deleted (S1184, S1189).
      */
     private suspend fun FlowCollector<StartErrorOutput>.delete() {
-        when (reset.startFresh(mayDelete = { it.offersStartFresh })) {
+        val confirmedUnder = follower.causeNow
+        when (reset.startFresh(mayDelete = { it == confirmedUnder })) {
             // The next attempt makes the new data. Once that is open the question stays until the error is left, so
             // the screen under it is not shown for a moment.
             ResetResult.Done ->
