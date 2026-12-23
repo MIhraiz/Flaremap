@@ -719,9 +719,9 @@ answer are in the plan, under "Start error". No screen shows it before SE10.
 
 ## Amendment of 2026-12-23: a delete that is not sure deletes and promises nothing
 
-An integrator's choice, not the owner's decision; for the owner to review (S1119, S1184). Two questions on the one path
-that cannot be undone are open with the owner (plan, "Open for SE10 and SE11", 4 and 5). Until he answers, each is built
-in the direction that can be loosened later.
+An integrator's choice, not the owner's decision; for the owner to review (S1119, S1184, S1189). Three questions on the
+one path that cannot be undone are open with the owner (plan, "Open for SE10 and SE11", 4 to 6). Until he answers, each
+is built in the direction that can be loosened later.
 
 - **The delete looks at the cause once a running attempt has ended.** `DataReset.startFresh(mayDelete)` asks, under the
   lock and before the marker is written, whether data that is refused for the cause of that moment may be deleted. If
@@ -729,6 +729,14 @@ in the direction that can be loosened later.
   the screen shows the new cause. Before, only data that opened stopped a delete that had been accepted; data that is
   whole but in use, on a full disk or from a newer version was deleted. Data that was never tried is not deleted either.
   The table of causes stays in the app module; the reset is only given it.
+- **A change of the cause takes the confirmation back** (S1189, added with the screen). An unlock that was asked before
+  the cause changed never deletes, whatever the user did to the question since: "Delete everything" is pressed again,
+  under the cause that is shown then. A question that the new cause offers too stays open with its box ticked.
+  `StartFollower`, which alone sets the cause, counts its changes where it makes them (`causeChanges`), and the number
+  of a confirmation has that count in it, so no order of the main thread matters, and a cause that came and went before
+  the State showed it counts too. "Delete everything" pressed while the screen still shows an earlier cause confirms
+  nothing. For a delete that waits for an attempt, `mayDelete` allows only the cause it was confirmed under, so also
+  another cause that offers "Start fresh" stops it.
 - **A delete that breaks in a way nobody foresaw promises nothing.** Decision 4's "Flaremap will finish deleting by
   itself" is true only once the marker is written, and after such a failure the app does not know that. It says
   "Couldn't delete everything" and "Some of your data may still be on this device. Try again.", with "Try again" and

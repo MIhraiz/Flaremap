@@ -41,7 +41,7 @@ internal class StartErrorStore(
     override val effects: Flow<Nothing> = store.effects
 
     override fun dispatch(intent: StartErrorIntent) {
-        store.dispatch(confirmation.heard(intent, isDeleting = state.value.work == StartErrorWork.Deleting))
+        store.dispatch(confirmation.heard(intent, shown = state.value))
     }
 }
 

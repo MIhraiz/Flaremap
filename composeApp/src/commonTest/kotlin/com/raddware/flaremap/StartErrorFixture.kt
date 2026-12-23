@@ -36,6 +36,9 @@ import kotlinx.coroutines.test.runCurrent
 internal typealias StartErrorHarness =
     StoreHarness<StartErrorState, StartErrorIntent, StartErrorPartial, Nothing>
 
+internal typealias StartErrorTestProcessor =
+    Processor<StartErrorIntent, StartErrorState, StartErrorPartial, Nothing>
+
 /** [ProblemReports] that puts what it is given into the email, unmasked; the real one is tested in `core:logging`. */
 internal class PlainReports : ProblemReports {
     override fun ofFailure(problem: String, cause: String, failure: ReportFailure) =
@@ -58,6 +61,7 @@ internal open class StartErrorFixture {
     }
 
     protected val notKnown = DataState.Refused(StorageCause.NotKnown, detail = null)
+    protected val damaged = DataState.Refused(StorageCause.Damaged, detail = null)
     protected val inUse = DataState.Refused(StorageCause.InUse, detail = null)
     protected val opened = DataState.Opened(StartPoint.App)
     protected val nobody = DataState.Opened(StartPoint.Onboarding(OnboardingStep.Name, nobody = true))
@@ -66,7 +70,7 @@ internal open class StartErrorFixture {
     protected lateinit var navigator: AppNavigator
     protected lateinit var start: StartFollower
     private lateinit var data: DataOpening
-    protected val confirmation = StartFreshConfirmation()
+    protected lateinit var confirmation: StartFreshConfirmation
 
     /** Every State the Store had after its first one, oldest first. */
     protected val states = mutableListOf<StartErrorState>()
@@ -91,6 +95,7 @@ internal open class StartErrorFixture {
         navigator = AppNavigator(TestAppDispatchers(testScheduler))
         val progress = FakeOnboardingProgress(FakePersonRepository(), settings)
         return StartFollower(opening, startup, progress, navigator, RecordingLogger())
+            .also { confirmation = StartFreshConfirmation(it) }
     }
 
     /** The error is shown for [opening]'s first state, and follows it. */
@@ -98,8 +103,7 @@ internal open class StartErrorFixture {
         opening: DataOpening,
         failFast: Boolean = true,
         policy: (StartErrorIntent) -> IntentPolicy = ::startErrorPolicy,
-        late: (Processor<StartErrorIntent, StartErrorState, StartErrorPartial, Nothing>) ->
-        Processor<StartErrorIntent, StartErrorState, StartErrorPartial, Nothing> = { it },
+        late: (StartErrorTestProcessor) -> StartErrorTestProcessor = { it },
     ): StartErrorHarness {
         val follower = follower(opening)
         start = follower
@@ -129,8 +133,7 @@ internal open class StartErrorFixture {
     )
 
     /** Dispatches as [StartErrorStore] does. */
-    protected fun StartErrorHarness.give(intent: StartErrorIntent) =
-        dispatch(confirmation.heard(intent, isDeleting = state.work == StartErrorWork.Deleting))
+    protected fun StartErrorHarness.give(intent: StartErrorIntent) = dispatch(confirmation.heard(intent, shown = state))
 
     protected fun TestScope.send(harness: StartErrorHarness, vararg intents: StartErrorIntent) = intents.forEach {
         harness.give(it)

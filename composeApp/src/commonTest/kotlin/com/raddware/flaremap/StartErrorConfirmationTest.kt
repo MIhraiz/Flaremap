@@ -6,7 +6,6 @@ import com.raddware.flaremap.core.data.opening.ResetResult
 import com.raddware.flaremap.core.data.opening.StorageCause
 import com.raddware.flaremap.core.mvi.IntentPolicy
 import com.raddware.flaremap.core.mvi.Output
-import com.raddware.flaremap.core.mvi.Processor
 import com.raddware.flaremap.core.mvi.StoreConfig
 import com.raddware.flaremap.core.platform.UnlockResult
 import com.raddware.flaremap.core.testing.FakeDataOpening
@@ -16,6 +15,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -190,6 +190,121 @@ internal class StartErrorConfirmationTest : StartErrorFixture() {
         }
     }
 
+    /**
+     * S1189: the cause changes while the unlock is asked, and the question is ticked again under the cause shown then.
+     * The old unlock's answer deletes nothing, however late the State hears of anything; a new press does.
+     */
+    @Test
+    fun anUnlockAskedBeforeTheCauseChangedNeverDeletes() = runTest {
+        val again = listOf(StartErrorIntent.OpenQuestion, StartErrorIntent.SetUnderstood(true))
+        val rows = listOf(
+            // The question closed with the first change, and is opened again under the cause it began with.
+            listOf(inUse, notKnown) to again,
+            listOf(inUse, damaged) to again,
+            // The question stayed open and ticked.
+            listOf(damaged) to emptyList(),
+            listOf(damaged, notKnown) to emptyList(),
+        )
+        for ((causes, taps) in rows) {
+            for (turns in 0..MANY_TURNS) {
+                for (isTickedInTheSameTurn in listOf(true, false)) {
+                    val case = "$causes, $turns turns late, in the same turn $isTickedInTheSameTurn"
+                    val deletes = reset.deletes
+                    val prompt = CompletableDeferred<Unit>()
+                    unlock.whileAsked = { prompt.await() }
+                    val harness = harness(FakeDataOpening(notKnown, *causes.toTypedArray()), late = { Late(it, turns) })
+                    askToDelete(harness)
+                    repeat(causes.size) {
+                        advanceTimeBy(SETTING_READ_PAUSE)
+                        runCurrent()
+                    }
+                    taps.forEach { harness.give(it) }
+                    if (!isTickedInTheSameTurn) runCurrent()
+                    prompt.complete(Unit)
+                    runCurrent()
+
+                    assertEquals(deletes, reset.deletes, case)
+                    val ticked = StartFreshQuestion(isUnderstood = true)
+                    assertEquals(StartErrorState(causes.last().cause, question = ticked), harness.state, case)
+
+                    reset.causeThen = causes.last().cause
+                    send(harness, StartErrorIntent.DeleteEverything())
+                    assertEquals(deletes + 1, reset.deletes, case)
+                }
+            }
+        }
+    }
+
+    /**
+     * S1189 around the moment the unlock answers: the new cause comes some turns before it, with it or after it, and
+     * offers "Start fresh" too. A delete begins only if the cause has not changed by then.
+     */
+    @Test
+    fun aDeleteNeverBeginsUnderAnotherCauseThanItWasConfirmedUnder() = runTest {
+        val begun = mutableListOf<StartState>()
+        reset.whileDeleting = { begun += start.state.value }
+        reset.nextResult = ResetResult.NothingDeleted
+        for (turns in listOf(0, 1, MANY_TURNS)) {
+            for (offset in -MANY_TURNS..MANY_TURNS) {
+                val prompt = CompletableDeferred<Unit>()
+                val arrival = CompletableDeferred<Unit>()
+                unlock.whileAsked = { prompt.await() }
+                reset.causeThen = StorageCause.NotKnown
+                val fake = FakeDataOpening(notKnown, damaged)
+                val opening = object : DataOpening by fake {
+                    override suspend fun open(): DataState {
+                        arrival.await()
+                        reset.causeThen = StorageCause.Damaged
+                        return fake.open()
+                    }
+                }
+                val harness = harness(opening, late = { Late(it, turns) })
+                askToDelete(harness)
+                advanceTimeBy(SETTING_READ_PAUSE)
+                runCurrent()
+
+                backgroundScope.launch {
+                    repeat(maxOf(0, -offset)) { yield() }
+                    arrival.complete(Unit)
+                }
+                backgroundScope.launch {
+                    repeat(maxOf(0, offset)) { yield() }
+                    prompt.complete(Unit)
+                }
+                runCurrent()
+                assertEquals(StorageCause.Damaged, harness.state.cause)
+            }
+        }
+        assertEquals(setOf<StartState>(StartState.Failed(StorageCause.NotKnown)), begun.toSet())
+    }
+
+    /** S1189 where the State never hears of the cause: one that came and went counts, and so does one it shows late. */
+    @Test
+    fun aChangeOfCauseTheStateDidNotShowCountsToo() = runTest {
+        val deaf = { processor: StartErrorTestProcessor -> Deaf(processor) }
+        val prompt = CompletableDeferred<Unit>()
+        unlock.whileAsked = { prompt.await() }
+        val cameAndWent = harness(FakeDataOpening(notKnown, damaged, notKnown), late = deaf)
+        askToDelete(cameAndWent)
+        repeat(2) {
+            advanceTimeBy(SETTING_READ_PAUSE)
+            runCurrent()
+        }
+        prompt.complete(Unit)
+        runCurrent()
+        assertEquals(1, unlock.deviceReasons.size)
+        assertEquals(0, reset.deletes)
+
+        val shownLate = harness(FakeDataOpening(notKnown, damaged), late = deaf)
+        send(shownLate, StartErrorIntent.OpenQuestion, StartErrorIntent.SetUnderstood(true))
+        advanceTimeBy(SETTING_READ_PAUSE)
+        runCurrent()
+        assertEquals(StorageCause.NotKnown, shownLate.state.cause)
+        send(shownLate, StartErrorIntent.DeleteEverything())
+        assertEquals(1, unlock.deviceReasons.size, "pressed for a cause that is no longer the present one")
+        assertEquals(0, reset.deletes)
+    }
+
     /** Asking again after the question was given up is a new confirmation, and that one deletes. */
     @Test
     fun aQuestionThatWasGivenUpCanBeConfirmedAgain() = runTest {
@@ -291,8 +406,10 @@ internal class StartErrorConfirmationTest : StartErrorFixture() {
             StartErrorIntent.DeleteEverything(),
         )
         asked.forEach { store.dispatch(it).also { runCurrent() } }
+        val confirmed = confirmation.heard(StartErrorIntent.DeleteEverything(), store.state.value)
+        assertEquals(true, confirmation.stands((confirmed as StartErrorIntent.DeleteEverything).confirmation))
         store.dispatch(StartErrorIntent.CloseQuestion)
-        assertEquals(false, confirmation.stands(0), "at once, before anything runs")
+        assertEquals(false, confirmation.stands(confirmed.confirmation), "at once, before anything runs")
         prompt.complete(Unit)
         runCurrent()
         assertEquals(0, reset.deletes)
@@ -311,11 +428,20 @@ internal class StartErrorConfirmationTest : StartErrorFixture() {
         listOf(StartErrorIntent.SetUnderstood(false), StartErrorIntent.SetUnderstood(true)),
     )
 
+    /** Tells of the first cause only, as if the State had not heard of the later ones yet. */
+    private class Deaf(private val processor: StartErrorTestProcessor) : StartErrorTestProcessor by processor {
+        override fun process(
+            intent: StartErrorIntent,
+            state: () -> StartErrorState,
+        ): Flow<Output<StartErrorPartial, Nothing>> {
+            val told = processor.process(intent, state)
+            return if (intent == StartErrorIntent.ObserveStart) told.take(1) else told
+        }
+    }
+
     /** Tells what [processor] says of the question and of the cause [turns] turns of the main thread too late. */
-    private class Late(
-        private val processor: Processor<StartErrorIntent, StartErrorState, StartErrorPartial, Nothing>,
-        private val turns: Int,
-    ) : Processor<StartErrorIntent, StartErrorState, StartErrorPartial, Nothing> by processor {
+    private class Late(private val processor: StartErrorTestProcessor, private val turns: Int) :
+        StartErrorTestProcessor by processor {
         override fun process(
             intent: StartErrorIntent,
             state: () -> StartErrorState,
