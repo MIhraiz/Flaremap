@@ -757,7 +757,7 @@ answer are in the plan, under "Start error". SE10 drew its screen.
 
 An integrator's choice, not the owner's decision; for the owner to review (S1119, S1184, S1189, S1190, S1193). The
 questions on this one path that cannot be undone are open with the owner (plan, "Open questions about the start error",
-2 to 11). Until he answers, each is built in the direction that can be loosened later.
+2 to 11). Until the owner answers, each is built in the direction that can be loosened later.
 
 - **The delete looks at the cause once a running attempt has ended.** `DataReset.startFresh(mayDelete)` asks, under the
   lock and before the marker is written, whether data that is refused for the cause of that moment may be deleted. If
@@ -787,7 +787,7 @@ questions on this one path that cannot be undone are open with the owner (plan, 
   "Couldn't delete everything" and "Some of your data may still be on this device. Try again.", with "Try again" and
   "Cancel". `Unfinished`, where the marker is known to be there, keeps decision 4's words.
 
-**Where what was built differs from what the owner accepted.** Each is open with him, in the plan's list:
+**Where what was built differs from what the owner accepted.** Each is open with the owner, in the plan's list:
 
 - Decision 1 closes the probe's connection before Room opens the file, and gives up after one try. As built it stays
   open, and data that is in use is tried twice, so that error shows after 7.5 s and not after 3.7 s (S1110; question
@@ -796,7 +796,7 @@ questions on this one path that cannot be undone are open with the owner (plan, 
   (S1111; question 1).
 - Decision 1 showed the general error while a delete is pending. As built that is a cause of its own (S1193; questions 9
   to 11).
-- Decision 6 has a running delete finish before the app opens or reads again (his answer 5). As built that holds from
+- Decision 6 has a running delete finish before the app opens or reads again (the owner's answer 5). As built that holds from
   the moment the delete has the lock. One that was confirmed but still waits for an attempt to open the data counts as
   not begun, and a new cause stops it (S1184, S1189; questions 3 and 4).
 - Decision 4 and the approved page (its section 10) have "Start fresh" empty the iOS export folder. As built it does not
