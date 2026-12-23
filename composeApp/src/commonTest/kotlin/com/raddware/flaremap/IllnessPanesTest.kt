@@ -327,7 +327,7 @@ class IllnessPanesTest {
         val metricName = hasSetTextAction() and hasText(editor.nameLabel) and hasAnyAncestor(isDialog())
 
         onNode(metricName).performTextReplacement(DRAFT)
-        koin.get<ShellStore>().dispatch(ShellIntent.SelectDestination(ShellDestination.Today))
+        runOnUiThread { koin.get<ShellStore>().dispatch(ShellIntent.SelectDestination(ShellDestination.Today)) }
 
         waitFor(shell.discardBody)
         onNodeWithText(shell.keepEditing).performClick()

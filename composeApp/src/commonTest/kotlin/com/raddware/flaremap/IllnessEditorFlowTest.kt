@@ -172,7 +172,7 @@ class IllnessEditorFlowTest {
         mainClock.autoAdvance = false
 
         nameField().performTextReplacement(HIVES)
-        shell.dispatch(ShellIntent.SelectDestination(ShellDestination.Today))
+        runOnUiThread { shell.dispatch(ShellIntent.SelectDestination(ShellDestination.Today)) }
 
         waitUntil {
             mainClock.advanceTimeByFrame()
@@ -190,7 +190,7 @@ class IllnessEditorFlowTest {
         // Until the field's pause has ended and State has the empty name, it would still ask.
         waitUntil {
             navigator.switchTo(TodayRoute)
-            navigator.backStack.toList() == listOf<NavKey>(TodayRoute)
+            navigator.backStackFlow.value == listOf<NavKey>(TodayRoute)
         }
     }
 

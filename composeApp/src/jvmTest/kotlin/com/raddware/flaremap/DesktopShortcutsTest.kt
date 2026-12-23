@@ -177,22 +177,22 @@ class DesktopShortcutsTest {
         untilDestination(InsightsRoute)
         press(Key.N, listOf(Key.CtrlLeft))
         val navigator = koin.get<AppNavigator>()
-        waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStack.lastOrNull() is CheckInRoute }
+        waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStackFlow.value.lastOrNull() is CheckInRoute }
 
-        assertEquals(1, navigator.backStack.count { it is CheckInRoute })
+        assertEquals(1, navigator.backStackFlow.value.count { it is CheckInRoute })
     }
 
     @Test
     fun theQuickLogInTwoDestinationsKeepsTwoCheckIns() = withApp {
         val navigator = koin.get<AppNavigator>()
         press(Key.N, listOf(Key.CtrlLeft))
-        waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStack.lastOrNull() is CheckInRoute }
+        waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStackFlow.value.lastOrNull() is CheckInRoute }
         press(Key.Two, listOf(Key.CtrlLeft))
         untilDestination(IllnessesRoute)
         press(Key.N, listOf(Key.CtrlLeft))
-        waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStack.count { it is CheckInRoute } == 2 }
+        waitUntil(timeoutMillis = WAIT_MILLIS) { navigator.backStackFlow.value.count { it is CheckInRoute } == 2 }
 
-        assertEquals(listOf(0, 1), navigator.backStack.filterIsInstance<CheckInRoute>().map { it.opening })
+        assertEquals(listOf(0, 1), navigator.backStackFlow.value.filterIsInstance<CheckInRoute>().map { it.opening })
         assertEquals(IllnessesRoute, navigator.activeDestination.value)
     }
 
