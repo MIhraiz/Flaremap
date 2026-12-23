@@ -37,6 +37,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -63,6 +64,7 @@ private val Fields = AppDurationFieldTexts(
 )
 private val Header = AppMetricHeaderTexts(name = "Duration", clear = "Clear", clearDescription = "Clear Duration")
 private const val OUTSIDE = "outside"
+private const val ANSWER_FRAMES = 6
 private val IsRadio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
 private val IsWrong = SemanticsMatcher.keyIsDefined(SemanticsProperties.Error)
 private val Chips = AppDurationTexts("Duration", "Other", { "$it min" })
@@ -495,6 +497,51 @@ class DurationFieldsTest {
         assertEquals(Entering("1", "20", openedOver = null, checked = true), form.value)
     }
 
+    /**
+     * The same text reported twice before a late form answers (1, deleted, 1 again), one answer a frame: each answer
+     * takes only the first report it matches, so the empty answer in between is no change by the form and the field
+     * never goes blank.
+     */
+    @Test
+    fun aTextReportedTwiceBeforeALateFormAnswersStaysShown() = runComposeUiTest {
+        val form = Form()
+        val waiting = mutableStateListOf<AppDurationEvent>()
+        val reported = mutableListOf<AppDurationEvent>()
+        setContent {
+            Themed {
+                LaunchedEffect(waiting.isNotEmpty()) {
+                    while (waiting.isNotEmpty()) {
+                        withFrameNanos { }
+                        form.on(waiting.removeAt(0))
+                    }
+                }
+                val report = { event: AppDurationEvent ->
+                    reported += event
+                    waiting += event
+                }
+                AppDurationChips(form.value, report, Inputs)
+            }
+        }
+        onNodeWithText("Other").performClick()
+        waitForIdle()
+        mainClock.autoAdvance = false
+        val minutes = onNodeWithTag(DURATION_MINUTES_TAG)
+
+        minutes.performTextInput("1")
+        minutes.performTextClearance()
+        minutes.performTextInput("1")
+        val typed = runOnIdle { reported.filterIsInstance<AppDurationEvent.MinutesTyped>() }
+        assertEquals(listOf("1", "", "1").map(AppDurationEvent::MinutesTyped), typed)
+        repeat(ANSWER_FRAMES) {
+            mainClock.advanceTimeByFrame()
+            minutes.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("1")))
+        }
+        mainClock.autoAdvance = true
+        waitForIdle()
+
+        assertEquals("1", (form.value as Entering).minutes)
+    }
+
     /** Empty, each field shows a grey "0" under its label, focused or not, as the F7 frames draw them. */
     @Test
     fun emptyFieldsShowAZeroUnderTheirLabel() = runComposeUiTest {
@@ -630,7 +677,8 @@ class DurationFieldsTest {
 
     /**
      * A tap on Save right after a digit, with nothing run between them (a touch takes no focus, so nothing is flushed,
-     * and a busy main thread may queue the tap first): the form already holds the digit, so 4 and 5 save 45 min, not 4.
+     * and a busy main thread may queue the tap first): the digit is already dispatched, so a form that applies events
+     * at once holds it, and 4 and 5 save 45 min, not 4.
      */
     @Test
     fun aReadInTheSameMomentAsADigitSeesThatDigit() = runComposeUiTest {
