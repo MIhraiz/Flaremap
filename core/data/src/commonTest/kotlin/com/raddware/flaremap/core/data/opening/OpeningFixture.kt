@@ -23,9 +23,13 @@ internal class OpeningFixture(dataPath: String, val dispatchers: AppDispatchers)
         },
     )
     val access = DataAccess()
-    val opening = RoomDataOpening(files, dispatchers, access, PendingReset(files))
+    val opening = opening()
     val gate = GatedDriver(BundledSQLiteDriver(), opening.state)
     val database = appDatabase(files.pathOf(DataFile.Database), dispatchers, gate)
+
+    /** Another opening of the same files under the same lock. */
+    fun opening(startDatabase: StartDatabase = RoomStartDatabase(files, dispatchers)) =
+        RoomDataOpening(files, dispatchers, access, PendingReset(files), startDatabase)
 }
 
 internal fun TestScope.dispatchers() = TestAppDispatchers(testScheduler)

@@ -1,12 +1,15 @@
 package com.raddware.flaremap.core.data.opening
 
+import androidx.room3.RoomDatabase
 import androidx.sqlite.SQLiteException
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.APP_DATABASE_VERSION
+import com.raddware.flaremap.core.data.AppDatabase
 import com.raddware.flaremap.core.data.SettingEntity
 import com.raddware.flaremap.core.data.SettingKey
+import com.raddware.flaremap.core.data.appDatabaseBuilder
 import com.raddware.flaremap.core.data.onboarding.OnboardingStep
 import com.raddware.flaremap.core.data.onboarding.StartPoint
 import com.raddware.flaremap.core.data.onboarding.settings
@@ -162,21 +165,72 @@ class DataOpeningTest {
      * see to it, the opening's own catch and `withContext` around it, so this passes without the first.
      */
     @Test
-    fun anAttemptCancelledBeforeItsReadIsNoRefusalAndLeavesNothingOpen() = withStart { folder, start ->
-        leaveData(folder)
-        val files = object : DataFiles by start.files {
-            var user: Job? = null
-
-            override fun pathOf(file: DataFile): String = start.files.pathOf(file).also { user?.cancel() }
+    fun anAttemptCancelledWhileRoomOpensIsNoRefusalAndLeavesNothingOpen() = withStart { folder, start ->
+        leaveDataUnclosed(folder)
+        var attempt: Job? = null
+        val opening = start.opening {
+            attempt?.cancel()
+            RoomStartDatabase(start.files, start.dispatchers).make()
         }
-        val attempt = launch { RoomDataOpening(files, start.dispatchers, start.access, PendingReset(files)).open() }
-        files.user = attempt
+        attempt = launch { opening.open() }
         attempt.join()
 
         assertTrue(attempt.isCancelled)
         assertEquals(DataState.NotTried, start.opening.state.value)
         folder.deleteFiles()
         assertEquals(nobody, start.opening.open())
+    }
+
+    /** A programming error, or a library that does not load: it reaches the caller, and nothing holds the files. */
+    @Test
+    fun anAttemptThatThrowsLeavesNothingOpen() = withStart { folder, start ->
+        leaveDataUnclosed(folder)
+        val opening = start.opening { throw IllegalArgumentException("not a refusal") }
+
+        assertFailsWith<IllegalArgumentException> { opening.open() }
+
+        assertEquals(DataState.NotTried, start.opening.state.value)
+        folder.deleteFiles()
+        assertEquals(nobody, start.opening.open())
+    }
+
+    /**
+     * What Room asks for on a phone that is low on memory, when the data came from another one. SQLite leaves WAL only
+     * for a sole connection, so the attempt's own read-only one is in the way the first time.
+     */
+    @Test
+    fun healthyDataWhoseJournalModeChangesOpensAtTheSecondTry() = withStart { folder, start ->
+        leaveDataUnclosed(folder)
+        var tries = 0
+        val opening = start.opening {
+            tries++
+            withoutWal(folder)
+        }
+
+        assertEquals(DataState.Opened(StartPoint.App), opening.open())
+
+        assertEquals(2, tries)
+        assertTrue("$DATABASE-wal" !in folder.names)
+        folder.deleteFiles()
+    }
+
+    @Test
+    fun dataThatAnotherProgramHoldsIsRefusedAfterTheSecondTry() = withStart { folder, start ->
+        leaveDataUnclosed(folder)
+        var tries = 0
+        val opening = start.opening {
+            tries++
+            withoutWal(folder)
+        }
+        val other = BundledSQLiteDriver().open(folder.pathOf(DATABASE))
+        other.use { connection ->
+            connection.prepare("SELECT * FROM setting").use { it.step() }
+
+            assertEquals(StorageCause.InUse, assertIs<DataState.Refused>(opening.open()).cause)
+        }
+
+        assertEquals(2, tries)
+        folder.deleteFiles()
     }
 
     /** The number stands twice in `AppDatabase.kt`; this is the one that Room writes. */
@@ -192,6 +246,12 @@ class DataOpeningTest {
         }
         assertEquals(APP_DATABASE_VERSION.toLong(), written)
     }
+
+    private fun TestScope.withoutWal(folder: TestFolder): AppDatabase = appDatabaseBuilder(folder.pathOf(DATABASE))
+        .setDriver(BundledSQLiteDriver())
+        .setQueryCoroutineContext(dispatchers().io)
+        .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
+        .build()
 
     private fun assertRoomsOwnRefusal(state: DataState) {
         val refused = assertIs<DataState.Refused>(state)
