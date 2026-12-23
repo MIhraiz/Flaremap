@@ -685,21 +685,48 @@ with Arabic and the dark theme stored (`AppDataStartTest`).
 **The library's failure, seen for real:** with the bundled SQLite pointed at an empty folder, both starts in one
 process ended in the start error with `LibraryNotLoaded`, and no file was made.
 
+## Built: SE9, 2026-12-23
+
+The Store of decision 3, with its contract, Reducer, Processor and policy. The tables per cause, intent, partial and
+answer are in the plan, under "Start error". No screen shows it before SE10.
+
+**What differs from decision 3:**
+
+- **The Store follows `StartFollower` itself,** as a start intent, in place of being told by the root. It begins with
+  the cause the follower has at that moment, so a Store that is first asked for when the error is shown has a cause in
+  its first State.
+- **"Try again" waits for an attempt.** `StartFollower.tryAgainNow()` answers once the next attempt has ended, with the
+  cause already shown, so the button is busy for as long as something is tried. After `Done` the delete uses it too.
+  When the data opened, what is busy stays so until the error is left (S1084).
+- **State has no report sheet yet.** It comes with SE11, with `ProblemReports.ofFailure` and `ReportMail` (ADR 0008).
+  That report is all in the email's body, so the desktop saves no file for it.
+- **The Reducer decides whether the copy or the delete begins** (S1114, S1116). The prompt can stand beside the app,
+  and what was done there may not be in the State yet when the unlock answers. So the Processor sends that the work
+  starts, lets the Reducer run, and touches the files only if the State then says that it began. The question's taps
+  are `Concurrent`, not `Ordered`: each is one partial, sent at once, so that none is still waiting when it counts.
+  In any order of work, nothing is deleted unless the State says so. That a "Cancel" given before the unlock answered
+  is in that State by then needs the main thread to run its work in the order it came (see "Not verified").
+- **A delete that was accepted while an attempt to open the data runs** waits for that attempt, and then goes ahead
+  even if the attempt ended with a cause that does not offer "Start fresh"; only data that opened stops it. Whether
+  that should stay so is a question for the owner (plan, "Open for SE10 and SE11", 5).
+
 ## Not verified
 
 - Of "What the libraries do": that Room sets the journal mode before it reads the version (item 5), that a closed
   instance cannot be opened again (item 8) and item 10 were not run, nor was anything on macOS, Linux, Android or iOS.
 - That an Android device throws the same message text. Android's exception is the framework's class, built by the same
   JNI code; common tests do not run as Android tests.
+- That a "Cancel" or a cleared box given before the unlock answers always wins over the delete. It rests on two things:
+  the main dispatcher runs its work first in, first out (`Dispatchers.Main` on Android's Looper, on the iOS main queue
+  and on Swing's event thread), and each of the two sends its partial within one dispatch. Shown on the JVM's test
+  dispatcher only.
 - That a full disk gives code 13 at an open on each platform, and not an I/O error (10), which is `NotKnown`.
 - The cost of the two opens on a phone. SE8 was measured on the JVM only.
 - What a refusal does to the files on Android, iOS, macOS and Linux, and the journal mode TRUNCATE on a real Android
   phone that is low on memory.
 - That what "Start fresh" deleted is gone from the disk in the order it was deleted when the power fails: the marker and
   the deletes are not flushed.
-- The Logs lane's interfaces, named by role only: a report builder that needs no database and takes the cause, the
-  failure's type and its message; the masker with file paths as `<path>`; the email opening with "not available", which
-  on the desktop saves the report as a file and then opens the email (owner, 2026-12-22).
+- The report from this screen. The builder and the email are on `main` (ADR 0008), and nothing here calls them yet.
 - Onboarding's stage 4 is read on its branch and can change before it reaches `main`.
 - Every platform's save dialog and unlock prompt from this screen, and everything on iOS (PROC-05).
 
