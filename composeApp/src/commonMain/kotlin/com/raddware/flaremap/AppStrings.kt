@@ -10,6 +10,8 @@ import com.raddware.flaremap.core.toast.ToastStrings
 import com.raddware.flaremap.core.toast.toastStrings
 import com.raddware.flaremap.core.ui.UiStrings
 import com.raddware.flaremap.core.ui.uiStrings
+import com.raddware.flaremap.feature.checkin.impl.CheckInStrings
+import com.raddware.flaremap.feature.checkin.impl.checkInStrings
 import com.raddware.flaremap.feature.illnesses.impl.IllnessesStrings
 import com.raddware.flaremap.feature.illnesses.impl.illnessesStrings
 import com.raddware.flaremap.feature.people.impl.PeopleStrings
@@ -27,6 +29,7 @@ import com.raddware.flaremap.feature.today.impl.todayStrings
  * (`ignoreDataClasses`, its default; S355).
  */
 internal data class AppStrings(
+    val checkIn: CheckInStrings,
     val data: DataStrings,
     val designSystem: DesignSystemStrings,
     val illnesses: IllnessesStrings,
@@ -49,6 +52,7 @@ internal fun appStrings(language: AppLanguage): AppStrings =
     language.pick(english = EnglishAppStrings, arabic = ArabicAppStrings)
 
 private fun appStringsOf(language: AppLanguage): AppStrings = AppStrings(
+    checkIn = checkInStrings(language),
     data = dataStrings(language),
     designSystem = designSystemStrings(language),
     illnesses = illnessesStrings(language),
