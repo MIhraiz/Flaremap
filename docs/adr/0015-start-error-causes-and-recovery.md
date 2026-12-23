@@ -5,6 +5,8 @@
   is built. Its questions were answered on 2026-12-22 and the text follows the answers (section "Answers, 2026-12-22").
   Stages SE1 to SE6 were built on 2026-12-22; what running them showed is in "Built: SE1 to SE6".
   Amended on 2026-12-23, by the integrator and for the owner to review: the probe's connection stays open.
+  Stage SE8, the start through `DataOpening`, was built on 2026-12-23 ("Built: SE8"); where the text above that section
+  says otherwise, the section holds.
 - Date: 2026-12-22
 - Rules: PROC-01 to PROC-05, ARCH-01 to ARCH-03, MVI-04 to MVI-08, MVI-10 to MVI-14, DI-02, DI-03, KT-04, KT-05, KT-08,
   KMP-01, KMP-02, DATA-01, DATA-03, UI-10, UI-13, UI-16, TEST-01, TEST-02, SEC-01, SEC-02.
@@ -161,7 +163,7 @@ Every reader that starts before the host waits for `Opened` through one function
 **The follower** (amends ADR 0014's stage 4). `StartFollower` stays what it is. Its loop calls `open()` instead of
 collecting `observeStart()` until a start is decided: `Refused` gives `Failed` with the cause, and the pause and "Try
 again" are unchanged; `Opened(start)` is decided at once from that start. After that it follows `observeStart()` as
-built. There is no moment in which the data is open and the start error is shown.
+built. The start error is shown while the data is open only as long as the four settings are read once (S1084).
 
 **Must opening be explicit?** Yes, for three reasons that each need it: a pending reset must be finished before any
 open; the version must be read before Room touches the file; and Room's `IllegalStateException` must meet one catch
@@ -443,8 +445,8 @@ would sit away from the first.
   throw at an open meets one of two catches. The copy and the reset answer with sealed results; their file calls catch
   `IOException` only. The gate's refusal is a `SQLiteException`, which every repository already handles. The Store's
   own last-resort catches are unchanged, and no entry is added to `ALLOWED_CATCH_ALL`.
-- **What is not covered:** an `Error` (a native library that does not load, no memory). It is left to the platform as
-  today.
+- **What is not covered:** an `Error` such as no memory. It is left to the platform as today. A native library that does
+  not load is a cause since SE8 (S1111).
 - **A save that throws** something unexpected (a document provider) is handled as the export's Processor handles it.
 - **KT-08.** The `IllegalStateException` catch is specific, surrounds two calls, and is the only one. It is named
   here so a reviewer does not read it as a catch-all.
@@ -614,17 +616,80 @@ writes from the damage on, up to all that the `-wal` held, and nothing says so. 
 without this ADR, and nothing here changes it. The attempt leaves that `-wal` alone, but Koin's database, which opens
 next, deletes or overwrites it.
 
+## Built: SE8, 2026-12-23
+
+The app starts through `DataOpening`, and Koin's database has the gate around its driver (`DataModule.gate`). The start
+error is still the one screen with one message and "Try again"; nothing calls the copy or the reset yet.
+
+**Who makes an attempt.** `StartupSettings.start()`, called when Koin has started, makes the first one. `StartFollower`
+waits for its answer and makes the next ones, after the pause or at "Try again". If both made the first, a refused start
+would be tried twice in a row, and a file that is in use would be waited for twice as long.
+
+**Every reader that starts before the host,** listed from the code. Each reads through one function, `whenOpen`:
+
+| Reader | Started by | Waits in |
+|---|---|---|
+| The language | `StartupSettings` | `LanguageSetting.follow`; the device's language is followed meanwhile |
+| The theme, the motion, the display size | `StartupSettings`, and `FlaremapTheme` under the app | Each setting's `modes()` |
+| The logging switch | The root | `LoggingSwitch.follow`. After a refusal the choice is unknown at once: lines are dropped, a crash is still recorded |
+| Masking | The root | `MaskingSwitch.follow` |
+| The undo offer | The root | `UndoOfferOnPersonSwitch.follow` |
+| The start | The root | `StartFollower`: the first start is the one read when the data opened, and `observeStart()` is followed after it |
+
+These also start before the host and read none of the app's data: the crash hook, the shell's Store, the saved back
+stack, the singles made when Koin starts (device lock, file export, haptics and masking on Android, the file export on
+iOS, which empties its temporary folder), and the desktop window's title. Every other read belongs to a screen's
+ViewModel, or to an answer the user asked for, and comes after the start is decided. **To come:** the Logs lane's offer
+over Today reads the crash record at the start. That record is a file beside the logs, not in the database, and
+`CrashReports.pending()` waits for the logging choice; whatever it reads from the database must go through `whenOpen`.
+
+**What differs from decision 1:**
+
+- **`StartupSettings.isReady` stays false after `Refused`** and does not count the settings as read. The follower
+  decides the start only once they are read, so the root needs one state: the logo while `Reading`, the start error
+  while `Failed`, the app when `Decided`. That gives S1072 and S1084 without a second signal.
+- **No setting's follower is under the start error.** It has a root of its own (`StartErrorProvider`) with the device's
+  language and reduced motion, the System theme and the Automatic size. So it keeps its look while the settings are read
+  after a late open, and the app after it is composed anew, starting from what was just read.
+- **A SQLite library that does not load no longer throws** (S1111). Each platform names its loader's failure
+  (`NativeLibraryLoad`, KMP-02), and the answer is `Refused(LibraryNotLoaded)`, a cause of its own. With readers that
+  wait, a throw would have left the logo up for good on the desktop. On Android the app would still have closed. The
+  user now sees the start error, as for every other cause. It is not `NotKnown`, because that one will offer "Start
+  fresh", and the data may be whole. **Open question for the owner:** what the start error says and offers for it in
+  SE9 and SE10.
+- **The gate's count is public,** as `DataGate`, so that a test of `:composeApp` can read it.
+
+**The first start is as old as the open.** A person stored after the data opened and before the root is shown would not
+be seen by the first start. No code can do that today: nothing stores a person outside a screen. The app's tests did,
+and now start the app again after they have stored one.
+
+**The cost of a healthy start,** measured on the JVM with the app's real graph, from the moment Koin has started until
+the four settings are read and the start is decided, without a window. "Before" is main without SE8, "now" is SE8, over
+the same small file (a new app's, in onboarding), in turns in random order: 40 new processes each for a real start, and
+20 more starts in each of them for a warm one. Median, with the least and the most, in ms:
+
+| | Before | Now |
+|---|---|---|
+| Real start, new process | 244 (176 to 496) | 240 (174 to 695) |
+| Again in the same process | 8.0 (4.7 to 30) | 10.1 (6.4 to 52) |
+
+The second open costs about 2 ms. At a real start that does not stand out from the spread, which is wide because the
+machine was in use. That does not contradict the 9 to 21 ms that `open()` adds in the section above: those were read
+with the opener and the database alone, and a difference of that size would be lost in this spread. The first frame
+does not change language or theme at a healthy start or after a late open: a test records every frame the root draws,
+with Arabic and the dark theme stored (`AppDataStartTest`).
+
+**The library's failure, seen for real:** with the bundled SQLite pointed at an empty folder, both starts in one
+process ended in the start error with `LibraryNotLoaded`, and no file was made.
+
 ## Not verified
 
 - Of "What the libraries do": that Room sets the journal mode before it reads the version (item 5), that a closed
   instance cannot be opened again (item 8) and item 10 were not run, nor was anything on macOS, Linux, Android or iOS.
-- How `StartupSettings` and the theme's follower are changed so that the four settings are read once after a late
-  open and before the app shows (decision 1, "Who waits"). `StartupSettings` reads them once today; the change is
-  designed here and not traced through `AppearanceSettings`.
 - That an Android device throws the same message text. Android's exception is the framework's class, built by the same
   JNI code; common tests do not run as Android tests.
 - That a full disk gives code 13 at an open on each platform, and not an I/O error (10), which is `NotKnown`.
-- The cost of the two opens on a phone (SE8).
+- The cost of the two opens on a phone. SE8 was measured on the JVM only.
 - What a refusal does to the files on Android, iOS, macOS and Linux, and the journal mode TRUNCATE on a real Android
   phone that is low on memory.
 - That what "Start fresh" deleted is gone from the disk in the order it was deleted when the power fails: the marker and
