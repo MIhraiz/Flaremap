@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
+import com.raddware.flaremap.core.designsystem.AppNoteField
 import com.raddware.flaremap.core.designsystem.AppTextField
 import com.raddware.flaremap.core.designsystem.AppTextFieldOptions
 import kotlinx.coroutines.delay
@@ -175,6 +176,58 @@ public fun DebouncedTextField(
     label: FieldLabel,
     modifier: Modifier = Modifier,
 ) {
+    val text = rememberFieldText(value, onValueChange, sync)
+    val enabled = onValueChange != null
+    AppTextField(
+        value = if (enabled) text.value else value,
+        onValueChange = {
+            text.value = it
+            sync.edited()
+        },
+        label = label.text,
+        modifier = modifier,
+        options = AppTextFieldOptions(
+            enabled = enabled,
+            keyboardOptions = KeyboardOptions(imeAction = if (sync.hasSubmit) ImeAction.Done else ImeAction.Default),
+            keyboardActions = KeyboardActions(onDone = { sync.submit() }),
+            errorMessage = label.errorMessage,
+        ),
+    )
+}
+
+/**
+ * [DebouncedTextField] for a note: the design system's `AppNoteField`, which has several lines. It keeps, sends and
+ * disables its text in the same way (UI-12); only Enter differs, which starts a new line and never submits.
+ */
+@Composable
+public fun DebouncedNoteField(
+    value: String,
+    onValueChange: ((String) -> Unit)?,
+    sync: InputSync,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    val text = rememberFieldText(value, onValueChange, sync)
+    val enabled = onValueChange != null
+    AppNoteField(
+        text = if (enabled) text.value else value,
+        onTextChange = {
+            text.value = it
+            sync.edited()
+        },
+        label = label,
+        modifier = modifier,
+        enabled = enabled,
+    )
+}
+
+/** The text a field keeps, filled from [value] and copied on through [onValueChange], as [DebouncedTextField] says. */
+@Composable
+private fun rememberFieldText(
+    value: String,
+    onValueChange: ((String) -> Unit)?,
+    sync: InputSync,
+): MutableState<String> {
     val text: MutableState<String> = rememberSaveable { mutableStateOf(value) }
     val held = rememberUpdatedState(value)
     val send = rememberUpdatedState(onValueChange)
@@ -197,19 +250,5 @@ public fun DebouncedTextField(
             input.refill(value)
         }
     }
-    AppTextField(
-        value = if (enabled) text.value else value,
-        onValueChange = {
-            text.value = it
-            sync.edited()
-        },
-        label = label.text,
-        modifier = modifier,
-        options = AppTextFieldOptions(
-            enabled = enabled,
-            keyboardOptions = KeyboardOptions(imeAction = if (sync.hasSubmit) ImeAction.Done else ImeAction.Default),
-            keyboardActions = KeyboardActions(onDone = { sync.submit() }),
-            errorMessage = label.errorMessage,
-        ),
-    )
+    return text
 }
