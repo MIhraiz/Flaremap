@@ -70,13 +70,31 @@ class OnboardingWeekStepsTest : OnboardingStoreTest() {
         advanceUntilIdle()
         store.dispatch(OnboardingIntent.TrackerTicked(TrackerKey.Water, ticked = true))
         advanceUntilIdle()
-        trackers.failure = AppError.Storage
+        writes.failure = AppError.Storage
 
         store.dispatch(OnboardingIntent.Next(OnboardingStep.Trackers))
         advanceUntilIdle()
 
         assertEquals(OnboardingStep.Trackers, store.state.step)
         assertEquals(setOf(TrackerKey.Water), store.state.answers.trackers.ticked)
+        assertEquals(1, toaster.shown.size)
+    }
+
+    /** A failed write keeps the work days step and the days chosen, with the toast (UI-12). */
+    @Test
+    fun aFailedWorkDaysWriteKeepsTheStep() = runTest {
+        stoppedAt(OnboardingStep.WorkDays)
+        val store = harness()
+        advanceUntilIdle()
+        store.dispatch(OnboardingIntent.DayTicked(Weekday.Monday, ticked = true))
+        advanceUntilIdle()
+        writes.failure = AppError.Storage
+
+        store.dispatch(OnboardingIntent.Next(OnboardingStep.WorkDays))
+        advanceUntilIdle()
+
+        assertEquals(OnboardingStep.WorkDays, store.state.step)
+        assertEquals(setOf(Weekday.Monday), store.state.answers.workDays.chosen)
         assertEquals(1, toaster.shown.size)
     }
 
