@@ -420,6 +420,7 @@ decision.
 | ADR 0015, for the owner to know: a damaged `-wal` beside a healthy database is not refused. The app opens without the writes from the damage on, up to all in it, and says nothing. SQLite's own way, outside the start error; seen on the JVM (`RefusedFilesTest`). Whether the app should ever tell the user is not decided | Owner |
 | ADR 0015: the Logs lane's report builder and email opening, named by role only (no commit yet), and onboarding's stage 4, read on its branch | Those lanes reaching `main` |
 | ADR 0015: a second Flaremap process on a desktop while "Start fresh" runs: Windows refuses the delete, macOS and Linux delete under it | Plan item U2 (S1082) |
+| Treatments: the Arabic strings; the two error slots (`treatmentsErrorSlot`, `asNeededErrorSlot`), which no screen uses yet; the Undo and failure toasts on a device | The treatment screens and their tests; the owner for the Arabic |
 
 ## Needs a Mac; no planned commit proves it
 
