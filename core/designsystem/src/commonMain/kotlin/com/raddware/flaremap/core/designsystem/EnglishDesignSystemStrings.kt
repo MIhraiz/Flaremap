@@ -107,5 +107,6 @@ internal object EnglishDesignSystemStrings : DesignSystemStrings {
     override val sampleStopped: String = "Stopped"
 
     override val sampleNotLinked: String = "Not linked to an illness"
+    override val sampleRingSpoken: String = "3 of 4 check-ins done"
     override val appLogo: String = "Flaremap"
 }
