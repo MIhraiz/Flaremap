@@ -18,6 +18,9 @@ internal object EnglishShellStrings : ShellStrings, ShellStrings.Crash {
     override val closeQuestion: String = "Close"
     override val startDidNotLoad: String = "Couldn't load your data"
     override val crash: ShellStrings.Crash = this
+    override val crashOffer: ShellStrings.CrashOffer = EnglishCrashOffer
+    override val crashRecordNotDeleted: String =
+        "The crash record was not deleted. It is offered again at the next start."
     override val bannerTitle: String = "Something crashed"
     override val details: String = "Details"
     override val dismiss: String = "Dismiss"
@@ -33,4 +36,18 @@ internal object EnglishShellStrings : ShellStrings, ShellStrings.Crash {
 
     override fun repeated(count: Int): String =
         pluralEnglish(count, one = "Repeated $count time", other = "Repeated $count times")
+}
+
+/** The crash offer in English (follow-ups design F2; the body shortened to one sentence, S546). */
+internal object EnglishCrashOffer : ShellStrings.CrashOffer {
+    override val title: String = "Flaremap closed unexpectedly"
+    override val bodyPhone: String =
+        "A record of the problem is saved on this phone: you can read it before you send anything, " +
+            "and Dismiss deletes it."
+    override val bodyDesktop: String =
+        "A record of the problem is saved on this device: you can read it before you send anything, " +
+            "and Dismiss deletes it."
+    override val viewReport: String = "View report"
+    override val dismiss: String = "Dismiss"
+    override val close: String = "Close"
 }

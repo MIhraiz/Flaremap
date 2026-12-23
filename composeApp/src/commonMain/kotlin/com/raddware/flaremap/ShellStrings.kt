@@ -50,6 +50,30 @@ internal interface ShellStrings {
     /** The debug crash overlay's texts. */
     val crash: Crash
 
+    /** The offer of the last run's crash record at the start (follow-ups design F2). */
+    val crashOffer: CrashOffer
+
+    /** The toast when the offered crash record could not be deleted. */
+    val crashRecordNotDeleted: String
+
+    /** The offer of the last run's crash record (ADR 0008; F2, the body shortened to one sentence, S546). */
+    interface CrashOffer {
+        val title: String
+
+        /** The body on a phone: the record is on "this phone". */
+        val bodyPhone: String
+
+        /** The body on the desktop: the record is on "this device". */
+        val bodyDesktop: String
+
+        val viewReport: String
+
+        val dismiss: String
+
+        /** The Close button's spoken name (S540). */
+        val close: String
+    }
+
     /** The debug crash overlay's texts (ADR 0010). */
     interface Crash {
         /** The banner's title for one crash. */

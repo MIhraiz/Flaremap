@@ -37,6 +37,7 @@ import com.raddware.flaremap.core.data.opening.StorageCause
 import com.raddware.flaremap.core.data.people.PersonDetails
 import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.core.logging.CrashRecorder
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
@@ -183,6 +184,46 @@ class AppStartTest {
         waitUntil(timeoutMillis = WAIT_MILLIS) { onAllNodes(isTab).fetchSemanticsNodes().isEmpty() }
         onNodeWithText(ONBOARDING).assertIsDisplayed()
         onNodeWithText(ILLNESSES).assertDoesNotExist()
+    }
+
+    /** The last run's crash record waits behind the start error and is offered once Today shows (ADR 0008). */
+    @Test
+    fun aCrashRecordWaitsBehindTheStartErrorAndIsOfferedOnceTodayShows() = runComposeUiTest {
+        recordCrash()
+        people.create(SAM)
+        show(fakeStart(REFUSED))
+        onNode(hasText(EnglishShellStrings.startDidNotLoad)).assertIsDisplayed()
+        untilOffered()
+        onAllNodes(hasText(EnglishCrashOffer.title)).assertCountEquals(0)
+
+        onNode(hasText(EnglishAppStrings.ui.retry) and hasClickAction()).performClick()
+
+        waitUntil(timeoutMillis = WAIT_MILLIS) {
+            onAllNodes(hasText(EnglishCrashOffer.title)).fetchSemanticsNodes().isNotEmpty()
+        }
+        onNodeWithText(TODAY).assertExists()
+    }
+
+    /** Onboarding hides the shell, and the crash record is never offered over it (ADR 0008). */
+    @Test
+    fun aCrashRecordIsNeverOfferedOverOnboarding() = runComposeUiTest {
+        recordCrash()
+        show()
+        onNodeWithText(ONBOARDING).assertIsDisplayed()
+
+        untilOffered()
+
+        onAllNodes(hasText(EnglishCrashOffer.title)).assertCountEquals(0)
+    }
+
+    private fun recordCrash() {
+        assertEquals(Outcome.Success(Unit), koin.get<CrashRecorder>().record(IllegalStateException("last run")))
+    }
+
+    /** Waits until the offer's Store has the record, so only where it may show keeps it back. */
+    private fun ComposeUiTest.untilOffered() {
+        waitUntil(timeoutMillis = WAIT_MILLIS) { koin.get<CrashOfferStore>().state.value.isOffered }
+        waitForIdle()
     }
 
     private fun navigator(): AppNavigator = koin.get<AppNavigator>()

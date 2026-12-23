@@ -35,6 +35,7 @@ import org.koin.mp.KoinPlatform
  * screen asks for a second Back before the app is left (owner, 2026-12-05). The shell draws the navigation pill and the
  * quick-log button on a compact window, at the root of a destination (plan S3), and the window's toast host above them.
  * While a change waits because it would drop unsaved changes, "Discard changes?" is open above everything (S995).
+ * The last run's crash record is offered once per run, over Today, never over onboarding or the start error (ADR 0008).
  */
 @Composable
 public fun App(modifier: Modifier = Modifier) {
@@ -62,6 +63,7 @@ internal fun AppRoot(
     val shellMessages = remember { KoinPlatform.getKoin().get<ShellMessages>() }
     val undoOffers = remember { KoinPlatform.getKoin().get<UndoOfferOnPersonSwitch>() }
     val shell = remember { KoinPlatform.getKoin().get<ShellStore>() }
+    val crashOffer = remember { KoinPlatform.getKoin().get<CrashOfferStore>() }
     val toastCenter = remember { KoinPlatform.getKoin().get<ToastCenter>() }
     val startup = remember { KoinPlatform.getKoin().get<StartupSettings>() }
     val startState by start.state.collectAsState()
@@ -86,7 +88,9 @@ internal fun AppRoot(
         } else {
             // Composed anew after the start error too, so it begins with the settings just read.
             LocalAppProvider(languageSetting, appearance) {
-                AppWindowSizeProvider(currentAppWindowSize()) { AppWindow(navigator, shell, toastCenter, entries) }
+                AppWindowSizeProvider(currentAppWindowSize()) {
+                    AppWindow(navigator, shell, crashOffer, toastCenter, entries)
+                }
             }
         }
     }
@@ -97,6 +101,7 @@ internal fun AppRoot(
 private fun AppWindow(
     navigator: AppNavigator,
     shell: ShellStore,
+    crashOffer: CrashOfferStore,
     toastCenter: ToastCenter,
     entries: EntryProviderScope<NavKey>.() -> Unit,
 ) {
@@ -126,6 +131,8 @@ private fun AppWindow(
             DiscardQuestion(isAsked = shellState.asksToDiscard, onAnswer = shell::dispatch)
             val pillClearance = insets.bottom.takeIf { navigation?.kind == ShellNavigationKind.Pill }
             ToastHost(toastCenter, clearance = pillClearance, startInset = insets.start)
+            val offer by crashOffer.state.collectAsState()
+            if (offer.isShownOver(shellState)) CrashOfferDialog(offer, crashOffer::dispatch)
         }
     }
 }

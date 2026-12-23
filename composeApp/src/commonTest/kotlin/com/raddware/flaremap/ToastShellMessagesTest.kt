@@ -39,6 +39,16 @@ class ToastShellMessagesTest {
         assertEquals(listOf<Toast>(Toast.Info(ShellMessage.PressBackAgainToExit)), toaster.shown)
     }
 
+    /** A crash record that could not be deleted is an Error toast; it is offered again, so it has no action. */
+    @Test
+    fun aCrashRecordNotDeletedIsAnErrorToast() {
+        val toaster = RecordingToaster()
+
+        ToastShellMessages(toaster).show(ShellMessage.CrashRecordNotDeleted)
+
+        assertEquals(listOf<Toast>(Toast.Error(ShellMessage.CrashRecordNotDeleted)), toaster.shown)
+    }
+
     /** The toast carries the message, not its text: the host reads it in the language it draws in (ADR 0011). */
     @Test
     fun theExitHintReadsInEachLanguageFromTheShellStrings() {
