@@ -229,6 +229,9 @@ public interface DesignSystemStrings {
     /** A sample Today ring read aloud ("3 of 4 check-ins done"). */
     public val sampleRingSpoken: String
 
+    /** A sample sparkline's summary. */
+    public val sampleSparklineSummary: String
+
     /** The logo's spoken name: the app's name, in Latin script in both languages (owner, Q8). */
     public val appLogo: String
 }
