@@ -227,7 +227,7 @@ class StartFollowerTest {
         follow(follower)
         assertEquals(StartState.Failed(StorageCause.Damaged), follower.state.value)
 
-        follower.tryAgain()
+        backgroundScope.launch { follower.tryAgainNow() }
         runCurrent()
         assertEquals(opened, opening.state.value)
         STARTUP_KEYS.forEach { key ->
@@ -276,12 +276,12 @@ class StartFollowerTest {
         val follower = follower(ScriptedProgress(MutableStateFlow(app)), opening = opening)
         follow(follower)
 
-        repeat(5) { follower.tryAgain() }
+        repeat(5) { backgroundScope.launch { follower.tryAgainNow() } }
         runCurrent()
         assertEquals(2, opening.attempts, "one for the tap that ended the pause, one for all after it")
         assertEquals(StartState.Failed(StorageCause.Damaged), follower.state.value)
 
-        follower.tryAgain()
+        backgroundScope.launch { follower.tryAgainNow() }
         runCurrent()
         assertEquals(3, opening.attempts)
         assertEquals(StartState.Decided, follower.state.value)

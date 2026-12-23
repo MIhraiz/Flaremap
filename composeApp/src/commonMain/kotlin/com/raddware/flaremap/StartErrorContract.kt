@@ -1,6 +1,7 @@
 package com.raddware.flaremap
 
 import com.raddware.flaremap.core.data.opening.StorageCause
+import com.raddware.flaremap.core.logging.ProblemReport
 
 /** What the start error offers beside "Start fresh", which has a quieter place of its own ([offersStartFresh]). */
 internal enum class StartErrorButton {
@@ -77,6 +78,20 @@ internal sealed interface StartErrorNotice {
 /** The open question "Start fresh?": whether its box is ticked, and what went wrong since it opened. */
 internal data class StartFreshQuestion(val isUnderstood: Boolean = false, val notice: StartErrorNotice? = null)
 
+/** What the report's "Copy" says: ready, or for a moment how the copy went. */
+internal enum class ReportCopy { Ready, Copied, Failed }
+
+/**
+ * The open sheet "Report a problem". [email] is built once, masked, when it opens, so what is shown is what is sent; it
+ * stays as it was if the cause changes meanwhile (S1187). Its text is in English, for its reader (L10N-05: content).
+ */
+internal data class StartErrorReport(
+    val email: ProblemReport,
+    /** No email app took it, so copying is what is left. */
+    val hasNoMailApp: Boolean = false,
+    val copy: ReportCopy = ReportCopy.Ready,
+)
+
 /**
  * The start error (ADR 0015, decision 3). [cause] is `null` while it is not shown. It is the app's error state itself
  * and the logo covers the wait before it, so it has no `ScreenPhase` (a named exception to MVI-01).
@@ -92,6 +107,8 @@ internal data class StartErrorState(
     val isCopySaved: Boolean = false,
     val notice: StartErrorNotice? = null,
     val question: StartFreshQuestion? = null,
+    /** Never open together with the [question]. */
+    val report: StartErrorReport? = null,
 ) {
     val buttons: List<StartErrorButton> get() = cause?.let { startErrorButtons(it, canSave) }.orEmpty()
 
@@ -123,6 +140,17 @@ internal sealed interface StartErrorIntent {
     data object SaveCopy : StartErrorIntent
 
     data object UpdateApp : StartErrorIntent
+
+    /** "Report a problem": opens the sheet with the email. */
+    data object OpenReport : StartErrorIntent
+
+    /** The sheet's Close, Back, Escape or a tap outside it. */
+    data object CloseReport : StartErrorIntent
+
+    data object OpenEmail : StartErrorIntent
+
+    /** "Copy" in the sheet was pressed; the screen has the clipboard, and says whether it took the message. */
+    data class ReportCopied(val isCopied: Boolean) : StartErrorIntent
 
     data object DismissNotice : StartErrorIntent
 
@@ -182,4 +210,13 @@ internal sealed interface StartErrorPartial {
     data object QuestionClosed : StartErrorPartial
 
     data class UnderstoodSet(val isUnderstood: Boolean) : StartErrorPartial
+
+    data class ReportOpened(val email: ProblemReport) : StartErrorPartial
+
+    /** The sheet was closed, or an email app has the message. */
+    data object ReportClosed : StartErrorPartial
+
+    data object MailNotOpened : StartErrorPartial
+
+    data class ReportCopyShown(val copy: ReportCopy) : StartErrorPartial
 }

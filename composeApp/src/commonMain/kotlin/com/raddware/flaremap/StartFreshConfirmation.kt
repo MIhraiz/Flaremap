@@ -19,8 +19,9 @@ internal class StartFreshConfirmation {
 
     /**
      * [intent] as the Processor gets it: "Delete everything" with the confirmation it was given under. While the State
-     * says that everything [isDeleting], the Reducer keeps the question open with its box ticked, so giving it up then
-     * stops a delete that has not touched the files yet, but leaves the box ticked here too: trying again must work.
+     * says that everything [isDeleting], the Reducer keeps the question open with its box ticked. Giving it up then
+     * still stops a delete that the Processor has not handed to `startFresh()`, and nothing after that: a delete that
+     * was accepted cannot be stopped (ADR 0015). The box stays ticked here too, so that trying again works.
      */
     fun heard(intent: StartErrorIntent, isDeleting: Boolean): StartErrorIntent = when (intent) {
         is StartErrorIntent.DeleteEverything -> StartErrorIntent.DeleteEverything(withdrawals.takeIf { isTicked })
@@ -33,6 +34,8 @@ internal class StartFreshConfirmation {
 
         StartErrorIntent.ObserveStart, StartErrorIntent.TryAgain, StartErrorIntent.SaveCopy,
         StartErrorIntent.UpdateApp, StartErrorIntent.DismissNotice, StartErrorIntent.OpenQuestion,
+        StartErrorIntent.OpenReport, StartErrorIntent.CloseReport, StartErrorIntent.OpenEmail,
+        is StartErrorIntent.ReportCopied,
         -> intent
     }
 

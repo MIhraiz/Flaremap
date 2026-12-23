@@ -23,13 +23,20 @@ import com.raddware.flaremap.core.data.SettingsStore
 import com.raddware.flaremap.core.data.opening.DataGate
 import com.raddware.flaremap.core.data.opening.DataOpening
 import com.raddware.flaremap.core.data.opening.DataState
+import com.raddware.flaremap.core.data.opening.FailureDetail
 import com.raddware.flaremap.core.data.opening.StorageCause
 import com.raddware.flaremap.core.designsystem.AppTheme
 import com.raddware.flaremap.core.designsystem.LocalAppLanguage
 import com.raddware.flaremap.core.localization.AppLanguage
+import com.raddware.flaremap.core.logging.ProblemReports
+import com.raddware.flaremap.core.logging.REPORT_ADDRESS
 import com.raddware.flaremap.core.platform.FileExport
+import com.raddware.flaremap.core.platform.MailDraft
+import com.raddware.flaremap.core.platform.ReportMail
 import com.raddware.flaremap.core.platform.UnlockGate
+import com.raddware.flaremap.core.testing.FakeDataOpening
 import com.raddware.flaremap.core.testing.FakeFileExport
+import com.raddware.flaremap.core.testing.FakeReportMail
 import com.raddware.flaremap.core.testing.FakeUnlockGate
 import com.raddware.flaremap.feature.onboarding.api.OnboardingRoute
 import com.raddware.flaremap.feature.today.api.TodayRoute
@@ -39,8 +46,11 @@ import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readByteArray
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 
 /**
  * The app starts through `DataOpening` (ADR 0015, decision 1), on the real graph and real files: nothing asks for the
@@ -85,7 +95,7 @@ class AppDataStartTest {
 
         pauses()
 
-        onNodeWithText(EnglishShellStrings.startDidNotLoad).assertIsDisplayed()
+        onNodeWithText(EnglishStartError.words(StorageCause.Damaged).title).assertIsDisplayed()
         assertEquals(StorageCause.Damaged, assertIs<DataState.Refused>(koin.get<DataOpening>().state.value).cause)
         assertEquals(StartState.Failed(StorageCause.Damaged), koin.get<StartFollower>().state.value)
         assertEquals(emptyList(), frames)
@@ -104,7 +114,8 @@ class AppDataStartTest {
         waitUntil(timeoutMillis = WAIT_MILLIS) { koin.isAppShown() }
 
         copyData(from = healthy, to = directories)
-        onNode(hasText(EnglishAppStrings.ui.retry) and hasClickAction()).performClick()
+        // A damaged file has no "Try again": the app's own attempt opens it.
+        pauses()
         waitUntil(timeoutMillis = WAIT_MILLIS) { frames.isNotEmpty() }
         waitForIdle()
 
@@ -112,8 +123,43 @@ class AppDataStartTest {
         assertEquals(0, koin.get<DataGate>().refusedOpens.value)
     }
 
+    /** ADR 0008: what is shown is what is sent, from the file's real failure. */
+    @Test
+    fun theReportIsShownMaskedAndSentAsShown() = runComposeUiTest {
+        damage(directories)
+        val koin = startTestGraph(directories)
+        val mail = FakeReportMail()
+        koin.declare<ReportMail>(mail)
+        startFollowingSettings(koin)
+        show()
+        waitUntil(timeoutMillis = WAIT_MILLIS) { koin.isAppShown() }
+
+        press(EnglishProblemEmail.title)
+        val shown = assertNotNull(koin.get<StartErrorStore>().state.value.report).email
+        onNodeWithText(shown.body).assertExists()
+        press(EnglishProblemEmail.openEmail)
+
+        assertEquals(MailDraft(REPORT_ADDRESS, shown.subject, shown.body, attachment = null), mail.drafts.single())
+        assertEquals("Flaremap problem: the app could not open its data", shown.subject)
+        assertContains(shown.body, "Cause: damaged data file\nError: androidx.sqlite.SQLiteException\n")
+        assertContains(shown.body, "Message: Error code: <number>")
+        onNodeWithText(EnglishProblemEmail.openEmail).assertDoesNotExist()
+    }
+
+    /** SEC-01: a path can hold the user's name, so the app's own report builder takes it out of the error. */
+    @Test
+    fun aPathInTheErrorDoesNotReachTheReport() {
+        val detail = FailureDetail("SomeException", "unable to open /home/sara/.local/share/flaremap/flaremap.db")
+        val refused = FakeDataOpening(DataState.Refused(StorageCause.NotKnown, detail))
+        val reports = StartErrorReports(refused, startTestGraph(directories).get<ProblemReports>(), FakeReportMail())
+
+        val body = assertNotNull(reports.ofNow()).body
+        assertContains(body, "Cause: not classified\nError: SomeException\nMessage: unable to open <path>\n")
+        assertFalse("sara" in body)
+    }
+
     /**
-     * "Save a copy" and then "Start fresh" on the real graph and files, without the screen (ADR 0015, decisions 4 and
+     * "Save a copy" and then "Start fresh" on the real graph and files, through the screen (ADR 0015, decisions 4 and
      * 5): the copy is asked for, everything is deleted, and the app opens on onboarding over new data.
      */
     @Test
@@ -130,14 +176,15 @@ class AppDataStartTest {
         val store = koin.get<StartErrorStore>()
         assertEquals(StorageCause.Damaged, store.state.value.cause)
 
-        runOnUiThread { store.dispatch(StartErrorIntent.SaveCopy) }
+        press(EnglishStartError.saveCopy)
         waitUntil(timeoutMillis = WAIT_MILLIS) { store.state.value.isCopySaved }
-        assertEquals(StartErrorNotice.CopySaved(files.requests.single().name), store.state.value.notice)
+        waitForIdle()
+        onNodeWithText(EnglishStartError.copySavedLine(files.requests.single().name)).assertIsDisplayed()
 
-        runOnUiThread { store.dispatch(StartErrorIntent.OpenQuestion) }
-        runOnUiThread { store.dispatch(StartErrorIntent.SetUnderstood(true)) }
-        waitUntil(timeoutMillis = WAIT_MILLIS) { store.state.value.canDelete }
-        runOnUiThread { store.dispatch(StartErrorIntent.DeleteEverything()) }
+        press(EnglishStartError.startFreshLabel)
+        onNodeWithText(EnglishStartFresh.copyWasSaved).assertExists()
+        onNodeWithText(EnglishStartFresh.understood).performClick()
+        press(EnglishStartFresh.deleteEverything)
         waitUntil(timeoutMillis = WAIT_MILLIS) { onAllNodesWithText(ONBOARDING).fetchSemanticsNodes().isNotEmpty() }
 
         waitUntil(timeoutMillis = WAIT_MILLIS) { store.state.value.cause == null }
@@ -153,6 +200,11 @@ class AppDataStartTest {
         assertEquals(Outcome.Success(Unit), settings.put(SettingKey.ThemeMode, THEME_DARK))
         koin.seedPerson()
         stopTestApp()
+    }
+
+    private fun ComposeUiTest.press(label: String) {
+        onNode(hasText(label) and hasClickAction()).performClick()
+        waitForIdle()
     }
 
     /** Lets several of the pauses pass after which the app reads or tries again. */
