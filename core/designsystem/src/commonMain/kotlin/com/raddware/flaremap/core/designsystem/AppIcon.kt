@@ -18,6 +18,7 @@ import flaremap.core.designsystem.generated.resources.Res
 import flaremap.core.designsystem.generated.resources.ic_add
 import flaremap.core.designsystem.generated.resources.ic_alcohol
 import flaremap.core.designsystem.generated.resources.ic_archive
+import flaremap.core.designsystem.generated.resources.ic_as_needed
 import flaremap.core.designsystem.generated.resources.ic_back
 import flaremap.core.designsystem.generated.resources.ic_body_area
 import flaremap.core.designsystem.generated.resources.ic_bristol
@@ -37,6 +38,7 @@ import flaremap.core.designsystem.generated.resources.ic_coach
 import flaremap.core.designsystem.generated.resources.ic_coach_filled
 import flaremap.core.designsystem.generated.resources.ic_count
 import flaremap.core.designsystem.generated.resources.ic_crash_report
+import flaremap.core.designsystem.generated.resources.ic_cream
 import flaremap.core.designsystem.generated.resources.ic_date_range
 import flaremap.core.designsystem.generated.resources.ic_delete
 import flaremap.core.designsystem.generated.resources.ic_drag_handle
@@ -80,7 +82,10 @@ import flaremap.core.designsystem.generated.resources.ic_sleep_quality_4
 import flaremap.core.designsystem.generated.resources.ic_sleep_quality_5
 import flaremap.core.designsystem.generated.resources.ic_storage
 import flaremap.core.designsystem.generated.resources.ic_stress
+import flaremap.core.designsystem.generated.resources.ic_supplement
 import flaremap.core.designsystem.generated.resources.ic_theme
+import flaremap.core.designsystem.generated.resources.ic_therapy
+import flaremap.core.designsystem.generated.resources.ic_time
 import flaremap.core.designsystem.generated.resources.ic_today
 import flaremap.core.designsystem.generated.resources.ic_today_filled
 import flaremap.core.designsystem.generated.resources.ic_trackers
@@ -187,6 +192,15 @@ public object AppIcons {
     // Check-in (design 06): "Same as last time".
     public val Repeat: AppIconSource = AppIconSource(Res.drawable.ic_repeat, mirrorsInRtl = false)
 
+    // Treatments (the treatments design's `icons/`): the kinds a starter icon does not cover, and the as-needed use.
+    public val Cream: AppIconSource = AppIconSource(Res.drawable.ic_cream, mirrorsInRtl = false)
+    public val Supplement: AppIconSource = AppIconSource(Res.drawable.ic_supplement, mirrorsInRtl = false)
+    public val Therapy: AppIconSource = AppIconSource(Res.drawable.ic_therapy, mirrorsInRtl = false)
+    public val AsNeeded: AppIconSource = AppIconSource(Res.drawable.ic_as_needed, mirrorsInRtl = false)
+
+    // A time (check-in design, `icons/`), which the treatments and reminders frames use too. A clock does not mirror.
+    public val Time: AppIconSource = AppIconSource(Res.drawable.ic_time, mirrorsInRtl = false)
+
     // Filled variants, for the active navigation item only (`DESIGN_SYSTEM.md` section 8.1).
     public val TodayFilled: AppIconSource = AppIconSource(Res.drawable.ic_today_filled, mirrorsInRtl = false)
     public val IllnessesFilled: AppIconSource = AppIconSource(Res.drawable.ic_illnesses_filled, mirrorsInRtl = false)
@@ -274,6 +288,11 @@ public object AppIcons {
         Bristol,
         BodyArea,
         Repeat,
+        Cream,
+        Supplement,
+        Therapy,
+        AsNeeded,
+        Time,
         TodayFilled,
         IllnessesFilled,
         InsightsFilled,
