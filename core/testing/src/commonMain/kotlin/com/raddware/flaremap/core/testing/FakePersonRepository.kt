@@ -29,6 +29,9 @@ public class FakePersonRepository(
 ) : PersonRepository {
     internal val stored = MutableStateFlow<List<Person>>(emptyList())
 
+    /** Called with each deleted person's id, so a fake made over these people drops that person's data as Room does. */
+    internal val onDeleted = mutableListOf<(personId: String) -> Unit>()
+
     /** Makes every later call fail with this error, until set back to `null`. */
     public var failure: AppError? = null
 
@@ -88,6 +91,7 @@ public class FakePersonRepository(
 
             else -> {
                 stored.value = people.filterNot { it.id == personId }
+                onDeleted.forEach { it(personId) }
                 Outcome.Success(Unit)
             }
         }
@@ -155,7 +159,9 @@ public class FakePersonRepository(
 
 /** Leaves nobody, as deleting everyone at once does; [FakePersonRepository.delete] refuses the last person. */
 public fun FakePersonRepository.deleteEveryone() {
+    val gone = stored.value
     stored.value = emptyList()
+    gone.forEach { person -> onDeleted.forEach { it(person.id) } }
 }
 
 /**

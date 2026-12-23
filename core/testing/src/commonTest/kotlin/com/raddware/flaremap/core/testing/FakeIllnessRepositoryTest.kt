@@ -88,6 +88,27 @@ class FakeIllnessRepositoryTest {
         assertTrue(known.create(sam.id, ECZEMA) is Outcome.Success)
     }
 
+    /** As the database's cascade does: the deleted person's illnesses and metrics go, everyone else's stay. */
+    @Test
+    fun aDeletedPersonsIllnessesGoWhenThePeopleAreKnown() = runTest {
+        val people = FakePersonRepository()
+        val known = FakeIllnessRepository(people = people)
+        val sam = people.create(PersonDetails("Sam", Accent.Rose, IdentityShape.Arch, Relation.Me)).value()
+        val mia = people.create(PersonDetails("Mia", Accent.Blue, IdentityShape.Pill, Relation.CaredFor)).value()
+        val pain = MetricDetails(MetricType.Scale, "Pain", required = true, MetricDirection.Lower, unit = null)
+        known.create(sam.id, ECZEMA, listOf(pain)).saved()
+        val kept = known.create(mia.id, ECZEMA, listOf(pain)).saved()
+
+        assertEquals(Outcome.Success(Unit), people.delete(sam.id))
+
+        assertEquals(listOf(kept), known.illnesses)
+        assertEquals(listOf(kept.id), known.metrics.map { it.illnessId })
+        assertEquals(Outcome.Success(emptyList()), known.observeActive(sam.id).first())
+
+        people.deleteEveryone()
+        assertEquals(emptyList(), known.illnesses)
+    }
+
     @Test
     fun anUpdateReplacesTheDetailsAndKeepsTheRest() = runTest {
         val illness = repository.create("p1", ECZEMA, templateKey = "eczema").saved()

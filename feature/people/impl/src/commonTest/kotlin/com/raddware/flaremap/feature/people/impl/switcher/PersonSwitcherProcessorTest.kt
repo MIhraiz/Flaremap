@@ -61,7 +61,7 @@ class PersonSwitcherProcessorTest {
     private val zones = FakeTimeZoneSource("UTC")
     private val people = FakePersonRepository(clock = clock)
     private val activePerson = FakeActivePerson(people)
-    private val illnesses = FakeIllnessRepository(clock = clock)
+    private val illnesses = FakeIllnessRepository(clock = clock, people = people)
     private val checkIns = FakeCheckInRepository(illnesses, clock = clock)
     private val navigation = FakePeopleNavigation()
     private val today = LookingToday()

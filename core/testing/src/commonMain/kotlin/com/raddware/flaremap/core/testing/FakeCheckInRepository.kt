@@ -23,8 +23,8 @@ import kotlin.time.Instant
 /**
  * A [CheckInRepository] in memory for feature tests, applying the same [CheckInRules] as the real one. The illnesses
  * and metrics a sheet is checked against are those of [illnesses]. Pass [people] to make an unknown person
- * `AppError.NotFound` as the real one does; without it every person id is accepted. Deleting a person or an
- * illness does not remove sheets here. It allows one entry per illness per day, as the real one does
+ * `AppError.NotFound` and to drop a deleted person's sheets, as the real one does; without it every person id is
+ * accepted and nothing is dropped. It allows one entry per illness per day, as the real one does
  * ([CheckInSave.EntryTaken]). Set [failure] to make every later call fail with it, as storage would; a flow
  * collected while it is set emits it once and completes.
  */
@@ -35,6 +35,10 @@ public class FakeCheckInRepository(
     private val people: FakePersonRepository? = null,
 ) : CheckInRepository {
     private val stored = MutableStateFlow<List<CheckIn>>(emptyList())
+
+    init {
+        people?.onDeleted?.add { personId -> stored.update { all -> all.filterNot { it.personId == personId } } }
+    }
 
     /** Makes every later call fail with this error, until set back to `null`. */
     public var failure: AppError? = null
