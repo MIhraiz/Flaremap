@@ -362,16 +362,21 @@ public interface ProblemReports {
   `com.raddware.flaremap`), the throwable first and then its causes, as `CrashReport` lists them. The cause line is
   the caller's text, so `core:logging` does not see `core:data`'s causes. The report text is English, whatever the
   app's language, for the reader of the email.
-- The body is at most 1,800 characters, so it fits a `mailto:` link on Windows: the message is cut first, then frames
-  are left out from the last. The attachment has no limit: the whole log (three files, under 768 KiB) and the crash
+- The body is at most 1,800 characters as a `mailto:` link writes it (each UTF-8 byte other than a letter, a digit and
+  `- _ . ~` as `%XX`), so the whole link stays under the 2,083 characters Windows opens: the message is cut first,
+  never inside a surrogate pair, then frames are left out from the last. The attachment has no limit: the whole log (three files, under 768 KiB) and the crash
   record.
 - **What the preview shows is what is sent.** The screen builds the report once into its state and sends that same
   value; nothing is read again at send. A log deleted or grown while the preview is open changes nothing that is sent.
   The text is held in memory only, never in saved state or an intent's extras.
 
-**4. Opening the email**, `ReportMail` in `core:platform`, implemented per platform in `:composeApp`:
+**4. Opening the email**, `ReportMail` in `core:platform`, implemented per platform in `:composeApp`. It takes its own
+`MailDraft`, so `core:platform` does not see `core:logging`; the screen maps the `ProblemReport` to it field by field:
 
 ```kotlin
+public data class MailDraft(val to: String, val subject: String, val body: String, val attachment: MailFile?)
+public data class MailFile(val name: String, val text: String)
+
 public sealed interface MailResult {
     public data object Opened : MailResult         // a draft is open in a mail app
     public data object NoMailApp : MailResult      // nothing on the device takes it (ARCH-02)
@@ -380,8 +385,10 @@ public sealed interface MailResult {
 }
 
 public interface ReportMail {
-    public suspend fun open(report: ProblemReport): MailResult
-    public suspend fun share(report: ProblemReport): MailResult   // the system share sheet (S524), phones only
+    public val canShare: Boolean                                  // false on the desktop, which has no share sheet
+    public suspend fun open(draft: MailDraft): MailResult
+    public suspend fun share(file: MailFile): MailResult          // the system share sheet (S524)
+    public suspend fun clear()                                    // removes the file left for a mail app
 }
 ```
 
@@ -397,10 +404,12 @@ public interface ReportMail {
 - **Desktop** (owner, 2026-12-22). The report file goes through the normal save dialog first; then the email opens
   (`java.awt.Desktop.mail`). The body's last line, the same on every platform, asks for the file by its name, never its
   folder's path, which can hold the user's name: "The report is in the file flaremap-report.txt. If it is not attached,
-  please attach it." So the preview shows exactly what is sent. Closing the dialog opens no email. Without a mail handler the answer is "no mail app", after
-  the file is saved. The export's `ExportSaves` is not used: its toasts, "Try again" and unlock are the export's.
-- Report files are removed when the next report is written and at the next start, never while a draft could still
-  read one in the same run.
+  please attach it." So the preview shows exactly what is sent. Closing the dialog opens no email. The file is written
+  beside the chosen place and moved there when complete (the export's `fileTarget`), so a file the user chose to
+  replace stays if the writing fails. Without a mail handler the answer is "no mail app", after the file is saved. The export's `ExportSaves` is not used: its toasts, "Try again" and unlock are the export's.
+- One report file is kept on the phones, in the app's cache or temporary folder: the next report replaces it and "Delete
+  log" removes it (`clear()`); the system may also clear that folder. It is not removed at start, because a draft left
+  open in a mail app may still read it. The desktop keeps none: the file is where the user saved it.
 
 **5. Unchanged.** The crash record (one, masked, offered at the next start once the setting is known and on), the
 three logger states and the masker's email and number passes stay as above. Turning the log off keeps what is written;
