@@ -13,7 +13,7 @@ import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.performKeyInput
@@ -72,9 +72,11 @@ class PersonEditorBusyBackTest {
     fun aBackWhileAWriteRunsIsTheEditorsByEachOfTheFour() = runComposeUiTest {
         show()
 
+        val close = hasContentDescription(EnglishPeopleStrings.close)
         val backs = listOf(
             { back.backCompleted() },
-            { onNode(hasSetTextAction()).requestFocus().performKeyInput { pressKey(Key.Escape) } },
+            // On Close: the fields are off while the write runs (S1250).
+            { onNode(close).requestFocus().performKeyInput { pressKey(Key.Escape) } },
             { onNode(isDialog()).performTouchInput { click(Offset(8f, 8f)) } },
             { onNode(hasText(EnglishPeopleStrings.save)).performTouchInput { swipeDown() } },
         )

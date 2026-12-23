@@ -22,7 +22,12 @@ import com.raddware.flaremap.core.ui.identityOf
 import com.raddware.flaremap.feature.people.impl.currentPeopleStrings
 
 @Composable
-internal fun ColourChoice(form: PersonForm, onIntent: (PersonEditorIntent) -> Unit, modifier: Modifier = Modifier) {
+internal fun ColourChoice(
+    form: PersonForm,
+    enabled: Boolean,
+    onIntent: (PersonEditorIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val strings = currentPeopleStrings()
     Column(modifier) {
         SectionHeading(strings.colourLabel)
@@ -35,6 +40,7 @@ internal fun ColourChoice(form: PersonForm, onIntent: (PersonEditorIntent) -> Un
                     identity = identityOf(strings.accentName(accent), accent, form.shape),
                     selected = accent == form.accent,
                     onClick = { onIntent(PersonEditorIntent.AccentChosen(accent)) },
+                    enabled = enabled,
                 )
             }
         }
@@ -42,7 +48,12 @@ internal fun ColourChoice(form: PersonForm, onIntent: (PersonEditorIntent) -> Un
 }
 
 @Composable
-internal fun ShapeChoice(form: PersonForm, onIntent: (PersonEditorIntent) -> Unit, modifier: Modifier = Modifier) {
+internal fun ShapeChoice(
+    form: PersonForm,
+    enabled: Boolean,
+    onIntent: (PersonEditorIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val strings = currentPeopleStrings()
     Column(modifier) {
         SectionHeading(strings.shapeLabel)
@@ -56,7 +67,7 @@ internal fun ShapeChoice(form: PersonForm, onIntent: (PersonEditorIntent) -> Uni
                         identity = identityOf(form.name, form.accent, shape),
                         label = strings.shapeName(shape),
                         selected = shape == form.shape,
-                        onClick = { onIntent(PersonEditorIntent.ShapeChosen(shape)) },
+                        onClick = if (enabled) ({ onIntent(PersonEditorIntent.ShapeChosen(shape)) }) else null,
                     )
                 }
             }
@@ -66,7 +77,12 @@ internal fun ShapeChoice(form: PersonForm, onIntent: (PersonEditorIntent) -> Uni
 
 /** "Who is this?": "Me" or "Someone I care for" (owner, 2026-12-13; design 07). */
 @Composable
-internal fun RelationChoice(form: PersonForm, onIntent: (PersonEditorIntent) -> Unit, modifier: Modifier = Modifier) {
+internal fun RelationChoice(
+    form: PersonForm,
+    enabled: Boolean,
+    onIntent: (PersonEditorIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val strings = currentPeopleStrings()
     Column(modifier) {
         SectionHeading(strings.whoIsThisLabel)
@@ -75,6 +91,7 @@ internal fun RelationChoice(form: PersonForm, onIntent: (PersonEditorIntent) -> 
             selectedIndex = Relation.entries.indexOf(form.relation),
             onSelect = { onIntent(PersonEditorIntent.RelationChosen(Relation.entries[it])) },
             modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
         )
     }
 }

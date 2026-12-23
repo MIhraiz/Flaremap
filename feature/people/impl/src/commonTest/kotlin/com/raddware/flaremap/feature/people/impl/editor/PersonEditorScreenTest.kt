@@ -1,5 +1,6 @@
 package com.raddware.flaremap.feature.people.impl.editor
 
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -45,10 +47,11 @@ class PersonEditorScreenTest {
 
     /**
      * Shows [initial] with the form's field intents applied to it, as a Store would, and every intent recorded. The
-     * text field sends only after its pause, so a test moves the clock.
+     * text field sends only after its pause, so a test moves the clock. The State shown is returned, to be changed.
      */
-    private fun ComposeUiTest.show(initial: PersonEditorState) {
-        var state by mutableStateOf(initial)
+    private fun ComposeUiTest.show(initial: PersonEditorState): MutableState<PersonEditorState> {
+        val shown = mutableStateOf(initial)
+        var state by shown
         setContent {
             AppTheme(darkTheme = false) {
                 PersonEditorScreen(
@@ -78,6 +81,7 @@ class PersonEditorScreenTest {
             }
         }
         waitForIdle()
+        return shown
     }
 
     private fun ComposeUiTest.nameField() = onNode(hasSetTextAction())
@@ -128,6 +132,40 @@ class PersonEditorScreenTest {
 
         onNodeWithText(strings.save).assertIsNotEnabled()
         onNodeWithText(strings.deletePerson).assertIsNotEnabled()
+    }
+
+    /** S1250: as the illness editor's form (S812), so nothing is typed or chosen that the write does not have. */
+    @Test
+    fun theFormIsDisabledWhileAWriteRuns() = runComposeUiTest {
+        show(editing.copy(work = PersonEditorWork.Saving))
+
+        onNode(hasText(strings.nameLabel)).assertIsNotEnabled().assertTextContains("Sam")
+        onNodeWithText(strings.accentName(Accent.Rose)).assertIsNotEnabled()
+        onNodeWithText(strings.shapeName(IdentityShape.Diamond)).assertIsNotEnabled()
+        onNodeWithText(strings.relationName(Relation.CaredFor)).assertIsNotEnabled()
+    }
+
+    /** Typing after the tap on Save, before the form is off, is dropped; a failed save gives back a form that saves. */
+    @Test
+    fun afterAFailedSaveTheFieldShowsStateTakesTypingAndSaves() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val state = show(editing)
+
+        nameField().performTextReplacement("Late")
+        state.value = PersonEditorReducer.reduce(state.value, PersonEditorPartial.Working(PersonEditorWork.Saving))
+        mainClock.advanceTimeBy(400)
+        assertEquals("Sam", state.value.form.name)
+        val failed = PersonEditorPartial.Rejected(PersonEditorError.SaveFailed)
+        state.value = PersonEditorReducer.reduce(state.value, failed)
+        mainClock.advanceTimeBy(400)
+
+        nameField().assertIsEnabled().assertTextContains("Sam")
+        assertEquals(false, state.value.hasPendingInput)
+        onNodeWithText(strings.save).assertIsEnabled()
+        nameField().performTextReplacement("Sami")
+        mainClock.advanceTimeBy(400)
+        assertEquals("Sami", state.value.form.name)
+        onNodeWithText(strings.save).assertIsEnabled()
     }
 
     @Test
