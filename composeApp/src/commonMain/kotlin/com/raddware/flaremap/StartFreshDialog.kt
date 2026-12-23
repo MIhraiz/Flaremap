@@ -15,6 +15,7 @@ import com.raddware.flaremap.core.designsystem.AppButton
 import com.raddware.flaremap.core.designsystem.AppCheckboxRow
 import com.raddware.flaremap.core.designsystem.AppDialog
 import com.raddware.flaremap.core.designsystem.AppIcons
+import com.raddware.flaremap.core.designsystem.AppModalClose
 import com.raddware.flaremap.core.designsystem.AppNote
 import com.raddware.flaremap.core.designsystem.AppText
 import com.raddware.flaremap.core.designsystem.AppTheme
@@ -25,8 +26,8 @@ import com.raddware.flaremap.core.designsystem.DestructiveAppButton
 /**
  * "Start fresh?" (start-error draft, section 8; ADR 0015, decision 4): what is lost, the copy to save first and the box
  * that turns "Delete everything" on. "Cancel" stands first, so a quick tap lands on the safe answer (UI-11). While
- * everything is deleted nothing in it can be used, and closing it does nothing. After a delete that did not finish it
- * says only that, because by then the data is not kept.
+ * everything is deleted nothing in it can be used and it cannot be closed. From a delete that did not finish on, also
+ * while that is tried again, it says only that, because by then the data is not kept.
  */
 @Composable
 internal fun StartFreshDialog(
@@ -36,11 +37,11 @@ internal fun StartFreshDialog(
     modifier: Modifier = Modifier,
 ) {
     val texts = LocalAppStrings.current.shell.startError.startFresh
-    val isUnfinished = question.notice == StartErrorNotice.DeleteUnfinished
     AppDialog(
-        title = if (isUnfinished) texts.unfinishedTitle else texts.title,
-        closeLabel = texts.close,
-        onDismissRequest = { onIntent(StartErrorIntent.CloseQuestion) },
+        title = if (question.isUnfinished) texts.unfinishedTitle else texts.title,
+        close = AppModalClose(texts.close, enabled = state.work != StartErrorWork.Deleting) {
+            onIntent(StartErrorIntent.CloseQuestion)
+        },
         // Room around the dialog on a phone, where it is narrower than the width it asks for.
         modifier = modifier.padding(AppTheme.spacing.x6),
     ) {
@@ -48,14 +49,27 @@ internal fun StartFreshDialog(
             modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.x3),
         ) {
-            if (isUnfinished) {
-                AppText(texts.unfinishedText, color = AppTheme.colors.onSurfaceVariant)
+            if (question.isUnfinished) {
+                UnfinishedContent(question)
             } else {
                 QuestionContent(question, state, onIntent)
             }
         }
         QuestionActions(question, state, onIntent)
     }
+}
+
+/** The text replaces the question under the user's hands, so a screen reader is told (A11Y-03). */
+@Composable
+private fun UnfinishedContent(question: StartFreshQuestion) {
+    if (question.notice == StartErrorNotice.UnlockNotConfirmed) {
+        StartErrorCard(question.notice, onTryAgain = null, onDismiss = null)
+    }
+    AppText(
+        text = LocalAppStrings.current.shell.startError.startFresh.unfinishedText,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        color = AppTheme.colors.onSurfaceVariant,
+    )
 }
 
 @Composable
@@ -65,6 +79,7 @@ private fun ColumnScope.QuestionContent(
     onIntent: (StartErrorIntent) -> Unit,
 ) {
     val texts = LocalAppStrings.current.shell.startError
+    val isDeleting = state.work == StartErrorWork.Deleting
     val saveCopy = { onIntent(StartErrorIntent.SaveCopy) }
     question.notice?.let { notice ->
         // The unlock was asked for the delete here, so "Try again" for a copy would be the wrong one.
@@ -72,7 +87,10 @@ private fun ColumnScope.QuestionContent(
         StartErrorCard(notice, onTryAgain = again, onDismiss = null)
     }
     AppText(texts.startFresh.text, color = AppTheme.colors.onSurfaceVariant)
-    if (state.isCopySaved) {
+    if (state.isCopySaved && isDeleting) {
+        // It cannot be cancelled any more, and that a copy was saved was already spoken.
+        AppNote(texts.startFresh.copyWasSavedBefore)
+    } else if (state.isCopySaved) {
         AppNote(texts.startFresh.copyWasSaved, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     } else if (StartErrorButton.SaveCopy in state.buttons) {
         AppNote(texts.startFresh.saveCopyFirst)
@@ -86,7 +104,7 @@ private fun ColumnScope.QuestionContent(
         label = texts.startFresh.understood,
         checked = question.isUnderstood,
         onCheckedChange = { onIntent(StartErrorIntent.SetUnderstood(it)) },
-        enabled = state.work != StartErrorWork.Deleting,
+        enabled = !isDeleting,
     )
 }
 
@@ -101,9 +119,10 @@ private fun QuestionActions(
     val texts = strings.shell.startError.startFresh
     val isDeleting = state.work == StartErrorWork.Deleting
     val isBusy = isShownBusy(isDeleting)
+    val hasFailed = question.isUnfinished || question.notice in deleteFailures
     StartErrorModalActions { size ->
         AppButton(
-            text = if (question.notice == StartErrorNotice.DeleteUnfinished) texts.close else texts.cancel,
+            text = if (question.isUnfinished) texts.close else texts.cancel,
             onClick = { onIntent(StartErrorIntent.CloseQuestion) },
             modifier = size,
             enabled = !isDeleting,
@@ -112,7 +131,7 @@ private fun QuestionActions(
             BusyDestructiveAppButton(texts.deleting, size)
         } else {
             DestructiveAppButton(
-                text = if (question.notice in deleteFailures) strings.ui.retry else texts.deleteEverything,
+                text = if (hasFailed) strings.ui.retry else texts.deleteEverything,
                 onClick = { onIntent(StartErrorIntent.DeleteEverything()) },
                 modifier = size,
                 enabled = state.canDelete,
@@ -120,6 +139,3 @@ private fun QuestionActions(
         }
     }
 }
-
-private val deleteFailures =
-    setOf(StartErrorNotice.NothingDeleted, StartErrorNotice.DeleteBroke, StartErrorNotice.DeleteUnfinished)

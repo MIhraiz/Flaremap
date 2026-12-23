@@ -119,6 +119,7 @@ internal object EnglishStartFresh : ShellStrings.StartFresh {
             "It can't be undone. Files you saved or exported are not deleted."
     override val saveCopyFirst: String = "Save a copy first, so the data file isn't lost."
     override val copyWasSaved: String = "A copy was saved. You can still cancel."
+    override val copyWasSavedBefore: String = "A copy was saved."
     override val understood: String = "I understand everything will be deleted"
     override val cancel: String = "Cancel"
     override val deleteEverything: String = "Delete everything"

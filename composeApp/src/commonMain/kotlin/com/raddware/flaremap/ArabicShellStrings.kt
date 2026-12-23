@@ -138,6 +138,7 @@ internal object ArabicStartFresh : ShellStrings.StartFresh {
             "لا يمكن التراجع عن ذلك. الملفات التي حفظتها أو صدّرتها لا تُحذف."
     override val saveCopyFirst: String = "احفظ نسخة أولًا حتى لا يضيع ملف البيانات."
     override val copyWasSaved: String = "حُفظت نسخة. ما زال بإمكانك الإلغاء."
+    override val copyWasSavedBefore: String = "حُفظت نسخة."
     override val understood: String = "أفهم أن كل شيء سيُحذف"
     override val cancel: String = "إلغاء"
     override val deleteEverything: String = "احذف كل شيء"

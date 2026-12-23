@@ -75,7 +75,7 @@ public fun AppBottomSheet(
     }
     val spacing = AppTheme.spacing
     ModalSheetContainer(onDismissRequest = onDismissRequest, sheetState = state, modifier = modifier) {
-        ModalTitleRow(title, closeLabel, close, Modifier.padding(start = spacing.x4, end = spacing.x4))
+        ModalTitleRow(title, AppModalClose(closeLabel, close), Modifier.padding(start = spacing.x4, end = spacing.x4))
         Column(
             Modifier
                 .fillMaxWidth()

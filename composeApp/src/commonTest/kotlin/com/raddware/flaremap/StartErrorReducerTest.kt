@@ -77,6 +77,41 @@ class StartErrorReducerTest {
         StartErrorPartial.ReportCopyShown(ReportCopy.Copied) to columns,
     )
 
+    private val unfinished = ticked.telling(StartErrorNotice.DeleteUnfinished)
+    private val deletingAgain =
+        deleting.copy(question = StartFreshQuestion(isUnderstood = true, notice = null, isUnfinished = true))
+
+    /** What changes a question whose delete did not finish, at rest and while it is tried again. */
+    private val unfinishedTable: Map<StartErrorPartial, Pair<StartErrorState, StartErrorState>> = mapOf(
+        StartErrorPartial.CauseShown(StorageCause.InUse) to
+            Pair(held, deletingAgain.copy(cause = StorageCause.InUse)),
+        StartErrorPartial.Left to Pair(hidden, hidden),
+        StartErrorPartial.RetryStarted to
+            Pair(unfinished.copy(isRetrying = true), deletingAgain.copy(isRetrying = true)),
+        StartErrorPartial.SavingStarted to
+            Pair(deletingAgain.copy(work = StartErrorWork.Saving), deletingAgain),
+        StartErrorPartial.SavingEnded(copySaved) to Pair(unfinished.saved(), deletingAgain),
+        StartErrorPartial.SavingEnded(notWritten) to Pair(unfinished.unfinishedTelling(notWritten), deletingAgain),
+        StartErrorPartial.DeletingNotConfirmed to
+            Pair(unfinished.unfinishedTelling(StartErrorNotice.UnlockNotConfirmed), deletingAgain),
+        StartErrorPartial.DeletingStarted to Pair(deletingAgain, deletingAgain),
+        StartErrorPartial.DeletingEnded(null) to Pair(unfinished, shown),
+        StartErrorPartial.DeletingEnded(StartErrorNotice.NothingDeleted) to Pair(unfinished, unfinished),
+        StartErrorPartial.DeletingEnded(StartErrorNotice.DeleteUnfinished) to Pair(unfinished, unfinished),
+        StartErrorPartial.DeletingFailed to Pair(unfinished, unfinished),
+        StartErrorPartial.Noticed(notWritten) to
+            Pair(unfinished.unfinishedTelling(notWritten), deletingAgain.unfinishedTelling(notWritten)),
+        StartErrorPartial.QuestionClosed to Pair(shown, deletingAgain),
+        StartErrorPartial.UnderstoodSet(false) to
+            Pair(
+                shown.copy(question = StartFreshQuestion(false, StartErrorNotice.DeleteUnfinished, true)),
+                deletingAgain,
+            ),
+    )
+
+    private fun StartErrorState.unfinishedTelling(notice: StartErrorNotice): StartErrorState =
+        copy(question = StartFreshQuestion(isUnderstood = true, notice = notice, isUnfinished = true))
+
     private val held get() = StartErrorState(cause = StorageCause.InUse)
     private val heldSaving get() = held.copy(work = StartErrorWork.Saving)
     private val notWritten get() = StartErrorNotice.CopyNotWritten
@@ -87,7 +122,7 @@ class StartErrorReducerTest {
     /** The card is in the question while that is open, and on the screen otherwise. */
     private fun StartErrorState.telling(notice: StartErrorNotice): StartErrorState = when (val open = question) {
         null -> copy(notice = notice)
-        else -> copy(question = open.copy(notice = notice))
+        else -> copy(question = StartFreshQuestion(open.isUnderstood, notice))
     }
 
     private fun deleteEnded(notice: StartErrorNotice): List<StartErrorState> =
@@ -128,6 +163,17 @@ class StartErrorReducerTest {
             columns.forEachIndexed { index, state ->
                 assertEquals(expected[index], state.after(partial), "$partial in $state")
             }
+        }
+    }
+
+    /** S1190: it stays unfinished until the question closes, also while it is tried again and whatever that says. */
+    @Test
+    fun everyPartialOnceADeleteDidNotFinish() {
+        assertEquals(emptySet(), unfinishedTable.keys - table.keys)
+        for (partial in table.keys) {
+            val (atRest, again) = unfinishedTable[partial] ?: Pair(unfinished, deletingAgain)
+            assertEquals(atRest, unfinished.after(partial), "$partial")
+            assertEquals(again, deletingAgain.after(partial), "$partial while it is tried again")
         }
     }
 

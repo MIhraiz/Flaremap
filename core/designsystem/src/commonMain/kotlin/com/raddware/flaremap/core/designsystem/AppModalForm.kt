@@ -48,7 +48,7 @@ public fun AppModalForm(
             .padding(start = spacing.x4, end = spacing.x4, bottom = spacing.x4),
         verticalArrangement = FooterAtBottom,
     ) {
-        ModalTitleRow(title, close.label, close.onClick)
+        ModalTitleRow(title, close)
         Column(
             modifier = Modifier
                 .weight(1f, fill = false)
@@ -62,11 +62,16 @@ public fun AppModalForm(
 }
 
 /**
- * The Close button of an [AppModalForm]: its spoken [label] and what it does, [onClick]. One value, so the form's
- * parameter list stays within detekt's limit (BUILD-04), as [AppTextFieldOptions] does for the text field.
+ * The Close button of an [AppModalForm], an [AppModalMenu] or an [AppDialog]: its spoken [label], what it does,
+ * [onClick], and whether it can be used now, [enabled]. In a dialog Escape, Back and a tap outside are off with it. In
+ * a form or a menu only the button is: those go to the entry's back (S1192). One value, so the parameter lists stay
+ * within detekt's limit (BUILD-04), as [AppTextFieldOptions] does for the text field.
  */
 @Immutable
-public data class AppModalClose(val label: String, val onClick: () -> Unit)
+public data class AppModalClose(val label: String, val enabled: Boolean, val onClick: () -> Unit) {
+    /** A Close that can always be used, as almost every one is. */
+    public constructor(label: String, onClick: () -> Unit) : this(label, enabled = true, onClick)
+}
 
 /**
  * Stacks the children from the top and puts the last one, the footer, at the bottom. When the form is only as tall as

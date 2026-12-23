@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -57,6 +58,17 @@ class ModalFormTest {
         assertTrue(form.bottom < 600.dp, "Only as tall as its content: $form")
         assertEquals(form.bottom - 16.dp, footer.bottom, "The footer, 16dp above the bottom")
         assertEquals(boundsOf(BODY_END).bottom + 16.dp, footer.top, "The footer, 16dp under the body")
+    }
+
+    @Test
+    fun itsCloseCanBeOff() = runComposeUiTest {
+        var closed = 0
+        setContent {
+            Themed { AppModalForm(TITLE, AppModalClose(CLOSE, enabled = false) { closed++ }, footer = {}) {} }
+        }
+
+        onNodeWithContentDescription(CLOSE).assertIsNotEnabled().performClick()
+        assertEquals(0, closed)
     }
 
     @Test

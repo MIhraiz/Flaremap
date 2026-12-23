@@ -16,14 +16,14 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The title row of a sheet or dialog: [title] in `titleLarge` as a heading, its first line centred on a Close button
- * named [closeLabel] at the end, 16dp after the title; a long title wraps (proof slice `REVIEW.md` d22, d23, d28).
+ * [close] at the end, 16dp after the title; a long title wraps (proof slice `REVIEW.md` d22, d23, d28).
  *
  * At Compact density Close is a 36dp circle in a 40dp target (section 6.1). The circle keeps the place the 48dp one has
  * at Default, flush with the row's top and end edges, so the target reaches 2dp past them; the title is centred on the
  * circle, and the row is as tall as the target (`REVIEW.md` d40).
  */
 @Composable
-internal fun ModalTitleRow(title: String, closeLabel: String, onClose: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ModalTitleRow(title: String, close: AppModalClose, modifier: Modifier = Modifier) {
     val spacing = AppTheme.spacing
     val style = AppTheme.typography.titleLarge
     val firstLine = with(LocalDensity.current) { style.lineHeight.toDp() }
@@ -42,9 +42,10 @@ internal fun ModalTitleRow(title: String, closeLabel: String, onClose: () -> Uni
         Spacer(Modifier.width(spacing.x4))
         AppIconButton(
             AppIcons.Close,
-            contentDescription = closeLabel,
-            onClick = onClose,
+            contentDescription = close.label,
+            onClick = close.onClick,
             modifier = Modifier.offset(x = overhang, y = -overhang),
+            enabled = close.enabled,
         )
     }
 }
