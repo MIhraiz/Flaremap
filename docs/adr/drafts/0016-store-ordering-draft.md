@@ -261,3 +261,86 @@ the two fail-fast Reducer tests), `StoreHarness`'s "runs when the scheduler is a
 3. Start error: must a cause change that arrives before the unlock answers stop the delete (ADR 0015, open question 5)?
    If yes, the Processor reads the follower's value after the unlock.
 4. Acceptance of the three rule texts above, and of part 4 (`Once` may hold its key one turn longer).
+5. (Trial) Should the person editor and onboarding refuse a change made after Save or "Next", as the other forms do?
+   Answered provisionally on main, whatever becomes of this draft: they refuse (S1250, S1251; integrator's choice, for
+   the owner to review). The reminder's time is the exception, because its boxes cannot be turned off (S1019).
+6. (Trial) Is it acceptable that `Latest` starts the new work before the replaced work has cleaned up?
+7. (Trial) Must a new illness's editor open with the focus on Close, however fast its form loads?
+
+## Trial on 2026-12-23
+
+The decision above was built and tested to learn facts. It is not merged and never will be; accepting this draft means
+building it again. The trial lives on two branches that exist only locally, not on the remote: `spike/store-ordering`
+(a6d35c60, from main 64f90875: the Store, its harness tests and tests of the forms) and
+`spike/store-ordering-checkin` (ee345d23: the first branch, `lane/checkin-duration`, and Save without its `yield()`).
+"Run" is a JVM test run; "read" is read in the code or a library's sources. Nothing was run on a device or on iOS.
+
+**Verdict: viable with changes.** The guarantee holds for the four policies, and in every form tested a change made
+just before Save is in what is saved (run). Four points come first:
+
+1. `Latest` overlaps with the work it replaces (part 5 below, question 6).
+2. A new illness's editor opens with the focus in a text field instead of on Close (question 7).
+3. "An edit after Save is refused" is each Reducer's doing, not the Store's. Two Reducers did not refuse (question 5).
+4. It lands after 171dd369 (on main since), or a click on Save in the check-in's dialog can miss.
+
+### Facts
+
+- **Existing tests (run).** With today's Store all of them pass. With the trial's, 8 fail in the 14 modules run:
+  `core:mvi` 1, `composeApp` 1, `feature:checkin` 1, `feature:illnesses` 3, `feature:people` 2.
+  - Six encode turns or timing: the four `typingIsInTheDraftAsSoonAsItIsReported` (check-in, illness, metric, person),
+    which expect State not to have a change yet; `StoreTest.reducerThrowsWithFailFastStopsTheStoreAndIsRethrown`, whose
+    Processor no longer runs to its end; and `PersonEditorProcessorTest.backWhileAWriteRunsIsIgnoredAndTheWriteStillEnds`,
+    whose fake write ends inside Save's dispatch (the cause is read).
+  - Two are real changes. `IllnessPanesTest.theEditorTakesTheFocusWhenItOpensBesideTheList`: the focus is on an empty
+    text field, so a keyboard could open unasked. A new illness's load never suspends, so its form is probably there
+    before the pane asks for the focus (read); why the field is then chosen over Close is not known.
+    `TemplatesProcessorTest.aRetryEndsTheRunningLoadsSubscriptionAndTakesItsPlace`: two subscriptions at once.
+- **State read after an own `emit` (read).** There are 23 Processors, not 24; the search had counted the interface.
+  None relies on the old value. The start error's Processor and onboarding's read State after an emit; the first wants
+  the new value and the second reads answers that the emit does not change.
+- **The `Ordered` key of a form.** Nothing that suspends shares it in the person or the metric editor (read). A change
+  and Save dispatched together: saved in the person, metric and illness editors; lost in all three with today's Store
+  (run).
+- **An edit right after Save.** Refused in the metric and illness editors, but their saves in the test end inside the
+  dispatch, so the refusal during a write is read from their Reducers. In the check-in it is run. The person editor
+  took the edit, with either Store, and lost it (run).
+- **A dispatch inside a text edit (run).** With the duration fields on a real Store, each digit is in State when
+  `onEvent` returns, and nothing is read, written or recomposed inside the edit. With a collector on an unconfined
+  dispatcher State's copy is written inside the edit, and the fields still hold.
+- **The check-in without `yield()` (run).** `aDigitTypedInTheSameTurnAsTheTapOnSaveIsSaved` and
+  `saveCountsWhatWasTypedInTheSameTurn` pass, as do a chip and a severity step with Save in one turn; all fail with
+  today's Store. An edit right after Save is refused and not stored, with either Store.
+  `CheckInFlowTest.aDurationIsTypedAndSavedInTheDialog` failed, because the click on Save saved nothing; with 171dd369's
+  code it passed.
+- **Onboarding.** On main, "Who is this?" changed and then "Next", or a "Required" switch and then "Next", loses the
+  change; the trial stores it (run). A ticked day is stored with either (run), because that step suspends before it
+  reads State; illnesses, trackers and the reminder look the same (read). An answer right after "Next" was taken, not
+  stored and still shown, with either Store (run).
+- **Treatments.** The as-needed reason and Save in one turn: lost on main, stored by the trial (run). `InputSync` guards
+  that text on the screen. The list has no form.
+- **Settings (read).** Not exposed: no form with a Save, and each change carries its own value.
+- **Collectors (read).** Nothing in the app collects a Store's State on an immediate or unconfined dispatcher:
+  `collectAsState` runs on the composition's dispatcher, which posts on Android and desktop, and on iOS goes through
+  `Dispatchers.Main`. `CollectEffects` uses the immediate one only to watch the lifecycle, and no screen uses it yet.
+- **Size.** `Store.kt` grows from 158 to 218 lines. No public signature changes.
+
+### Parts to restate
+
+- **Part 5, `Latest`.** It does not mean what it meant. The old work is cancelled before the new starts, but its cleanup
+  runs a turn later, so for that turn both are there. Either the text accepts the overlap, or a start that replaces
+  unfinished work is posted, as one more stated exception (not tried).
+- **Part 6, start intents.** Bookkeeping "at once" with a posted start needs a job made in advance. The trial queues the
+  intents and does both in the first turn, so two start intents with one `Latest` key both start. The text should also
+  say whether a Store with no start intents has the same window; the trial gave it one.
+- **Part 7, steps do not nest.** To add: a dispatch made while a partial is reduced after a suspension starts before the
+  outer Processor's `emit` returns.
+
+### New questions for the owner
+
+Added to "Open questions for the owner" as 5 to 7.
+
+### Not checked
+
+Host tests on Android, iOS, a device, and the database's real timing. All modules with the check-in branch: only its
+own, the person editor's and a part of `composeApp` ran. The lifecycle sources were read at 2.10.0, and the app declares
+2.11.0. Whether another user of `Latest` is harmed by the overlap.
