@@ -3,6 +3,7 @@ package com.raddware.flaremap.feature.checkin.impl.form
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.common.TimeZoneSource
+import com.raddware.flaremap.core.common.switchLatest
 import com.raddware.flaremap.core.data.checkin.CheckInDetails
 import com.raddware.flaremap.core.data.checkin.CheckInRepository
 import com.raddware.flaremap.core.data.checkin.CheckInSave
@@ -16,8 +17,6 @@ import com.raddware.flaremap.core.data.people.Person
 import com.raddware.flaremap.core.data.people.PersonRepository
 import com.raddware.flaremap.core.data.people.Relation
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
@@ -143,12 +142,4 @@ internal class OfferedIllnesses(
             )
         }
     }
-}
-
-/**
- * Collects the flow [transform] gives for each value of this one, ending the earlier one when a newer value comes, as
- * `flatMapLatest` does without its experimental opt-in (KT-02).
- */
-private fun <T, R> Flow<T>.switchLatest(transform: (T) -> Flow<R>): Flow<R> = channelFlow {
-    collectLatest { value -> transform(value).collect { send(it) } }
 }

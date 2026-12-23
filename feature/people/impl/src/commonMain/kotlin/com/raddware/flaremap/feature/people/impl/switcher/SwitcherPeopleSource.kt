@@ -2,6 +2,7 @@ package com.raddware.flaremap.feature.people.impl.switcher
 
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.common.switchLatest
 import com.raddware.flaremap.core.data.checkin.CheckIn
 import com.raddware.flaremap.core.data.checkin.CheckInRepository
 import com.raddware.flaremap.core.data.checkin.LocalToday
@@ -9,8 +10,6 @@ import com.raddware.flaremap.core.data.people.ActivePerson
 import com.raddware.flaremap.core.data.people.Person
 import com.raddware.flaremap.core.data.people.PersonRepository
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -108,11 +107,3 @@ private fun Outcome<List<CheckIn>>.status(): TodayStatus = when (this) {
 
 private fun Person.toRow(activeId: String?, today: TodayStatus) =
     SwitcherRow(id = id, name = name, accent = accent, shape = shape, active = id == activeId, today = today)
-
-/**
- * Collects the flow [transform] gives for each value of this one, ending the earlier one when a newer value comes, as
- * `flatMapLatest` does without its experimental opt-in (KT-02), as the Illnesses list's source does.
- */
-private fun <T, R> Flow<T>.switchLatest(transform: (T) -> Flow<R>): Flow<R> = channelFlow {
-    collectLatest { value -> transform(value).collect { send(it) } }
-}
