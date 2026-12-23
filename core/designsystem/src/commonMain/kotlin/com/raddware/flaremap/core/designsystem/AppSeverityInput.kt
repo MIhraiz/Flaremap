@@ -114,7 +114,7 @@ public fun AppSeverityInput(
     ) {
         ValueRow(value, onValueChange, texts, options)
         BandRow(value, onValueChange, texts, options)
-        AppChip(
+        AppRadioChip(
             label = texts.none,
             selected = value == SEVERITY_MIN,
             onClick = { onValueChange(SEVERITY_MIN) },
