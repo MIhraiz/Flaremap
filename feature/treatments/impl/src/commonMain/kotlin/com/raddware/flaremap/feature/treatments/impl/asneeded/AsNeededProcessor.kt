@@ -3,6 +3,7 @@ package com.raddware.flaremap.feature.treatments.impl.asneeded
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.common.TimeZoneSource
+import com.raddware.flaremap.core.common.switchLatest
 import com.raddware.flaremap.core.data.people.ActivePerson
 import com.raddware.flaremap.core.data.treatments.TreatmentRepository
 import com.raddware.flaremap.core.mvi.IntentPolicy
@@ -12,7 +13,6 @@ import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.feature.treatments.api.AsNeededRoute
 import com.raddware.flaremap.feature.treatments.api.TreatmentsNavigation
-import com.raddware.flaremap.feature.treatments.impl.switchLatest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow

@@ -2,6 +2,7 @@ package com.raddware.flaremap.feature.treatments.impl.list
 
 import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
+import com.raddware.flaremap.core.common.switchLatest
 import com.raddware.flaremap.core.data.checkin.LocalToday
 import com.raddware.flaremap.core.data.illnesses.Illness
 import com.raddware.flaremap.core.data.illnesses.IllnessRepository
@@ -9,7 +10,6 @@ import com.raddware.flaremap.core.data.people.ActivePerson
 import com.raddware.flaremap.core.data.treatments.Treatment
 import com.raddware.flaremap.core.data.treatments.TreatmentRepository
 import com.raddware.flaremap.core.data.treatments.TreatmentRules
-import com.raddware.flaremap.feature.treatments.impl.switchLatest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
