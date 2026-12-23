@@ -1,10 +1,11 @@
 # 0014: Onboarding and the app's start
 
 - Status: Accepted (owner, 2026-12-19). Stages 2 and 3 of the build order, the data and the navigator (ADR 0004,
-  amendment of 2026-12-20), are built. Stage 4, the start, is built on a branch that reaches `main` with stage 5; its
-  details are the last section. Amended on 2026-12-19: the start is one read, and any record that names an illness
-  stops its removal. The owner answered Q1 to Q4 and Q7 on 2026-12-19 and the text follows those answers; Q5, Q6 and
-  the other integrator's choices listed below are for the owner to review; Q8 stays open until the check-in is built.
+  amendment of 2026-12-20), are built. Stage 4, the start, is on `main`; its details are the last section. What it says
+  about the start error was replaced by ADR 0015 (built on 2026-12-23): see "The start error since ADR 0015". Amended on
+  2026-12-19: the start is one read, and any record that names an illness stops its removal. The owner answered Q1 to Q4
+  and Q7 on 2026-12-19 and the text follows those answers; Q5, Q6 and the other integrator's choices listed below are
+  for the owner to review; Q8 stays open until the check-in is built.
 - Date: 2026-12-19
 - Rules: PROC-01 to PROC-04, ARCH-01, ARCH-03, MVI-01, MVI-02, MVI-06, MVI-10, MVI-11, MVI-13, NAV-01 to NAV-06,
   MOD-01, KT-06, DATA-03, DATA-04, UI-12, UI-13, UI-16.
@@ -78,7 +79,7 @@ being absent.
 
 | Anyone exists | Marker | Start |
 |---|---|---|
-| read failed | read failed | the start error (below), never onboarding |
+| read failed | read failed | the start error (below, and ADR 0015), never onboarding |
 | no | any | onboarding, at the name step |
 | yes | a step | onboarding, at that step |
 | yes | a key this build does not know | onboarding, at the name step, with what is stored filled in |
@@ -94,7 +95,7 @@ The cases:
 | All people deleted | nobody | Onboarding, name step, also after a restart, whatever the marker says |
 | Settings reset, people kept | people, no marker (absent before, absent after) | The app |
 | Someone hidden while locked | the existence read counts hidden people | As without the lock |
-| A read fails | failure | The start error with "Try again" |
+| A read fails | failure | The start error with "Try again" (ADR 0015: with the actions of its cause) |
 
 **Contract** (`core:data`, package `onboarding`; names are the implementer's to adjust):
 
@@ -131,6 +132,22 @@ followed with `followSetting`, as `LoggingSwitch` follows its setting: the flow 
 collected again 5 seconds later, never in a tight loop (`composeApp/.../FollowSetting.kt:9-22`,
 `LoggingSwitch.kt:25`). So the start error also leaves by itself once a read succeeds, and after a start has been
 shown a later failure keeps the last start, is logged, and is read again after the same pause.
+
+**The start error since ADR 0015** (built on 2026-12-22 and 2026-12-23). Where the paragraph above says otherwise, this
+holds:
+
+- The start error means that the data could not be opened. One explicit step, `DataOpening`, opens it before anything
+  reads it, and the first start comes with the opened data, not from `observeStart`.
+- There is one text and one set of actions per cause (a damaged file, a newer version, no free space and so on), not one
+  message with "Try again". A damaged file and a newer version have no "Try again". Beside it there are "Save a copy",
+  "Report a problem", "Update the app" (a placeholder) and "Start fresh".
+- It is in the device's language and the System theme, because the stored ones are in the data that cannot be read
+  (S1072).
+- It still leaves by itself: the app tries again every 5 seconds, whatever the buttons are. It then stays a moment
+  longer, until the stored language, theme, motion and display size are read (S1084).
+- "Start fresh" deletes everything stored in the app and leads to onboarding at the name step, by the rule above: nobody
+  exists.
+- A read that fails after a start was shown still keeps that start, as above.
 
 **Why this and not a "done" flag** (the plan's line 160). A done flag fails two of the cases unless more is built:
 installs that have people have no flag and would be sent through onboarding, and the delete plan's settings reset
@@ -470,9 +487,8 @@ only illness; Back at the first step on Android uses "Press Back again to exit";
 
 ## Not decided here
 
-- The start error's causes, "Save a copy" and "Start fresh", and where the first start is read from: ADR 0015. Its
-  language and theme are System, because the stored ones cannot be read. Since ADR 0015's stage SE8 (2026-12-23) the
-  first start comes with the opened data and not from `observeStart`, and `Failed` holds the cause.
+- The start error's causes, "Save a copy" and "Start fresh", and where the first start is read from: ADR 0015, in short
+  under "The start error since ADR 0015" above.
 - The screens and their wording (`lane/onboarding`).
 - Marking a day on or off in the check-in (owner, 2026-12-19; the `checkin` lane).
 - Whether adding a second person later walks through any of these steps.
@@ -576,6 +592,8 @@ Found while building stage 2. Where the text above says otherwise, this section 
 ## Amendment, 2026-12-20: how the start is built (build step 4)
 
 Details found while designing stage 4. They are the integrator's choice, for the owner to review (S1004 to S1006).
+Since ADR 0015 (2026-12-23) `Failed` holds the cause, the gate opens at `Failed` or `Decided` whether or not the
+settings are read (`Decided` waits for them), and the start error has one text and one set of actions per cause.
 
 - **One class, `StartFollower`,** a Koin single in `:composeApp`. The root runs its `follow()` as it runs the logging
   switch's, so it starts again with the root, while its state lives as long as the process. The state is `Reading`,
@@ -587,8 +605,8 @@ Details found while designing stage 4. They are the integrator's choice, for the
   "Try again" is tapped. A tap while a read is running is kept for the pause after it, so none is lost and there is never
   a loop.
 - **The start error** is a screen of `:composeApp`, the design system's error state over the whole window: "Couldn't load
-  your data" and "Try again" (S1004). It stays until a read succeeds. The shell, the host and the toasts are not composed
-  under it.
+  your data" and "Try again" (S1004; now the words for a cause that is not known). It stays until a read succeeds. The
+  shell, the host and the toasts are not composed under it.
 - **The start error hides the shell** (S1006): a fourth hide reason, `StartError`, which the root sends to the shell's
   Store as the error is shown and left, so the shell follows the same follower as the root. The bar is not drawn
   there anyway; this stops the desktop shortcuts, which would otherwise change the stacks behind the error.

@@ -3,21 +3,22 @@
 - Status: Accepted (owner, 2026-12-22). The screen, its wording and its buttons are the approved
   draft, `docs/designs/start-error-draft/` (owner, 2026-12-22; `REVIEW.md` holds every answer). This ADR decides how it
   is built. Its questions were answered on 2026-12-22 and the text follows the answers (section "Answers, 2026-12-22").
-  Stages SE1 to SE6 were built on 2026-12-22; what running them showed is in "Built: SE1 to SE6".
-  Amended on 2026-12-23, by the integrator and for the owner to review: the probe's connection stays open.
-  Stage SE8, the start through `DataOpening`, was built on 2026-12-23 ("Built: SE8"); where the text above that section
-  says otherwise, the section holds.
+  All its stages were built on 2026-12-22 and 2026-12-23. Decisions 1 to 9 are the text as accepted, with dated notes
+  where what was built differs; there the notes, the "Built" sections and the two amendments of 2026-12-23 hold. The
+  amendments are the integrator's, for the owner to review. "What was built, in one place" is the short version, and
+  what the owner still has to answer is one list in the plan, "Open questions about the start error".
 - Date: 2026-12-22
 - Rules: PROC-01 to PROC-05, ARCH-01 to ARCH-03, MVI-04 to MVI-08, MVI-10 to MVI-14, DI-02, DI-03, KT-04, KT-05, KT-08,
   KMP-01, KMP-02, DATA-01, DATA-03, UI-10, UI-13, UI-16, TEST-01, TEST-02, SEC-01, SEC-02.
 - Amends by a pointer: ADR 0006 (the builder's driver, and who opens the file first) and ADR 0014 (the start error's
   causes and actions; where the first start comes from). ADR 0008 is amended by the Logs lane, not here.
-- Depends on work that is not on `main`: onboarding's stage 4 (`StartFollower`, `StartErrorScreen`, the `AppWindow`
-  split; read on `lane/onboarding-app` at `c3f557b8`) and the Logs lane (the report builder and the email opening).
+- Depended on work that was not on `main` when it was written, and is now: onboarding's stage 4 (`StartFollower`,
+  `StartErrorScreen`, the `AppWindow` split; read on `lane/onboarding-app` at `c3f557b8`) and the Logs lane (the report
+  builder and the email opening).
 
 ## Context
 
-**What the code does** (stage 4 as read on `lane/onboarding-app`; the rest on `main` at `e21f3fba`):
+**What the code did before this ADR** (stage 4 as read on `lane/onboarding-app`; the rest on `main` at `e21f3fba`):
 
 - Koin holds one `AppDatabase` and every DAO for the life of the process (`core/data/.../DataModule.kt`). Its builder
   sets the bundled driver and no journal mode (`AppDatabaseBuilder.kt`).
@@ -117,6 +118,10 @@ public interface DataOpening {
 - `IllegalStateException`: Room's three cases of context item 6. The cause is `NotKnown`. This catch surrounds only
   that call, so it cannot hide a programming error elsewhere.
 
+*As built (2026-12-23):* a third `catch` only passes a cancellation on ("Built: SE1 to SE6"), and a native library that
+does not load is a cause of its own, `LibraryNotLoaded`, in place of what the end of the next paragraph says ("Built:
+SE8", S1111).
+
 Nothing else is caught. `CancellationException` passes. Before step 2 the opener uses the driver once on an in-memory
 connection, outside that `try`, so a native library that does not load (context item 10; an Intel Mac, ADR 0006) is
 never read as a storage failure with "Start fresh" beside it. It stays what it is today, the platform's own handling.
@@ -199,7 +204,8 @@ Options rejected:
 
 Each is a handful of local statements on a file the system has just read, behind the logo that already waits for five
 reads; the estimate was a few milliseconds on a desktop and some tens at most on a phone. SE3 measured it on the JVM
-("Built: SE1 to SE6"): 13 to 20 ms at a real start. SE8 measures it on the owner's phone.
+("Built: SE1 to SE6"): 13 to 20 ms at a real start. SE8 measured it on the JVM again; on a phone it is still not
+measured ("Not verified").
 
 Could a healthy start open Koin's database directly, and take this path only after a failure? Looked at and rejected:
 
@@ -230,7 +236,9 @@ A pure function in `core:data`: the message in, a `StorageCause` out.
 - The primary code is `N and 0xFF`, because N can be extended (context item 3).
 - The number is read from the raw message before any masking; the masker turns it into `<number>` (ADR 0008). The
   report gets the cause as its own line.
-- `NewerVersion` never comes from the classifier, only from the probe, and `ResetPending` only from the marker.
+- Three causes never come from the classifier (the last two since 2026-12-23): `NewerVersion` comes only from the probe,
+  `ResetPending` only from the marker of a delete that has not finished, `LibraryNotLoaded` only from the platform's own
+  failure to load the library.
 
 **The fallback** is `NotKnown` for everything the table does not name: the general message, with every action the
 owner chose for it.
@@ -287,9 +295,22 @@ sheet), so the screen gets a Store, as the shell has one:
 - The buttons for each cause are a pure function of the cause, with a table test (UI-10, UI-16; the table is the
   draft's section 3).
 
+*As built (2026-12-23),* where it differs from this list ("Built: SE9", "Built: SE10 and SE11"):
+
+- The Processor calls `StartFollower.tryAgainNow()`, and `DataReset.startFresh` with the cause it may delete under.
+- The Store follows `StartFollower` itself; the root tells it nothing.
+- State also holds whether a file can be saved here. The notices are five for the screen (copy saved, copy not written,
+  data file not read, unlock not confirmed, update not built) and three for the delete (nothing deleted, the delete
+  broke, the delete has not finished).
+- The table of buttons is in the plan, under "Start error". It has two causes the draft does not know:
+  `LibraryNotLoaded` (S1113, a proposal) and `ResetPending` (S1193).
+
 ## Decision 4: "Start fresh"
 
+What it needs and promises as built is in "What was built, in one place".
+
 ```kotlin
+// NotOffered was added on 2026-12-23, with the function that startFresh asks (S1184, S1189).
 public sealed interface ResetResult {
     public data object Done : ResetResult
     /** The marker could not be written, so no file was touched. */
@@ -298,6 +319,8 @@ public sealed interface ResetResult {
     public data object Unfinished : ResetResult
     /** The data opened before the delete began. Nothing was deleted. */
     public data object DataOpened : ResetResult
+    /** The data is refused for another cause than the delete was confirmed under. Nothing was deleted. */
+    public data object NotOffered : ResetResult
 }
 ```
 
@@ -305,11 +328,14 @@ public sealed interface ResetResult {
 no data, so one that stays never makes the delete unfinished); the iOS temporary
 export folder, under the export's save lock, as the delete design says; photo files once they exist. Settings go with
 the database. **Kept:** the logs and the crash record (owner, 2026-12-22), and every file the user saved or exported.
+*As built:* the iOS export folder is not touched by the delete (S1197; open question 17 in the plan).
 
 **The order**, on the `ApplicationScope` and under the lock:
 
-1. If the state is `Opened`, answer `DataOpened` and stop.
-2. Write the marker, an empty file `reset-pending` in the data directory. If that fails: `NothingDeleted`.
+1. If the state is `Opened`, answer `DataOpened` and stop. If it is refused for a cause the delete was not confirmed
+   under, answer `NotOffered` and stop (since 2026-12-23).
+2. Write the marker, an empty file `reset-pending` in the data directory. If that fails: `NothingDeleted`. If it is
+   there all the same and cannot be removed, the delete goes on (S1088).
 3. Delete `-wal`, `-shm`, `-journal` and `.lck`, then the database file, then the iOS folder. A file that is missing
    counts as deleted. If one stays: `Unfinished`, with the marker kept.
 4. Remove the marker last. If only that fails, the answer is `Unfinished` too: the next attempt repeats steps 3 and 4,
@@ -321,10 +347,12 @@ database file without its `-wal`, which has lost commits) are never shown as the
 them. The same rule keeps a later start from deleting data that opened after a half-done delete.
 
 **A delete that did not finish** (integrator's choice on the coordinator's answer, 2026-12-22; S1081). The app finishes
-it by itself at the next read, 5 seconds later at most, or at the next start. The dialog says so and offers no
-"Cancel", because the data is not kept; it stays so while the delete is tried again, and whatever that attempt says,
-until the question closes (S1190), and one that opens while the delete is still pending is the same (S1193). This replaces the draft's wording for `Unfinished`; `NothingDeleted` keeps the
-draft's "Nothing was deleted" with "Try again" and "Cancel". Draft words (UI-14; the Arabic is a draft, as the page's):
+it by itself at the next read, 5 seconds later at most, or at the next start. (As built the first of these reads comes
+at once, and then one every 5 seconds.) The dialog says so and offers no "Cancel", because the data is not kept; it
+stays so while the delete is tried again, and whatever that attempt says, until the question closes (S1190), and one
+that opens while the delete is still pending is the same (S1193). This replaces the draft's wording for `Unfinished`;
+`NothingDeleted` keeps the draft's "Nothing was deleted" with "Try again" and "Cancel". Draft words (UI-14; the Arabic
+is a draft, as the page's):
 
 | | English | Arabic |
 |---|---|---|
@@ -333,10 +361,11 @@ draft's "Nothing was deleted" with "Try again" and "Cancel". Draft words (UI-14;
 | Filled button | Try again | حاول مجددًا |
 | Second button | Close | إغلاق |
 
-**After `Done`** the Processor asks the follower to try again at once. The attempt creates the new file through the
-opener's own database, reads "nobody", and answers `Opened` with onboarding at the name step; the follower puts the
-navigator there with its existing "start over", which also drops a back stack that Android restored. Koin's database
-opens the new file at its first use. No repository holds anything from the old file, because none ever read it.
+**After `Done`** the Processor asks the follower to try again at once (as built after `Unfinished` too). The attempt
+creates the new file through the opener's own database, reads "nobody", and answers `Opened` with onboarding at the name
+step; the follower puts the navigator there with its existing "start over", which also drops a back stack that Android
+restored. Koin's database opens the new file at its first use. No repository holds anything from the old file, because
+none ever read it.
 
 **Windows.** This process holds no handle on the files: Koin's database never opened them, no reader touches it before
 `Opened` (so `.lck` is not held either), and the opener's database is closed before the lock is released. A delete can
@@ -394,7 +423,8 @@ public interface DataFileCopy {
   `sourceFailed`. So `NotSaved` with `sourceFailed` is the read message, and `NotSaved` without it is "Couldn't save
   the copy" with "Try again". `ExportWriter` does not change.
 - **Larger than 4 GiB** is known from the first pass and answers `Unreadable` (S1073). There is no ZIP64.
-- **While a reset is pending** the answer is `Unreadable`: what is left is not the data any more (S1076).
+- **While a reset is pending** the answer is `Unreadable`: what is left is not the data any more (S1076). As built the
+  screen does not offer the copy then (S1193).
 - The lock is held from the first pass to the end of the save, the dialog included (decision 6).
 
 Options rejected: loading each file whole (a large database would not fit); a second ZIP writer; copying the two files
@@ -411,7 +441,7 @@ by the reset. The state is written only while it is held.
 - **A running copy or delete finishes first** (owner, answer 5): the 5-second re-read and "Try again" call `open()`,
   which waits for the lock. While the save dialog is open the app therefore does not open by itself (S1074).
 - **A read that succeeds** changes the follower's state; the root shows the app and tells the Store, whose State
-  returns to its first value, so every dialog and sheet closes (owner, answer 5).
+  returns to its first value, so every dialog and sheet closes (owner, answer 5). As built the Store sees it by itself.
 - **The unlock prompt** is asked before the lock is taken. If the data opens while it shows, its answer is dropped: the
   action then answers `DataOpened` and nothing is copied or deleted (S1075).
 - The lock is not re-entered: the Processor never calls the copy from inside the reset.
@@ -457,10 +487,12 @@ would sit away from the first.
   here so a reviewer does not read it as a catch-all.
 - **SEC-01.** Logs get an event and the cause, both enums, and no exception: Room's "Unable to open database" names
   the file's path, and an `IOException` does too. The marker file is empty. The copy holds health data and goes only
-  where the user puts it; the iOS temporary copy is removed by the export's own code and by "Start fresh".
+  where the user puts it; the iOS temporary copy is removed by the export's own code and by "Start fresh" (as built
+  only by the export's own code, S1197).
 - **The report** gets the failure's type and message from `Refused.detail`, through the masker. The owner accepted
   that a name can pass; the draft's proposal to mask paths as `<path>` was approved with it and belongs to the masker,
-  so to the Logs lane, which builds it. The report's "Message" line is not shipped before that pattern exists.
+  so to the Logs lane, which builds it. The report's "Message" line is not shipped before that pattern exists. (Both
+  are on `main` since 2026-12-23.)
 - **SEC-02.** Nothing is sent. "Update the app" opens nothing.
 
 ## Decision 9: tests
@@ -495,16 +527,15 @@ would sit away from the first.
 
 ## Build stages
 
-In `docs/plans/2026-12-05-p1-features.md`, under "Start error". In short: the classifier with the damaged-file proof,
-and the streamed ZIP entry, can start now and run side by side; the opening, then the reset and the copy, follow in
-`core:data` with one writer; the unlock member and the design-system parts run beside them; the follower, the Store
-and the screen need onboarding's stage 4 on `main`; the report sheet needs the Logs lane. "Update the app" is a
-placeholder with its own row.
+In `docs/plans/2026-12-05-p1-features.md`, under "Start error"; all of them are built. The order was, in short: the
+classifier with the damaged-file proof, and the streamed ZIP entry, first and side by side; the opening,
+then the reset and the copy, follow in `core:data` with one writer; the unlock member and the design-system parts
+beside them; the follower, the Store and the screen after onboarding's stage 4; the report sheet after the Logs lane. "Update the app" is a placeholder with its own row.
 
 ## Built: SE1 to SE6, 2026-12-22
 
-Run on the JVM on Windows, on real files. Nothing calls the opening, the reset or the copy yet, and Koin's database has
-no gate: the app starts as before. SE8 puts `GatedDriver` around the driver in `DataModule.database`.
+Run on the JVM on Windows, on real files. At this stage nothing called the opening, the reset or the copy, and Koin's
+database had no gate; SE8 put `GatedDriver` around the driver in `DataModule.database`.
 
 **What the libraries do, now run.** Items 1 to 4, 6 and 7 hold: the number is always at the start of the message (a
 failed `open` is `Error code: 14` and nothing else), and extended codes are on (1555 was raised). After an open that
@@ -529,7 +560,8 @@ The coroutines library copies an exception on its way to the caller and keeps it
 - **A cancelled attempt** is an `IllegalStateException` too, so the opener has a third `catch` that passes it on.
   No test needs it: without it, the dispatcher change around the attempt still reports the cancellation.
 - **"Start fresh" does not touch the iOS temporary export folder** (decision 4). It belongs to `:composeApp`, which
-  empties it at every start and after every save; the delete flow's lane gives it a function to call.
+  empties it at every start and after every save; the delete flow's lane gives it a function to call. This differs from
+  the accepted text (S1197).
 
 **The cost of two opens.** Time in ms from the first call to the start and four settings read, median (highest), today
 and with `open()` first. "Real start": ten new processes each, the libraries' loading included, the JVM's own not.
@@ -623,8 +655,9 @@ next, deletes or overwrites it.
 
 ## Built: SE8, 2026-12-23
 
-The app starts through `DataOpening`, and Koin's database has the gate around its driver (`DataModule.gate`). The start
-error is still the one screen with one message and "Try again"; nothing calls the copy or the reset yet.
+The app starts through `DataOpening`, and Koin's database has the gate around its driver (`DataModule.gate`). At this
+stage the start error was still the one screen with one message and "Try again", and nothing called the copy or the
+reset.
 
 **Who makes an attempt.** `StartupSettings.start()`, called when Koin has started, makes the first one. `StartFollower`
 waits for its answer and makes the next ones, after the pause or at "Try again". If both made the first, a refused start
@@ -660,9 +693,9 @@ the user asked for, and comes after the start is decided.
 - **A SQLite library that does not load no longer throws** (S1111). Each platform names its loader's failure
   (`NativeLibraryLoad`, KMP-02), and the answer is `Refused(LibraryNotLoaded)`, a cause of its own. With readers that
   wait, a throw would have left the logo up for good on the desktop. On Android the app would still have closed. The
-  user now sees the start error, as for every other cause. It is not `NotKnown`, because that one will offer "Start
-  fresh", and the data may be whole. **Open question for the owner:** what the start error says and offers for it in
-  SE9 and SE10.
+  user now sees the start error, as for every other cause. It is not `NotKnown`, because that one offers "Start
+  fresh", and the data may be whole. What the start error says and offers for it is built as a proposal (S1113, S1185)
+  and is open question 1 in the plan.
 - **The gate's count is public,** as `DataGate`, so that a test of `:composeApp` can read it.
 
 **The first start is as old as the open.** A person stored after the data opened and before the root is shown would not
@@ -691,7 +724,7 @@ process ended in the start error with `LibraryNotLoaded`, and no file was made.
 ## Built: SE9, 2026-12-23
 
 The Store of decision 3, with its contract, Reducer, Processor and policy. The tables per cause, intent, partial and
-answer are in the plan, under "Start error". No screen shows it before SE10.
+answer are in the plan, under "Start error". SE10 drew its screen.
 
 **What differs from decision 3:**
 
@@ -722,9 +755,9 @@ answer are in the plan, under "Start error". No screen shows it before SE10.
 
 ## Amendment of 2026-12-23: a delete that is not sure deletes and promises nothing
 
-An integrator's choice, not the owner's decision; for the owner to review (S1119, S1184, S1189). Three questions on the
-one path that cannot be undone are open with the owner (plan, "Open for SE10 and SE11", 4 to 6). Until he answers, each
-is built in the direction that can be loosened later.
+An integrator's choice, not the owner's decision; for the owner to review (S1119, S1184, S1189, S1190, S1193). The
+questions on this one path that cannot be undone are open with the owner (plan, "Open questions about the start error",
+2 to 11). Until he answers, each is built in the direction that can be loosened later.
 
 - **The delete looks at the cause once a running attempt has ended.** `DataReset.startFresh(mayDelete)` asks, under the
   lock and before the marker is written, whether data that is refused for the cause of that moment may be deleted. If
@@ -754,6 +787,21 @@ is built in the direction that can be loosened later.
   "Couldn't delete everything" and "Some of your data may still be on this device. Try again.", with "Try again" and
   "Cancel". `Unfinished`, where the marker is known to be there, keeps decision 4's words.
 
+**Where what was built differs from what the owner accepted.** Each is open with him, in the plan's list:
+
+- Decision 1 closes the probe's connection before Room opens the file, and gives up after one try. As built it stays
+  open, and data that is in use is tried twice, so that error shows after 7.5 s and not after 3.7 s (S1110; question
+  19).
+- Decision 1 leaves a SQLite library that does not load to the platform. As built it is a start error of its own
+  (S1111; question 1).
+- Decision 1 showed the general error while a delete is pending. As built that is a cause of its own (S1193; questions 9
+  to 11).
+- Decision 6 has a running delete finish before the app opens or reads again (his answer 5). As built that holds from
+  the moment the delete has the lock. One that was confirmed but still waits for an attempt to open the data counts as
+  not begun, and a new cause stops it (S1184, S1189; questions 3 and 4).
+- Decision 4 and the approved page (its section 10) have "Start fresh" empty the iOS export folder. As built it does not
+  (S1197; question 17).
+
 ## Built: SE10 and SE11, 2026-12-23
 
 The screen, the question "Start fresh?" and "Report a problem", drawn from the draft of 2026-12-22. Where the parts of
@@ -767,11 +815,62 @@ the design system differ from its frames is listed in the plan (UI-13).
 - **The question and the sheet are never open together.** The Reducer opens neither over the other.
 - **The unlock's reasons moved to `StartErrorUnlock` and the email to `StartErrorReports`,** so the Processor keeps to
   the number of parameters the project allows. No other pattern is new.
+- **SE12 was built with them:** "Update the app" shows the card "Not built yet" and opens nothing (plan, U1).
+
+## What was built, in one place
+
+**The causes.** `DataOpening` answers with one of seven. The buttons, the filled one first:
+
+| Cause | Where it comes from | Buttons | "Start fresh" |
+|---|---|---|---|
+| `Damaged` | The classifier: 11, 26 | Save a copy, Report a problem | Yes |
+| `NewerVersion` | The probe | Update the app, Save a copy, Report a problem | No |
+| `NoSpace` | The classifier: 13 | Try again, Report a problem, Save a copy | No |
+| `InUse` | The classifier: 5, after two tries | Try again, Report a problem | No |
+| `LibraryNotLoaded` (S1111, S1113) | The platform cannot load SQLite | Try again, Report a problem, Save a copy | No |
+| `ResetPending` (S1193) | The marker of a delete that has not finished | Try again, Report a problem | Yes, as "Couldn't finish deleting" |
+| `NotKnown` | Everything else | Try again, Report a problem, Save a copy | Yes |
+
+"Save a copy" is left out on a device where no file can be saved (S1115).
+
+**"Start fresh" deletes only when all of these hold:**
+
+1. The question is open and its box is ticked. While an earlier delete is pending there is no box, because that delete
+   was confirmed before it began.
+2. "Delete everything" (or "Try again" in the question) was pressed under the cause that is the present one.
+3. The device's own unlock succeeded, where the device has one the app can use. It is asked at every try (owner,
+   2026-12-21).
+4. Since the press nothing took it back: no "Cancel" or other close, no cleared box, no change of the cause, not even
+   one that was undone (S1114, S1189).
+5. When the delete gets the lock the data is not open and is still refused for that cause (S1184).
+
+If one fails nothing is deleted. The screen says so only where something went wrong, not where the user took it back.
+
+**What is promised:**
+
+- Data that is open is never deleted. A delete that has begun runs to its end, at a later start if it must, and what it
+  has left meanwhile is never opened, copied or shown as the user's data.
+- "Nothing was deleted" and "Couldn't finish deleting" are said only when the app knows it. When it does not know how
+  far a delete had come it says "Couldn't delete everything" and promises nothing (S1119).
+- A delete that has not finished is tried again at once, every 5 seconds and at every later start, without the user.
+
+**What is not promised:**
+
+- **When, or that, such a delete finishes.** While another program holds a file it cannot, although the text says
+  "Flaremap will finish deleting by itself", and the screen does not say why (question 11 in the plan).
+- **That "Couldn't finish deleting" is seen.** The app tries again at once, so if that works the user goes straight to
+  onboarding.
+- That a press is answered. One that was taken back, or that came while an earlier unlock prompt was still open, ends
+  without a word (S1189, S1194).
+- That deleted bytes cannot be recovered from the disk, or the order on the disk when the power fails.
 
 ## Not verified
 
-- Of "What the libraries do": that Room sets the journal mode before it reads the version (item 5), that a closed
-  instance cannot be opened again (item 8) and item 10 were not run, nor was anything on macOS, Linux, Android or iOS.
+What a person can check is in `docs/UNVERIFIED.md`, "The start error", with steps. In short:
+
+- Of "What the libraries do": that Room sets the journal mode before it reads the version (item 5) and that a closed
+  instance cannot be opened again (item 8) were not run. Item 10 was run on Windows only, with the library pointed at an
+  empty folder. Nothing was run on macOS, Linux, Android or iOS.
 - That an Android device throws the same message text. Android's exception is the framework's class, built by the same
   JNI code; common tests do not run as Android tests.
 - That a confirmed copy or delete always begins. The Processor gives the Reducer one turn and then reads the State, so
@@ -785,9 +884,11 @@ the design system differ from its frames is listed in the plan (UI-13).
   phone that is low on memory.
 - That what "Start fresh" deleted is gone from the disk in the order it was deleted when the power fails: the marker and
   the deletes are not flushed.
-- The report from this screen. The builder and the email are on `main` (ADR 0008), and nothing here calls them yet.
-- Onboarding's stage 4 is read on its branch and can change before it reaches `main`.
-- Every platform's save dialog and unlock prompt from this screen, and everything on iOS (PROC-05).
+- A file that another program really holds, and a start with a marker left behind. The tests put a folder in the place
+  of the held file.
+- The screen itself: nobody has looked at it on a phone or in a desktop window, nor used it with a real keyboard or a
+  screen reader.
+- Every platform's save dialog, unlock prompt and email app from this screen, and everything on iOS (PROC-05).
 
 ## Answers, 2026-12-22
 
@@ -805,12 +906,13 @@ the owner to review.
 
 ## Integrator's choices
 
-S1070 to S1089, S1110 to S1119 and S1184 to S1193, in `docs/DECISIONS-TO-REVIEW.md`, each for the owner to review.
+S1070 to S1089, S1110 to S1119 and S1184 to S1197, in `docs/DECISIONS-TO-REVIEW.md`, each for the owner to review.
 
 ## Consequences
 
 - No new artifact: `core:data` uses `kotlinx-io-core` 0.9.3, which the app already ships (owner, 2026-12-22).
-- `core:data` gains one package and three public interfaces; `UnlockGate` gains one member; `ZipEntry` gains a kind.
+- `core:data` gains one package and three public interfaces (as built five, with `DataGate` and `NativeLibraryLoad`);
+  `UnlockGate` gains one member; `ZipEntry` gains a kind.
 - The app's start gains one step before the settings are read: a probe and a short-lived open, then Koin's own.
 - A file from a newer app, and a changed schema on a developer's device, no longer end the app.
 - `OnboardingProgress.observeStart()` is unchanged; the follower takes its first start from `DataOpening`.
