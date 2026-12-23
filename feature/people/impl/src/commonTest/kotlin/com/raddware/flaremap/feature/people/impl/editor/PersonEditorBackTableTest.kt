@@ -2,6 +2,7 @@ package com.raddware.flaremap.feature.people.impl.editor
 
 import com.raddware.flaremap.core.mvi.Output
 import com.raddware.flaremap.core.testing.FakePersonRepository
+import com.raddware.flaremap.feature.people.api.PersonEditorRoute
 import com.raddware.flaremap.feature.people.impl.FakePeopleNavigation
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -16,7 +17,8 @@ class PersonEditorBackTableTest {
     fun eachBackOfTheTableLeavesAsksOrWaitsAsTheSharedFunctionSays() = runTest {
         for (row in PersonEditorBackTable.rows) {
             val navigation = FakePeopleNavigation()
-            val processor = PersonEditorProcessor(row.state.personId, FakePersonRepository(), navigation)
+            val route = PersonEditorRoute(row.state.personId)
+            val processor = PersonEditorProcessor(route, FakePersonRepository(), navigation)
 
             val outputs = mutableListOf<Output<PersonEditorPartial, Nothing>>()
             processor.process(PersonEditorIntent.Back(row.pendingInput)) { row.state }.collect { outputs += it }

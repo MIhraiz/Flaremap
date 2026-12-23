@@ -179,7 +179,9 @@ class PersonEditorBackTest {
         show(COMPACT_WIDTH_DP, PeopleRoute, PersonEditorRoute()) {
             todayEntries()
             entry<PeopleRoute> { BasicText("people") }
-            entry<PersonEditorRoute>(metadata = AppModalRole.form()) { LeavingEditor(koin.get<AppPeopleNavigation>()) }
+            entry<PersonEditorRoute>(metadata = AppModalRole.form()) { route ->
+                LeavingEditor(route, koin.get<AppPeopleNavigation>())
+            }
         }
 
         onNodeWithTag(LEAVING_EDITOR).performTouchInput { swipeDown() }
@@ -298,11 +300,11 @@ private const val LEAVING_EDITOR = "leaving-editor"
 
 /** A form that always intercepts and, asked, closes the editor through the app's people navigation. */
 @Composable
-private fun LeavingEditor(navigation: PeopleNavigation) {
-    AppBackInterceptor(enabled = true, onBack = navigation::closeEditor)
+private fun LeavingEditor(route: PersonEditorRoute, navigation: PeopleNavigation) {
+    AppBackInterceptor(enabled = true, onBack = { navigation.closeEditor(route.opening) })
     AppModalForm(
         title = "Editor",
-        close = AppModalClose("Close", onClick = navigation::closeEditor),
+        close = AppModalClose("Close", onClick = { navigation.closeEditor(route.opening) }),
         footer = { BasicText("footer") },
         modifier = Modifier.testTag(LEAVING_EDITOR),
     ) {

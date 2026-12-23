@@ -20,6 +20,9 @@ internal class FakePeopleNavigation : PeopleNavigation {
 
     private val recorded = mutableListOf<Call>()
 
+    /** The number of each person editor that closed, in order: the editor names its own (NAV-06). */
+    val closedEditors = mutableListOf<Int>()
+
     val calls: List<Call> get() = recorded.toList()
 
     /** Forgets every call, for a test that goes round a loop. */
@@ -35,7 +38,8 @@ internal class FakePeopleNavigation : PeopleNavigation {
         recorded += Call.AddPerson
     }
 
-    override fun closeEditor() {
+    override fun closeEditor(opening: Int) {
+        closedEditors += opening
         recorded += Call.CloseEditor
     }
 

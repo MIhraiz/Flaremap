@@ -24,7 +24,7 @@ internal class PersonEditorViewModel(
 ) : StoreViewModel<PersonEditorState, PersonEditorIntent, PersonEditorPartial, Nothing>(
     initialState = PersonEditorState(personId = route.personId),
     logic = StoreLogic(
-        PersonEditorProcessor(route.personId, people, navigation),
+        PersonEditorProcessor(route, people, navigation),
         PersonEditorReducer,
         ::personEditorPolicy,
     ),

@@ -12,6 +12,7 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.core.mvi.StoreLogic
 import com.raddware.flaremap.core.testing.FakePersonRepository
 import com.raddware.flaremap.core.testing.StoreHarness
+import com.raddware.flaremap.feature.people.api.PersonEditorRoute
 import com.raddware.flaremap.feature.people.impl.FakePeopleNavigation
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -33,7 +34,11 @@ class PersonEditorOneMeTest {
     private fun TestScope.harness(personId: String?, people: PersonRepository = repository) = StoreHarness(
         this,
         PersonEditorState(personId = personId),
-        StoreLogic(PersonEditorProcessor(personId, people, navigation), PersonEditorReducer, ::personEditorPolicy),
+        StoreLogic(
+            PersonEditorProcessor(PersonEditorRoute(personId), people, navigation),
+            PersonEditorReducer,
+            ::personEditorPolicy,
+        ),
         startIntents = listOf<PersonEditorIntent>(PersonEditorIntent.Load),
     )
 
