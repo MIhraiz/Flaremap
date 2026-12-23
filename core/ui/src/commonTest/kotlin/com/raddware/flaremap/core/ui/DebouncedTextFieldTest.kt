@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -22,8 +23,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.raddware.flaremap.core.designsystem.AppButton
 import kotlin.test.Test
@@ -82,6 +86,27 @@ private fun Form(state: FormState) {
                 onValueChange = if (state.fieldEnabled) state::change else null,
                 sync = sync,
                 label = "Name",
+                modifier = Modifier.testTag(FIELD),
+            )
+        }
+        AppButton(text = "Save", onClick = sync::submit, modifier = Modifier.testTag(SUBMIT), enabled = sync.isSettled)
+    }
+}
+
+/** The same with a note's field. */
+@Composable
+private fun NoteForm(state: FormState) {
+    val sync = rememberInputSync(
+        onSubmit = { state.submits += state.text },
+        onEdit = { state.pendingReports += it },
+    )
+    Column {
+        if (state.fieldShown) {
+            DebouncedNoteField(
+                value = state.text,
+                onValueChange = if (state.fieldEnabled) state::change else null,
+                sync = sync,
+                label = "Note",
                 modifier = Modifier.testTag(FIELD),
             )
         }
@@ -317,6 +342,45 @@ class DebouncedTextFieldTest {
         onNodeWithTag(FIELD).assertIsEnabled().assertTextContains("Grace")
         onNodeWithTag(SUBMIT).assertIsEnabled()
         assertEquals(emptyList(), state.changes, "nothing sent")
+    }
+
+    // The note's field
+
+    /** It keeps and sends its text as the one-line field does, and Enter is a new line, never a submit. */
+    @Test
+    fun aNotesFieldSendsItsTextAfterThePauseAndEnterDoesNotSubmit() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val state = FormState()
+        setContent { Themed { NoteForm(state) } }
+
+        onNodeWithTag(FIELD).performTextInput("dry")
+        onNodeWithTag(FIELD).performKeyInput { pressKey(Key.Enter) }
+        onNodeWithTag(SUBMIT).assertIsNotEnabled()
+        assertEquals(listOf(true, true), state.pendingReports)
+        assertEquals("", state.text)
+
+        advanceBy(TextInputDebounce + Pause)
+        assertEquals("dry\n", state.text)
+        onNodeWithTag(SUBMIT).assertIsEnabled()
+        assertEquals(emptyList(), state.submits)
+    }
+
+    @Test
+    fun aNotesFieldThatLeavesSendsItsTextAndADisabledOneFollowsState() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val state = FormState("dry")
+        setContent { Themed { NoteForm(state) } }
+        onNodeWithTag(FIELD).performTextReplacement("dry skin")
+        state.fieldShown = false
+        advanceBy(Pause)
+        assertEquals("dry skin", state.text)
+
+        state.fieldShown = true
+        state.fieldEnabled = false
+        state.text = "wet"
+        advanceBy(Pause)
+        onNodeWithTag(FIELD).assertIsNotEnabled().assertTextContains("wet")
+        onNodeWithTag(SUBMIT).assertIsEnabled()
     }
 
     /** Advances the clock by [duration], rounded up to whole frames, running each frame on the way. */
