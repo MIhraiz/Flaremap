@@ -54,12 +54,14 @@ internal object LogsReducer : Reducer<LogsState, LogsPartial> {
         is LogsPartial.ReportSent ->
             if (state.shows(partial.report)) state.copy(preview = null) else state
 
-        is LogsPartial.ReportFailed ->
-            if (state.shows(partial.report)) {
-                state.copy(preview = LogPreview.Ready(partial.report, partial.banner))
+        is LogsPartial.ReportFailed -> {
+            val ready = state.preview as? LogPreview.Ready
+            if (ready != null && ready.report === partial.report) {
+                state.copy(preview = ready.copy(banner = partial.banner))
             } else {
                 state
             }
+        }
 
         LogsPartial.BannerCleared -> {
             val ready = state.preview as? LogPreview.Ready

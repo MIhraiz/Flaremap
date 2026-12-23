@@ -21,8 +21,12 @@ public data object PrivacyRoute : NavKey
 @Serializable
 public data object DataRoute : NavKey
 
+/**
+ * Logs and reports; with [openReport], opened from the crash offer at the start, its report's preview opens at once and
+ * reads the log and the crash record itself. A flag only: the report's text never goes into a route (ADR 0008).
+ */
 @Serializable
-public data object LogsRoute : NavKey
+public data class LogsRoute(val openReport: Boolean = false) : NavKey
 
 @Serializable
 public data object AboutRoute : NavKey

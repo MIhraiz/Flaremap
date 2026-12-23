@@ -41,8 +41,12 @@ internal sealed interface LogPreview {
 
     data object Unreadable : LogPreview
 
-    /** [report] was built once, when the preview opened, and is what is sent; [banner] says why it did not leave. */
-    data class Ready(val report: ProblemReport, val banner: ReportBanner? = null) : LogPreview
+    /**
+     * [report] was built once, when the preview opened, and is what is sent; [banner] says why it did not leave.
+     * [withCrash]: it holds the pending crash record, which goes once the report is in a mail app or share sheet.
+     */
+    data class Ready(val report: ProblemReport, val banner: ReportBanner? = null, val withCrash: Boolean = false) :
+        LogPreview
 }
 
 /** Why the report did not leave, and for [NotSaved] what "Try again" does. */

@@ -26,6 +26,7 @@ class LogsReducerTest {
         LogPreview.Unreadable,
         LogPreview.Ready(report),
         LogPreview.Ready(report, ReportBanner.NoMailApp),
+        LogPreview.Ready(report, withCrash = true),
     )
     private val notice = NoticeEntry<LogsNotice>(0, LogsNotice.RefreshFailed)
     private val states = phases.flatMap { phase ->
@@ -108,12 +109,15 @@ class LogsReducerTest {
         }
         check(LogsPartial.ReportSent(other)) { it }
         val banner = ReportBanner.NotSaved(sharing = false)
+        // The banner joins the open report, which keeps whether it holds the crash record.
         check(LogsPartial.ReportFailed(report, banner)) {
-            if (it.preview is LogPreview.Ready) it.copy(preview = LogPreview.Ready(report, banner)) else it
+            val ready = it.preview as? LogPreview.Ready
+            if (ready != null) it.copy(preview = LogPreview.Ready(report, banner, ready.withCrash)) else it
         }
         check(LogsPartial.ReportFailed(other, banner)) { it }
         check(LogsPartial.BannerCleared) {
-            if (it.preview is LogPreview.Ready) it.copy(preview = LogPreview.Ready(report)) else it
+            val ready = it.preview as? LogPreview.Ready
+            if (ready != null) it.copy(preview = LogPreview.Ready(report, withCrash = ready.withCrash)) else it
         }
     }
 

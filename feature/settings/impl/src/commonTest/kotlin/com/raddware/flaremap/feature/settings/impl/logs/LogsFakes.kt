@@ -52,23 +52,40 @@ internal class FakeCrashReports(var crash: CrashReport? = null) : CrashReports {
     var dismissals = 0
         private set
 
+    /** How many deletes of the record ran to their end. */
+    var dismissed = 0
+        private set
+
+    /** Runs before a delete of the record ends: a test waits here, or leaves the screen. */
+    var whileDismissing: suspend () -> Unit = {}
+
     override suspend fun pending(): Outcome<CrashReport?> =
         failure?.let { Outcome.Failure(it) } ?: Outcome.Success(crash)
 
     override suspend fun dismiss(): Outcome<Unit> {
         dismissals++
+        whileDismissing()
+        dismissed++
         return Outcome.Success(Unit)
     }
 }
 
-/** [LogRecords] over the fakes, with [logDeletes]. */
+/** [LogRecords] over the fakes, with [logDeletes] on the same application scope. */
 internal fun TestScope.logRecords(
     archive: LogArchive,
     crashes: CrashReports,
     mail: ReportMail,
     toaster: Toaster,
     lost: MutableList<Throwable> = mutableListOf(),
-): LogRecords = LogRecords(archive, crashes, FakeProblemReports(), mail, logDeletes(archive, mail, toaster, lost))
+): LogRecords {
+    val scope = testApplicationScope(lost)
+    val deletes = LogDeletes(archive, mail, scope, toaster, TestAppDispatchers(testScheduler))
+    return LogRecords(archive, crashes, FakeProblemReports(), mail, deletes, scope)
+}
+
+/** An application scope on the test's scheduler; a failure after its caller left goes to [lost]. */
+internal fun TestScope.testApplicationScope(lost: MutableList<Throwable> = mutableListOf()): ApplicationScope =
+    ApplicationScope(CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))) { lost += it }
 
 /** [LogDeletes] whose application scope and own toasts run on the test's scheduler. */
 internal fun TestScope.logDeletes(
@@ -76,13 +93,7 @@ internal fun TestScope.logDeletes(
     mail: ReportMail,
     toaster: Toaster,
     lost: MutableList<Throwable> = mutableListOf(),
-): LogDeletes = LogDeletes(
-    archive,
-    mail,
-    ApplicationScope(CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))) { lost += it },
-    toaster,
-    TestAppDispatchers(testScheduler),
-)
+): LogDeletes = LogDeletes(archive, mail, testApplicationScope(lost), toaster, TestAppDispatchers(testScheduler))
 
 /** A report whose attachment says what it was built from. */
 internal class FakeProblemReports : ProblemReports {

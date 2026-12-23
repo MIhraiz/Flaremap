@@ -394,6 +394,25 @@ class AppSettingsNavigationTest {
         assertEquals(false, navigation.storedIsOpen.first())
     }
 
+    /** Opened from the crash offer, with its preview, Logs and reports is still the section open beside the list. */
+    @Test
+    fun logsOpenedForTheReportAreTheLogsSection() = runTest {
+        val navigator = navigator()
+        val navigation = AppSettingsNavigation(navigator)
+        navigator.navigate(LogsRoute(openReport = true))
+        testScheduler.runCurrent()
+        assertEquals(true, navigation.logsIsOpen.first())
+
+        navigation.open(SettingsSectionId.About)
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute, AboutRoute), navigator.backStack)
+
+        navigator.navigate(LogsRoute(openReport = true))
+        navigation.leaveLogs()
+        testScheduler.runCurrent()
+        assertEquals(listOf(StartRoute, SettingsRoute, AboutRoute), navigator.backStack)
+    }
+
     @Test
     fun logsAndReportsOpenAboveTheListAndLeaveOnceFromTheTop() = runTest {
         val navigator = navigator()
@@ -408,7 +427,7 @@ class AppSettingsNavigationTest {
 
         navigation.open(SettingsSectionId.Logs)
         testScheduler.runCurrent()
-        assertEquals(listOf(StartRoute, SettingsRoute, LogsRoute), navigator.backStack)
+        assertEquals(listOf(StartRoute, SettingsRoute, LogsRoute()), navigator.backStack)
         assertEquals(true, navigation.logsIsOpen.first())
         assertEquals(false, navigation.storedIsOpen.first())
 
