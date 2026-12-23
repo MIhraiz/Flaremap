@@ -168,6 +168,15 @@ public interface DesignSystemStrings {
 
     public val sampleHighestLevel: String
 
+    /** A sample counted tracker's name, its two buttons' names, and the name with its count read as one text. */
+    public val sampleCounterName: String
+
+    public val sampleCounterFewer: String
+
+    public val sampleCounterMore: String
+
+    public fun sampleCounter(count: Int): String
+
     /** The label of the hours field that "Other" opens under the duration chips. */
     public val sampleHours: String
 

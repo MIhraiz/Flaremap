@@ -72,6 +72,11 @@ internal object EnglishDesignSystemStrings : DesignSystemStrings {
 
     override val sampleLowestLevel: String = "Calm"
     override val sampleHighestLevel: String = "Very stressed"
+    override val sampleCounterName: String = "Caffeine"
+    override val sampleCounterFewer: String = "One less Caffeine"
+    override val sampleCounterMore: String = "One more Caffeine"
+
+    override fun sampleCounter(count: Int): String = "Caffeine, $count"
 
     override val sampleHours: String = "Hours"
     override val sampleMinutes: String = "Minutes"

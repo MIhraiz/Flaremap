@@ -79,6 +79,11 @@ internal object ArabicDesignSystemStrings : DesignSystemStrings {
 
     override val sampleLowestLevel: String = "هادئ"
     override val sampleHighestLevel: String = "متوتر جدًا"
+    override val sampleCounterName: String = "الكافيين"
+    override val sampleCounterFewer: String = "الكافيين، أقل بواحد"
+    override val sampleCounterMore: String = "الكافيين، أكثر بواحد"
+
+    override fun sampleCounter(count: Int): String = "الكافيين، $count"
 
     override val sampleHours: String = "ساعات"
     override val sampleMinutes: String = "دقائق"
