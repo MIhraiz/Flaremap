@@ -55,7 +55,7 @@ class IllnessesProcessorTest {
     private val zones = FakeTimeZoneSource("UTC")
     private val people = FakePersonRepository(clock = clock)
     private val activePerson = FakeActivePerson(people)
-    private val illnesses = FakeIllnessRepository(clock = clock)
+    private val illnesses = FakeIllnessRepository(clock = clock, people = people)
     private val metrics = FakeMetricRepository(illnesses)
     private val checkIns = FakeCheckInRepository(illnesses, clock = clock)
     private val navigation = FakeIllnessesNavigation()

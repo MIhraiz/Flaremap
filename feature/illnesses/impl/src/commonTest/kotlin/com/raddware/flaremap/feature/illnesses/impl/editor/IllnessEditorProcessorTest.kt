@@ -47,7 +47,7 @@ private val ECZEMA = IllnessDetails("Eczema", Accent.Blue, IdentityShape.Arch)
 /** The editor's Processor, Reducer and policy on a real Store, with the fake repositories, hand-back and navigation. */
 class IllnessEditorProcessorTest {
     private val people = FakePersonRepository()
-    private val illnesses = FakeIllnessRepository(ids = SequentialIdGenerator("illness-"))
+    private val illnesses = FakeIllnessRepository(ids = SequentialIdGenerator("illness-"), people = people)
     private val metrics = FakeMetricRepository(illnesses)
     private val templates = FakeTemplateRepository(
         offered = listOf(IllnessTemplate("eczema", "Eczema", draft = false, metrics = listOf(ITCH, SLEEP))),

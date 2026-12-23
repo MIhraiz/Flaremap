@@ -16,6 +16,8 @@ import com.raddware.flaremap.core.data.illnesses.IllnessDetails
 import com.raddware.flaremap.core.data.illnesses.MetricDetails
 import com.raddware.flaremap.core.data.illnesses.MetricDirection
 import com.raddware.flaremap.core.data.illnesses.MetricType
+import com.raddware.flaremap.core.data.people.PersonDetails
+import com.raddware.flaremap.core.data.people.Relation
 import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import kotlinx.coroutines.flow.first
@@ -67,6 +69,24 @@ class FakeCheckInRepositoryTest {
         val known = FakeCheckInRepository(illnesses, clock = clock, people = FakePersonRepository())
 
         assertEquals(Outcome.Failure(AppError.NotFound), known.create("p1", details(setup)))
+    }
+
+    /** As the database's cascade does. The sheets are of `p1`, the first person made here. */
+    @Test
+    fun aDeletedPersonsSheetsGoWhenThePeopleAreKnown() = runTest {
+        val setup = illnessWithMetrics()
+        val people = FakePersonRepository(SequentialIdGenerator("p"))
+        people.create(PersonDetails("Sam", Accent.Rose, IdentityShape.Arch, Relation.Me))
+        people.create(PersonDetails("Mia", Accent.Blue, IdentityShape.Pill, Relation.CaredFor))
+        val known = FakeCheckInRepository(illnesses, clock = clock, people = people)
+        known.create("p1", details(setup)).saved()
+
+        people.delete("p2")
+        assertEquals(1, known.checkIns.size)
+        people.delete("p1")
+        assertEquals(1, known.checkIns.size, "The last person cannot be deleted")
+        people.deleteEveryone()
+        assertEquals(emptyList(), known.checkIns)
     }
 
     @Test

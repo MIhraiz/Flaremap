@@ -23,8 +23,8 @@ import kotlin.time.Instant
 /**
  * An [IllnessRepository] in memory for feature tests, applying the same [IllnessRules] as the real one. Its metrics
  * are read and changed through a [FakeMetricRepository] made over it. Pass [people] to make an unknown person
- * `AppError.NotFound` as the real one does; without it every person id is accepted. Deleting a person does not
- * remove their illnesses here. Set [failure] to make every later call fail with it, as storage would; a flow
+ * `AppError.NotFound` and to drop a deleted person's illnesses, as the real one does; without it every person id is
+ * accepted and nothing is dropped. Set [failure] to make every later call fail with it, as storage would; a flow
  * collected while it is set emits it once and completes.
  */
 public class FakeIllnessRepository(
@@ -33,6 +33,10 @@ public class FakeIllnessRepository(
     private val people: FakePersonRepository? = null,
 ) : IllnessRepository {
     internal val stored = MutableStateFlow(FakeIllnessData())
+
+    init {
+        people?.onDeleted?.add { personId -> stored.value = stored.value.without(personId) }
+    }
 
     /** Makes every later call fail with this error, until set back to `null`. */
     public var failure: AppError? = null
@@ -205,6 +209,13 @@ internal data class FakeIllnessData(
     /** The names of the illness's active metrics but [exceptId]. */
     fun otherActiveNames(illnessId: String, exceptId: String?): List<String> =
         metrics.filter { it.illnessId == illnessId && !it.isRetired && it.id != exceptId }.map { it.name }
+
+    /** These data once the person is deleted. */
+    fun without(personId: String): FakeIllnessData {
+        val kept = illnesses.filterNot { it.personId == personId }
+        val keptIds = kept.map { it.id }.toSet()
+        return FakeIllnessData(kept, metrics.filter { it.illnessId in keptIds })
+    }
 
     fun edited(illness: Illness): FakeIllnessData =
         copy(illnesses = illnesses.map { if (it.id == illness.id) illness else it })
