@@ -52,8 +52,9 @@ internal object StartErrorReducer : Reducer<StartErrorState, StartErrorPartial> 
     }
 
     /**
-     * The delete begins only while the question is open and ticked now, so one that was closed, cleared or taken away
-     * by a new cause meanwhile wins (S1114). It is open for as long as the delete runs, so the end has a place there.
+     * The delete begins only while the question is open now and its box ticked, so one that was closed, cleared or
+     * taken away by a new cause meanwhile wins (S1114). While an earlier delete is pending the question has no box, and
+     * being open is enough (S1193). It is open for as long as the delete runs, so the end has a place there.
      */
     private fun deleting(state: StartErrorState, partial: StartErrorPartial): StartErrorState {
         val isDeleting = state.work == StartErrorWork.Deleting

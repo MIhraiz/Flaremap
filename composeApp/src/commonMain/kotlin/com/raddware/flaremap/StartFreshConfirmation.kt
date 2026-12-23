@@ -30,10 +30,13 @@ internal class StartFreshConfirmation(private val follower: StartFollower) {
      * [intent] as the Processor gets it, given while [shown] was on the screen: "Delete everything" with the
      * confirmation it was given under, or with none while the screen still shows another cause than the present one.
      *
-     * While the State says that everything is being deleted, the Reducer keeps the question open with its box ticked.
-     * Giving it up then still stops a delete that the Processor has not handed to `startFresh()`, and nothing after
-     * that: a delete that was accepted cannot be stopped (ADR 0015). The box stays ticked here too, so that trying
-     * again works.
+     * It is given under a ticked box, or, while an earlier delete is pending, under the open question alone, which has
+     * no box then (S1193).
+     *
+     * While the State says that everything is being deleted, the Reducer keeps the question open as it is, so a ticked
+     * box stays ticked. Giving it up then still stops a delete that the Processor has not handed to `startFresh()`, and
+     * nothing after that: a delete that was accepted cannot be stopped (ADR 0015). The box stays ticked here too, so
+     * that trying again works.
      */
     fun heard(intent: StartErrorIntent, shown: StartErrorState): StartErrorIntent = when (intent) {
         is StartErrorIntent.DeleteEverything -> {

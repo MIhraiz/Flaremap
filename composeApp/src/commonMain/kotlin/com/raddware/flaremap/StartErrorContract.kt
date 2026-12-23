@@ -93,10 +93,7 @@ internal data class StartFreshQuestion(
     val isUnderstood: Boolean = false,
     val notice: StartErrorNotice? = null,
     val isUnfinished: Boolean = notice == StartErrorNotice.DeleteUnfinished,
-) {
-    /** The unfinished one has no box: its delete was confirmed before it began, and goes on by itself. */
-    val isConfirmed: Boolean get() = isUnderstood || isUnfinished
-}
+)
 
 /** What the report's "Copy" says: ready, or for a moment how the copy went. */
 internal enum class ReportCopy { Ready, Copied, Failed }
@@ -141,7 +138,10 @@ internal data class StartErrorState(
     /** Off while a copy is made, so the data is not deleted under it. */
     val canStartFresh: Boolean get() = offersStartFresh && work == null
 
-    val canDelete: Boolean get() = question?.isConfirmed == true && canStartFresh
+    /** Only a delete that is pending needs no ticked box: it was confirmed before it began (S1193). */
+    val canDelete: Boolean
+        get() = question != null && canStartFresh &&
+            (question.isUnderstood || (question.isUnfinished && cause == StorageCause.ResetPending))
 
     /** [StartErrorPartial.SavingStarted] was accepted and the cause still offers it: the copy may be made. */
     val isCopyBegun: Boolean get() = work == StartErrorWork.Saving && offersCopy
