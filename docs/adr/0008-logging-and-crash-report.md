@@ -378,10 +378,11 @@ public data class MailDraft(val to: String, val subject: String, val body: Strin
 public data class MailFile(val name: String, val text: String)
 
 public sealed interface MailResult {
-    public data object Opened : MailResult         // a draft is open in a mail app
+    public data object Opened : MailResult         // a mail app or the share sheet opened; what followed is not known
+    public data object Sent : MailResult           // sent or saved, or the sheet sent the file (iOS reports it)
     public data object NoMailApp : MailResult      // nothing on the device takes it (ARCH-02)
     public data object NotSaved : MailResult       // the attachment could not be written
-    public data object Cancelled : MailResult      // the user closed the save dialog (desktop)
+    public data object Cancelled : MailResult      // the save dialog (desktop), composer or sheet (iOS) closed
 }
 
 public interface ReportMail {
@@ -400,7 +401,9 @@ public interface ReportMail {
   `ActivityNotFoundException`, which is the "no mail app" answer (minSdk 30 would need a `<queries>` entry to ask
   first). "Share report" is a plain `ACTION_SEND` chooser.
 - **iOS.** The system mail composer (`MessageUI`, part of the SDK) with the file attached, when the device can send
-  mail; otherwise "no mail app", and "Share report" opens the share sheet with the file. Compiled only.
+  mail; otherwise "no mail app", and "Share report" opens the share sheet with the file. Each answers once it is
+  closed: `Sent` for a draft sent or saved, or a file the sheet sent somewhere, else `Cancelled`. A screen UIKit does
+  not show is "no mail app". Compiled only.
 - **Desktop** (owner, 2026-12-22). The report file goes through the normal save dialog first; then the email opens
   (`java.awt.Desktop.mail`). The body's last line, the same on every platform, asks for the file by its name, never its
   folder's path, which can hold the user's name: "The report is in the file flaremap-report.txt. If it is not attached,

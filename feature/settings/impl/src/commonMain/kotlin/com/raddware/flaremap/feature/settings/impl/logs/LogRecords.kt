@@ -45,9 +45,9 @@ internal class LogRecords(
         mail.open(MailDraft(report.to, report.subject, report.body, report.file()))
 
     /**
-     * Deletes the pending crash record once a report that holds it has reached a mail app or a share sheet, so it is
-     * not offered again (ADR 0008). It runs on the application scope, to its end even if the screen is left (MVI-11);
-     * if it fails, the record stays and is offered at the next start, which is why nothing is told.
+     * Deletes the pending crash record once a report that holds it has left with an email, so it is not offered again
+     * (ADR 0008, S1062). It runs on the application scope, to its end even if the screen is left (MVI-11); if it
+     * fails, the record stays and is offered at the next start, which is why nothing is told.
      */
     suspend fun forgetCrash(): Outcome<Unit> = applicationScope.finish { crashes.dismiss() }
 

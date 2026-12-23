@@ -143,7 +143,7 @@ internal class LogsProcessor(
         val ready = state.preview as? LogPreview.Ready ?: return
         val report = ready.report
         val partial = when (records.open(report)) {
-            MailResult.Opened -> {
+            MailResult.Opened, MailResult.Sent -> {
                 sent(ready)
                 LogsPartial.ReportSent(report)
             }
@@ -157,29 +157,27 @@ internal class LogsProcessor(
         if (partial != null) emit(Output.Partial(partial))
     }
 
-    /** An opened share sheet changes nothing: the user may still want the address. */
+    /**
+     * An opened share sheet changes nothing: the user may still want the address. A share never takes the crash record
+     * with it (S1062): Android's chooser does not say where the file went, and the iPhone's sheet calls Copy, Save to
+     * Files and AirDrop done too.
+     */
     private suspend fun FlowCollector<Output<LogsPartial, Nothing>>.share(state: LogsState) {
         val ready = state.preview as? LogPreview.Ready ?: return
         val report = ready.report
         val file = report.file() ?: return
         val banner = when (records.share(file)) {
             MailResult.NoMailApp -> ReportBanner.NoMailApp
-
             MailResult.NotSaved -> ReportBanner.NotSaved(sharing = true)
-
-            MailResult.Opened -> {
-                sent(ready)
-                null
-            }
-
-            MailResult.Cancelled -> null
+            MailResult.Opened, MailResult.Sent, MailResult.Cancelled -> null
         }
         if (banner != null) emit(Output.Partial(LogsPartial.ReportFailed(report, banner)))
     }
 
     /**
-     * The crash record [ready] holds has left with it, so it is not offered again. A failed delete leaves it for the
-     * next start's offer, which is what the record is for, so it is not told.
+     * The crash record [ready] holds has left with it, so it is not offered again: an email that opened, which on the
+     * iPhone is one sent or saved (S1062). A failed delete leaves it for the next start's offer, which is what the
+     * record is for, so it is not told.
      */
     private suspend fun sent(ready: LogPreview.Ready) {
         if (ready.withCrash) records.forgetCrash()

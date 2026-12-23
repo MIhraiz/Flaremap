@@ -292,8 +292,8 @@ class LogsProcessorTest {
     }
 
     /**
-     * The pending crash record goes once a report that holds it reaches a mail app or a share sheet, so it is not
-     * offered again at the next start; any other answer keeps it, and its banner keeps it with the report (ADR 0008).
+     * The pending crash record goes once a report that holds it reaches a mail app, so it is not offered again at the
+     * next start; a share and any other answer keep it, and its banner keeps it with the report (ADR 0008, S1062).
      */
     @Test
     fun theCrashRecordGoesOnceItsReportReachesAMailApp() = runTest {
@@ -313,16 +313,31 @@ class LogsProcessorTest {
         mail.nextAnswer = MailResult.NoMailApp
         val harness = preview()
         send(harness, LogsIntent.OpenEmail)
-        mail.nextAnswer = MailResult.Cancelled
-        send(harness, LogsIntent.ShareReport)
-        assertEquals(0, crashes.dismissals)
-        mail.nextAnswer = MailResult.Opened
-        send(harness, LogsIntent.ShareReport)
-        assertEquals(1, crashes.dismissals)
+        // A share never takes the record: Android's chooser does not say where the file went, and the iPhone's sheet
+        // calls Copy, Save to Files and AirDrop sent too.
+        for (result in listOf(MailResult.Cancelled, MailResult.Opened, MailResult.Sent)) {
+            mail.nextAnswer = result
+            send(harness, LogsIntent.ShareReport)
+            assertEquals(0, crashes.dismissals, "$result")
+        }
         assertEquals(LogPreview.Ready(withCrash, ReportBanner.NoMailApp, withCrash = true), harness.state.preview)
 
+        mail.nextAnswer = MailResult.Opened
         send(harness, LogsIntent.OpenEmail)
-        assertEquals(2, crashes.dismissals)
+        assertEquals(1, crashes.dismissals)
+        assertNull(harness.state.preview)
+    }
+
+    /** On the iPhone the composer answers once it is closed: a draft sent or saved takes the record (S1062). */
+    @Test
+    fun anEmailSentOrSavedTakesTheRecordAndClosesThePreview() = runTest {
+        crashes.crash = CrashReport(Instant.fromEpochSeconds(0), "9.9", "Test", emptyList())
+        mail.nextAnswer = MailResult.Sent
+        val harness = preview()
+
+        send(harness, LogsIntent.OpenEmail)
+
+        assertEquals(1, crashes.dismissals)
         assertNull(harness.state.preview)
     }
 
