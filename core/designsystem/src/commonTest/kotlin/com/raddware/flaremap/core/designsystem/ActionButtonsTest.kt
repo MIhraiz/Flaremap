@@ -2,6 +2,7 @@ package com.raddware.flaremap.core.designsystem
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -94,6 +96,45 @@ class ActionButtonsTest {
         val label = onNodeWithText("Saving", useUnmergedTree = true).getBoundsInRoot()
         assertEquals(20.dp, indicator.right - indicator.left, "the small indicator")
         assertTrue(indicator.right <= label.left, "the indicator before the label")
+    }
+
+    /** The busy tonal button ("Saving") and the busy destructive one ("Deleting"), read as the busy primary one. */
+    @Test
+    fun theBusyTonalAndDestructiveButtonsAreDisabledProgressesWithTheIndicatorBeforeTheLabel() {
+        val busyButtons = mapOf<String, @Composable () -> Unit>(
+            "Saving" to { BusyAppButton("Saving", Modifier.testTag(PRIMARY)) },
+            "Deleting" to { BusyDestructiveAppButton("Deleting", Modifier.testTag(PRIMARY)) },
+        )
+        for ((label, button) in busyButtons) {
+            runComposeUiTest {
+                mainClock.autoAdvance = false
+                setContent { Themed { button() } }
+
+                onNodeWithTag(PRIMARY)
+                    .assertIsNotEnabled()
+                    .assertHeightIsAtLeast(48.dp)
+                    .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+                    .assert(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, Indeterminate))
+                    .assert(hasText(label))
+                val indicator = onNodeWithTag(BUTTON_BUSY_TAG, useUnmergedTree = true)
+                    .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+                    .getBoundsInRoot()
+                val text = onNodeWithText(label, useUnmergedTree = true).getBoundsInRoot()
+                assertEquals(20.dp, indicator.right - indicator.left, "$label: the small indicator")
+                assertTrue(indicator.right <= text.left, "$label: the indicator before the label")
+            }
+        }
+    }
+
+    /** Busy, the destructive button is Material's disabled button, not `error`: nothing red is left to tap. */
+    @Test
+    fun theBusyDestructiveButtonIsNoLongerInError() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        setContent { Themed { BusyDestructiveAppButton("Deleting", Modifier.testTag(PRIMARY)) } }
+
+        val pixels = onNodeWithTag(PRIMARY).captureToImage().toPixelMap()
+        val fill = pixels[pixels.height / 2, pixels.height / 2]
+        assertFalse(fill.isNear(LightColors.error, FILL_TOLERANCE), "not error while busy")
     }
 
     @Test

@@ -4,9 +4,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
@@ -14,11 +12,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 
@@ -77,6 +73,25 @@ public fun DestructiveAppButton(
     FilledAction(ButtonLabel(text, leadingIcon), onClick, colors.error to colors.onError, modifier, enabled)
 }
 
+/**
+ * The [DestructiveAppButton] while its action runs, such as the start error's "Deleting" (start-error draft, section
+ * 8) and the delete flow's (delete-flow drafts, "New parts needed"): the same button disabled, with the small
+ * [AppProgressIndicator] before [text], exactly as [BusyPrimaryAppButton] is. It ignores taps and keeps Material's
+ * disabled colours, so it is no longer in `error` while it runs. The indicator is silent; the button reads as an
+ * indeterminate progress as well as disabled (A11Y-03).
+ */
+@Composable
+public fun BusyDestructiveAppButton(text: String, modifier: Modifier = Modifier) {
+    val colors = AppTheme.colors
+    FilledAction(
+        label = ButtonLabel(text, leadingIcon = null, busy = true),
+        onClick = {},
+        colors = colors.error to colors.onError,
+        modifier = modifier.semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
+        enabled = false,
+    )
+}
+
 @Composable
 private fun FilledAction(
     label: ButtonLabel,
@@ -85,7 +100,6 @@ private fun FilledAction(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val leadingIcon = label.leadingIcon
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = AppTheme.shapes.full
@@ -97,29 +111,14 @@ private fun FilledAction(
         enabled = enabled,
         shape = shape,
         colors = ButtonDefaults.buttonColors(containerColor = colors.first, contentColor = colors.second),
-        contentPadding = if (leadingIcon == null && !label.busy) {
-            ButtonDefaults.ContentPadding
-        } else {
-            ButtonDefaults.ButtonWithIconContentPadding
-        },
+        contentPadding = label.contentPadding,
         interactionSource = interaction,
     ) {
-        if (label.busy) {
-            AppProgressIndicator(
-                contentDescription = null,
-                modifier = Modifier.testTag(BUTTON_BUSY_TAG),
-                size = AppProgressIndicatorSize.Small,
-            )
-            Spacer(Modifier.width(AppTheme.spacing.x2))
-        } else if (leadingIcon != null) {
-            AppIcon(leadingIcon, contentDescription = null, modifier = Modifier.testTag(BUTTON_ICON_TAG))
-            Spacer(Modifier.width(AppTheme.spacing.x2))
-        }
-        AppText(text = label.text, style = AppTheme.typography.labelLarge.copy(textAlign = TextAlign.Center))
+        ButtonContent(label)
     }
 }
 
-/** The primary button enabled, disabled and busy, and the destructive one enabled and disabled. */
+/** The primary and the destructive button enabled, disabled and busy, and a busy tonal button. */
 @Preview
 @Composable
 private fun AppActionButtonsPreview(@PreviewParameter(PreviewConfigProvider::class) config: PreviewConfig) {
@@ -131,6 +130,8 @@ private fun AppActionButtonsPreview(@PreviewParameter(PreviewConfigProvider::cla
             BusyPrimaryAppButton(strings.sampleAction)
             DestructiveAppButton(strings.sampleAction, onClick = {}, leadingIcon = AppIcons.Delete)
             DestructiveAppButton(strings.sampleAction, onClick = {}, enabled = false)
+            BusyDestructiveAppButton(strings.sampleAction)
+            BusyAppButton(strings.sampleAction)
         }
     }
 }
