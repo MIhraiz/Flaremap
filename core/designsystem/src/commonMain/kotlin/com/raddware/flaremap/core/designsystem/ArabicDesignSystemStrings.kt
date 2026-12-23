@@ -124,5 +124,6 @@ internal object ArabicDesignSystemStrings : DesignSystemStrings {
 
     override fun confidenceSpoken(confidence: AppConfidence): String = "الثقة ${confidenceWord(confidence)}"
 
+    override val sampleEvidenceSummary: String = "من 6 إلى 24 ساعة: تلاها يوم أسوأ في 9 من 12 مرة"
     override val appLogo: String = "Flaremap"
 }
