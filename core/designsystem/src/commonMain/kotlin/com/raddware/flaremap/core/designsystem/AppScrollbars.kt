@@ -1,6 +1,7 @@
 package com.raddware.flaremap.core.designsystem
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -40,20 +41,43 @@ internal fun Modifier.scrollbars(
 } else {
     drawWithContent {
         drawContent()
-        drawThumb(vertical, isVertical = true, color)
-        drawThumb(horizontal, isVertical = false, color)
+        drawThumb(vertical.value, vertical.maxValue, isVertical = true, color)
+        drawThumb(horizontal.value, horizontal.maxValue, isVertical = false, color)
     }
 }
 
-private fun DrawScope.drawThumb(state: ScrollState, isVertical: Boolean, color: Color) {
+/**
+ * [scrollbars] for a lazy list of rows of one height, such as [AppCodeBlock]'s lines: the vertical range is the first
+ * row's height times the number of rows.
+ */
+internal fun Modifier.scrollbars(
+    horizontal: ScrollState,
+    vertical: LazyListState,
+    color: Color,
+    enabled: Boolean,
+): Modifier = if (!enabled) {
+    this
+} else {
+    drawWithContent {
+        drawContent()
+        val list = vertical.layoutInfo
+        val row = list.visibleItemsInfo.firstOrNull()?.size ?: 0
+        val content = row * list.totalItemsCount + list.beforeContentPadding + list.afterContentPadding
+        val value = row * vertical.firstVisibleItemIndex + vertical.firstVisibleItemScrollOffset
+        drawThumb(value, content - list.viewportSize.height, isVertical = true, color)
+        drawThumb(horizontal.value, horizontal.maxValue, isVertical = false, color)
+    }
+}
+
+private fun DrawScope.drawThumb(value: Int, maxValue: Int, isVertical: Boolean, color: Color) {
     // Before the first measure the range is unbounded; with nothing to scroll there is no bar.
-    val scrollable = state.maxValue in 1 until Int.MAX_VALUE
+    val scrollable = maxValue in 1 until Int.MAX_VALUE
     val area = if (isVertical) size.height else size.width
     val trackStart = TrackEndInset.toPx()
     val track = area - 2 * trackStart
     if (scrollable && track > 0f) {
-        val length = (track * area / (area + state.maxValue)).coerceIn(ThumbMinLength.toPx().coerceAtMost(track), track)
-        val along = trackStart + (track - length) * state.value / state.maxValue
+        val length = (track * area / (area + maxValue)).coerceIn(ThumbMinLength.toPx().coerceAtMost(track), track)
+        val along = trackStart + (track - length) * value.coerceAtMost(maxValue) / maxValue
         val thickness = ThumbThickness.toPx()
         val across = (if (isVertical) size.width else size.height) - ThumbEdgeInset.toPx() - thickness
         val topLeft = if (isVertical) Offset(across, along) else Offset(along, across)

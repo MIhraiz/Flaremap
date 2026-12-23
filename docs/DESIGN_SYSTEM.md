@@ -700,6 +700,7 @@ next design round is in `docs/designs/FOLLOW-UPS.md`.
 | `ic_mask` | "Mask the app preview" in Privacy and lock: a hatched square (settings design, `icons/`) | no |
 | `ic_hidden` | A hidden person in Privacy and lock: a person with a slash (settings design, `icons/`) | no |
 | `ic_storage` | What is stored row in the Settings list: a storage drum (settings design, `icons/`) | no |
+| `ic_crash_report` | Logs and reports row in the Settings list: a bug (follow-ups design, F2, `icons/`) | no |
 | `ic_drag_handle` | The reorder handle of a metric row in the illness editor (illness-profiles design, `icons/`) | no |
 | `ic_restore` | Restore an archived illness (illness-profiles design, `icons/`) | no |
 | `ic_scale`, `ic_yes_no`, `ic_count`, `ic_duration`, `ic_bristol`, `ic_body_area` | The metric types Scale 0 to 10 (also the check-ins count of What is stored, S952), Yes or no, Count, Duration, Bristol and Body area; Photo uses `ic_camera` and Note `ic_note` (illness-profiles design, `icons/`) | no |

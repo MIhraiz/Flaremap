@@ -112,6 +112,22 @@ public fun IconAppSwitchRow(
     }
 }
 
+/**
+ * A settings switch row without an icon (follow-ups design, F2, "Keep a local log"): the [label] with the [line] under
+ * it, then the switch. The same control as [IconAppSwitchRow] otherwise (A11Y-03).
+ */
+@Composable
+public fun LineAppSwitchRow(
+    label: String,
+    line: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spec = SwitchRowSpec(label, line, checked, enabled = true, mark = null)
+    SwitchListRow(spec, onCheckedChange, modifier, leading = null)
+}
+
 /** What [SwitchListRow] draws besides its leading mark. */
 internal class SwitchRowSpec(
     val label: String,
@@ -132,7 +148,7 @@ internal fun SwitchListRow(
     spec: SwitchRowSpec,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    leading: @Composable () -> Unit,
+    leading: (@Composable () -> Unit)?,
 ) {
     val colors = AppTheme.colors
     val interaction = remember { MutableInteractionSource() }

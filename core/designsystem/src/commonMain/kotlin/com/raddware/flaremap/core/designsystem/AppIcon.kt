@@ -36,6 +36,7 @@ import flaremap.core.designsystem.generated.resources.ic_close
 import flaremap.core.designsystem.generated.resources.ic_coach
 import flaremap.core.designsystem.generated.resources.ic_coach_filled
 import flaremap.core.designsystem.generated.resources.ic_count
+import flaremap.core.designsystem.generated.resources.ic_crash_report
 import flaremap.core.designsystem.generated.resources.ic_date_range
 import flaremap.core.designsystem.generated.resources.ic_delete
 import flaremap.core.designsystem.generated.resources.ic_drag_handle
@@ -170,6 +171,8 @@ public object AppIcons {
     public val Hidden: AppIconSource = AppIconSource(Res.drawable.ic_hidden, mirrorsInRtl = false)
     public val Storage: AppIconSource = AppIconSource(Res.drawable.ic_storage, mirrorsInRtl = false)
 
+    public val CrashReport: AppIconSource = AppIconSource(Res.drawable.ic_crash_report, mirrorsInRtl = false)
+
     // Illness profiles (design 04): the reorder handle, Restore and the metric types.
     public val DragHandle: AppIconSource = AppIconSource(Res.drawable.ic_drag_handle, mirrorsInRtl = false)
     public val Restore: AppIconSource = AppIconSource(Res.drawable.ic_restore, mirrorsInRtl = false)
@@ -257,6 +260,7 @@ public object AppIcons {
         Mask,
         Hidden,
         Storage,
+        CrashReport,
         DragHandle,
         Restore,
         Scale,
