@@ -1,5 +1,6 @@
 package com.raddware.flaremap.feature.onboarding.impl
 
+import com.raddware.flaremap.core.common.AppError
 import com.raddware.flaremap.core.common.Outcome
 import com.raddware.flaremap.core.data.illnesses.IllnessDetails
 import com.raddware.flaremap.core.data.illnesses.IllnessTemplate
@@ -11,6 +12,7 @@ import com.raddware.flaremap.core.data.onboarding.StartPoint
 import com.raddware.flaremap.core.data.people.Person
 import com.raddware.flaremap.core.data.people.PersonDetails
 import com.raddware.flaremap.core.data.people.Relation
+import com.raddware.flaremap.core.data.reminders.EveningTimeRepository
 import com.raddware.flaremap.core.data.trackers.InputStyle
 import com.raddware.flaremap.core.data.trackers.TrackerDefinition
 import com.raddware.flaremap.core.data.trackers.TrackerKey
@@ -21,6 +23,7 @@ import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.mvi.ScreenPhase
 import com.raddware.flaremap.core.mvi.StoreLogic
 import com.raddware.flaremap.core.testing.FakeActivePerson
+import com.raddware.flaremap.core.testing.FakeEveningTimeRepository
 import com.raddware.flaremap.core.testing.FakeIllnessRepository
 import com.raddware.flaremap.core.testing.FakeMetricRepository
 import com.raddware.flaremap.core.testing.FakeOnboardingIllnesses
@@ -69,6 +72,14 @@ open class OnboardingStoreTest {
     internal val trackers = FakeTrackerRepository(trackerDefinitions, people = people)
     internal val sleep = FakeSleepData()
     internal val workDays = FakeWorkDaysRepository(sleep, people)
+    internal val evening = FakeEveningTimeRepository(people)
+
+    /** Makes only the evening time's writes fail, so the reads after them still succeed. */
+    internal var eveningWriteFailure: AppError? = null
+    private val eveningWrites = object : EveningTimeRepository by evening {
+        override suspend fun set(personId: String, minuteOfDay: Int?): Outcome<Unit> =
+            eveningWriteFailure?.let { Outcome.Failure(it) } ?: evening.set(personId, minuteOfDay)
+    }
 
     /** The region's first day as the platforms number it ([RegionWeek]): Monday unless a test sets another. */
     internal var firstDay = 2
@@ -81,6 +92,7 @@ open class OnboardingStoreTest {
             MetricsStepWork(illnesses, metrics, activePerson),
             TrackersStepWork(trackers, trackerDefinitions, activePerson),
             WorkDaysStepWork(workDays, activePerson) { firstDay },
+            ReminderStepWork(eveningWrites, activePerson),
         ),
         navigation,
         toasts,

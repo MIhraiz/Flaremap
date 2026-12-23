@@ -49,6 +49,7 @@ internal data class OnboardingAnswers(
     val metrics: MetricsAnswer = MetricsAnswer(),
     val trackers: TrackersAnswer = TrackersAnswer(),
     val workDays: WorkDaysAnswer = WorkDaysAnswer(),
+    val reminder: ReminderAnswer = ReminderAnswer(),
 )
 
 /**
@@ -89,6 +90,13 @@ internal data class TrackersAnswer(
  */
 @Immutable
 internal data class WorkDaysAnswer(val order: List<Weekday> = Weekday.entries, val chosen: Set<Weekday> = emptySet())
+
+/** 8:00 PM, the evening shown while no time is stored (onboarding drafts; S1018). */
+internal const val DEFAULT_EVENING: Int = 20 * 60
+
+/** The reminder step: the evening time in minutes after local midnight (S924). */
+@Immutable
+internal data class ReminderAnswer(val minuteOfDay: Int = DEFAULT_EVENING)
 
 /** One illness on the metrics step with its active [metrics]. */
 @Immutable
@@ -148,6 +156,9 @@ internal sealed interface OnboardingIntent {
 
     /** A day's row on the work or school days step. */
     data class DayTicked(val day: Weekday, val ticked: Boolean) : OnboardingInput
+
+    /** The time typed on the reminder step, in minutes after local midnight. */
+    data class ReminderTimeChanged(val minuteOfDay: Int) : OnboardingInput
 }
 
 /** What the person changes on a step: applied at once, none waiting for another (MVI-12). */
@@ -193,4 +204,6 @@ internal sealed interface OnboardingPartial {
     data class TrackerTicked(val key: TrackerKey, val ticked: Boolean) : OnboardingPartial
 
     data class DayTicked(val day: Weekday, val ticked: Boolean) : OnboardingPartial
+
+    data class ReminderTimeChanged(val minuteOfDay: Int) : OnboardingPartial
 }
