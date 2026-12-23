@@ -129,8 +129,11 @@ internal sealed interface StartErrorIntent {
     /** The question's box was ticked or cleared. */
     data class SetUnderstood(val isUnderstood: Boolean) : StartErrorIntent
 
-    /** "Delete everything", and "Try again" after a delete that did not finish. */
-    data object DeleteEverything : StartErrorIntent
+    /**
+     * "Delete everything", and "Try again" after a delete that did not finish. The screen gives no [confirmation]: the
+     * Store adds the one it was given under ([StartFreshConfirmation]), and without one nothing is deleted.
+     */
+    data class DeleteEverything(val confirmation: Int? = null) : StartErrorIntent
 }
 
 internal sealed interface StartErrorPartial {
