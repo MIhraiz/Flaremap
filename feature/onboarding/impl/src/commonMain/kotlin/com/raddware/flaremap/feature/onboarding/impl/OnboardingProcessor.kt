@@ -70,6 +70,9 @@ internal class OnboardingProcessor(
             is OnboardingIntent.DayTicked -> emit(
                 Output.Partial(OnboardingPartial.DayTicked(intent.day, intent.ticked)),
             )
+
+            is OnboardingIntent.ReminderTimeChanged ->
+                emit(Output.Partial(OnboardingPartial.ReminderTimeChanged(intent.minuteOfDay)))
         }
     }
 

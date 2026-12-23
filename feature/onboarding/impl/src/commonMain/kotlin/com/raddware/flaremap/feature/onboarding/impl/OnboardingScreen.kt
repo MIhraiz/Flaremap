@@ -118,7 +118,7 @@ private fun OnboardingStepFrame(state: OnboardingState, onIntent: (OnboardingInt
 
             OnboardingStep.WorkDays -> WorkDaysStepContent(state.answers.workDays, enabled = !state.isMoving, onIntent)
 
-            OnboardingStep.Reminder -> Unit
+            OnboardingStep.Reminder -> ReminderStepContent(state.answers.reminder, onIntent)
         }
     }
 }

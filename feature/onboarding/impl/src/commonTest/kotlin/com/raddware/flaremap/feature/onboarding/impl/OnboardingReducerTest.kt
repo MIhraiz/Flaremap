@@ -39,6 +39,7 @@ class OnboardingReducerTest {
     private val itchOptional = OnboardingPartial.RequiredChanged("itch", required = false)
     private val stressOn = OnboardingPartial.TrackerTicked(TrackerKey.Stress, ticked = true)
     private val mondayOn = OnboardingPartial.DayTicked(Weekday.Monday, ticked = true)
+    private val ninePm = OnboardingPartial.ReminderTimeChanged(21 * 60)
     private val caredFor = OnboardingPartial.RelationChosen(Relation.CaredFor)
 
     private class Row(
@@ -64,6 +65,9 @@ class OnboardingReducerTest {
 
     private fun OnboardingState.withWorkDays(days: WorkDaysAnswer) = copy(answers = answers.copy(workDays = days))
 
+    private fun OnboardingState.withReminder(minuteOfDay: Int) =
+        copy(answers = answers.copy(reminder = ReminderAnswer(minuteOfDay)))
+
     /** [state] showing the work days step, as [shownWorkDays] shows it, not busy. */
     private fun workDaysIn(state: OnboardingState) =
         state.copy(step = OnboardingStep.WorkDays, showsMetrics = true, isMoving = false)
@@ -85,6 +89,7 @@ class OnboardingReducerTest {
         Row("loading", loading, itchOptional, loading.withMetrics(MetricsAnswer(emptyList()))),
         Row("loading", loading, stressOn, loading.withTrackers(TrackersAnswer(ticked = setOf(TrackerKey.Stress)))),
         Row("loading", loading, mondayOn, loading.withWorkDays(WorkDaysAnswer(chosen = setOf(Weekday.Monday)))),
+        Row("loading", loading, ninePm, loading.withReminder(21 * 60)),
         Row("content", content, OnboardingPartial.Loading, content.copy(phase = ScreenPhase.Loading)),
         Row("content", content, loaded, trackersIn(content)),
         Row("content", content, failure, content.copy(phase = ScreenPhase.Error(ScreenError.Unexpected))),
@@ -100,6 +105,7 @@ class OnboardingReducerTest {
         Row("content", content, itchOptional, content.withMetrics(MetricsAnswer(emptyList()))),
         Row("content", content, stressOn, content.withTrackers(TrackersAnswer(ticked = setOf(TrackerKey.Stress)))),
         Row("content", content, mondayOn, content.withWorkDays(WorkDaysAnswer(chosen = setOf(Weekday.Monday)))),
+        Row("content", content, ninePm, content.withReminder(21 * 60)),
         Row("moving", moving, OnboardingPartial.Loading, moving.copy(phase = ScreenPhase.Loading)),
         Row("moving", moving, loaded, trackersIn(moving)),
         Row("moving", moving, failure, moving.copy(phase = ScreenPhase.Error(ScreenError.Unexpected))),
@@ -115,6 +121,7 @@ class OnboardingReducerTest {
         Row("moving", moving, itchOptional, moving.withMetrics(MetricsAnswer(emptyList()))),
         Row("moving", moving, stressOn, moving.withTrackers(TrackersAnswer(ticked = setOf(TrackerKey.Stress)))),
         Row("moving", moving, mondayOn, moving.withWorkDays(WorkDaysAnswer(chosen = setOf(Weekday.Monday)))),
+        Row("moving", moving, ninePm, moving.withReminder(21 * 60)),
         Row("leaving", leaving, OnboardingPartial.Loading, leaving.copy(phase = ScreenPhase.Loading)),
         Row("leaving", leaving, loaded, trackersIn(leaving)),
         Row("leaving", leaving, failure, leaving.copy(phase = ScreenPhase.Error(ScreenError.Unexpected))),
@@ -130,6 +137,7 @@ class OnboardingReducerTest {
         Row("leaving", leaving, itchOptional, leaving.withMetrics(MetricsAnswer(emptyList()))),
         Row("leaving", leaving, stressOn, leaving.withTrackers(TrackersAnswer(ticked = setOf(TrackerKey.Stress)))),
         Row("leaving", leaving, mondayOn, leaving.withWorkDays(WorkDaysAnswer(chosen = setOf(Weekday.Monday)))),
+        Row("leaving", leaving, ninePm, leaving.withReminder(21 * 60)),
         Row("failed", failed, OnboardingPartial.Loading, failed.copy(phase = ScreenPhase.Loading)),
         Row("failed", failed, loaded, trackersIn(failed)),
         Row("failed", failed, failure, failed.copy(phase = ScreenPhase.Error(ScreenError.Unexpected))),
@@ -145,11 +153,12 @@ class OnboardingReducerTest {
         Row("failed", failed, itchOptional, failed.withMetrics(MetricsAnswer(emptyList()))),
         Row("failed", failed, stressOn, failed.withTrackers(TrackersAnswer(ticked = setOf(TrackerKey.Stress)))),
         Row("failed", failed, mondayOn, failed.withWorkDays(WorkDaysAnswer(chosen = setOf(Weekday.Monday)))),
+        Row("failed", failed, ninePm, failed.withReminder(21 * 60)),
     )
 
     @Test
     fun everyPartialInEveryKindOfState() {
-        assertEquals(75, table.size)
+        assertEquals(80, table.size)
         table.forEach { row ->
             val reduced = OnboardingReducer.reduce(row.state, row.partial)
             assertEquals(row.expected, reduced, "${row.partial} in ${row.name}")

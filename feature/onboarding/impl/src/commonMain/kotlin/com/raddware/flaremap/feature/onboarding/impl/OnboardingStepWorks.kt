@@ -15,6 +15,7 @@ internal class OnboardingStepWorks(
     private val metrics: MetricsStepWork,
     private val trackers: TrackersStepWork,
     private val workDays: WorkDaysStepWork,
+    private val reminder: ReminderStepWork,
 ) {
     /** The work of [step]. */
     fun of(step: OnboardingStep): OnboardingStepWork = when (step) {
@@ -23,7 +24,7 @@ internal class OnboardingStepWorks(
         OnboardingStep.Metrics -> metrics
         OnboardingStep.Trackers -> trackers
         OnboardingStep.WorkDays -> workDays
-        OnboardingStep.Reminder -> MarkerOnly
+        OnboardingStep.Reminder -> reminder
     }
 
     /** What is stored for every step, read once by Load. */
@@ -48,6 +49,7 @@ internal class OnboardingStepWorks(
             { metrics.read().into { answers = answers.copy(metrics = it) } },
             { trackers.read().into { answers = answers.copy(trackers = it) } },
             { workDays.read().into { answers = answers.copy(workDays = it) } },
+            { reminder.read().into { answers = answers.copy(reminder = it) } },
         )
         for (read in reads) {
             val done = read()

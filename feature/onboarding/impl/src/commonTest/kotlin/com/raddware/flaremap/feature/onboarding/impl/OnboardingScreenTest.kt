@@ -13,11 +13,13 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
 import com.raddware.flaremap.core.data.dataStrings
 import com.raddware.flaremap.core.data.illnesses.Illness
@@ -235,6 +237,25 @@ class OnboardingScreenTest {
         onNodeWithText(english.weekday(Weekday.Monday)).performClick()
 
         assertEquals(listOf<OnboardingIntent>(OnboardingIntent.DayTicked(Weekday.Monday, true)), sent)
+    }
+
+    /** The reminder step shows the time in Material's boxes and sends the time typed (S1019). */
+    @Test
+    fun theReminderStepSendsTheTimeTyped() = runComposeUiTest {
+        setContent {
+            Themed {
+                OnboardingScreen(
+                    step(OnboardingStep.Reminder).copy(answers = OnboardingAnswers(reminder = ReminderAnswer(21 * 60))),
+                    sent::add,
+                )
+            }
+        }
+
+        // The second field is the minute's, at either clock.
+        onAllNodes(hasSetTextAction())[1].performTextReplacement("45")
+        waitForIdle()
+
+        assertEquals(listOf<OnboardingIntent>(OnboardingIntent.ReminderTimeChanged(21 * 60 + 45)), sent)
     }
 
     @Test

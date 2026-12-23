@@ -25,11 +25,6 @@ internal interface OnboardingStepWork {
     suspend fun <T> skip(marker: suspend () -> Outcome<T>): Outcome<T> = marker()
 }
 
-/** A step whose answer is not stored yet: "Next" stores only the step after it. Each step's own work replaces it. */
-internal object MarkerOnly : OnboardingStepWork {
-    override suspend fun <T> next(state: () -> OnboardingState, marker: suspend () -> Outcome<T>): Outcome<T> = marker()
-}
-
 /**
  * What onboarding reads and writes besides each step's answer: the start, the marker of the step shown ([progress])
  * and whether the metrics step is one of the steps. The person being set up is the active person, who during

@@ -63,6 +63,9 @@ internal object OnboardingReducer : Reducer<OnboardingState, OnboardingPartial> 
         is OnboardingPartial.DayTicked -> state.withAnswers {
             it.copy(workDays = it.workDays.copy(chosen = it.workDays.chosen.toggled(partial.day, partial.ticked)))
         }
+
+        is OnboardingPartial.ReminderTimeChanged ->
+            state.withAnswers { it.copy(reminder = ReminderAnswer(partial.minuteOfDay)) }
     }
 }
 
