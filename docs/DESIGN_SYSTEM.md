@@ -480,6 +480,7 @@ in a pane), `rowGap`, `sectionPadding` and `sectionGap`, the list pane's width a
 | `screenMargin` (compact / medium / expanded and larger) | 16 / 24 / 32 | 12 / 16 / 24 |
 | `cardGap` (the same) | 8 / 12 / 16 | 8 / 8 / 12 |
 | `cardPadding` | 16 | 12 |
+| `modalActionHeight` | 56 | 40 |
 | `listPaneWidth`, `paneGap` | 320, 16 | 280, 12 |
 | `paneInset` | 16 | 12 |
 | `textGap` | 8 | 6 |

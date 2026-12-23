@@ -25,6 +25,8 @@ public data class AppSpacing(
     val cardPadding: Dp,
     /** The smallest touch target of any interactive element, however small it looks (A11Y-01). */
     val minTouchTarget: Dp,
+    /** The least height of a sheet's or dialog's action, such as its Save (`DESIGN_SYSTEM.md` section 6). */
+    val modalActionHeight: Dp,
     /** Between the window edge and the content; read through `AppTheme.screenMargin`. */
     val screenMargin: ByWindowSize,
     /** Between cards; read through `AppTheme.cardGap`. */
@@ -74,6 +76,7 @@ internal val DefaultSpacing = AppSpacing(
     x12 = 48.dp,
     cardPadding = 16.dp,
     minTouchTarget = 48.dp,
+    modalActionHeight = 56.dp,
     screenMargin = ByWindowSize(compact = 16.dp, medium = 24.dp, expanded = 32.dp),
     cardGap = ByWindowSize(compact = 8.dp, medium = 12.dp, expanded = 16.dp),
     listPaneWidth = 320.dp,
@@ -98,6 +101,7 @@ internal val DefaultSpacing = AppSpacing(
 internal val CompactSpacing = DefaultSpacing.copy(
     cardPadding = 12.dp,
     minTouchTarget = 40.dp,
+    modalActionHeight = 40.dp,
     screenMargin = ByWindowSize(compact = 12.dp, medium = 16.dp, expanded = 24.dp),
     cardGap = ByWindowSize(compact = 8.dp, medium = 8.dp, expanded = 12.dp),
     listPaneWidth = 280.dp,

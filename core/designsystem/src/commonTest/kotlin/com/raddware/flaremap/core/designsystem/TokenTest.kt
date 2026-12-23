@@ -82,6 +82,7 @@ class TokenTest {
         assertEquals(16.dp, spacing.cardPadding)
         assertEquals(48.dp, spacing.minTouchTarget)
         assertEquals(320.dp, spacing.listPaneWidth)
+        assertEquals(56.dp, spacing.modalActionHeight)
         assertEquals(16.dp, spacing.paneGap)
     }
 
@@ -114,6 +115,7 @@ class TokenTest {
         assertEquals(ByWindowSize(compact = 12.dp, medium = 16.dp, expanded = 24.dp), compact.screenMargin)
         assertEquals(ByWindowSize(compact = 8.dp, medium = 8.dp, expanded = 12.dp), compact.cardGap)
         assertEquals(280.dp, compact.listPaneWidth)
+        assertEquals(40.dp, compact.modalActionHeight)
         assertEquals(12.dp, compact.paneGap)
         // HANDOFF-21.md 3.2 and the frame: content 12 inside its pane, name to text 6, card 4 under the bar.
         assertEquals(12.dp, compact.paneInset)
