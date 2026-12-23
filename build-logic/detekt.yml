@@ -83,8 +83,11 @@ Compose:
     # container and read only by `AppModalMenu`, as LocalInSupportingPane is for `AppModalForm`; and LocalAppMenuAnchors,
     # internal, the window's register of menu anchors, provided by `AppWindowSizeProvider` and read by
     # `Modifier.appMenuAnchor` and the menu scene.
+    # P1 DS4j (decision S1180): LocalAppPointerPresses, internal to `core:designsystem`: whether a press is held in the
+    # window, provided by `AppPointerPressRoot` at the app's root and by the sheet and dialog containers, read by the
+    # duration input. A local, because a navigation entry's content takes no parameters.
     # Any other name still fails. The list matches names only, so one of these names declared elsewhere passes.
-    allowedCompositionLocals: LocalAppPalette,LocalAppTypography,LocalAppShapes,LocalSpacing,LocalIsDarkTheme,LocalReducedMotion,LocalAppDensity,LocalAppImages,LocalAppWindowSize,LocalListBesideDetail,LocalShellBottomInset,LocalShellStartInset,LocalInSupportingPane,LocalAppLanguage,LocalAppStrings,LocalAppBackInterception,LocalAppToastLayer,LocalInMenu,LocalAppMenuAnchors
+    allowedCompositionLocals: LocalAppPalette,LocalAppTypography,LocalAppShapes,LocalSpacing,LocalIsDarkTheme,LocalReducedMotion,LocalAppDensity,LocalAppImages,LocalAppWindowSize,LocalListBesideDetail,LocalShellBottomInset,LocalShellStartInset,LocalInSupportingPane,LocalAppLanguage,LocalAppStrings,LocalAppBackInterception,LocalAppToastLayer,LocalInMenu,LocalAppMenuAnchors,LocalAppPointerPresses
   ModifierMissing:
     # UI-08: a feature's composables are `internal` (MOD-03), so the default (public only) would read none of them.
     # This reads public and internal ones, which tightens the rule.

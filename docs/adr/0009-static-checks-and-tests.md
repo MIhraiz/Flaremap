@@ -118,7 +118,7 @@ Result: the trial passes on Kotlin 2.4.21, AGP 9.3.3 and Gradle 9.5.1, and detek
   KT-02 architecture test); `EmptyCatchBlock` has no name allowance; `InjectDispatcher` excludes exactly the
   files of `ALLOWED_DISPATCHERS`. A KT-05 architecture test compares the two lists, so a change to one fails
   until the other follows; it was seen to fail on a planted extra entry.
-  compose-rules' `CompositionLocalAllowlist` (under `Compose:`) allows nineteen locals by name, eighteen of `core:designsystem`
+  compose-rules' `CompositionLocalAllowlist` (under `Compose:`) allows twenty locals by name, nineteen of `core:designsystem`
   and one of `:composeApp`:
   the nine theme locals (C18, the window size from C20, the density from C34 step 35, `LocalAppImages` from B04, ADR 0007), because a
   theme cannot provide its tokens without composition locals and the rule flags every new one; and
@@ -156,6 +156,11 @@ Result: the trial passes on Kotlin 2.4.21, AGP 9.3.3 and Gradle 9.5.1, and detek
   anchors, provided by `AppWindowSizeProvider`, written by `Modifier.appMenuAnchor` and read by the menu scene. A
   local, because the control that marks itself and the menu that opens under it are in different entries, which
   share nothing but the window.
+  `LocalAppPointerPresses` (P1 DS4j, S1180), internal to `core:designsystem`: whether a press is held in the window,
+  provided by `AppPointerPressRoot` at the app's root (`StartupGate`) and by the sheet and dialog containers for their
+  own windows, and read by the duration input, whose open fields wait for the release before they close. A local,
+  because a navigation entry's content takes no parameters, so the press watched at the window's root can reach an
+  input inside a screen only through a local.
   It switches nothing off: any other name still fails
   (seen on a plant), and since the list matches names only, a local with one of those names elsewhere
   passes (`UNVERIFIED.md`). `UnusedPrivateFunction` ignores functions annotated `@Preview` (C19), because UI-07
