@@ -1574,6 +1574,23 @@ saved state, also from a route saved without one.
 - A stack per top-level destination in the foundation: nothing there could exercise it (added for P1 by the
   amendment of 2026-12-05).
 
+### Addendum, 2026-12-23: the check-in is an editor too
+
+Integrator's choices, 2026-12-23, for the owner to review (S1129, S1130). The owner answered "Ask there too" for the
+metric editor and "Yes, ask there too" for the person editor (2026-12-22); the check-in follows them.
+
+- **The check-in registers.** `CheckInViewModel` is in `EditorDrafts` from its creation until it is cleared, and its
+  draft is the answer of its `backAction`. A navigation that would drop a half-filled check-in, half-typed notes
+  included, asks "Discard changes?", and while its save runs the check-in on top refuses every navigation, so nothing
+  covers it. Over an editor that has changes too it is one question: the held change names every editor it would drop,
+  and "Discard" drops them all. Closing the check-in asks about the check-in alone, and the editor under it stays.
+- **Its number is never used again.** `AppNavigator` counts past every check-in that was ever in its stacks, restored
+  ones included, so one opened while the last still slides out is not equal to it and does not get its finished State.
+  The count is in the stacks' one setter and not in an `EditorOpenings`: that one looks at the stacks when it is made,
+  which for the navigator itself is before the restore, and a restored check-in's number could then come back.
+  One edge is left, for both: the saved stacks leave out a screen that waits to leave, so after a process end its number
+  can be given again. That is harmless until such a screen keeps text of its own in saved state (`UNVERIFIED.md`).
+
 ## Consequences
 
 - Each new feature touches `:composeApp` in three places: entries, route registration, navigation
