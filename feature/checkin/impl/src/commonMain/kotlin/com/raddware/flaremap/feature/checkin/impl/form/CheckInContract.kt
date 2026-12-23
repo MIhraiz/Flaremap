@@ -19,7 +19,9 @@ import com.raddware.flaremap.core.navigation.EditorDraft
  * [form] is what the user has entered and [loaded] what it was filled with, so [isChanged] tells whether Close would
  * drop something. [illnesses] are the person's own active ones, followed while the check-in is open. [step] is how far
  * it has come. [pendingMetrics] are the notes whose field holds typing that [form] does not have yet (UI-12), one by
- * one, so a note that is no longer shown holds nothing up.
+ * one, so a note that is no longer shown holds nothing up. [invalidMetrics] are the durations whose fields hold
+ * something that is no duration. [noteRevisions] counts, for each note, how often its text was replaced by something
+ * else than typing, so its field is filled again and typing from before that is dropped.
  *
  * What the screen shows beside these is worked out from them and never stored (MVI-01).
  */
@@ -33,6 +35,8 @@ internal data class CheckInState(
     val question: CheckInQuestion? = null,
     val error: CheckInError? = null,
     val pendingMetrics: Set<String> = emptySet(),
+    val invalidMetrics: Set<String> = emptySet(),
+    val noteRevisions: Map<String, Int> = emptyMap(),
 ) {
     /** The illnesses this check-in is about, in the person's order. One archived meanwhile is no longer among them. */
     val selected: List<CheckInIllness> get() = illnesses.filter { it.id in form.illnessIds }
@@ -42,13 +46,15 @@ internal data class CheckInState(
     /** Whether the form takes changes: shown, with no save running and not done. */
     val isEditable: Boolean get() = phase is ScreenPhase.Content && step == CheckInStep.Editing
 
-    /** Whether a field on screen holds typing that [form] does not have yet. */
+    /** Whether a field on screen holds typing that [form] does not have: not yet, or because it is not valid. */
     val hasPendingInput: Boolean
-        get() = selected.any { illness -> illness.metrics.any { it.id in pendingMetrics } }
+        get() = selected.any { illness ->
+            illness.metrics.any { it.id in pendingMetrics || it.id in invalidMetrics }
+        }
 
     /**
      * Whether Save is enabled: with no illness selected it is not (owner, 2026-11-30, 06-b8), nor while typing has not
-     * reached [form] (UI-12). Metrics may all be empty.
+     * reached [form] or is not valid (UI-12). Metrics may all be empty.
      */
     val canSave: Boolean get() = isEditable && selected.isNotEmpty() && !hasPendingInput
 
@@ -60,6 +66,13 @@ internal data class CheckInState(
             }
             EntryDetails(illness.id, EntrySource.Sheet, readings)
         }
+
+    /** Whether "Clear" has something to clear: a value, or typing that is not one yet. */
+    fun canClear(metricId: String): Boolean =
+        metricId in form.values || metricId in pendingMetrics || metricId in invalidMetrics
+
+    /** Which filling of the note's field its typing belongs to. */
+    fun noteRevision(metricId: String): Int = noteRevisions[metricId] ?: 0
 
     /** Whether the metric shows "From the last entry": it has a value, and it is the last entry's. */
     fun isFromLastEntry(illness: CheckInIllness, metricId: String): Boolean =
@@ -181,6 +194,12 @@ internal sealed interface CheckInIntent {
     /** A metric's new value, or `null` for its "Clear" button (owner, 2026-12-22). */
     data class ChangeValue(val metricId: String, val value: ReadingValue?) : CheckInIntent
 
+    /** A note's text as typed, from the field filled at [revision] ([CheckInState.noteRevision]). */
+    data class ChangeNote(val metricId: String, val text: String, val revision: Int) : CheckInIntent
+
+    /** A duration's own fields now hold something that is no duration, or no longer do. */
+    data class InputInvalid(val metricId: String, val isInvalid: Boolean) : CheckInIntent
+
     /** A note's field now holds typing that State does not have yet, or no longer does (UI-12). */
     data class InputPending(val metricId: String, val isPending: Boolean) : CheckInIntent
 
@@ -215,6 +234,9 @@ internal sealed interface CheckInPartial {
     /** Whose check-in it is, before their illnesses are read, so "Try again" is for the same person (S1123). */
     data class PersonFound(val person: CheckInPerson) : CheckInPartial
 
+    /** With no illness to enter anything for, it goes over to [person], with nothing of the first one's (S1134). */
+    data class PersonChanged(val person: CheckInPerson) : CheckInPartial
+
     /**
      * The illnesses of [person], first or after a change; nobody has none. The first one fills the form, and a later
      * one only fills the metrics that were not offered before, so nothing entered is overwritten (UI-12).
@@ -231,7 +253,12 @@ internal sealed interface CheckInPartial {
 
     data class ValueChanged(val metricId: String, val value: ReadingValue?) : CheckInPartial
 
+    /** Typing from a field that was filled again since, at a later revision, is dropped. */
+    data class NoteChanged(val metricId: String, val text: String, val revision: Int) : CheckInPartial
+
     data class InputPending(val metricId: String, val isPending: Boolean) : CheckInPartial
+
+    data class InputInvalid(val metricId: String, val isInvalid: Boolean) : CheckInPartial
 
     data class LastRepeated(val illnessId: String) : CheckInPartial
 

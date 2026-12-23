@@ -1,6 +1,7 @@
 package com.raddware.flaremap.feature.checkin.impl.form
 
 import com.raddware.flaremap.core.data.checkin.ReadingValue
+import com.raddware.flaremap.core.data.illnesses.MetricType
 import com.raddware.flaremap.core.mvi.Reducer
 import com.raddware.flaremap.core.mvi.ScreenPhase
 
@@ -17,6 +18,10 @@ internal object CheckInReducer : Reducer<CheckInState, CheckInPartial> {
 
         is CheckInPartial.PersonFound -> state.copy(person = partial.person)
 
+        // One that saves or has left never becomes a new, editable check-in under another person.
+        is CheckInPartial.PersonChanged ->
+            if (state.step == CheckInStep.Editing) CheckInState(person = partial.person) else state
+
         is CheckInPartial.Loaded -> loaded(state, partial)
 
         is CheckInPartial.Failed ->
@@ -30,15 +35,23 @@ internal object CheckInReducer : Reducer<CheckInState, CheckInPartial> {
 
         is CheckInPartial.IllnessToggled -> state.edited { it.toggled(partial.illnessId) }
 
-        is CheckInPartial.ValueChanged -> state.edited { it.with(partial.metricId, partial.value) }
+        is CheckInPartial.ValueChanged ->
+            state.edited { it.with(partial.metricId, partial.value) }
+                .let { if (partial.value == null) it.refilled(setOf(partial.metricId)) else it }
+                .let { it.copy(invalidMetrics = it.invalidMetrics - partial.metricId) }
 
-        is CheckInPartial.InputPending -> state.copy(
-            pendingMetrics = if (partial.isPending) {
-                state.pendingMetrics + partial.metricId
+        is CheckInPartial.NoteChanged ->
+            if (partial.revision == state.noteRevision(partial.metricId)) {
+                state.edited { it.with(partial.metricId, ReadingValue.Text(partial.text)) }
             } else {
-                state.pendingMetrics - partial.metricId
-            },
-        )
+                state
+            }
+
+        is CheckInPartial.InputPending ->
+            state.copy(pendingMetrics = state.pendingMetrics.with(partial.metricId, partial.isPending))
+
+        is CheckInPartial.InputInvalid ->
+            state.copy(invalidMetrics = state.invalidMetrics.with(partial.metricId, partial.isInvalid))
 
         is CheckInPartial.LastRepeated -> repeated(state, partial.illnessId)
 
@@ -93,6 +106,8 @@ internal object CheckInReducer : Reducer<CheckInState, CheckInPartial> {
         val illness = state.illnesses.firstOrNull { it.id == illnessId } ?: return state
         val metricIds = illness.metrics.map { it.id }.toSet()
         return state.edited { it.copy(values = it.values - metricIds + illness.lastOfMetrics) }
+            .refilled(metricIds)
+            .let { it.copy(invalidMetrics = it.invalidMetrics - metricIds) }
     }
 }
 
@@ -103,6 +118,16 @@ private val CheckInIllness.lastOfMetrics: Map<String, ReadingValue>
 /** This form with [illnessId], if any, selected too, and with [values] where it has none. */
 private fun CheckInForm.filled(illnessId: String?, values: Map<String, ReadingValue>): CheckInForm =
     CheckInForm(illnessIds + setOfNotNull(illnessId), values + this.values)
+
+/** This State with the fields of the notes among [metricIds] to be filled again, only while the form is editable. */
+private fun CheckInState.refilled(metricIds: Set<String>): CheckInState {
+    if (!isEditable) return this
+    val notes = illnesses.flatMap { it.metrics }.filter { it.type == MetricType.Note && it.id in metricIds }
+    return copy(noteRevisions = noteRevisions + notes.map { it.id to noteRevision(it.id) + 1 })
+}
+
+private fun Set<String>.with(metricId: String, isIn: Boolean): Set<String> =
+    if (isIn) this + metricId else this - metricId
 
 /** Nothing but who it was for, with the error in place of the form. */
 private fun CheckInState.withoutPerson(): CheckInState =

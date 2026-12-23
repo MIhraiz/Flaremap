@@ -6,7 +6,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation3.runtime.NavKey
 import com.raddware.flaremap.core.common.Outcome
-import com.raddware.flaremap.core.data.checkin.CheckIn
 import com.raddware.flaremap.core.data.checkin.CheckInSave
 import com.raddware.flaremap.core.data.checkin.EntryDetails
 import com.raddware.flaremap.core.mvi.StoreConfig
@@ -24,7 +23,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.time.Instant
 
 private val ROUTE = CheckInRoute(opening = 3)
 
@@ -103,27 +101,13 @@ class CheckInViewModelTest {
 private class SampleSource : CheckInSource {
     val saved = CompletableDeferred<Unit>()
 
-    override suspend fun person(): Outcome<CheckInPerson?> = Outcome.Success(SAM)
+    override fun activePerson(): Flow<Outcome<CheckInPerson?>> = flowOf(Outcome.Success(SAM))
 
     override fun illnesses(personId: String): Flow<Outcome<List<CheckInIllness>>> =
         flowOf(Outcome.Success(listOf(ECZEMA)))
 
     override suspend fun save(personId: String, entries: List<EntryDetails>): Outcome<CheckInSave> {
         saved.await()
-        val time = Instant.fromEpochMilliseconds(0)
-        val sheet = CheckIn(
-            id = "c1",
-            personId = personId,
-            time = time,
-            zoneId = "UTC",
-            localDay = 0L,
-            note = null,
-            travel = false,
-            stress = false,
-            created = time,
-            updated = time,
-            entries = emptyList(),
-        )
-        return Outcome.Success(CheckInSave.Saved(sheet))
+        return SAVED
     }
 }
