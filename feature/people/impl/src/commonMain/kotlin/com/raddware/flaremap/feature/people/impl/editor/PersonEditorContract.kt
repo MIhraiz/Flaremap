@@ -7,6 +7,7 @@ import com.raddware.flaremap.core.model.Accent
 import com.raddware.flaremap.core.model.IdentityShape
 import com.raddware.flaremap.core.mvi.ScreenError
 import com.raddware.flaremap.core.mvi.ScreenPhase
+import com.raddware.flaremap.core.navigation.EditorDraft
 
 /**
  * The person editor (SPEC A1; design 07, `person-new`, `-editing`, `-saving`, `-failed`, `-last`, `-confirm`, and the
@@ -21,7 +22,9 @@ import com.raddware.flaremap.core.mvi.ScreenPhase
  * hidden, so such a person cannot be saved as "Me" (owner, 2026-12-14). [hasLeft] is set once the editor is done,
  * saved, deleted or discarded, and asked to leave: while another screen covers it, as the check-in pane can, it waits
  * to leave with nothing running, nothing to save again and nothing to ask, and Back leaves (ADR 0004, addendum of
- * 2026-12-22; S1043).
+ * 2026-12-22; S1043). [hasPendingInput] is whether the name field holds typing [form] does not have yet (UI-12), as
+ * its last report said, so a navigation by the user that would drop it asks first (owner, 2026-12-22: "Yes, ask there
+ * too").
  */
 internal data class PersonEditorState(
     val phase: ScreenPhase = ScreenPhase.Loading,
@@ -35,6 +38,7 @@ internal data class PersonEditorState(
     val confirm: PersonEditorConfirm? = null,
     val error: PersonEditorError? = null,
     val hasLeft: Boolean = false,
+    val hasPendingInput: Boolean = false,
 ) {
     /** Whether the fields differ from what they were filled with. */
     val isChanged: Boolean get() = form != loaded
@@ -85,6 +89,17 @@ internal fun PersonEditorState.backAction(pendingInput: Boolean): PersonEditorBa
 
 /** The three answers of [backAction]. */
 internal enum class PersonEditorBack { Leave, Ask, Wait }
+
+/**
+ * What the app is told before the user's navigation takes the editor away (ADR 0004, amendment of 2026-12-20; owner,
+ * 2026-12-22): the same decision as a back's, from State alone, because the screen may not be shown then.
+ */
+internal val PersonEditorState.draft: EditorDraft
+    get() = when (backAction(hasPendingInput)) {
+        PersonEditorBack.Leave -> EditorDraft.Unchanged
+        PersonEditorBack.Ask -> EditorDraft.Changed
+        PersonEditorBack.Wait -> EditorDraft.Saving
+    }
 
 /** The write in flight: it disables Save and Delete and makes Close wait (MVI-02, UI-12). */
 internal enum class PersonEditorWork { Saving, Deleting }
@@ -151,6 +166,9 @@ internal sealed interface PersonEditorIntent {
     /** The name field's text, as typed. */
     data class NameChanged(val name: String) : PersonEditorIntent
 
+    /** The name field's report: it holds typing not sent yet ([isPending]), or no more (UI-12). */
+    data class InputPending(val isPending: Boolean) : PersonEditorIntent
+
     data class AccentChosen(val accent: Accent) : PersonEditorIntent
 
     data class ShapeChosen(val shape: IdentityShape) : PersonEditorIntent
@@ -190,6 +208,8 @@ internal sealed interface PersonEditorIntent {
 
 internal sealed interface PersonEditorPartial {
     data object Loading : PersonEditorPartial
+
+    data class InputPending(val isPending: Boolean) : PersonEditorPartial
 
     /**
      * The stored [person] (null for a new person), how many people there are and who else is "Me". The first one
