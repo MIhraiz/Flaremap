@@ -238,6 +238,9 @@ public interface DesignSystemStrings {
     /** A confidence bar read aloud ("Confidence medium"). */
     public fun confidenceSpoken(confidence: AppConfidence): String
 
+    /** A sample evidence bar's summary. */
+    public val sampleEvidenceSummary: String
+
     /** The logo's spoken name: the app's name, in Latin script in both languages (owner, Q8). */
     public val appLogo: String
 }

@@ -118,5 +118,6 @@ internal object EnglishDesignSystemStrings : DesignSystemStrings {
     override fun confidenceSpoken(confidence: AppConfidence): String =
         "Confidence ${confidenceWord(confidence).lowercase()}"
 
+    override val sampleEvidenceSummary: String = "6 to 24 hours: a worse day followed 9 of 12 times"
     override val appLogo: String = "Flaremap"
 }
