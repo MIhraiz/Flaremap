@@ -1588,8 +1588,10 @@ metric editor and "Yes, ask there too" for the person editor (2026-12-22); the c
   ones included, so one opened while the last still slides out is not equal to it and does not get its finished State.
   The count is in the stacks' one setter and not in an `EditorOpenings`: that one looks at the stacks when it is made,
   which for the navigator itself is before the restore, and a restored check-in's number could then come back.
-  One edge is left, for both: the saved stacks leave out a screen that waits to leave, so after a process end its number
-  can be given again. That is harmless until such a screen keeps text of its own in saved state (`UNVERIFIED.md`).
+  The saved stacks leave out a screen that waits to leave, while the host's saved state for it stays, so after a process
+  end its number could be given again. With the note fields a host test showed the old note in the new check-in, so the
+  next number is saved with the stacks (`NavigationSnapshot.nextOpening`, 0 when an older state has none; S1161).
+  `EditorOpenings` still has that edge for the illness and person editors: a follow-up in the P1 features plan.
 
 ## Consequences
 

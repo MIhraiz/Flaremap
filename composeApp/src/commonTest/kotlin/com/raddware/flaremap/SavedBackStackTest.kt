@@ -70,9 +70,19 @@ class SavedBackStackTest {
 
     @Test
     fun aBackStackOfEveryRouteComesBackFromSavedStateUnchanged() {
-        val snapshot = NavigationSnapshot(listOf(everyRoute + everyRoute))
+        val snapshot = NavigationSnapshot(listOf(everyRoute + everyRoute), nextOpening = 3)
 
         assertEquals(snapshot, decodeBackStack(encodeBackStack(snapshot)))
+    }
+
+    /** What an earlier version of the app saved, before the check-in's next number was kept with the stacks. */
+    @Test
+    fun aBackStackSavedWithoutANextNumberStartsAtZero() {
+        val stacks = listOf(listOf<NavKey>(StartRoute))
+        val format = SavedStateConfiguration { serializersModule = routeSerializers }
+        val saved = encodeToSavedState(UncheckedStacks.serializer(), UncheckedStacks(stacks), format)
+
+        assertEquals(NavigationSnapshot(stacks, nextOpening = 0), decodeBackStack(saved))
     }
 
     @Test

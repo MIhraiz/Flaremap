@@ -39,7 +39,8 @@ internal val StartRoute: NavKey = TodayRoute
 internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator {
     /**
      * The next check-in's number: past every check-in that was ever in the stacks, restored ones included, so a new one
-     * is never equal to one still leaving (ADR 0004, addendum of 2026-12-23).
+     * is never equal to one still leaving (ADR 0004, addendum of 2026-12-23). It is saved with the stacks, which leave
+     * out a check-in that waits to leave while the host's saved state for it stays.
      */
     private var nextCheckIn = 0
 
@@ -203,7 +204,7 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
     }
 
     /** The stacks without the screens that wait to leave ([WaitingLeaves.left]): after a process end they are gone. */
-    override fun snapshot(): NavigationSnapshot = NavigationSnapshot(waitingLeaves.left(stacks))
+    override fun snapshot(): NavigationSnapshot = NavigationSnapshot(waitingLeaves.left(stacks), nextCheckIn)
 
     /**
      * Applied at once, not queued: the root calls it on the main dispatcher before the host first reads the stack, so
@@ -216,6 +217,7 @@ internal class AppNavigator(private val dispatchers: AppDispatchers) : Navigator
      * screens that wait to leave where they are.
      */
     override fun restore(snapshot: NavigationSnapshot) {
+        nextCheckIn = maxOf(nextCheckIn, snapshot.nextOpening)
         val saved = snapshot.stacks
         val shownStack = saved.last()
         val start = saved.firstOrNull { it.first() == StartRoute } ?: listOf(StartRoute)
