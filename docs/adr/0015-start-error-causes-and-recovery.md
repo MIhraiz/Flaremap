@@ -4,6 +4,7 @@
   draft, `docs/designs/start-error-draft/` (owner, 2026-12-22; `REVIEW.md` holds every answer). This ADR decides how it
   is built. Its questions were answered on 2026-12-22 and the text follows the answers (section "Answers, 2026-12-22").
   Stages SE1 to SE6 were built on 2026-12-22; what running them showed is in "Built: SE1 to SE6".
+  Amended on 2026-12-23, by the integrator and for the owner to review: the probe's connection stays open.
 - Date: 2026-12-22
 - Rules: PROC-01 to PROC-05, ARCH-01 to ARCH-03, MVI-04 to MVI-08, MVI-10 to MVI-14, DI-02, DI-03, KT-04, KT-05, KT-08,
   KMP-01, KMP-02, DATA-01, DATA-03, UI-10, UI-13, UI-16, TEST-01, TEST-02, SEC-01, SEC-02.
@@ -94,12 +95,13 @@ public interface DataOpening {
 
 1. A pending reset is finished first (decision 4). If it cannot be, the answer is `Refused(NotKnown)`.
 2. **The probe.** If the database file exists, it is opened read-only through the bundled driver and `PRAGMA
-   user_version` is read, then the connection is closed. Only a version that was read and is above the app's refuses:
-   `Refused(NewerVersion)`, and Room is not touched, so the file is not switched to WAL, migrated or created. A missing
-   file is a first install and is not probed. **A probe that fails decides nothing**: its `SQLiteException` is dropped
-   and the attempt goes on to step 3, whose exception is the one that is classified. An app that was ended leaves a
-   `-wal` with no usable `-shm` at every start, and a read-only open may not manage that; healthy data must never be
-   refused by the probe. The price: such a file from a newer app would reach Room and show as "not known".
+   user_version` is read, then the connection is closed (since the amendment of 2026-12-23: after step 3). Only a
+   version that was read and is above the app's refuses: `Refused(NewerVersion)`, and Room is not touched, so the file
+   is not switched to WAL, migrated or created. A missing file is a first install and is not probed. **A probe that
+   fails decides nothing**: its `SQLiteException` is dropped and the attempt goes on to step 3, whose exception is the
+   one that is classified. An app that was ended leaves a `-wal` with no usable `-shm` at every start, and a read-only
+   open may not manage that; healthy data must never be refused by the probe. The price: such a file from a newer app
+   would reach Room and show as "not known".
 3. **The opener's own database.** A second `AppDatabase` is built for this attempt with the plain bundled driver. One
    call forces Room's open (create, migrate, identity check) and reads the start with the same query
    `OnboardingProgress` uses. It is closed before the attempt ends, whatever happened.
@@ -185,8 +187,8 @@ Options rejected:
 
 - The probe: one read-only open through the driver and one statement that reads the file's first page. No Room.
 - The opener's own database: Room's lock file, one connection, four settings statements, the version and the identity
-  hash, the start query, and a close. When the last run was ended without closing, the close also writes the `-wal`
-  back into the main file, which Koin's database would otherwise do later.
+  hash, the start query, and a close. When the last run was ended without closing, the close also wrote the `-wal`
+  back into the main file. Since the amendment of 2026-12-23 it does not, and Koin's database does it later.
 - Koin's database then opens as it does today, and finds nothing to create or migrate.
 
 Each is a handful of local statements on a file the system has just read, behind the logo that already waits for five
@@ -216,7 +218,7 @@ A pure function in `core:data`: the message in, a `StorageCause` out.
 | No `Error code: N` at its start | `NotKnown` |
 | Primary code 11 (corrupt) or 26 (not a database) | `Damaged` |
 | Primary code 13 (full) | `NoSpace` |
-| Primary code 5 (busy), which comes after Room's 3-second wait | `InUse` |
+| Primary code 5 (busy), which comes after Room's 3-second wait, now twice (amendment) | `InUse` |
 | Anything else, 10 (I/O) and 14 (cannot open) included | `NotKnown` |
 
 - The primary code is `N and 0xFF`, because N can be extended (context item 3).
@@ -540,7 +542,7 @@ ms of it. That is more than the few milliseconds estimated for a desktop. With 1
 116 MB 456 ms.
 
 The time beyond that is mostly the opener's close, which writes the `-wal` back into the database: without that, 12 MB
-cost what a small `-wal` does ("What a refusal does to the files"). Not measured, only concluded: that the app does
+cost what a small `-wal` does (the amendment of 2026-12-23). Not measured, only concluded: that the app does
 not leave a `-wal` that large. SQLite's default is to write it back once it passes about 4 MB, so it would take one
 single write of that size, and none is known in the app. The fallback of decision 1, the probe only after a failure,
 would save under 1 ms of a normal start (some 60 to 70 ms with 116 MB in the `-wal`); most of the cost is the second
@@ -549,7 +551,7 @@ open, which only a different design avoids.
 ## What a refusal does to the files, 2026-12-23
 
 Run on the JVM on Windows, with real files as an ended app leaves them: older data in the database, the last writes only
-in the `-wal`. `RefusedFilesTest` pins the first two rows.
+in the `-wal`. This is what an attempt did before the amendment below.
 
 | What was refused | The database | The `-wal` | Lost before the copy reads |
 |---|---|---|---|
@@ -558,31 +560,59 @@ in the `-wal`. `RefusedFilesTest` pins the first two rows.
 | Database cut short | Unchanged | Unchanged | Nothing |
 | A newer version, refused by the probe | Unchanged | Unchanged | Nothing |
 
-SQLite does this when the last connection to a file closes, and the opener's own database is the last one here. So after
-Room's refusal the copy holds everything SQLite can read, but not always "the data as its files are" (decision 5), and
-what only a repair tool could still get out of a damaged `-wal` is gone. It takes damage in both files, or a damaged
-`-wal` and changed tables.
+SQLite does this when the last connection to a file closes, and the opener's own database was the last one. It takes
+damage in both files, or a damaged `-wal` and changed tables, for something to be lost.
 
-**A damaged `-wal` beside a healthy database is not refused at all:** the app opens without the writes after the damage
-and says nothing. That is how SQLite works, with or without this ADR.
+## Amendment of 2026-12-23: the probe's connection stays open
 
-**Open: protect the `-wal` (S1110).** Nothing is built. The options:
+An integrator's choice, not the owner's decision; for the owner to review (S1110). It replaces "then the connection is
+closed" in step 2 of decision 1.
 
-1. **The probe's connection stays open until the attempt has ended** (recommended). The opener's database is then never
-   the last one, and a read-only connection writes nothing back. Tried: in 18 combinations of the damages above both
-   files kept every byte, refused or not. It costs nothing measurable at a normal start, and less than now after an
-   ended app, in ms at a real start: 303 now and 263 with it for 12 MB in the `-wal`, 745 and 410 for 116 MB. The
-   `-wal` is then written back by Koin's database, as it is without this ADR. It changes step 2 of decision 1 ("then the
-   connection is closed") and needs one more step: Room asks for the journal mode TRUNCATE on an Android phone that
-   calls itself low on memory, and SQLite leaves WAL only for a sole connection. A database moved there from another
-   phone would answer "locked" (code 5, at once, tried on the JVM) at every start. So an attempt that ends in `InUse`
-   closes that connection and tries once more without it. A file that another program does hold then takes a second wait
-   of about 3 s before the start error.
-2. **Copy the `-wal` aside before Room opens.** Every start after an ended app reads and writes the whole `-wal` once
-   more, and there is one more file with health data to put into the ZIP and to delete with "Start fresh".
-3. **Refuse by a read-only check of our own before Room.** It would repeat Room's checks of tables and version, and
-   Room's own refusals would still do the above.
-4. **Leave it.** Then the copy lacks those writes in the cases above.
+- **The probe's read-only connection stays open until Room's attempt has ended.** Room's connection is then never the
+  last one, and the read-only one writes nothing back when it closes. So the copy finds both files as they were: in 18
+  combinations of damage to the database, to the `-wal` and to the tables every byte is the same after the attempt,
+  refused or not (`RefusedFilesTest`).
+- **It is closed before `open()` returns**, inside the same lock, also when the attempt is cancelled or throws. The
+  tests delete the files after each of these, which Windows refuses while anything holds them, so "Start fresh" still
+  works.
+- **An attempt that ends in `InUse` is tried once more without that connection.** Room asks for the journal mode
+  TRUNCATE on an Android phone that calls itself low on memory, and SQLite leaves WAL only for a sole connection. A
+  database moved there from another phone would otherwise be refused at every start. **This second try runs
+  unprotected:** if Room refuses the data in it, the `-wal` is treated as in the table above.
+- **What it costs when another program really holds the file:** Room waits about 3 s for it in each try, so the start
+  error shows after 7.5 s and not after 3.7 s (measured on the JVM). The logo stays that much longer, and so does "Try
+  again".
+- **After an ended app the opener no longer writes the `-wal` back.** Koin's database does it when it closes or when
+  the `-wal` has grown, as before this ADR.
+
+**The cost of a start**, measured again on the JVM, median in ms. "Without" is a start with no `open()`, "before" the
+opener as SE3 built it and "now" with this amendment. The three took turns in random order, 15 new processes each for a
+real start and 30 times in one warm process. The rows are those of "Built: SE1 to SE6".
+
+| Data left by the last run | Real start: without | before | now | Again: without | before | now |
+|---|---|---|---|---|---|---|
+| Nothing, 0.4 MB | 242 | 256 | 259 | 4.3 | 7.2 | 6.5 |
+| 20,000 rows, 12 MB | 242 | 247 | 252 | 3.6 | 5.9 | 5.3 |
+| 200,000 rows, 116 MB | 234 | 255 | 255 | 3.6 | 5.8 | 5.2 |
+| Nothing, the app was ended, all in a 0.4 MB `-wal` | 242 | 249 | 251 | 3.1 | 7.6 | 5.0 |
+| The app was ended with 12 MB in the `-wal` | 251 | 287 | 266 | 9.2 | 39.1 | 16.8 |
+| The app was ended with 116 MB in the `-wal` | 437 | 936 | 546 | 92 | 621 | 183 |
+
+At a normal start the amendment costs nothing that stands out from the spread between runs (some 10 to 20 ms):
+`open()` still adds 9 to 21 ms. After an ended app it saves the time in which the opener wrote the `-wal` back.
+
+Options rejected:
+
+- **Copy the `-wal` aside before Room opens.** Every start after an ended app reads and writes the whole `-wal` once
+  more, and there is one more file with health data to put into the ZIP and to delete with "Start fresh".
+- **Refuse by a read-only check of our own before Room.** It repeats Room's checks of tables and version, and Room's own
+  refusals would still change the files.
+- **Leave it.** The copy would lack those writes in the cases above.
+
+**For the owner to know: a damaged `-wal` beside a healthy database is not refused at all.** The app opens without the
+writes from the damage on, up to all that the `-wal` held, and nothing says so. SQLite itself works that way, with or
+without this ADR, and nothing here changes it. The attempt leaves that `-wal` alone, but Koin's database, which opens
+next, deletes or overwrites it.
 
 ## Not verified
 
