@@ -1591,7 +1591,32 @@ metric editor and "Yes, ask there too" for the person editor (2026-12-22); the c
   The saved stacks leave out a screen that waits to leave, while the host's saved state for it stays, so after a process
   end its number could be given again. With the note fields a host test showed the old note in the new check-in, so the
   next number is saved with the stacks (`NavigationSnapshot.nextOpening`, 0 when an older state has none; S1161).
-  `EditorOpenings` still has that edge for the illness and person editors: a follow-up in the P1 features plan.
+  `EditorOpenings` still had that edge for the illness and person editors: a follow-up in the P1 features plan, done in
+  the next addendum.
+
+### Addendum, 2026-12-23: every numbered route goes on from the saved number
+
+Integrator's choice, 2026-12-23, for the owner to review (S1220, S1221). Two host tests showed the fault first: a new
+illness and a new person, each saved beside the quick log before a process end, and the next new editor got number 0
+again and showed the name typed in the first (`EditorAfterProcessEndTest`).
+
+- **What is saved.** `NavigationSnapshot.nextOpening` keeps its shape and its format. It is now past the number of every
+  numbered route that was ever in the stacks: the check-in, the illness, person and treatment editors, and the as-needed
+  log. One number serves all the kinds, so after a restore a kind may skip some; nothing reads a number but to tell two
+  routes apart.
+- **What the restore does.** `AppNavigator.restoredOpening` keeps the saved number, and no `EditorOpenings` gives a lower
+  one. It is read when an editor opens, so it does not matter whether a feature's navigation was made before the restore.
+  Within a process each kind counts on its own, as before.
+- **A new numbered route** is added to `openingNumber`; `EditorOpeningsTest` fails for a registered route that has an
+  `opening` and is not there.
+- **The metric editor** needs nothing: its route carries a random UUID, which does not come back after a process end.
+- **The number is still given out before the change that pushes the route.** Two opens in one turn get two numbers,
+  because `EditorOpenings.next()` counts on at once and every Processor calls it on the main thread, so it was not moved
+  into the change (S1221).
+
+Design check: patterns, the Memento carries one more fact and no new pattern is needed; SOLID, `EditorOpenings` still
+numbers one kind and the navigator only keeps what is saved; Clean Architecture, the numbers stay in `:composeApp` and
+the routes, and no feature sees them change.
 
 ## Consequences
 
