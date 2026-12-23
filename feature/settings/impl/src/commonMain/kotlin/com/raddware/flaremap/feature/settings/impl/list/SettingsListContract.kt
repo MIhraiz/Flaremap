@@ -11,13 +11,14 @@ import com.raddware.flaremap.feature.settings.impl.choice.ThemeChoice
 /**
  * The Settings list (SPEC H4; design 16, `settings-content`): the rows of the screens that are built, Appearance with
  * the theme as its value, the Haptics switch where the device has haptics, Trackers, Privacy and lock with the lock's
- * position as its value, What is stored, and About. Each later screen adds its own row when it lands (owner,
- * 2026-12-13).
+ * position as its value, What is stored, Logs and reports with "On" or "Off", and About. Each
+ * later screen adds its own row when it lands (owner, 2026-12-13).
  *
  * [hapticsAvailable] is whether the device can play haptics, fixed for the process, so the switch is hidden where it
  * cannot (ARCH-02). [keptHaptics] is the switch position of a failed save, kept while its Error toast is open
  * (owner, 2026-12-13, S520); [keptToast] is the toast of that failure, so the end of an earlier failure's toast cannot
  * release the position of a later one. The failure's toast is sent by the Processor (ADR 0011, decision 8).
+ * [logOn] is whether the log is kept, `null` while its stored text cannot be read.
  * [openSection] is the section open beside the list on a wide window, from the back stack.
  */
 internal data class SettingsListState(
@@ -25,6 +26,7 @@ internal data class SettingsListState(
     val theme: ThemeChoice = ThemeChoice.System,
     val haptics: Boolean = true,
     val lockOn: Boolean = false,
+    val logOn: Boolean? = null,
     val hapticsAvailable: Boolean = false,
     val openSection: SettingsSectionId? = null,
     val keptHaptics: Boolean? = null,
@@ -55,7 +57,7 @@ internal sealed interface SettingsListFailure : ScreenError.Specific {
 }
 
 internal sealed interface SettingsListIntent {
-    /** A start intent: observes the stored theme, haptics and lock. */
+    /** A start intent: observes the stored theme, haptics, lock and logging. */
     data object Load : SettingsListIntent
 
     /** A start intent: follows the section open beside the list, from the navigation's open flags. */
@@ -71,6 +73,8 @@ internal sealed interface SettingsListIntent {
     data object OpenPrivacy : SettingsListIntent
 
     data object OpenStored : SettingsListIntent
+
+    data object OpenLogs : SettingsListIntent
 
     data object OpenAbout : SettingsListIntent
 
@@ -90,7 +94,8 @@ internal sealed interface SettingsListIntent {
 internal sealed interface SettingsListPartial {
     data object Loading : SettingsListPartial
 
-    data class Loaded(val theme: ThemeChoice, val haptics: Boolean, val lockOn: Boolean) : SettingsListPartial
+    data class Loaded(val theme: ThemeChoice, val haptics: Boolean, val lockOn: Boolean, val logOn: Boolean?) :
+        SettingsListPartial
 
     /** The settings did not load; with them shown the Reducer makes it the refresh notice instead (MVI-02). */
     data class Failed(val error: ScreenError) : SettingsListPartial

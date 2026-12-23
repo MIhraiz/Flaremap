@@ -1,5 +1,8 @@
 package com.raddware.flaremap.feature.settings.impl.list
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -39,8 +42,9 @@ class SettingsListScreenTest {
         onNodeWithText(strings.privacy.lockOff).assertIsDisplayed()
         onNodeWithText(strings.about).assertIsDisplayed()
         onNodeWithText(strings.stored.title).assertIsDisplayed()
-        // Back, Appearance, the Haptics switch row, Trackers, Privacy and lock, What is stored, About.
-        onAllNodes(hasClickAction()).assertCountEquals(7)
+        onNodeWithText(strings.logs.title).assertIsDisplayed()
+        // Back, Appearance, the Haptics switch row, Trackers, Privacy and lock, What is stored, Logs, About.
+        onAllNodes(hasClickAction()).assertCountEquals(8)
     }
 
     @Test
@@ -51,6 +55,7 @@ class SettingsListScreenTest {
         onNodeWithText(strings.trackers).performClick()
         onNodeWithText(strings.privacy.title).performClick()
         onNodeWithText(strings.stored.title).performClick()
+        onNodeWithText(strings.logs.title).performClick()
         onNodeWithText(strings.about).performClick()
         onNodeWithContentDescription(strings.back).performClick()
 
@@ -60,11 +65,31 @@ class SettingsListScreenTest {
                 SettingsListIntent.OpenTrackers,
                 SettingsListIntent.OpenPrivacy,
                 SettingsListIntent.OpenStored,
+                SettingsListIntent.OpenLogs,
                 SettingsListIntent.OpenAbout,
                 SettingsListIntent.Back,
             ),
             intents.toList(),
         )
+    }
+
+    /** S526: "On" or "Off", and no value while the setting cannot be read. */
+    @Test
+    fun theLogsRowShowsWhetherTheLogIsKept() = runComposeUiTest {
+        var state by mutableStateOf(content.copy(logOn = true))
+        setContent {
+            AppTheme(darkTheme = false) { SettingsListScreen(state, onIntent = {}) }
+        }
+        onNodeWithText(strings.logs.rowOn).assertExists()
+
+        state = content.copy(logOn = false)
+        waitForIdle()
+        onNodeWithText(strings.logs.rowOff).assertExists()
+
+        state = content.copy(logOn = null)
+        waitForIdle()
+        onNodeWithText(strings.logs.rowOn).assertDoesNotExist()
+        onNodeWithText(strings.logs.rowOff).assertDoesNotExist()
     }
 
     /** The Privacy and lock row reads the lock's position as its value (handoff: "Privacy and lock, Lock off"). */

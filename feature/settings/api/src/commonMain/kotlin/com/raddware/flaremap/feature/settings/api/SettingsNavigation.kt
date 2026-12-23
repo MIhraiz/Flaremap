@@ -23,6 +23,9 @@ public interface SettingsNavigation {
     /** Whether What is stored is the screen open above the Settings list; as [appearanceIsOpen]. */
     public val storedIsOpen: Flow<Boolean>
 
+    /** Whether Logs and reports is the screen open above the Settings list; as [appearanceIsOpen]. */
+    public val logsIsOpen: Flow<Boolean>
+
     /** Opens [section] in the place of the one that is open, so Back returns to the list. */
     public fun open(section: SettingsSectionId)
 
@@ -43,6 +46,9 @@ public interface SettingsNavigation {
 
     /** Leaves What is stored, and does nothing unless it is the screen on top (NAV-06). */
     public fun leaveStored()
+
+    /** Leaves Logs and reports, and does nothing unless it is the screen on top (NAV-06). */
+    public fun leaveLogs()
 
     /** Leaves About, and does nothing unless it is the screen on top (NAV-06). */
     public fun leaveAbout()

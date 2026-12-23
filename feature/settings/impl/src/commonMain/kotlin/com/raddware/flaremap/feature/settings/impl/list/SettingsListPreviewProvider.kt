@@ -13,10 +13,10 @@ import com.raddware.flaremap.feature.settings.impl.choice.ThemeChoice
  */
 internal class SettingsListPreviewProvider : ThemedPreviewParameterProvider<SettingsListState>() {
     override fun parameters(language: AppLanguage): Set<SettingsListState> {
-        val content = SettingsListState(phase = ScreenPhase.Content(), hapticsAvailable = true)
+        val content = SettingsListState(phase = ScreenPhase.Content(), hapticsAvailable = true, logOn = true)
         return setOf(
             content,
-            content.copy(theme = ThemeChoice.Dark, haptics = false, lockOn = true),
+            content.copy(theme = ThemeChoice.Dark, haptics = false, lockOn = true, logOn = false),
             content.copy(hapticsAvailable = false),
             content.copy(
                 keptHaptics = false,

@@ -15,6 +15,7 @@ import com.raddware.flaremap.feature.settings.impl.SettingsToasts
 import com.raddware.flaremap.feature.settings.impl.choice.SettingChange
 import com.raddware.flaremap.feature.settings.impl.choice.failureOf
 import com.raddware.flaremap.feature.settings.impl.choice.hapticsOn
+import com.raddware.flaremap.feature.settings.impl.choice.loggingOn
 import com.raddware.flaremap.feature.settings.impl.choice.save
 import com.raddware.flaremap.feature.settings.impl.choice.text
 import com.raddware.flaremap.feature.settings.impl.choice.texts
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -67,6 +69,8 @@ internal class SettingsListProcessor(
 
             SettingsListIntent.OpenStored -> navigation.open(SettingsSectionId.Stored)
 
+            SettingsListIntent.OpenLogs -> navigation.open(SettingsSectionId.Logs)
+
             SettingsListIntent.OpenAbout -> navigation.open(SettingsSectionId.About)
 
             is SettingsListIntent.SetHaptics -> saveHaptics(intent.on)
@@ -92,6 +96,7 @@ internal class SettingsListProcessor(
             SettingsListIntent.OpenTrackers,
             SettingsListIntent.OpenPrivacy,
             SettingsListIntent.OpenStored,
+            SettingsListIntent.OpenLogs,
             SettingsListIntent.OpenAbout,
             is SettingsListIntent.DismissNotice,
             SettingsListIntent.Back,
@@ -124,14 +129,20 @@ internal class SettingsListProcessor(
         }
     }
 
-    /** The stored theme, Haptics and lock together; a failed read ends the stream with its failure. */
+    /** The stored theme, Haptics, lock and logging together; a failed read ends the stream with its failure. */
     private fun values(): Flow<SettingsListPartial> = combine(
         settings.texts(SettingKey.ThemeMode),
         settings.texts(SettingKey.Haptics),
         settings.texts(SettingKey.LockOn),
-    ) { theme, haptics, lock ->
-        failureOf(theme, haptics, lock) ?: Outcome.Success(
-            SettingsListPartial.Loaded(themeChoiceOf(theme.text()), hapticsOn(haptics.text()), privacyOn(lock.text())),
+        settings.texts(SettingKey.LoggingEnabled),
+    ) { theme, haptics, lock, logging ->
+        failureOf(theme, haptics, lock, logging) ?: Outcome.Success(
+            SettingsListPartial.Loaded(
+                theme = themeChoiceOf(theme.text()),
+                haptics = hapticsOn(haptics.text()),
+                lockOn = privacyOn(lock.text()),
+                logOn = loggingOn(logging.text()),
+            ),
         )
     }.transformWhile { outcome ->
         when (outcome) {
@@ -141,24 +152,20 @@ internal class SettingsListProcessor(
         outcome is Outcome.Success
     }
 
-    /** The section open beside the list, from the navigation's open flags. */
+    /** The section open beside the list, from the navigation's open flags; the first open one in this order. */
     private fun sections(): Flow<SettingsListPartial> = combine(
-        navigation.appearanceIsOpen,
-        navigation.trackersIsOpen,
-        navigation.privacyIsOpen,
-        navigation.storedIsOpen,
-        navigation.aboutIsOpen,
-    ) { appearance, trackers, privacy, stored, about ->
-        val section = when {
-            appearance -> SettingsSectionId.Appearance
-            trackers -> SettingsSectionId.Trackers
-            privacy -> SettingsSectionId.Privacy
-            stored -> SettingsSectionId.Stored
-            about -> SettingsSectionId.About
-            else -> null
-        }
-        SettingsListPartial.SectionChanged(section)
-    }
+        listOf(
+            navigation.appearanceIsOpen.naming(SettingsSectionId.Appearance),
+            navigation.trackersIsOpen.naming(SettingsSectionId.Trackers),
+            navigation.privacyIsOpen.naming(SettingsSectionId.Privacy),
+            navigation.storedIsOpen.naming(SettingsSectionId.Stored),
+            navigation.logsIsOpen.naming(SettingsSectionId.Logs),
+            navigation.aboutIsOpen.naming(SettingsSectionId.About),
+        ),
+    ) { open -> SettingsListPartial.SectionChanged(open.firstNotNullOfOrNull { it }) }
+
+    private fun Flow<Boolean>.naming(section: SettingsSectionId): Flow<SettingsSectionId?> =
+        map { open -> section.takeIf { open } }
 }
 
 /** Every store error means the settings did not load; a new error kind must be placed here (UI-16). */
@@ -184,6 +191,7 @@ internal fun settingsListPolicy(intent: SettingsListIntent): IntentPolicy = when
     SettingsListIntent.OpenTrackers,
     SettingsListIntent.OpenPrivacy,
     SettingsListIntent.OpenStored,
+    SettingsListIntent.OpenLogs,
     SettingsListIntent.OpenAbout,
     SettingsListIntent.Back,
     -> IntentPolicy.Once(NAVIGATE_KEY)

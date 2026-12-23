@@ -30,6 +30,7 @@ import com.raddware.flaremap.core.designsystem.currentAppWindowSize
 import com.raddware.flaremap.core.localization.AppLanguage
 import com.raddware.flaremap.core.navigation.NavigationSnapshot
 import com.raddware.flaremap.feature.settings.api.AppearanceRoute
+import com.raddware.flaremap.feature.settings.api.LogsRoute
 import com.raddware.flaremap.feature.settings.api.SettingsRoute
 import com.raddware.flaremap.feature.settings.impl.settingsEntries
 import com.raddware.flaremap.feature.settings.impl.settingsStrings
@@ -51,6 +52,7 @@ private val WATCHED = listOf(
     SettingKey.MotionMode,
     SettingKey.DisplaySize,
     SettingKey.Language,
+    SettingKey.LoggingEnabled,
 )
 
 /**
@@ -158,6 +160,30 @@ class SettingsScreensTest {
 
         onNodeWithContentDescription(strings.back).performClick()
         awaitText(strings.about)
+    }
+
+    /** The row opens the screen on the app's own graph. The preview is not opened: it waits for the logging choice. */
+    @Test
+    fun logsAndReportsOpensFromItsRow() = runComposeUiTest {
+        show(COMPACT_DP, SettingsRoute)
+
+        awaitText(strings.logs.title)
+        onNodeWithText(strings.logs.title).performClick()
+        awaitText(strings.logs.footer)
+        onNodeWithText(strings.logs.keepLogOn).assertExists()
+
+        onNodeWithContentDescription(strings.back).performClick()
+        awaitText(strings.about)
+    }
+
+    /** The switch writes the text the app's start reads back. */
+    @Test
+    fun theLogSwitchWritesTheTextTheAppReadsBack() = runComposeUiTest {
+        show(COMPACT_DP, SettingsRoute, LogsRoute)
+        awaitText(strings.logs.footer)
+
+        assertEquals(LOGGING_OFF, choose(SettingKey.LoggingEnabled, strings.logs.keepLog))
+        assertEquals(LOGGING_ON, choose(SettingKey.LoggingEnabled, strings.logs.keepLog))
     }
 
     @Test

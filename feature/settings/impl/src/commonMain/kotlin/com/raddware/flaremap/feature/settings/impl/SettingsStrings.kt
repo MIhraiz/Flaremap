@@ -104,6 +104,9 @@ public interface SettingsStrings {
     /** What is stored's texts. */
     public val stored: Stored
 
+    /** Logs and reports' texts. */
+    public val logs: Logs
+
     /** About's name line. */
     public val appName: String
 
@@ -164,6 +167,77 @@ public interface SettingsStrings {
 
         /** How far an export is: [done] of [total] stored records read. */
         public fun exporting(done: Int, total: Int): String
+    }
+
+    /** The part for Logs and reports (follow-ups F2). */
+    public interface Logs {
+        /** The list's row and the screen's title. */
+        public val title: String
+
+        /** The list's value of the row while the log is on, and while it is off (S526). */
+        public val rowOn: String
+        public val rowOff: String
+
+        /** The log's switch and the line under it in each position. */
+        public val keepLog: String
+        public val keepLogOn: String
+        public val keepLogOff: String
+
+        /** The toast when the switch did not save. */
+        public val didNotSave: String
+
+        /** The row that opens the preview, also the preview's title, and the line under the row. */
+        public val reportProblem: String
+        public val reportProblemLine: String
+
+        /** The row that deletes the log, also the dialog's button, and the line under the row. */
+        public val deleteLog: String
+        public val deleteLogLine: String
+
+        /** The dialog that asks before the log is deleted. */
+        public val deleteTitle: String
+        public val deleteBody: String
+        public val cancel: String
+
+        /** The toasts after the log was deleted, or was not. */
+        public val logDeleted: String
+        public val logNotDeleted: String
+
+        /** The last line of the screen. */
+        public val footer: String
+
+        /** The preview: the line under its title and its labels. */
+        public val previewLine: String
+        public val to: String
+        public val subject: String
+        public val message: String
+        public val attachedFile: String
+
+        /** What "Open email" does, on a phone and on the desktop. */
+        public val opensMail: String
+        public val savesThenMail: String
+        public val openEmail: String
+
+        /** The preview with nothing to share, and with a log that cannot be read. */
+        public val empty: String
+        public val unreadable: String
+
+        /** The preview's banner when the report file was not written. */
+        public val reportNotSaved: String
+
+        /** The banner without a mail app: its title, its line on a phone and on the desktop, its actions (S524). */
+        public val noMailApp: String
+        public val noMailAppPhone: String
+        public val noMailAppDesktop: String
+        public val copyAddress: String
+        public val shareReport: String
+
+        /** The banner's Dismiss, spoken. */
+        public val dismiss: String
+
+        /** The toasts of "Copy address". */
+        public val addressCopied: String
+        public val copyFailed: String
     }
 
     /** The part for Privacy and lock (SPEC I1; follow-ups F3). */

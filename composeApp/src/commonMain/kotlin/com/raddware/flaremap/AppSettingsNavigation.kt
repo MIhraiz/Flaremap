@@ -5,6 +5,7 @@ import com.raddware.flaremap.feature.settings.api.AboutRoute
 import com.raddware.flaremap.feature.settings.api.AppearanceRoute
 import com.raddware.flaremap.feature.settings.api.DataRoute
 import com.raddware.flaremap.feature.settings.api.LicencesRoute
+import com.raddware.flaremap.feature.settings.api.LogsRoute
 import com.raddware.flaremap.feature.settings.api.PrivacyRoute
 import com.raddware.flaremap.feature.settings.api.SettingsNavigation
 import com.raddware.flaremap.feature.settings.api.SettingsRoute
@@ -28,6 +29,8 @@ internal class AppSettingsNavigation(private val navigator: AppNavigator) : Sett
     override val privacyIsOpen: Flow<Boolean> = navigator.topIs { it == PrivacyRoute }
 
     override val storedIsOpen: Flow<Boolean> = navigator.topIs { it == DataRoute }
+
+    override val logsIsOpen: Flow<Boolean> = navigator.topIs { it == LogsRoute }
 
     override val aboutIsOpen: Flow<Boolean> = navigator.topIs { it == AboutRoute || it == LicencesRoute }
 
@@ -61,6 +64,10 @@ internal class AppSettingsNavigation(private val navigator: AppNavigator) : Sett
         navigator.goBackFrom { it == DataRoute }
     }
 
+    override fun leaveLogs() {
+        navigator.goBackFrom { it == LogsRoute }
+    }
+
     override fun leaveAbout() {
         navigator.goBackFrom { it == AboutRoute }
     }
@@ -80,6 +87,7 @@ private fun SettingsSectionId.route(): NavKey = when (this) {
     SettingsSectionId.Trackers -> TrackersRoute
     SettingsSectionId.Privacy -> PrivacyRoute
     SettingsSectionId.Stored -> DataRoute
+    SettingsSectionId.Logs -> LogsRoute
     SettingsSectionId.About -> AboutRoute
 }
 

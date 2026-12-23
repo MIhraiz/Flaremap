@@ -23,6 +23,7 @@ internal object SettingsListReducer : Reducer<SettingsListState, SettingsListPar
                 theme = partial.theme,
                 haptics = partial.haptics,
                 lockOn = partial.lockOn,
+                logOn = partial.logOn,
             )
 
         is SettingsListPartial.Failed ->

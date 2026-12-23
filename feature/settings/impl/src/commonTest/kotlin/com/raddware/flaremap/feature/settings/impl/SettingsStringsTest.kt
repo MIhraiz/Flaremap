@@ -24,6 +24,9 @@ import com.raddware.flaremap.feature.settings.impl.choice.ThemeChoice
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListFailure
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListScreen
 import com.raddware.flaremap.feature.settings.impl.list.SettingsListState
+import com.raddware.flaremap.feature.settings.impl.logs.LogPreview
+import com.raddware.flaremap.feature.settings.impl.logs.LogsScreen
+import com.raddware.flaremap.feature.settings.impl.logs.LogsState
 import com.raddware.flaremap.feature.settings.impl.stored.StoredFailure
 import com.raddware.flaremap.feature.settings.impl.stored.StoredScreen
 import com.raddware.flaremap.feature.settings.impl.stored.StoredState
@@ -158,6 +161,40 @@ class SettingsStringsTest {
 
         state = content.copy(phase = ScreenPhase.Error(StoredFailure.DidNotLoad))
         assertShown(arabic.stored.didNotLoad, instead = english.stored.didNotLoad)
+    }
+
+    @Test
+    fun logsAndReportsSpeakArabicWhenTheThemeIsArabic() = runComposeUiTest {
+        val content = LogsState(canShare = true, phase = ScreenPhase.Content())
+        var state by mutableStateOf(content)
+        setContent {
+            AppTheme(darkTheme = false, language = AppLanguage.Arabic) { LogsScreen(state, onIntent = {}) }
+        }
+
+        assertShown(arabic.logs.title, instead = english.logs.title)
+        assertShown(arabic.logs.keepLog, instead = english.logs.keepLog)
+        assertShown(arabic.logs.keepLogOn, instead = english.logs.keepLogOn)
+        assertShown(arabic.logs.reportProblemLine, instead = english.logs.reportProblemLine)
+        assertShown(arabic.logs.deleteLogLine, instead = english.logs.deleteLogLine)
+        assertShown(arabic.logs.footer, instead = english.logs.footer)
+
+        state = content.copy(logOn = false, deleteAsked = true)
+        assertShown(arabic.logs.keepLogOff, instead = english.logs.keepLogOff)
+        assertShown(arabic.logs.deleteTitle, instead = english.logs.deleteTitle)
+        assertShown(arabic.logs.deleteBody, instead = english.logs.deleteBody)
+
+        state = content.copy(preview = LogPreview.Empty)
+        assertShown(arabic.logs.empty, instead = english.logs.empty)
+        state = content.copy(preview = LogPreview.Unreadable)
+        assertShown(arabic.logs.unreadable, instead = english.logs.unreadable)
+    }
+
+    /** A banner's line is drawn left to right, so the Arabic sentences sit in an isolate. */
+    @Test
+    fun theArabicBannerLinesAreIsolated() {
+        for (line in listOf(arabic.logs.noMailAppPhone, arabic.logs.noMailAppDesktop)) {
+            assertEquals(isolate(line.drop(1).dropLast(1)), line)
+        }
     }
 
     @Test

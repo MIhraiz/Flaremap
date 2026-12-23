@@ -32,7 +32,8 @@ import kotlin.test.assertNotNull
 class SettingsListProcessorTest {
     private val store = FakeSettingsStore()
     private val navigation = FakeSettingsNavigation()
-    private val defaults = SettingsListState(phase = ScreenPhase.Content(), hapticsAvailable = true)
+    private val defaults =
+        SettingsListState(phase = ScreenPhase.Content(), hapticsAvailable = true, logOn = true)
 
     private fun TestScope.harness(
         settings: SettingsStore = store,
@@ -96,6 +97,17 @@ class SettingsListProcessorTest {
             advanceUntilIdle()
 
             assertEquals(true, harness.state.haptics, "Stored: $text")
+        }
+    }
+
+    /** S526: the row's value follows the stored text; one the app does not write gives no value. */
+    @Test
+    fun theStoredLoggingTextIsTheRowsValue() = runTest {
+        for ((text, on) in listOf("true" to true, "false" to false, "" to null, "off" to null)) {
+            val harness = harness(FakeSettingsStore(mapOf(SettingKey.LoggingEnabled to text)))
+            advanceUntilIdle()
+
+            assertEquals(on, harness.state.logOn, "Stored: $text")
         }
     }
 
@@ -202,9 +214,9 @@ class SettingsListProcessorTest {
         store.put(SettingKey.Haptics, "off")
         advanceUntilIdle()
 
-        // Each load reads three keys: the theme, Haptics and the lock.
-        assertEquals(6, counting.subscriptions)
-        assertEquals(3, counting.active)
+        // Each load reads four keys: the theme, Haptics, the lock and logging.
+        assertEquals(8, counting.subscriptions)
+        assertEquals(4, counting.active)
         assertEquals(false, harness.state.haptics)
     }
 
@@ -521,6 +533,8 @@ class SettingsListProcessorTest {
         advanceUntilIdle()
         harness.dispatch(SettingsListIntent.OpenStored)
         advanceUntilIdle()
+        harness.dispatch(SettingsListIntent.OpenLogs)
+        advanceUntilIdle()
         harness.dispatch(SettingsListIntent.OpenAbout)
         advanceUntilIdle()
         harness.dispatch(SettingsListIntent.Back)
@@ -532,6 +546,7 @@ class SettingsListProcessorTest {
                 FakeSettingsNavigation.Call.Open(SettingsSectionId.Trackers),
                 FakeSettingsNavigation.Call.Open(SettingsSectionId.Privacy),
                 FakeSettingsNavigation.Call.Open(SettingsSectionId.Stored),
+                FakeSettingsNavigation.Call.Open(SettingsSectionId.Logs),
                 FakeSettingsNavigation.Call.Open(SettingsSectionId.About),
                 FakeSettingsNavigation.Call.LeaveList,
             ),
@@ -579,6 +594,11 @@ class SettingsListProcessorTest {
         assertEquals(SettingsSectionId.Stored, harness.state.openSection)
 
         navigation.storedOpen.value = false
+        navigation.logsOpen.value = true
+        advanceUntilIdle()
+        assertEquals(SettingsSectionId.Logs, harness.state.openSection)
+
+        navigation.logsOpen.value = false
         navigation.aboutOpen.value = true
         advanceUntilIdle()
         assertEquals(SettingsSectionId.About, harness.state.openSection)
