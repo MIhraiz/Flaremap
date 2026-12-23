@@ -241,6 +241,39 @@ public interface DesignSystemStrings {
     /** A sample evidence bar's summary. */
     public val sampleEvidenceSummary: String
 
+    /** The sample title of a date-and-time picker ("Entry time"). */
+    public val sampleEntryTime: String
+
+    /** The words of the date-and-time picker ([AppDateTimePicker]). */
+    public val dateTime: DateTime
+
+    /** The words of [AppDateTimePicker] and the dates it shows; a month is 1 to 12, a weekday 1 (Monday) to 7. */
+    public interface DateTime {
+        /** The label of the tab with the calendar. */
+        public val dateTab: String
+
+        /** The label of the tab with the clock. */
+        public val timeTab: String
+
+        /** The button that asks for the present day and time. */
+        public val now: String
+
+        /** The button that leaves without a choice. */
+        public val cancel: String
+
+        /** The button that takes the choice. */
+        public val apply: String
+
+        /** The month the calendar shows ("November 2026"). */
+        public fun monthAndYear(month: Int, year: Int): String
+
+        /** A day read aloud ("Saturday, 28 November 2026"). */
+        public fun wholeDay(weekday: Int, day: Int, month: Int, year: Int): String
+
+        /** The chosen day and [time] ("28 Nov, 8:05 PM"), with the year when it is given ("28 Nov 2026, 8:05 PM"). */
+        public fun dayAndTime(day: Int, month: Int, year: Int?, time: String): String
+    }
+
     /** The logo's spoken name: the app's name, in Latin script in both languages (owner, Q8). */
     public val appLogo: String
 }
