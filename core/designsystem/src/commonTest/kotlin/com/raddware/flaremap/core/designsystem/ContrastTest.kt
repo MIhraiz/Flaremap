@@ -127,7 +127,9 @@ class ContrastTest {
 
     private fun keyColours(c: AppColors): List<TokenPair> =
         mapOf("primary" to c.primary, "secondary" to c.secondary, "tertiary" to c.tertiary, "error" to c.error)
-            .map { (name, colour) -> TokenPair("$name as text on surface", colour, c.surface, TEXT) }
+            .map { (name, colour) -> TokenPair("$name as text on surface", colour, c.surface, TEXT) } +
+            // Today and "Now" in the date-and-time picker, whose dialog is `surfaceContainerLow`.
+            TokenPair("primary as text on surfaceContainerLow", c.primary, c.surfaceContainerLow, TEXT)
 
     /**
      * The toast (17-b1, 21-n7; S20): each border colour is a boundary on `surface` and, as the kind's
