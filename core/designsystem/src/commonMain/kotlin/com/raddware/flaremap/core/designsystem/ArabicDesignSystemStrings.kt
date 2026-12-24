@@ -131,6 +131,7 @@ internal object ArabicDesignSystemStrings : DesignSystemStrings {
 
     override val dateTime: DesignSystemStrings.DateTime = ArabicDateTime
 
+    override val sampleRingLabel: String = "التسجيلات"
     override val appLogo: String = "Flaremap"
 }
 

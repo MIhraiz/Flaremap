@@ -274,6 +274,9 @@ public interface DesignSystemStrings {
         public fun dayAndTime(day: Int, month: Int, year: Int?, time: String): String
     }
 
+    /** A sample Today ring's label. */
+    public val sampleRingLabel: String
+
     /** The logo's spoken name: the app's name, in Latin script in both languages (owner, Q8). */
     public val appLogo: String
 }
