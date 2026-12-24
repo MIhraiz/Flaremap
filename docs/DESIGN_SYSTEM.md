@@ -451,7 +451,7 @@ b3, b4, b9); the owner's changes to the design follow the tables.
 | Counter row (`AppCounterRow`, its steps 48 / 36 in a 40 target) | 48 min | 40 |
 | Illness card | 72 min | 56 |
 | Treatment row (`AppTreatmentRow`, its kind disc 40 / 28) | 72 min | 56 |
-| Bento row (Today) | 168 (tile min width 176) | 128 (144) |
+| Bento row (Today) | 168 (tile min width 176; columns: section 10) | 128 (144) |
 | Text field | 56 | 40 (label stays above) |
 | Switch row | 48 | 36 |
 | Switch | 52 x 32 | 40 x 24 |
@@ -518,8 +518,8 @@ icon button; a touch there lands. Proof slice `REVIEW.md` d37.
   buttons and avatar buttons, the 24dp switch, 32dp menu items and segmented controls, 28dp chips,
   24dp heat-map cells) are padded to a 40dp target (desktop density review b2).
 - The 1280 x 800 window is Large: docked rail, not the floating rail the frames draw (b4).
-- Today keeps 6 columns at most and content at most 1200dp wide (section 10); the frames' 7 and 8
-  columns are not used (b7).
+- Today has as many columns as fit and no widest content (section 10; owner, 2026-12-24). This supersedes
+  what was taken from b7: 6 columns at most and content at most 1200dp wide.
 - Check-in keeps the 400dp supporting pane at Expanded and larger, not a centred dialog (b8).
 - Compact applies at any window size; only the drawing of Compact in a narrow window is pending
   (F16). Right-click menus are later (F17) (b10).
@@ -801,7 +801,7 @@ dialog above whatever is open (owner, 2026-12-20; S995).
 
 | Screen | Compact | Medium | Expanded and larger |
 |---|---|---|---|
-| Today | Bento, 2 columns | Bento, 4 columns | Bento, 6 columns, max content width 1200dp |
+| Today | Bento, as many columns as fit, at least 2 | Bento, as many columns as fit | Bento, as many columns as fit, full width |
 | Illnesses and Illness detail | One pane, push to detail | One pane | List and detail side by side |
 | Insights | One pane | One pane | List and chart side by side |
 | Illness editor, and its templates | Full screen | Full screen | Beside the Illnesses list, which keeps its narrow pane; the fields and Save at most 720dp wide (owner, 2026-12-19; S991). Full screen where there is no list |
@@ -829,12 +829,16 @@ dialog above whatever is open (owner, 2026-12-20; S995).
   lines stay readable (owner, 2026-12-03; proof slice step 21 review n3).
 - Bento tiles keep their aspect and reflow; they never stretch into wide strips. When two columns do
   not fit, for example at 200% font on a phone, the grid falls to one column (owner, 2026-11-30).
+- Today's bento grid has as many tiles of the minimum width (176dp, 144dp at Compact density; section 6.1)
+  as fit the width it is given, with their gaps, never fewer than two at normal text, with no most columns.
+  It uses the full width it is given; other screens keep their own limits (owner, 2026-12-24). Falling to
+  one column is for large text, from a font scale of 1.5 (S1281; integrator's choice, for the owner to review).
 
 ## 11. Components
 
 | Component | Notes |
 |---|---|
-| Bento card | `surfaceContainer`, `extraLarge` corners, 16dp padding (12 at Compact density, section 6.1), answers one question, no shadow. Built as `AppCard`, whose `onClick` form is one button with a focus ring (S1265, S1266; integrator's choice, for the owner to review). The grid is `AppBentoGrid` of `AppBentoTile`s: 2, 4 or 6 columns (section 10), 1200dp at most and centred, a tile one or two columns wide, a row at least 168dp (128) and every tile of it as high as the tallest; from a font scale of 1.5 the tile minimum width, 176dp (144), times the scale takes columns away, provisionally (S1275 to S1278; integrator's choice, for the owner to review) |
+| Bento card | `surfaceContainer`, `extraLarge` corners, 16dp padding (12 at Compact density, section 6.1), answers one question, no shadow. Built as `AppCard`, whose `onClick` form is one button with a focus ring (S1265, S1266; integrator's choice, for the owner to review). The grid is `AppBentoGrid` of `AppBentoTile`s: as many columns of at least 176dp (144) as fit its width, never fewer than two at normal text, no most columns and no widest content (section 10; owner, 2026-12-24). A tile is one or two columns wide, a row at least 168dp (128) and every tile of it as high as the tallest (S1275, S1277, S1278); from a font scale of 1.5 the minimum grows with the scale and there may be one column (S1281, S1282; integrator's choice, for the owner to review) |
 | Today ring | Track `outlineVariant`, progress `primary`, round caps, value in `headlineMedium`. Built as `AppTodayRing` on Material's `CircularProgressIndicator`: 96dp with an 8dp line (80 and 6 at Compact), growing with the font scale, shrinking as a square in a narrower place, where the caller gives it at least 64dp times the font scale, clockwise from the top in both directions, read by the caller's sentence alone (S1267 to S1269; integrator's choice, for the owner to review) |
 | Illness pulse card | Label, current severity shape in the illness accent, value in `displayMedium`, 7-day sparkline in accent |
 | Illness card (`AppIllnessCard`, the Illnesses list) | Material's clickable `Card`, `extraLarge` corners, `surfaceContainer`; `primaryContainer` and read as selected when its illness is open beside the list. The illness's identity shape in its accent `container` with its initial (as the avatar, owner, 2026-12-12), the name in `titleMedium` and today's line in `bodyMedium` `onSurfaceVariant`, today's value in `titleLarge` read by its spoken form, then `ic_forward`. 72dp minimum height (56 at Compact), growing with larger text; 16dp side padding (12 at Compact), 12dp above and below (8 at Compact) (S451) |
