@@ -290,7 +290,7 @@ Where the recommendation was a choice between options, the choice is named here.
 | b4 | DS 9.3 breakpoints stay. 1280dp is Large, so it gets the docked rail. The floating rail in the 1280 frames is a drawing error; the docked-rail sizes on the spec sheet apply |
 | b5 | Display size setting in Settings > Appearance: Automatic (default), Compact, Default, as radio rows like Theme and Motion. Large is left for later. Added to SPEC H4 as an owner note |
 | b6 | The person switcher is a menu or a sheet by window size class (Medium and up get the menu), not by pointer |
-| b7 | Today keeps DS 10: 6 columns at most, content at most 1200dp wide |
+| b7 | Superseded (owner, 2026-12-24; `DESIGN_SYSTEM.md` section 10): Today has as many columns as fit, with no widest content. It was: Today keeps DS 10: 6 columns at most, content at most 1200dp wide |
 | b8 | Check-in keeps the 400dp supporting pane at Expanded and larger |
 | b9 | Card corners stay 28dp. Arrow cursor on controls, hand only on links. Quick-log corners follow the smaller button |
 | b10 | Right-click menus: later. Compact applies at any window size; only the drawing of Compact in a narrow window is pending (F16), before code for it. Custom Compact switch and scaled icons: accepted, with their own checks |

@@ -1,9 +1,11 @@
 package com.raddware.flaremap.core.designsystem
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -42,43 +44,54 @@ private val Phone = 328.dp
 /** The bento grid (`DESIGN_SYSTEM.md` sections 6.1 and 10; Today `HANDOFF.md` sections 2 and 3). */
 class BentoGridTest {
     @Test
-    fun asManyMinimumWidthTilesAsFitAndNeverFewerThanTwo() {
-        // The grid's width and gap for windows of 320, 360, 392, 560, 575, 576, 599 and 600dp (no rail, then with the
-        // rail), and of 840, 1200 (docked rail), 1600 and 2000dp.
-        val cases = listOf(
-            288.dp to 8.dp,
-            328.dp to 8.dp,
-            360.dp to 8.dp,
-            528.dp to 8.dp,
-            543.dp to 8.dp,
-            544.dp to 8.dp,
-            567.dp to 8.dp,
-            552.dp to 12.dp,
-            440.dp to 12.dp,
-            664.dp to 16.dp,
-            916.dp to 16.dp,
-            1316.dp to 16.dp,
-            1716.dp to 16.dp,
-        )
-        val columns = cases.map { (width, gap) -> bentoColumns(width, gap, 176.dp, fontScale = 1f) }
+    fun asManyMinimumWidthTilesAsFitAndAtLeastTwoInACompactWindow() {
+        // The grid's width and gap for windows of 320, 360, 392, 560, 575, 576 and 599dp, the compact ones.
+        val compact = listOf(216.dp, 288.dp, 328.dp, 360.dp, 528.dp, 543.dp, 544.dp, 567.dp)
+        val columns = compact.map { bentoColumns(AppWindowSize.Compact, it, 8.dp, 176.dp, fontScale = 1f) }
 
-        assertEquals(listOf(2, 2, 2, 2, 2, 3, 3, 3, 2, 3, 4, 6, 9), columns)
+        assertEquals(listOf(2, 2, 2, 2, 2, 2, 3, 3), columns)
+    }
+
+    @Test
+    fun from600dpUpThereMayBeOneColumn() {
+        // An 840dp window with a side pane beside Today (216dp); 600dp with no rail and with it; the narrowest
+        // width for two tiles and one less; and windows of 840, 1200 (docked rail), 1600 and 2000dp.
+        val cases = listOf(
+            Triple(AppWindowSize.Expanded, 216.dp, 16.dp),
+            Triple(AppWindowSize.Medium, 552.dp, 12.dp),
+            Triple(AppWindowSize.Medium, 440.dp, 12.dp),
+            Triple(AppWindowSize.Expanded, 367.dp, 16.dp),
+            Triple(AppWindowSize.Expanded, 368.dp, 16.dp),
+            Triple(AppWindowSize.Expanded, 664.dp, 16.dp),
+            Triple(AppWindowSize.Large, 916.dp, 16.dp),
+            Triple(AppWindowSize.Large, 1316.dp, 16.dp),
+            Triple(AppWindowSize.Large, 1716.dp, 16.dp),
+        )
+        val columns = cases.map { (window, width, gap) -> bentoColumns(window, width, gap, 176.dp, fontScale = 1f) }
+
+        assertEquals(listOf(1, 3, 2, 1, 2, 3, 4, 6, 9), columns)
     }
 
     @Test
     fun theCompactMinimumFitsMoreColumns() {
-        val cases = listOf(288.dp to 8.dp, 567.dp to 8.dp, 1032.dp to 12.dp, 1716.dp to 12.dp)
-        val columns = cases.map { (width, gap) -> bentoColumns(width, gap, 144.dp, fontScale = 1f) }
+        val cases = listOf(
+            Triple(AppWindowSize.Compact, 288.dp, 8.dp),
+            Triple(AppWindowSize.Compact, 567.dp, 8.dp),
+            Triple(AppWindowSize.Large, 1032.dp, 12.dp),
+            Triple(AppWindowSize.Large, 1716.dp, 12.dp),
+        )
+        val columns = cases.map { (window, width, gap) -> bentoColumns(window, width, gap, 144.dp, fontScale = 1f) }
 
         assertEquals(listOf(2, 3, 6, 11), columns)
     }
 
     @Test
     fun fromOneAndAHalfTimesTheFontSizeTheMinimumGrowsAndOneColumnMayBeLeft() {
-        fun columns(width: Dp, scale: Float, gap: Dp = 8.dp) = bentoColumns(width, gap, 176.dp, scale)
+        fun columns(width: Dp, scale: Float, gap: Dp = 8.dp, window: AppWindowSize = AppWindowSize.Compact) =
+            bentoColumns(window, width, gap, 176.dp, scale)
 
         assertEquals(2, columns(328.dp, 1.49f), "Still two below 1.5")
-        assertEquals(4, columns(916.dp, 1.49f, 16.dp), "The minimum does not grow below 1.5")
+        assertEquals(4, columns(916.dp, 1.49f, 16.dp, AppWindowSize.Large), "The minimum does not grow below 1.5")
         // Phones of 320, 360 and 412dp with 16dp margins, at 150% and 200%.
         for (width in listOf(288.dp, 328.dp, 380.dp)) {
             for (scale in listOf(1.5f, 2f)) assertEquals(1, columns(width, scale), "$width at $scale")
@@ -87,8 +100,33 @@ class BentoGridTest {
         // Two tiles of 176dp at 1.5 and the gap between them are 536dp.
         assertEquals(2, columns(536.dp, 1.5f))
         assertEquals(1, columns(535.dp, 1.5f))
-        assertEquals(6, columns(1716.dp, 1.5f, 16.dp), "No most")
-        assertEquals(4, columns(1716.dp, 2f, 16.dp))
+        assertEquals(6, columns(1716.dp, 1.5f, 16.dp, AppWindowSize.Large), "No most")
+        assertEquals(4, columns(1716.dp, 2f, 16.dp, AppWindowSize.Large))
+    }
+
+    @Test
+    fun whereTheWidthHasNoBoundThereAreTwoColumnsOfTheMinimumWidth() = runComposeUiTest {
+        var density by mutableStateOf(AppDensity.Default)
+        setContent {
+            Themed(appDensity = density) {
+                Box(Modifier.width(Phone).horizontalScroll(rememberScrollState())) {
+                    AppBentoGrid(Modifier.testTag(GRID)) {
+                        for (tile in listOf(A, B, C)) AppBentoTile(Modifier.testTag(tile)) {}
+                    }
+                }
+            }
+        }
+
+        for ((profile, min) in listOf(AppDensity.Default to 176.dp, AppDensity.Compact to 144.dp)) {
+            density = profile
+            waitForIdle()
+            val (a, b, c) = listOf(A, B, C).map { bounds(it) }
+            assertNear(min, a.width, "$profile: a column")
+            assertNear(min, b.width, "$profile")
+            assertNear(a.top, b.top, "$profile: two in a row")
+            assertTrue(c.top >= a.bottom, "$profile: the third below")
+            assertNear(min * 2 + 8.dp, bounds(GRID).width, "$profile: the grid")
+        }
     }
 
     @Test
@@ -195,45 +233,51 @@ class BentoGridTest {
     }
 
     /**
-     * Two columns are the narrowest tiles the grid makes. On 320 and 360dp phones (grids of 288 and 328dp) the ring in
-     * a card there is its full 96dp at 100% text, and at 149% it is narrower than full but not under 64dp times the
-     * scale (S1267).
+     * On 320 and 360dp phones (grids of 288 and 328dp) the ring in a card in one of the two columns is its full 96dp at
+     * 100% text, and at 149% it is narrower than full but not under 64dp times the scale (S1267). Beside a side pane in
+     * an 840dp window (a grid of about 216dp) there is one column, and the ring is full at both.
      */
     @Test
-    fun theRingStaysWholeInATileOfTwoColumnsOnAPhone() = runComposeUiTest {
+    fun theRingStaysWholeInATileOnAPhoneAndBesideASidePane() = runComposeUiTest {
+        var window by mutableStateOf(AppWindowSize.Compact)
         var width by mutableStateOf(288.dp)
         var scale by mutableFloatStateOf(1f)
         setContent {
             Themed(fontScale = scale) {
-                AppBentoGrid(Modifier.width(width)) {
-                    AppBentoTile(Modifier.testTag(A)) {
-                        AppCard(readableWidth = false) {
-                            AppTodayRing(0.75f, "3/4", "3 of 4", Modifier.testTag(WIDE))
+                AppWindowSizeProvider(window) {
+                    AppBentoGrid(Modifier.width(width)) {
+                        AppBentoTile(Modifier.testTag(A)) {
+                            AppCard(readableWidth = false) {
+                                AppTodayRing(0.75f, "3/4", "3 of 4", Modifier.testTag(WIDE))
+                            }
                         }
+                        AppBentoTile(Modifier.testTag(B)) {}
                     }
-                    AppBentoTile(Modifier.testTag(B)) {}
                 }
             }
         }
 
-        // The grid's width, the font scale and the ring's side: the tile less the card's 16dp of padding each side.
-        for ((grid, font, side) in listOf(
-            Triple(288.dp, 1f, 96.dp),
-            Triple(328.dp, 1f, 96.dp),
-            Triple(288.dp, 1.49f, 108.dp),
-            Triple(328.dp, 1.49f, 128.dp),
+        // The ring's side is the tile less the card's 16dp of padding each side, up to 96dp times the scale.
+        for (case in listOf(
+            RingCase(AppWindowSize.Compact, 288.dp, 1f, tile = 140.dp, ring = 96.dp),
+            RingCase(AppWindowSize.Compact, 328.dp, 1f, tile = 160.dp, ring = 96.dp),
+            RingCase(AppWindowSize.Compact, 288.dp, 1.49f, tile = 140.dp, ring = 108.dp),
+            RingCase(AppWindowSize.Compact, 328.dp, 1.49f, tile = 160.dp, ring = 128.dp),
+            RingCase(AppWindowSize.Expanded, 216.dp, 1f, tile = 216.dp, ring = 96.dp),
+            RingCase(AppWindowSize.Expanded, 216.dp, 1.49f, tile = 216.dp, ring = 96.dp * 1.49f),
         )) {
-            width = grid
-            scale = font
+            window = case.window
+            width = case.grid
+            scale = case.font
             waitForIdle()
             val (tile, ring) = listOf(A, WIDE).map { bounds(it) }
             val card = onNodeWithTag(CARD_SURFACE_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
-            assertNear((grid - 8.dp) / 2, tile.width, "$grid at $font: two columns")
-            assertNear(side, ring.width, "$grid at $font")
-            assertNear(side, ring.height, "$grid at $font")
-            assertTrue(ring.width >= 64.dp * font, "$grid at $font: under the ring's minimum")
-            assertTrue(ring.left >= card.left && ring.right <= card.right, "$grid at $font: inside the card across")
-            assertTrue(ring.top >= card.top && ring.bottom <= card.bottom, "$grid at $font: inside the card down")
+            assertNear(case.tile, tile.width, "$case: the tile")
+            assertNear(case.ring, ring.width, "$case")
+            assertNear(case.ring, ring.height, "$case")
+            assertTrue(ring.width >= 64.dp * case.font, "$case: under the ring's minimum")
+            assertTrue(ring.left >= card.left && ring.right <= card.right, "$case: inside the card across")
+            assertTrue(ring.top >= card.top && ring.bottom <= card.bottom, "$case: inside the card down")
         }
     }
 
@@ -304,6 +348,8 @@ class BentoGridTest {
     private fun assertNear(expected: Dp, actual: Dp, what: String) =
         assertTrue(abs((expected - actual).value) <= 1f, "$what: $actual, not $expected")
 }
+
+private data class RingCase(val window: AppWindowSize, val grid: Dp, val font: Float, val tile: Dp, val ring: Dp)
 
 /** Two single tiles, a wide one and a single one, 328dp wide. */
 @Composable
