@@ -71,8 +71,14 @@ class ContrastTest {
     }
 
     private fun pairs(palette: AppPalette): List<TokenPair> = with(palette.colors) {
-        onColours(this) + fixed(this) + onSurfaceTiers(this) + keyColours(this) + toast(this)
+        onColours(this) + fixed(this) + onSurfaceTiers(this) + keyColours(this) + toast(this) + tracks(this)
     } + severityAndSleep(palette) + accents(palette)
+
+    /** The Today ring's and the bars' fills on their track, `outlineVariant`. */
+    private fun tracks(c: AppColors) = listOf(
+        TokenPair("primary on the outlineVariant track", c.primary, c.outlineVariant, LARGE_TEXT_OR_GRAPHIC),
+        TokenPair("secondary on the outlineVariant track", c.secondary, c.outlineVariant, LARGE_TEXT_OR_GRAPHIC),
+    )
 
     private fun onColours(c: AppColors) = listOf(
         TokenPair("onPrimary on primary", c.onPrimary, c.primary, TEXT),
