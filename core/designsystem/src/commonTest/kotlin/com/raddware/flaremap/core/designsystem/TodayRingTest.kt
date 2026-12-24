@@ -2,6 +2,7 @@ package com.raddware.flaremap.core.designsystem
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -35,6 +37,10 @@ import kotlin.test.assertTrue
 
 private const val RING = "ring"
 private const val SPOKEN = "3 of 4 check-ins done"
+private const val INK_TOLERANCE = 0.3f
+
+/** A line of text sits a little off the middle of its own box. */
+private const val OFF_CENTRE = 0.08f
 
 /** The Today ring (`DESIGN_SYSTEM.md` section 11; Today `HANDOFF.md` sections 5 and 6). */
 class TodayRingTest {
@@ -101,6 +107,52 @@ class TodayRingTest {
             assertEquals(size, bounds.width, "$profile at $font")
             assertEquals(size, bounds.height, "$profile at $font")
         }
+    }
+
+    /** The ring's line is at the top, the bottom and both sides of a square, and the value sits inside it. */
+    @Test
+    fun inANarrowPlaceTheRingStaysSquareWithTheValueInItsMiddle() = runComposeUiTest {
+        var scale by mutableFloatStateOf(1f)
+        var width by mutableStateOf(64.dp)
+        setContent {
+            Themed(fontScale = scale) {
+                Box(Modifier.width(width)) {
+                    AppTodayRing(0f, "3/4", SPOKEN, Modifier.testTag(FRAME_TAG).background(AppTheme.colors.surface))
+                }
+            }
+        }
+
+        for ((font, narrow) in listOf(1f to 64.dp, 2f to 128.dp)) {
+            scale = font
+            width = narrow
+            waitForIdle()
+            val bounds = onNodeWithTag(FRAME_TAG).getUnclippedBoundsInRoot()
+            assertEquals(narrow, bounds.width, "$font: as wide as its place")
+            assertEquals(narrow, bounds.height, "$font: square")
+            val pixels = onNodeWithTag(FRAME_TAG).captureToImage().toPixelMap()
+            val middle = pixels.width / 2
+            val half = (TodayRingStroke.value / 2 * pixels.width / narrow.value).toInt()
+            for ((x, y) in listOf(middle to half, middle to pixels.height - 1 - half, half to middle)) {
+                assertTrue(pixels[x, y].isNear(LightColors.outlineVariant, EDGE_TOLERANCE), "$font: line at $x, $y")
+            }
+            assertTrue(pixels[pixels.width - 1 - half, middle].isNear(LightColors.outlineVariant, EDGE_TOLERANCE))
+            assertValueCentredInside(pixels, half * 2, "$font")
+        }
+    }
+
+    /** Every pixel of the value's ink is inside the line, and the ink's box is centred. */
+    private fun assertValueCentredInside(pixels: PixelMap, stroke: Int, what: String) {
+        val centre = pixels.width / 2f
+        val ink = (0 until pixels.width).flatMap { x -> (0 until pixels.height).map { y -> x to y } }
+            .filter { (x, y) -> pixels[x, y].isNear(LightColors.onSurface, INK_TOLERANCE) }
+        assertTrue(ink.isNotEmpty(), "$what: the value is drawn")
+        val inner = centre - stroke
+        val outside = ink.filter { (x, y) -> (x - centre) * (x - centre) + (y - centre) * (y - centre) > inner * inner }
+        assertEquals(emptyList(), outside, "$what: ink on or past the line")
+        val across = (ink.minOf { it.first } + ink.maxOf { it.first }) / 2f
+        val down = (ink.minOf { it.second } + ink.maxOf { it.second }) / 2f
+        assertTrue(abs(across - centre) <= pixels.width * OFF_CENTRE, "$what: centred across, $across of $centre")
+        assertTrue(abs(down - centre) <= pixels.height * OFF_CENTRE, "$what: centred down, $down of $centre")
     }
 
     @Test
