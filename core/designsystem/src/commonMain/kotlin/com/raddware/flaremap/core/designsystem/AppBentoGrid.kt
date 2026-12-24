@@ -73,7 +73,9 @@ internal fun bentoColumns(width: Dp, gap: Dp, tileMinWidth: Dp, fontScale: Float
  * The bento grid of Today (`DESIGN_SYSTEM.md` sections 6.1 and 10): tiles in equal columns, as many as fit the width
  * the grid is given ([bentoColumns]), the card gap between them, each row at least 168dp high (128dp at Compact
  * density) and as high as its tallest tile, with every tile of the row as high as that (UI-15). The tile minimum width
- * is 176dp (144dp). The grid takes the whole width it is given: it has no widest and no most columns.
+ * is 176dp (144dp). The grid takes the whole width it is given: it has no widest and no most columns. At normal text it
+ * never has fewer than two, even where they are narrower than that minimum; from a font scale of 1.5 it may have one
+ * (S1281).
  *
  * Tiles are placed in the order given, from the start and mirrored in Arabic; a `Double` tile that does not fit the
  * rest of a row starts the next one, and in one column it is as wide as the others. The grid does not scroll and has no
