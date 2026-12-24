@@ -13,7 +13,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.captureToImage
@@ -45,16 +44,19 @@ private const val OFF_CENTRE = 0.08f
 /** The Today ring (`DESIGN_SYSTEM.md` section 11; Today `HANDOFF.md` sections 5 and 6). */
 class TodayRingTest {
     @Test
-    fun itIsReadAsOneProgressByTheCallersText() = runComposeUiTest {
+    fun itIsReadByTheCallersTextAlone() = runComposeUiTest {
         var progress by mutableFloatStateOf(0.75f)
         setContent { Themed { AppTodayRing(progress, "3/4", SPOKEN, Modifier.testTag(RING)) } }
 
-        for ((given, read) in listOf(0.75f to 0.75f, 2f to 1f, -1f to 0f, Float.NaN to 0f)) {
+        // Outside 0 to 1, and no number, it still draws.
+        for (given in listOf(0.75f, 2f, -1f, Float.NaN)) {
             progress = given
             waitForIdle()
-            val config = onNodeWithContentDescription(SPOKEN).fetchSemanticsNode().config
-            assertEquals(ProgressBarRangeInfo(read, 0f..1f), config[SemanticsProperties.ProgressBarRangeInfo], "$given")
-            assertEquals(false, SemanticsProperties.Text in config, "The value is not read again")
+            val node = onNodeWithContentDescription(SPOKEN).fetchSemanticsNode()
+            // Android would read a range as a percentage of its own, in the device's language.
+            assertEquals(false, SemanticsProperties.ProgressBarRangeInfo in node.config, "$given: no range")
+            assertEquals(false, SemanticsProperties.Text in node.config, "The value is not read again")
+            assertEquals(0, node.children.size, "$given: one node")
         }
         onNodeWithText("3/4").assertDoesNotExist()
     }

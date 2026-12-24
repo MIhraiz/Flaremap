@@ -9,10 +9,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -26,8 +24,9 @@ internal val EvidenceBarHeight = 8.dp
  * ends, and no number is 0. It is a quantity, not time, so it fills from the start and mirrors in Arabic. It is
  * Material's `LinearProgressIndicator` with no gap and no stop dot (UI-17), and fills the width it is given.
  *
- * A bar is never without text: it is read as one progress named by [summary], which the caller words ("6 to 24 hours:
- * a worse day followed 9 of 12 times"; A11Y-03).
+ * A bar is never without text: it is read as [summary], which the caller words ("6 to 24 hours: a worse day followed 9
+ * of 12 times"; A11Y-03), and nothing else: with a progress range Android would add a percentage in the device's
+ * language (L10N-01).
  */
 @Composable
 public fun AppEvidenceBar(fraction: Float, summary: String, modifier: Modifier = Modifier) {
@@ -36,10 +35,7 @@ public fun AppEvidenceBar(fraction: Float, summary: String, modifier: Modifier =
         modifier = modifier
             .fillMaxWidth()
             .height(EvidenceBarHeight)
-            .clearAndSetSemantics {
-                contentDescription = summary
-                progressBarRangeInfo = ProgressBarRangeInfo(shown, 0f..1f)
-            },
+            .clearAndSetSemantics { contentDescription = summary },
         propagateMinConstraints = true,
     ) {
         LinearProgressIndicator(
