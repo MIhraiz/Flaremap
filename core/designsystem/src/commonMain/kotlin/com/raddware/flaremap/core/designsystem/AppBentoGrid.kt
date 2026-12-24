@@ -53,29 +53,35 @@ internal val CompactBentoTileMinWidth = 144.dp
 /** From this font scale the tile minimum width grows with the text (S1281). */
 private const val LARGE_FONT_SCALE = 1.5f
 
-private const val LEAST_COLUMNS = 2
+private const val LEAST_COMPACT_COLUMNS = 2
+
+/** The columns of a grid that is given no width to fill. */
+private const val UNBOUNDED_COLUMNS = 2
 
 /**
- * How many columns the grid has: as many tiles of [tileMinWidth] as fit [width] with [gap] between them, and at least
- * two, with no most (`DESIGN_SYSTEM.md` section 10; owner, 2026-12-24). From a font scale of 1.5 the minimum is
- * [tileMinWidth] times the scale and there may be one column, so a phone at 200% text has one (owner, 2026-11-30;
- * design review 12-b12). The owner's answer of 2026-12-24 did not speak of large text: keeping this is the
+ * How many columns the grid has: as many tiles of [tileMinWidth] as fit [width] with [gap] between them, with no most
+ * (`DESIGN_SYSTEM.md` section 10; owner, 2026-12-24). A compact window, under 600dp, has at least two; from 600dp up
+ * there may be one, as where a side pane leaves the grid little width. From a font scale of 1.5 the minimum is
+ * [tileMinWidth] times the scale and there may be one column in any window, so a phone at 200% text has one (owner,
+ * 2026-11-30; design review 12-b12). The owner's answers of 2026-12-24 did not speak of large text: keeping this is the
  * integrator's choice (S1281).
  */
-internal fun bentoColumns(width: Dp, gap: Dp, tileMinWidth: Dp, fontScale: Float): Int {
+internal fun bentoColumns(windowSize: AppWindowSize, width: Dp, gap: Dp, tileMinWidth: Dp, fontScale: Float): Int {
     val large = fontScale >= LARGE_FONT_SCALE
     val min = if (large) tileMinWidth * fontScale else tileMinWidth
     val fit = ((width + gap) / (min + gap)).toInt()
-    return fit.coerceAtLeast(if (large) 1 else LEAST_COLUMNS)
+    val twoAtLeast = windowSize == AppWindowSize.Compact && !large
+    return fit.coerceAtLeast(if (twoAtLeast) LEAST_COMPACT_COLUMNS else 1)
 }
 
 /**
  * The bento grid of Today (`DESIGN_SYSTEM.md` sections 6.1 and 10): tiles in equal columns, as many as fit the width
  * the grid is given ([bentoColumns]), the card gap between them, each row at least 168dp high (128dp at Compact
  * density) and as high as its tallest tile, with every tile of the row as high as that (UI-15). The tile minimum width
- * is 176dp (144dp). The grid takes the whole width it is given: it has no widest and no most columns. At normal text it
- * never has fewer than two, even where they are narrower than that minimum; from a font scale of 1.5 it may have one
- * (S1281).
+ * is 176dp (144dp). The grid takes the whole width it is given: it has no widest and no most columns. At normal text in
+ * a compact window it never has fewer than two, even where they are narrower than that minimum; from 600dp up, and from
+ * a font scale of 1.5 (S1281), it may have one. Where the width has no bound, as inside a horizontal scroll, it has two
+ * columns of the minimum width.
  *
  * Tiles are placed in the order given, from the start and mirrored in Arabic; a `Double` tile that does not fit the
  * rest of a row starts the next one, and in one column it is as wide as the others. The grid does not scroll and has no
@@ -91,13 +97,20 @@ public fun AppBentoGrid(modifier: Modifier = Modifier, content: @Composable AppB
     val rowHeight = if (compact) CompactBentoRowHeight else BentoRowHeight
     val tileMinWidth = if (compact) CompactBentoTileMinWidth else BentoTileMinWidth
     val gap = AppTheme.cardGap
+    val windowSize = AppTheme.windowSize
     Layout(
         content = { BentoScope.content() },
         modifier = modifier.fillMaxWidth(),
     ) { measurables, constraints ->
-        val width = constraints.maxWidth
-        val columns = bentoColumns(width.toDp(), gap, tileMinWidth, fontScale)
         val gapPx = gap.roundToPx()
+        val bounded = constraints.hasBoundedWidth
+        val unboundedWidth = tileMinWidth.roundToPx() * UNBOUNDED_COLUMNS + gapPx
+        val width = if (bounded) constraints.maxWidth else max(constraints.minWidth, unboundedWidth)
+        val columns = if (bounded) {
+            bentoColumns(windowSize, width.toDp(), gap, tileMinWidth, fontScale)
+        } else {
+            UNBOUNDED_COLUMNS
+        }
 
         // A tile's left edge, counted from the start; the rounding goes into the widths, so the row fills exactly.
         fun edge(column: Int): Int = column * (width + gapPx) / columns

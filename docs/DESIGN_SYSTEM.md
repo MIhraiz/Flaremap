@@ -829,16 +829,20 @@ dialog above whatever is open (owner, 2026-12-20; S995).
   lines stay readable (owner, 2026-12-03; proof slice step 21 review n3).
 - Bento tiles keep their aspect and reflow; they never stretch into wide strips. When two columns do
   not fit, for example at 200% font on a phone, the grid falls to one column (owner, 2026-11-30).
+  Superseded in part (owner, 2026-12-24): at normal text a window narrower than 600dp keeps two columns
+  even where two tiles of the minimum width do not fit (next rule).
 - Today's bento grid has as many tiles of the minimum width (176dp, 144dp at Compact density; section 6.1)
-  as fit the width it is given, with their gaps, never fewer than two at normal text, with no most columns.
-  It uses the full width it is given; other screens keep their own limits (owner, 2026-12-24). Falling to
-  one column is for large text, from a font scale of 1.5 (S1281; integrator's choice, for the owner to review).
+  as fit the width it is given, with their gaps, with no most columns. It uses the full width it is given;
+  other screens keep their own limits. A window narrower than 600dp has at least two columns at normal text.
+  From 600dp up there may be one, as in the about 216dp left beside a side pane in an 840dp window (owner,
+  2026-12-24: "One column there (Recommended)"). From a font scale of 1.5 there may be one in any window
+  (S1281; integrator's choice, for the owner to review).
 
 ## 11. Components
 
 | Component | Notes |
 |---|---|
-| Bento card | `surfaceContainer`, `extraLarge` corners, 16dp padding (12 at Compact density, section 6.1), answers one question, no shadow. Built as `AppCard`, whose `onClick` form is one button with a focus ring (S1265, S1266; integrator's choice, for the owner to review). The grid is `AppBentoGrid` of `AppBentoTile`s: as many columns of at least 176dp (144) as fit its width, never fewer than two at normal text, no most columns and no widest content (section 10; owner, 2026-12-24). A tile is one or two columns wide, a row at least 168dp (128) and every tile of it as high as the tallest (S1275, S1277, S1278); from a font scale of 1.5 the minimum grows with the scale and there may be one column (S1281, S1282; integrator's choice, for the owner to review) |
+| Bento card | `surfaceContainer`, `extraLarge` corners, 16dp padding (12 at Compact density, section 6.1), answers one question, no shadow. Built as `AppCard`, whose `onClick` form is one button with a focus ring (S1265, S1266; integrator's choice, for the owner to review). The grid is `AppBentoGrid` of `AppBentoTile`s: as many columns of at least 176dp (144) as fit its width, at least two at normal text in a window narrower than 600dp and at least one from 600dp, no most columns and no widest content (section 10; owner, 2026-12-24). A tile is one or two columns wide, a row at least 168dp (128) and every tile of it as high as the tallest (S1275, S1277, S1278); from a font scale of 1.5 the minimum grows with the scale and there may be one column (S1281, S1282; integrator's choice, for the owner to review) |
 | Today ring | Track `outlineVariant`, progress `primary`, round caps, value in `headlineMedium`. Built as `AppTodayRing` on Material's `CircularProgressIndicator`: 96dp with an 8dp line (80 and 6 at Compact), growing with the font scale, shrinking as a square in a narrower place, where the caller gives it at least 64dp times the font scale, clockwise from the top in both directions, read by the caller's sentence alone (S1267 to S1269; integrator's choice, for the owner to review) |
 | Illness pulse card | Label, current severity shape in the illness accent, value in `displayMedium`, 7-day sparkline in accent |
 | Illness card (`AppIllnessCard`, the Illnesses list) | Material's clickable `Card`, `extraLarge` corners, `surfaceContainer`; `primaryContainer` and read as selected when its illness is open beside the list. The illness's identity shape in its accent `container` with its initial (as the avatar, owner, 2026-12-12), the name in `titleMedium` and today's line in `bodyMedium` `onSurfaceVariant`, today's value in `titleLarge` read by its spoken form, then `ic_forward`. 72dp minimum height (56 at Compact), growing with larger text; 16dp side padding (12 at Compact), 12dp above and below (8 at Compact) (S451) |

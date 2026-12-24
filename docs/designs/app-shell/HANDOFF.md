@@ -40,7 +40,7 @@ several), loading and error; empty cannot occur.
 | Go-to-date | The foundation date picker as a dialog over a scrim |
 | Past day | The day's entries as list rows, each opens for editing. With no entries: the empty-state shape and "Nothing logged" |
 
-Bento columns: 2 on phone, 4 at medium, 6 at expanded and large (content at most 1200dp wide).
+Bento columns: superseded (owner, 2026-12-24; `DESIGN_SYSTEM.md` section 10): as many as fit, with no widest content. It was: 2 on phone, 4 at medium, 6 at expanded and large (content at most 1200dp wide).
 
 ## 3. Questions and proposals (brief part 9)
 
