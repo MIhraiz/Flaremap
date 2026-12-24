@@ -125,6 +125,7 @@ internal object EnglishDesignSystemStrings : DesignSystemStrings {
 
     override val dateTime: DesignSystemStrings.DateTime = EnglishDateTime
 
+    override val sampleRingLabel: String = "Check-ins"
     override val appLogo: String = "Flaremap"
 }
 

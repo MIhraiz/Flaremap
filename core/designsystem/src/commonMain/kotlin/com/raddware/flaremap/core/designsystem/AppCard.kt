@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
@@ -31,13 +32,19 @@ internal const val CARD_SURFACE_TAG = "AppCard.surface"
  * (UI-17): no role, name or action of its own, but marked a container, which desktop screen readers read as a group
  * (owner, 2026-12-05; proof slice `REVIEW.md` d35). A tap on it stays on it and reaches nothing behind (d36).
  *
- * It is also the bento card of section 11; the form that takes a tap is the overload with `onClick`.
+ * It is also the bento card of section 11; the form that takes a tap is the overload with `onClick`. A tile of the
+ * bento grid passes [readableWidth] false, and the card then fills the whole width it is given: the 720dp rule is for a
+ * detail's text card.
  */
 @Composable
-public fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+public fun AppCard(
+    modifier: Modifier = Modifier,
+    readableWidth: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Card(
         modifier = modifier
-            .appReadableWidth()
+            .cardWidth(readableWidth)
             .testTag(CARD_SURFACE_TAG),
         shape = AppTheme.shapes.extraLarge,
         colors = appCardColors(),
@@ -52,14 +59,19 @@ public fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnSco
  * keyboard focus draws the focus ring around it, and it casts no shadow at rest, pressed, focused or hovered.
  */
 @Composable
-public fun AppCard(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+public fun AppCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    readableWidth: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = AppTheme.shapes.extraLarge
     Card(
         onClick = onClick,
         modifier = modifier
-            .appReadableWidth()
+            .cardWidth(readableWidth)
             .testTag(CARD_SURFACE_TAG)
             .focusRing(visible = focused, shape = shape, color = AppTheme.colors.onSurface)
             .semantics { role = Role.Button },
@@ -78,6 +90,8 @@ public fun AppCard(onClick: () -> Unit, modifier: Modifier = Modifier, content: 
         Column(Modifier.padding(AppTheme.spacing.cardPadding), content = content)
     }
 }
+
+private fun Modifier.cardWidth(readable: Boolean): Modifier = if (readable) appReadableWidth() else fillMaxWidth()
 
 @Composable
 private fun appCardColors(): CardColors = CardDefaults.cardColors(
