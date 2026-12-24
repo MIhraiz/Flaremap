@@ -14,10 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -34,8 +32,9 @@ internal val CompactTodayRingStroke = 6.dp
  * `outlineVariant` track with round caps; outside that range it stops at the ends, and no number is 0. It is
  * Material's `CircularProgressIndicator` (UI-17).
  *
- * It is read as one progress named [spokenValue] ("3 of 4 check-ins done"); the value is not read again (A11Y-03). The
- * caller words both texts and keeps the value left to right in Arabic. The arc grows to a new length on the spatial
+ * It is read as [spokenValue] ("3 of 4 check-ins done") and nothing else (A11Y-03): with a progress range Android
+ * would add a percentage in the device's language (L10N-01). The caller words both texts and keeps the value left to
+ * right in Arabic. The arc grows to a new length on the spatial
  * spring, and jumps to it with reduced motion (A11Y-06). The ring grows with the font scale, so the value stays inside
  * it (UI-15).
  *
@@ -51,10 +50,7 @@ public fun AppTodayRing(progress: Float, value: String, spokenValue: String, mod
     val size = if (compact) CompactTodayRingSize else TodayRingSize
     val diameter = size * LocalDensity.current.fontScale.coerceAtLeast(1f)
     Box(
-        modifier = modifier.clearAndSetSemantics {
-            contentDescription = spokenValue
-            progressBarRangeInfo = ProgressBarRangeInfo(target, 0f..1f)
-        },
+        modifier = modifier.clearAndSetSemantics { contentDescription = spokenValue },
         contentAlignment = Alignment.Center,
     ) {
         // A square no wider than its place: a size alone is cut in width only, and the arc leaves the centre. The

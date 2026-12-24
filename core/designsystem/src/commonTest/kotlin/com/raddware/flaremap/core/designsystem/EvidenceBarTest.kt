@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.captureToImage
@@ -34,18 +33,21 @@ private val Width = 200.dp
 /** The evidence bar (`DESIGN_SYSTEM.md` section 11; Today `HANDOFF.md` sections 2, 4 and 5). */
 class EvidenceBarTest {
     @Test
-    fun itIsReadAsOneProgressByItsSummaryAndIs8dpHigh() = runComposeUiTest {
+    fun itIsReadByItsSummaryAloneAndIs8dpHigh() = runComposeUiTest {
         var fraction by mutableFloatStateOf(0.75f)
         var scale by mutableFloatStateOf(1f)
         setContent {
             Themed(fontScale = scale) { AppEvidenceBar(fraction, SUMMARY, Modifier.width(Width)) }
         }
 
-        for ((given, read) in listOf(0.75f to 0.75f, 2f to 1f, -1f to 0f, Float.NaN to 0f)) {
+        // Outside 0 to 1, and no number, it still draws.
+        for (given in listOf(0.75f, 2f, -1f, Float.NaN)) {
             fraction = given
             waitForIdle()
-            val config = onNodeWithContentDescription(SUMMARY).fetchSemanticsNode().config
-            assertEquals(ProgressBarRangeInfo(read, 0f..1f), config[SemanticsProperties.ProgressBarRangeInfo], "$given")
+            val node = onNodeWithContentDescription(SUMMARY).fetchSemanticsNode()
+            // Android would read a range as a percentage of its own, in the device's language.
+            assertEquals(false, SemanticsProperties.ProgressBarRangeInfo in node.config, "$given: no range")
+            assertEquals(0, node.children.size, "$given: one node")
         }
         scale = 2f
         waitForIdle()
