@@ -26,9 +26,11 @@ import androidx.compose.ui.unit.Density
  * example asking before it drops a changed form. The scrim, a sheet drag, Escape and Back go to the entry's back: it
  * asks the form's [AppBackInterceptor] while that is enabled, and otherwise pops the form (ADR 0004). [body]
  * sits 8dp under the title row and scrolls once the container is full; [footer] stays under it, at the container's
- * bottom when the container is taller than the form (the pane). The sides and the bottom keep 16dp; the container
- * gives the space above the title row. The scene holds no form state, so the form keeps its own in saveable state:
- * the entry is re-hosted, as a sheet, a dialog or a pane, when the window changes size class.
+ * bottom when the container is taller than the form (the pane). The footer is 16dp under the end of the body: 4dp of
+ * that scrolls with the body, as room for the focus ring of its last control (S1280 says where that is not enough), so
+ * while more of the body is below, it is cut 12dp above the footer. The sides and the bottom keep 16dp; the container
+ * gives the space above the title row. The scene holds no form state, so the form keeps its own in saveable state: the
+ * entry is re-hosted, as a sheet, a dialog or a pane, when the window changes size class.
  */
 @Composable
 public fun AppModalForm(
@@ -40,6 +42,9 @@ public fun AppModalForm(
 ) {
     val spacing = AppTheme.spacing
     val inPane = LocalInSupportingPane.current
+    // The body clips where it scrolls, so it keeps room under its last control for the focus ring, which reaches 4dp
+    // out of it. The footer's space above gives that room up, so the two are still 16dp apart.
+    val ringRoom = spacing.x1
     Column(
         modifier = modifier
             // Material's sheet names its own layer; the pane is named by the form's title (A11Y-03, S105).
@@ -54,10 +59,10 @@ public fun AppModalForm(
                 .weight(1f, fill = false)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(top = spacing.x2),
+                .padding(top = spacing.x2, bottom = ringRoom),
             content = body,
         )
-        Box(Modifier.fillMaxWidth().padding(top = spacing.x4)) { footer() }
+        Box(Modifier.fillMaxWidth().padding(top = spacing.x4 - ringRoom)) { footer() }
     }
 }
 
