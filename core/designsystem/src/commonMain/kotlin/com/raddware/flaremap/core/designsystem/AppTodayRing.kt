@@ -34,12 +34,12 @@ internal val CompactTodayRingStroke = 6.dp
  *
  * It is read as [spokenValue] ("3 of 4 check-ins done") and nothing else (A11Y-03): with a progress range Android
  * would add a percentage in the device's language (L10N-01). The caller words both texts and keeps the value left to
- * right in Arabic. The arc grows to a new length on the spatial
- * spring, and jumps to it with reduced motion (A11Y-06). The ring grows with the font scale, so the value stays inside
- * it (UI-15).
+ * right in Arabic. The arc grows to a new length on the spatial spring, and jumps to it with reduced motion (A11Y-06).
+ * The ring grows with the font scale, so the value stays inside it (UI-15).
  *
  * In a narrower place it shrinks as a square, the value still centred. The value does not shrink with it, so a caller
- * does not give the ring less than 64dp times the font scale (at least 64dp): "3/4" fits there (S1267).
+ * does not give the ring less than 64dp times the font scale (at least 64dp): "3/4" fits there (S1267). Nothing stops
+ * the ring from getting smaller than that, and the value may then wrap or run onto the line.
  */
 @Composable
 public fun AppTodayRing(progress: Float, value: String, spokenValue: String, modifier: Modifier = Modifier) {
