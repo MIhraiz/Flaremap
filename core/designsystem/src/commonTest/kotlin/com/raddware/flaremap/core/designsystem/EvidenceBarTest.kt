@@ -29,6 +29,8 @@ import kotlin.test.assertTrue
 private const val SUMMARY = "6 to 24 hours: a worse day followed 9 of 12 times"
 private const val BAR = "bar"
 private val Width = 200.dp
+private const val JUNCTION = 104f / 200f
+private const val NOTCH_TOLERANCE = 0.08f
 
 /** The evidence bar (`DESIGN_SYSTEM.md` section 11; Today `HANDOFF.md` sections 2, 4 and 5). */
 class EvidenceBarTest {
@@ -86,9 +88,29 @@ class EvidenceBarTest {
         }
     }
 
-    private fun ComposeUiTest.at(share: Float): Color {
+    /** The two round ends that meet at half leave no notch above or below the centre line. */
+    @Test
+    fun theTrackIsUnbrokenWhereTheBarEnds() = runComposeUiTest {
+        setContent {
+            Themed {
+                Box(Modifier.testTag(BAR).width(Width).background(AppTheme.colors.surface)) {
+                    AppEvidenceBar(0.5f, SUMMARY)
+                }
+            }
+        }
+
+        // Half of 200dp, and the 4dp the round end reaches past it.
+        for (row in listOf(1, 6)) {
+            val colour = at(JUNCTION, row / 8f)
+            val bar = colour.isNear(LightColors.secondary, NOTCH_TOLERANCE) ||
+                colour.isNear(LightColors.outlineVariant, NOTCH_TOLERANCE)
+            assertTrue(bar, "row $row: $colour")
+        }
+    }
+
+    private fun ComposeUiTest.at(share: Float, down: Float = 0.5f): Color {
         val pixels = onNodeWithTag(BAR).captureToImage().toPixelMap()
-        return pixels[(pixels.width * share).toInt(), pixels.height / 2]
+        return pixels[(pixels.width * share).toInt(), (pixels.height * down).toInt()]
     }
 
     private fun assertColour(expected: Color, actual: Color, what: String) =

@@ -38,6 +38,22 @@ private const val RING = "ring"
 private const val SPOKEN = "3 of 4 check-ins done"
 private const val INK_TOLERANCE = 0.3f
 
+/** Inside the 8dp line, near its edge; the surface is further from both of the line's colours than this. */
+private const val EDGE_OF_LINE = 2.5f
+private const val BLEND_TOLERANCE = 0.025f
+
+/** Whether this is [from], [to] or a mix of the two: the surface mixed in leaves the line between them. */
+private fun Color.isBetween(from: Color, to: Color): Boolean {
+    val share = ((red - from.red) / (to.red - from.red)).coerceIn(0f, 1f)
+    // Mixed channel by channel in sRGB, as antialiasing does; Compose's own mix is in Oklab.
+    val mix = Color(
+        red = from.red + (to.red - from.red) * share,
+        green = from.green + (to.green - from.green) * share,
+        blue = from.blue + (to.blue - from.blue) * share,
+    )
+    return isNear(mix, BLEND_TOLERANCE)
+}
+
 /** A line of text sits a little off the middle of its own box. */
 private const val OFF_CENTRE = 0.08f
 
@@ -111,6 +127,24 @@ class TodayRingTest {
         }
     }
 
+    /**
+     * Where the arc's round end meets the track's, 4.8 degrees past each end of the arc, the line is painted out to its
+     * edges, so the card does not show through in a notch.
+     */
+    @Test
+    fun theLineIsUnbrokenWhereTheArcMeetsTheTrack() = runComposeUiTest {
+        setContent { Themed { Framed(0.25f) } }
+
+        for (degrees in listOf(94.8, 355.2)) {
+            for (offCentre in listOf(-EDGE_OF_LINE, EDGE_OF_LINE)) {
+                val colour = onLine(degrees, offCentre)
+                // The arc's round edge is antialiased over the track, so a blend of the two is the line as well.
+                val line = colour.isBetween(LightColors.outlineVariant, LightColors.primary)
+                assertTrue(line, "$degrees degrees, $offCentre off the centre line: $colour")
+            }
+        }
+    }
+
     /** The ring's line is at the top, the bottom and both sides of a square, and the value sits inside it. */
     @Test
     fun inANarrowPlaceTheRingStaysSquareWithTheValueInItsMiddle() = runComposeUiTest {
@@ -176,11 +210,11 @@ class TodayRingTest {
         }
     }
 
-    private fun ComposeUiTest.onLine(degrees: Int): Color {
+    private fun ComposeUiTest.onLine(degrees: Number, offCentre: Float = 0f): Color {
         val pixels: PixelMap = onNodeWithTag(FRAME_TAG).captureToImage().toPixelMap()
         val scale = pixels.width / TodayRingSize.value
-        val radius = (TodayRingSize - TodayRingStroke).value / 2
-        val angle = degrees * PI / 180
+        val radius = (TodayRingSize - TodayRingStroke).value / 2 + offCentre
+        val angle = degrees.toDouble() * PI / 180
         val x = (TodayRingSize.value / 2 + radius * sin(angle)) * scale
         val y = (TodayRingSize.value / 2 - radius * cos(angle)) * scale
         return pixels[x.roundToInt(), y.roundToInt()]

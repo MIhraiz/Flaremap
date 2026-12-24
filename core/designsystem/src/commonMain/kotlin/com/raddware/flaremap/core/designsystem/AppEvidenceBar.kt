@@ -22,7 +22,7 @@ internal val EvidenceBarHeight = 8.dp
  * The evidence bar (`DESIGN_SYSTEM.md` section 11; design review 12-b8): an 8dp `secondary` bar on `outlineVariant`
  * that shows a [fraction] from 0 to 1, such as how often a worse day followed; outside that range it stops at the
  * ends, and no number is 0. It is a quantity, not time, so it fills from the start and mirrors in Arabic. It is
- * Material's `LinearProgressIndicator` with no gap and no stop dot (UI-17), and fills the width it is given.
+ * Material's `LinearProgressIndicator` with an unbroken track and no stop dot (UI-17), and fills the width it is given.
  *
  * A bar is never without text: it is read as [summary], which the caller words ("6 to 24 hours: a worse day followed 9
  * of 12 times"; A11Y-03), and nothing else: with a progress range Android would add a percentage in the device's
@@ -43,7 +43,8 @@ public fun AppEvidenceBar(fraction: Float, summary: String, modifier: Modifier =
             color = AppTheme.colors.secondary,
             trackColor = AppTheme.colors.outlineVariant,
             strokeCap = StrokeCap.Round,
-            gapSize = 0.dp,
+            // Material adds a stroke, the bar's height, to the gap for the round caps; this takes it back.
+            gapSize = -EvidenceBarHeight,
             drawStopIndicator = {},
         )
     }
