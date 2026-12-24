@@ -45,6 +45,7 @@ internal val CompactTodayRingStroke = 6.dp
 public fun AppTodayRing(progress: Float, value: String, spokenValue: String, modifier: Modifier = Modifier) {
     val compact = AppTheme.density == AppDensity.Compact
     val colors = AppTheme.colors
+    val stroke = if (compact) CompactTodayRingStroke else TodayRingStroke
     val target = if (progress.isNaN()) 0f else progress.coerceIn(0f, 1f)
     val shown by animateFloatAsState(target, AppTheme.motion.spatial(), label = "ring")
     val size = if (compact) CompactTodayRingSize else TodayRingSize
@@ -63,10 +64,11 @@ public fun AppTodayRing(progress: Float, value: String, spokenValue: String, mod
                 progress = { shown },
                 modifier = Modifier.fillMaxSize(),
                 color = colors.primary,
-                strokeWidth = if (compact) CompactTodayRingStroke else TodayRingStroke,
+                strokeWidth = stroke,
                 trackColor = colors.outlineVariant,
                 strokeCap = StrokeCap.Round,
-                gapSize = 0.dp,
+                // Material adds a stroke to the gap for the round caps; taking it back leaves the track unbroken.
+                gapSize = -stroke,
             )
             AppText(text = value, style = AppTheme.typography.headlineMedium)
         }
