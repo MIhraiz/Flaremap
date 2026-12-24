@@ -42,26 +42,53 @@ private val Phone = 328.dp
 /** The bento grid (`DESIGN_SYSTEM.md` sections 6.1 and 10; Today `HANDOFF.md` sections 2 and 3). */
 class BentoGridTest {
     @Test
-    fun theWindowSizeGivesTwoFourOrSixColumns() {
-        val columns = AppWindowSize.entries.map { bentoColumns(it, 328.dp, 8.dp, 176.dp, fontScale = 1f) }
+    fun asManyMinimumWidthTilesAsFitAndNeverFewerThanTwo() {
+        // The grid's width and gap for windows of 320, 360, 392, 560, 575, 576, 599 and 600dp (no rail, then with the
+        // rail), and of 840, 1200 (docked rail), 1600 and 2000dp.
+        val cases = listOf(
+            288.dp to 8.dp,
+            328.dp to 8.dp,
+            360.dp to 8.dp,
+            528.dp to 8.dp,
+            543.dp to 8.dp,
+            544.dp to 8.dp,
+            567.dp to 8.dp,
+            552.dp to 12.dp,
+            440.dp to 12.dp,
+            664.dp to 16.dp,
+            916.dp to 16.dp,
+            1316.dp to 16.dp,
+            1716.dp to 16.dp,
+        )
+        val columns = cases.map { (width, gap) -> bentoColumns(width, gap, 176.dp, fontScale = 1f) }
 
-        assertEquals(listOf(2, 4, 6, 6), columns)
-        assertEquals(2, bentoColumns(AppWindowSize.Compact, 288.dp, 8.dp, 176.dp, fontScale = 1.3f))
+        assertEquals(listOf(2, 2, 2, 2, 2, 3, 3, 3, 2, 3, 4, 6, 9), columns)
     }
 
     @Test
-    fun largeTextTakesColumnsAwayByTheTileMinimumWidth() {
-        fun columns(window: AppWindowSize, width: Dp, scale: Float, min: Dp = 176.dp) =
-            bentoColumns(window, width, 8.dp, min, scale)
+    fun theCompactMinimumFitsMoreColumns() {
+        val cases = listOf(288.dp to 8.dp, 567.dp to 8.dp, 1032.dp to 12.dp, 1716.dp to 12.dp)
+        val columns = cases.map { (width, gap) -> bentoColumns(width, gap, 144.dp, fontScale = 1f) }
 
-        // Phones of 320, 360 and 412dp with 16dp margins, at 200%.
-        for (width in listOf(288.dp, 328.dp, 380.dp)) assertEquals(1, columns(AppWindowSize.Compact, width, 2f))
-        assertEquals(1, columns(AppWindowSize.Compact, 100.dp, 2f), "Never none")
+        assertEquals(listOf(2, 3, 6, 11), columns)
+    }
+
+    @Test
+    fun fromOneAndAHalfTimesTheFontSizeTheMinimumGrowsAndOneColumnMayBeLeft() {
+        fun columns(width: Dp, scale: Float, gap: Dp = 8.dp) = bentoColumns(width, gap, 176.dp, scale)
+
+        assertEquals(2, columns(328.dp, 1.49f), "Still two below 1.5")
+        assertEquals(4, columns(916.dp, 1.49f, 16.dp), "The minimum does not grow below 1.5")
+        // Phones of 320, 360 and 412dp with 16dp margins, at 150% and 200%.
+        for (width in listOf(288.dp, 328.dp, 380.dp)) {
+            for (scale in listOf(1.5f, 2f)) assertEquals(1, columns(width, scale), "$width at $scale")
+        }
+        assertEquals(1, columns(100.dp, 2f), "Never none")
         // Two tiles of 176dp at 1.5 and the gap between them are 536dp.
-        assertEquals(2, columns(AppWindowSize.Medium, 536.dp, 1.5f))
-        assertEquals(1, columns(AppWindowSize.Medium, 535.dp, 1.5f))
-        assertEquals(2, columns(AppWindowSize.Compact, 599.dp, 1.5f), "No more than the window's")
-        assertEquals(4, columns(AppWindowSize.Large, 1200.dp, 2f, min = 144.dp))
+        assertEquals(2, columns(536.dp, 1.5f))
+        assertEquals(1, columns(535.dp, 1.5f))
+        assertEquals(6, columns(1716.dp, 1.5f, 16.dp), "No most")
+        assertEquals(4, columns(1716.dp, 2f, 16.dp))
     }
 
     @Test
@@ -138,32 +165,88 @@ class BentoGridTest {
     }
 
     @Test
-    fun theContentIsAtMost1200dpAndCentred() = runComposeUiTest {
+    fun aWideGridUsesItsWholeWidthFromTheStartAtBothDensities() = runComposeUiTest {
+        var density by mutableStateOf(AppDensity.Default)
+        var direction by mutableStateOf(LayoutDirection.Ltr)
         setContent {
-            Themed {
+            Themed(language = direction.language, appDensity = density) {
                 AppWindowSizeProvider(AppWindowSize.Large) {
-                    Box(Modifier.requiredWidth(1600.dp).testTag(WIDE)) {
-                        AppBentoGrid(Modifier.testTag(GRID)) { repeat(6) { AppBentoTile(Modifier.testTag("$it")) {} } }
+                    Box(Modifier.requiredWidth(1716.dp).testTag(WIDE)) {
+                        AppBentoGrid { repeat(12) { AppBentoTile(Modifier.testTag("$it")) {} } }
                     }
                 }
             }
         }
 
-        val whole = bounds(WIDE)
-        val first = bounds("0")
-        val last = bounds("5")
-        assertNear(BentoMaxWidth, last.right - first.left, "The content")
-        assertNear(first.left - whole.left, whole.right - last.right, "Centred")
-        assertNear(first.top, last.top, "Six in a row")
+        for ((profile, columns) in listOf(AppDensity.Default to 9, AppDensity.Compact to 11)) {
+            for (way in LayoutDirection.entries) {
+                density = profile
+                direction = way
+                waitForIdle()
+                val whole = bounds(WIDE)
+                val first = bounds("0")
+                val last = bounds("${columns - 1}")
+                assertNear(0.dp, fromStart(whole, first, way), "$profile $way: the first at the start")
+                assertNear(whole.width - last.width, fromStart(whole, last, way), "$profile $way: the last at the end")
+                assertNear(first.top, last.top, "$profile $way: $columns in a row")
+                assertTrue(bounds("$columns").top >= first.bottom, "$profile $way: no more than $columns")
+            }
+        }
     }
 
-    /** The 720dp rule is for a text card; a tile's card is as wide as its tile, and the row as high as it is there. */
+    /**
+     * Two columns are the narrowest tiles the grid makes. On 320 and 360dp phones (grids of 288 and 328dp) the ring in
+     * a card there is its full 96dp at 100% text, and at 149% it is narrower than full but not under 64dp times the
+     * scale (S1267).
+     */
+    @Test
+    fun theRingStaysWholeInATileOfTwoColumnsOnAPhone() = runComposeUiTest {
+        var width by mutableStateOf(288.dp)
+        var scale by mutableFloatStateOf(1f)
+        setContent {
+            Themed(fontScale = scale) {
+                AppBentoGrid(Modifier.width(width)) {
+                    AppBentoTile(Modifier.testTag(A)) {
+                        AppCard(readableWidth = false) {
+                            AppTodayRing(0.75f, "3/4", "3 of 4", Modifier.testTag(WIDE))
+                        }
+                    }
+                    AppBentoTile(Modifier.testTag(B)) {}
+                }
+            }
+        }
+
+        // The grid's width, the font scale and the ring's side: the tile less the card's 16dp of padding each side.
+        for ((grid, font, side) in listOf(
+            Triple(288.dp, 1f, 96.dp),
+            Triple(328.dp, 1f, 96.dp),
+            Triple(288.dp, 1.49f, 108.dp),
+            Triple(328.dp, 1.49f, 128.dp),
+        )) {
+            width = grid
+            scale = font
+            waitForIdle()
+            val (tile, ring) = listOf(A, WIDE).map { bounds(it) }
+            val card = onNodeWithTag(CARD_SURFACE_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
+            assertNear((grid - 8.dp) / 2, tile.width, "$grid at $font: two columns")
+            assertNear(side, ring.width, "$grid at $font")
+            assertNear(side, ring.height, "$grid at $font")
+            assertTrue(ring.width >= 64.dp * font, "$grid at $font: under the ring's minimum")
+            assertTrue(ring.left >= card.left && ring.right <= card.right, "$grid at $font: inside the card across")
+            assertTrue(ring.top >= card.top && ring.bottom <= card.bottom, "$grid at $font: inside the card down")
+        }
+    }
+
+    /**
+     * The 720dp rule is for a text card; a tile's card is as wide as its tile, and the row as high as it is there. Only
+     * large text makes a tile that wide: at twice the font size a 1000dp grid has two columns.
+     */
     @Test
     fun aCardInATileWiderThan720dpFillsIt() {
         for (clickable in listOf(false, true)) {
             runComposeUiTest {
                 setContent {
-                    Themed {
+                    Themed(fontScale = 2f) {
                         AppBentoGrid(Modifier.requiredWidth(1000.dp)) {
                             AppBentoTile(Modifier.testTag(WIDE), AppBentoSpan.Double) {
                                 if (clickable) {
